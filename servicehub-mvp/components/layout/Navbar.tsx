@@ -48,131 +48,69 @@ function NavbarInner() {
     checkAdmin()
   }, [user])
 
-  return (
-    <nav className="bg-white shadow-sm border-b border-gray-200" role="navigation" aria-label="Main navigation">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <div className="flex items-center">
-            <Link
-              href="/"
-              className="flex items-center space-x-2 text-xl font-bold text-gray-900 hover:text-blue-600 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 rounded"
-              aria-label="ResourceHub Home"
-            >
-              <span className="sr-only">ResourceHub</span>
-              <Home className="w-6 h-6" aria-hidden="true" />
-              {/* The house alone on the narrowest phones, so the header fits a
-                  320 px screen without sideways scrolling (WCAG 1.4.10). */}
-              <span className="hidden min-[360px]:inline">ResourceHub</span>
-            </Link>
-          </div>
+  const ITEM = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all'
 
-          {/* Navigation Links */}
-          <div className="hidden md:flex items-center space-x-4">
-            {/* Odosa: a Search tab covering ALL resource types, with the
-                type-specific tabs kept alongside it. "Search" used to mean
-                services only, which is why it was renamed to Services. */}
-            <Link
-              href="/search-all"
-              data-info="Search everything at once: services, products and Tidbits."
-              className="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 flex items-center"
-              aria-label="Search everything"
-            >
-              <Search className="w-4 h-4 mr-2" aria-hidden="true" />
+  return (
+    <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-sm shadow-sm border-b border-slate-200" role="navigation" aria-label="Main navigation">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4">
+        <div className="flex justify-between items-center h-16 gap-2">
+
+          {/* Logo */}
+          <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="ResourceHub Home">
+            <div className="w-8 h-8 bg-indigo-600 hover:bg-indigo-700 rounded-lg flex items-center justify-center transition-colors">
+              <span className="font-bold text-sm text-white" aria-hidden="true">R</span>
+            </div>
+            <span className="font-bold text-lg text-slate-800 hidden sm:block">ResourceHub</span>
+          </Link>
+
+          {/* Nav links — desktop */}
+          <div className="hidden md:flex items-center gap-1">
+            <Link href="/search-all" data-info="Search everything at once: services, products and Tidbits." className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
+              <Search className="w-4 h-4" aria-hidden="true" />
               Search
             </Link>
-            <Link
-              href="/search"
-              data-info="Find services near you, with filters for norms, cost, waits and more."
-              className="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 flex items-center"
-              aria-label="Services"
-            >
-              <Handshake className="w-4 h-4 mr-2" aria-hidden="true" />
+            <Link href="/search" data-info="Find services near you, with filters for norms, cost, waits and more." className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
+              <Handshake className="w-4 h-4" aria-hidden="true" />
               Services
             </Link>
-            <Link
-              href="/shop"
-              data-info="Products people recommend, with the qualities that matter, like tagless, quiet or fragrance-free."
-              className="text-gray-700 hover:text-purple-600 px-3 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 flex items-center"
-              aria-label="Shop"
-            >
-              <ShoppingBag className="w-4 h-4 mr-2" aria-hidden="true" />
+            <Link href="/shop" data-info="Products people recommend." className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
+              <ShoppingBag className="w-4 h-4" aria-hidden="true" />
               Shop
             </Link>
-            <Link
-              href="/community"
-              data-info="Tidbits: short pieces and questions from people who have been there."
-              className="text-gray-700 hover:text-emerald-600 px-3 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 flex items-center"
-              aria-label="Tidbits community"
-            >
-              <Sparkles className="w-4 h-4 mr-2" aria-hidden="true" />
+            <Link href="/community" data-info="Tidbits: short pieces and questions from people who have been there." className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
               Tidbits
             </Link>
-            {/* Visuals (the team's notes, October 2026): real art by the
-                people who made it; never AI-generated. */}
-            <Link
-              href="/visuals"
-              data-info="Visuals: real art by people in the community. No AI-generated art."
-              className="text-gray-700 hover:text-rose-700 px-3 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500 flex items-center"
-            >
-              <Palette className="w-4 h-4 mr-2" aria-hidden="true" />
+            <Link href="/visuals" data-info="Real art by people in the community. No AI-generated art." className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
+              <Palette className="w-4 h-4" aria-hidden="true" />
               Visuals
             </Link>
-            {user && (
-              <Link
-                href="/my-resources"
-                data-info="Your saved services, and the team you are building."
-                className="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 flex items-center"
-                aria-label="Resource Manager"
-              >
-                <FolderKanban className="w-4 h-4 mr-2" aria-hidden="true" />
-                Resource Manager
-              </Link>
-            )}
-            {user && (
-              <Link
-                href="/resources/new"
-                data-info="Recommend a service ResourceHub should list."
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 flex items-center"
-              >
-                <PlusCircle className="w-4 h-4 mr-2" aria-hidden="true" />
-                Recommend
-              </Link>
-            )}
+            <Link href="/my-resources" data-info="Your saved services, and the team you are building." className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
+              <FolderKanban className="w-4 h-4" aria-hidden="true" />
+              Resource Manager
+            </Link>
+            <Link href="/help-us-rate" data-info="Rate services you have used, so others can choose well." className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
+              <Star className="w-4 h-4" aria-hidden="true" />
+              Help us rate our resources!
+            </Link>
             {isAdmin && (
-              <Link
-                href="/admin"
-                className="text-gray-700 hover:text-purple-600 px-3 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 flex items-center"
-                aria-label="Admin Dashboard"
-              >
-                <Shield className="w-4 h-4 mr-2" aria-hidden="true" />
+              <Link href="/admin" className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
+                <Shield className="w-4 h-4" aria-hidden="true" />
                 Admin
               </Link>
             )}
-            {/* The planning note's Goal 11: last in the bar. */}
-            <Link
-              href="/help-us-rate"
-              data-info="Rate services you have used, so others can choose well."
-              className="text-gray-700 hover:text-amber-800 px-3 py-2 rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 flex items-center"
-            >
-              <Star className="w-4 h-4 mr-2" aria-hidden="true" />
-              Help us rate our resources!
-            </Link>
           </div>
 
-          {/* Back to Goal Planning */}
-          <div className="hidden md:flex items-center">
-            <a
-              href={backHref}
-              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-white bg-gradient-to-r from-blue-700 via-purple-700 to-pink-700 hover:from-blue-800 hover:via-purple-800 hover:to-pink-800 transition-all shadow-sm"
-            >
+          {/* Right side */}
+          <div className="flex items-center gap-2 shrink-0">
+            <Link href="/resources/new" data-info="Recommend a service ResourceHub should list." className={`${ITEM} hidden md:flex text-white bg-indigo-600 hover:bg-indigo-700`}>
+              <PlusCircle className="w-4 h-4" aria-hidden="true" />
+              Recommend
+            </Link>
+            <a href={backHref} className={`${ITEM} hidden md:flex text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               {backLabel}
             </a>
-          </div>
-
-          {/* Notifications & Auth, with the ? for Info Mode (All Apps). */}
-          <div className="flex items-center gap-2">
             <InfoModeButton />
             {user && (
               <div className="hidden md:block">
@@ -180,29 +118,22 @@ function NavbarInner() {
               </div>
             )}
             <AuthButton />
-          </div>
-
-          {/* Mobile menu button */}
-          <div className="md:hidden ml-4">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                setMobileMenuOpen(prev => !prev)
-              }}
-              className="inline-flex items-center justify-center p-2 rounded-md text-gray-700 hover:text-blue-600 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 min-w-[44px] min-h-[44px]"
-              aria-label={mobileMenuOpen ? "Close main menu" : "Open main menu"}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-navigation"
-            >
-              <Menu className="h-6 w-6" aria-hidden="true" />
-            </button>
+            <div className="md:hidden">
+              <button
+                type="button"
+                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMobileMenuOpen(prev => !prev) }}
+                className="inline-flex items-center justify-center p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 min-w-[44px] min-h-[44px]"
+                aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-navigation"
+              >
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile Navigation */}
       <MobileNav
         isOpen={mobileMenuOpen}
         onClose={handleCloseMenu}

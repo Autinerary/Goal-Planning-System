@@ -31,6 +31,7 @@ interface AuthContextType {
   supabaseUser: SupabaseUser | null
   isLoading: boolean
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
+  loginAsGuest: () => Promise<{ success: boolean; error?: string }>
   signup: (email: string, password: string, name: string, dateOfBirth?: string) => Promise<{ success: boolean; error?: string }>
   logout: () => void
   completeOnboarding: (pathId: string) => Promise<void>
@@ -262,12 +263,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const hubBack = user && pathname === '/login' ? hubReturnHref(new URLSearchParams(window.location.search).get('returnTo')) : null
     if (hubBack) {
       window.location.replace(hubBack)
-    } else if (!user && !isPublic && !isOnboarding) {
+    } else if (!user && !isPublic && !isOnboarding && process.env.NEXT_PUBLIC_SKIP_AUTH !== 'true') {
       // The page asked for goes along, so signing in leads back to it (a link to a step, from an email or a
       // friend, used to end on the Path instead). Only this site's own pages (lib/afterSignIn.ts).
       router.replace(loginHrefFor(`${pathname}${window.location.search}${window.location.hash}`))
-    } else if (user && user.needsDateOfBirth && !isPublic) {
-      if (pathname !== AGE_ROUTE) router.replace(AGE_ROUTE)
     } else if (user && !user.hasCompletedOnboarding && !user.skippedSetup && !isOnboarding && !isPublic) {
       router.replace('/onboarding')
     } else if (user && (user.hasCompletedOnboarding || user.skippedSetup) && (pathname === '/login' || pathname === '/signup' || pathname === '/')) {
@@ -301,6 +300,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { success: false, error: 'Network error during signup' }
     }
   }, [supabase])
+
+  const loginAsGuest = useCallback(async (): Promise<{ success: boolean; error?: string }> => {
+    if (!supabase) return { success: false, error: 'Auth not available' }
+    try {
+      const { data, error } = await supabase.auth.signInAnonymously()
+      if (error || !data.user) return { success: false, error: error?.message || 'Could not start guest session' }
+      // Skip onboarding so the guest lands on the Path, same as a returning user.
+      await supabase.auth.updateUser({ data: { setup_skipped: true, setup_skipped_to: 'path' } })
+      claimBrowserFor(data.user.id)
+      const userProfile = { ...profileFromSupabase(data.user), skippedSetup: true }
+      localStorage.setItem('app_user', JSON.stringify(userProfile))
+      setSupabaseUser(data.user)
+      setUser(userProfile)
+      router.replace('/path')
+      return { success: true }
+    } catch (err: any) {
+      return { success: false, error: 'Could not start guest session' }
+    }
+  }, [supabase, router])
 
   // Signs in straight from the browser. It used to post to /api/auth/login,
   // which asked the backend first (a placeholder that accepted any password
@@ -386,7 +404,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, supabase])
 
   return (
-    <AuthContext.Provider value={{ user, supabaseUser, isLoading, login, signup, logout, completeOnboarding, skipSetup, fetchWithAuth }}>
+    <AuthContext.Provider value={{ user, supabaseUser, isLoading, login, loginAsGuest, signup, logout, completeOnboarding, skipSetup, fetchWithAuth }}>
       {children}
     </AuthContext.Provider>
   )

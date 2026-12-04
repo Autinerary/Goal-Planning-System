@@ -323,21 +323,19 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
     <section
       id="start"
       aria-labelledby="start-heading"
-      className={standalone ? 'px-4 py-8 md:py-12' : 'scroll-mt-4 border-t border-slate-200 bg-white px-4 py-12 md:py-16'}
+      className={standalone ? 'px-4 py-8 md:py-12' : 'bg-white px-4 py-8 md:py-10'}
     >
-      <div className="mx-auto max-w-3xl">
-        <p className="text-sm font-semibold uppercase tracking-wide text-indigo-800">Start here</p>
-        <H id="start-heading" className="mt-1 text-2xl font-bold md:text-3xl">
-          Find neurodivergent-friendly resources that fit your situation
+      <div className="mx-auto max-w-2xl">
+        <H id="start-heading" className="text-xl font-bold text-slate-900 md:text-2xl">
+          Find resources that fit your situation
         </H>
-        <p className="mt-2 text-slate-700">Two quick questions, no account needed. You can change your answers any time.</p>
+        <p className="mt-1 text-sm text-slate-500">Two quick questions &mdash; no account needed.</p>
+
         {entry && step === 'role' && (
-          <div className="mt-3 rounded-lg bg-indigo-50 px-4 py-3 text-slate-800">
+          <div className="mt-4 rounded-xl bg-indigo-50 px-4 py-3 text-sm text-slate-800">
             <p>
               <span className="font-semibold text-slate-900">{entry.welcome}</span> {entry.line}
             </p>
-            {/* Reddit: "Show the 'why' and sourcing before asking for data"
-                (Riipen Labs, Group 15). Each line is what the page does. */}
             {entry.lead === 'sources' && (
               <div className="mt-3">
                 <p className="font-semibold text-slate-900">Why we ask, and where the lists come from</p>
@@ -349,41 +347,44 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
                 </ul>
               </div>
             )}
-            {/* X: "One-tap preview before any sign-up commitment" (Group 15). */}
             {entry.lead === 'preview' && (
               <p className="mt-2 text-sm">
                 <Link href="/#inside" className={TEXT_BUTTON}>See the app with a sample plan</Link>
-                <span aria-hidden="true"> · </span>
+                <span aria-hidden="true"> &middot; </span>
                 no account, no email
               </p>
             )}
           </div>
         )}
 
-        {/* Where you are: what is done, what is next (W3C's clear steps). */}
-        <ol className="mt-6 flex flex-col gap-2 text-sm" aria-label="Your progress">
+        {/* Horizontal step progress bar */}
+        <ol className="mt-5 flex items-center gap-0" aria-label="Your progress">
           {progress.map((p, i) => {
             const done = i < at
             const current = i === at
             return (
-              <li key={p.id} aria-current={current ? 'step' : undefined} className="flex items-center gap-2">
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                    done ? 'bg-emerald-700 text-white' : current ? 'bg-indigo-700 text-white' : 'border border-slate-400 text-slate-700'
-                  }`}
-                  aria-hidden="true"
-                >
-                  {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
-                </span>
-                <span className={current ? 'font-semibold text-slate-900' : 'text-slate-700'}>
-                  {p.label}
-                  {done && p.value ? `: ${p.value}` : ''}
-                  {done && <span className="sr-only"> (done)</span>}
-                </span>
-                {done && step === 'pathway' && (
-                  <button type="button" onClick={() => go(p.id)} className={`${TEXT_BUTTON} text-sm`}>
-                    Change<span className="sr-only"> {p.label.toLowerCase()}</span>
-                  </button>
+              <li key={p.id} aria-current={current ? 'step' : undefined} className="flex flex-1 items-center">
+                <div className="flex flex-col items-center gap-1">
+                  <span
+                    className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors ${
+                      done ? 'bg-emerald-600 text-white' : current ? 'bg-indigo-700 text-white ring-4 ring-indigo-100' : 'bg-slate-100 text-slate-500'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
+                  </span>
+                  <span className={`text-center text-xs leading-tight ${current ? 'font-semibold text-slate-900' : done ? 'text-slate-500' : 'text-slate-400'}`}>
+                    {done && p.value ? p.value : p.label}
+                    {done && <span className="sr-only"> (done)</span>}
+                  </span>
+                  {done && step === 'pathway' && (
+                    <button type="button" onClick={() => go(p.id)} className="text-xs font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900">
+                      Change<span className="sr-only"> {p.label.toLowerCase()}</span>
+                    </button>
+                  )}
+                </div>
+                {i < progress.length - 1 && (
+                  <div className={`mx-2 h-px flex-1 ${i < at ? 'bg-emerald-400' : 'bg-slate-200'}`} aria-hidden="true" />
                 )}
               </li>
             )
@@ -392,7 +393,7 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
 
         {step === 'role' && (
           <div className="mt-6">
-            <StepH ref={stepHeading} tabIndex={-1} className="text-xl font-semibold focus:outline-none">
+            <StepH ref={stepHeading} tabIndex={-1} className="text-base font-semibold text-slate-800 focus:outline-none">
               Who are you here for?
             </StepH>
             <div className="mt-3 grid gap-2 sm:grid-cols-2" role="group" aria-label="Who are you here for?">
@@ -402,23 +403,22 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
                   type="button"
                   onClick={() => chooseRole(r.id)}
                   aria-pressed={role === r.id}
-                  className={`${CHOICE} ${
-                    role === r.id ? 'border-indigo-700 bg-indigo-50 text-indigo-950' : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-400'
+                  className={`w-full rounded-xl border-2 px-4 py-3 text-left text-sm font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                    role === r.id
+                      ? 'border-indigo-600 bg-indigo-50 text-indigo-900'
+                      : 'border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-slate-50'
                   }`}
                 >
                   {r.label}
                 </button>
               ))}
             </div>
-            {/* Riipen Labs, Group 15: role choices can feel "binary, or ...
-                exclusionary"; many people are both neurodivergent and
-                supporting someone. */}
-            <p className="mt-3 text-sm text-slate-700">
-              More than one fits? Pick who this list is for first. You can change it any time, and see the other list after.
+            <p className="mt-3 text-xs text-slate-500">
+              More than one fits? Pick who this list is for first &mdash; you can switch any time.
             </p>
             {goal && (
-              <button type="button" onClick={() => go('pathway')} className={`mt-4 inline-flex items-center gap-1 ${TEXT_BUTTON}`}>
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to your starter resources
+              <button type="button" onClick={() => go('pathway')} className={`mt-4 inline-flex items-center gap-1 text-sm ${TEXT_BUTTON}`}>
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back to your resources
               </button>
             )}
           </div>
@@ -426,10 +426,10 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
 
         {step === 'goal' && (
           <div className="mt-6">
-            <StepH ref={stepHeading} tabIndex={-1} className="text-xl font-semibold focus:outline-none">
+            <StepH ref={stepHeading} tabIndex={-1} className="text-base font-semibold text-slate-800 focus:outline-none">
               What do you need today?
             </StepH>
-            <p className="mt-1 text-slate-700">Pick the one that matters most right now.</p>
+            <p className="mt-1 text-xs text-slate-500">Pick the one that matters most right now.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2" role="group" aria-label="What do you need today?">
               {START_GOALS.map((g) => (
                 <button
@@ -437,28 +437,28 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
                   type="button"
                   onClick={() => chooseGoal(g.id)}
                   aria-pressed={goal === g.id}
-                  className={`${CHOICE} ${
+                  className={`w-full rounded-xl border-2 px-4 py-3 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                     goal === g.id
-                      ? 'border-indigo-700 bg-indigo-50 text-indigo-950'
+                      ? 'border-indigo-600 bg-indigo-50 text-indigo-900'
                       : g.id === 'urgent'
-                        ? 'border-amber-500 bg-amber-50 text-slate-900 hover:border-amber-600'
-                        : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-400'
+                        ? 'border-amber-400 bg-amber-50 text-slate-900 hover:border-amber-500'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-slate-50'
                   }`}
                 >
-                  <span className="block">{g.label}</span>
-                  <span className="block text-sm font-normal text-slate-700">{g.hint}</span>
+                  <span className="block text-sm font-semibold">{g.label}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">{g.hint}</span>
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => go('role')} className={`mt-4 inline-flex items-center gap-1 ${TEXT_BUTTON}`}>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
+            <button type="button" onClick={() => go('role')} className={`mt-4 inline-flex items-center gap-1 text-sm ${TEXT_BUTTON}`}>
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back
             </button>
           </div>
         )}
 
         {step === 'pathway' && pathway && roleInfo && (
           <div className="mt-6">
-            <StepH ref={stepHeading} tabIndex={-1} className="text-xl font-semibold focus:outline-none">
+            <StepH ref={stepHeading} tabIndex={-1} className="text-base font-semibold text-slate-900 focus:outline-none">
               {pathwayTitle(role, goal)}
             </StepH>
             {/* Who to call comes first (Riipen Labs, Group 24's "Crisis Support"). */}
@@ -525,9 +525,9 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
             </p>
             <div>
               {items === null ? (
-                <p className="mt-4 text-slate-700" aria-hidden="true">Finding starter resources&hellip;</p>
+                <p className="mt-4 text-sm text-slate-500" aria-hidden="true">Finding starter resources&hellip;</p>
               ) : items.length === 0 ? (
-                <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-slate-800">
+                <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-slate-800">
                   {loadFailed ? 'These could not be loaded just now.' : 'Nothing was found for this yet.'}{' '}
                   <a href={hubHref(searchPath(pathway.more.params))} target="_blank" rel="noopener noreferrer" className={TEXT_BUTTON}>
                     {pathway.more.label}
@@ -535,33 +535,33 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
                   instead, or try a different need.
                 </p>
               ) : (
-                <ol className="mt-4 space-y-3">
+                <ol className="mt-4 space-y-2">
                   {orderForAnswers(items, answersFor(role, refine)).map((it) => (
-                    <li key={it.path} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <li key={it.path} className="rounded-xl bg-slate-50 px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <a
                           href={hubHref(it.path)}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => track('start_open', `${answer}.${it.id}`)}
-                          className="inline-flex items-center gap-1 font-semibold text-indigo-800 underline underline-offset-2 hover:text-indigo-950"
+                          className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-900"
                         >
                           {it.label}
-                          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span className="sr-only"> (opens ResourceHub in a new tab)</span>
                         </a>
                         {typeof it.count === 'number' && (
-                          <span className="text-sm text-slate-700">
+                          <span className="text-xs text-slate-500">
                             {it.count.toLocaleString()} {it.count === 1 ? 'place' : 'places'}
                           </span>
                         )}
                         {it.needsAccount && !user && (
-                          <span className="rounded-full border border-slate-400 bg-white px-2 py-0.5 text-xs font-medium text-slate-800">
+                          <span className="rounded-full bg-white border border-slate-300 px-2 py-0.5 text-xs text-slate-600">
                             Free account
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-sm text-slate-700">{it.detail}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{it.detail}</p>
                     </li>
                   ))}
                 </ol>
@@ -590,150 +590,112 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
             )}
 
             {/* The one next action. */}
-            <div className="mt-6 rounded-xl border border-indigo-200 bg-indigo-50 p-5">
+            <div className="mt-5 rounded-2xl bg-indigo-700 p-5 text-white">
               {user ? (
                 savedAs === answer ? (
-                  <p className="flex items-center gap-2 font-semibold text-emerald-800">
+                  <p className="flex items-center gap-2 font-semibold">
                     <Check className="h-5 w-5" aria-hidden="true" /> Saved to your account
                   </p>
                 ) : (
-                  <button type="button" onClick={save} className={PRIMARY}>
+                  <button type="button" onClick={save} className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-50">
                     Save this path
                   </button>
                 )
               ) : (
-                <Link href="/signup" onClick={() => track('start_save', answer)} className={PRIMARY}>
+                <Link href="/signup" onClick={() => track('start_save', answer)} className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-50">
                   Save this path
-                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               )}
-              <p className="mt-2 text-sm text-slate-800" role={saveNote ? 'status' : undefined}>
+              <p className="mt-2 text-sm text-indigo-100" role={saveNote ? 'status' : undefined}>
                 {saveNote || (user ? 'Saved paths open from Quick Links on your Path.' : roleInfo.account)}
               </p>
-              {/* Trust before the account (Riipen Labs, Group 5: parents "prioritize
-                  trust & safety"). Each claim is on the privacy page. */}
-              {!user && (
-                <p className="mt-2 text-sm text-slate-800">
-                  No ads, and we don&apos;t sell your information or use it to train AI.{' '}
-                  <Link href="/privacy" className={TEXT_BUTTON}>
-                    What we collect
-                  </Link>
-                </p>
-              )}
-              {!user && (
-                <p className="mt-2 text-sm text-slate-800">
-                  Not ready for an account?{' '}
-                  <button type="button" onClick={sendToSelf} className={TEXT_BUTTON}>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                {!user && (
+                  <button type="button" onClick={sendToSelf} className="font-medium text-indigo-200 underline underline-offset-2 hover:text-white">
                     Send this list to yourself
+                    {shareNote && <span role="status" className="mt-1 block font-normal text-indigo-100 no-underline">{shareNote}</span>}
                   </button>
-                  {shareNote && <span role="status" className="mt-1 block break-all">{shareNote}</span>}
-                </p>
-              )}
-              {!user && (
-                <div className="mt-2 text-sm text-slate-800">
-                  {!emailOpen ? (
-                    <button type="button" onClick={() => setEmailOpen(true)} className={TEXT_BUTTON}>
-                      Or get this list by email
-                    </button>
-                  ) : (
-                    <form onSubmit={emailList} className="mt-2 space-y-2 rounded-lg border border-indigo-200 bg-white p-3">
-                      <label className="block font-medium text-slate-900">
-                        Your email
-                        <input
-                          type="email"
-                          required
-                          autoComplete="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                        />
-                      </label>
-                      <label className="flex items-start gap-2">
-                        <input type="checkbox" className="mt-1" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} />
-                        Also send me three places and ideas to start with, and one practical tip, each week. No spam; stop anytime.
-                      </label>
-                      {/* Left empty by people; robots fill it in. */}
-                      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={trap} onChange={(e) => setTrap(e.target.value)} className="hidden" />
-                      <button type="submit" disabled={emailing} className="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white hover:bg-indigo-800 disabled:bg-slate-300 disabled:text-slate-700">
-                        {emailing ? 'Sending…' : 'Email me this list'}
-                      </button>
-                      <p className="text-xs text-slate-700">
-                        We email you once to confirm first, and send nothing else until you do.{' '}
-                        <Link href="/privacy" className={TEXT_BUTTON}>Privacy</Link>
-                      </p>
-                    </form>
-                  )}
-                  {emailNote && <p role="status" className="mt-2">{emailNote}</p>}
-                </div>
-              )}
-              {entry?.lead !== 'share' && (
-                <p className="mt-2 text-sm text-slate-800">
-                  Know someone it could help?{' '}
-                  <button type="button" onClick={shareList} className={TEXT_BUTTON}>
+                )}
+                {entry?.lead !== 'share' && (
+                  <button type="button" onClick={shareList} className="font-medium text-indigo-200 underline underline-offset-2 hover:text-white">
                     Share this list
+                    {groupShareNote && <span role="status" className="mt-1 block font-normal text-indigo-100 no-underline">{groupShareNote}</span>}
                   </button>
-                  {groupShareNote && <span role="status" className="mt-1 block break-all">{groupShareNote}</span>}
-                </p>
-              )}
-              <p className="mt-3 text-sm">
-                <a href={hubHref(searchPath(pathway.more.params))} target="_blank" rel="noopener noreferrer" className={TEXT_BUTTON}>
+                )}
+                <a href={hubHref(searchPath(pathway.more.params))} target="_blank" rel="noopener noreferrer" className="font-medium text-indigo-200 underline underline-offset-2 hover:text-white">
                   {pathway.more.label}
                   <span className="sr-only"> (opens ResourceHub in a new tab)</span>
                 </a>
-                {!user && (
-                  <>
-                    <span aria-hidden="true"> · </span>
-                    <Link href="/#how" className={TEXT_BUTTON}>
-                      Learn what to expect
-                    </Link>
-                  </>
-                )}
-              </p>
+              </div>
             </div>
 
-            {/* Relevance (Group 4: "users mark results as useful"). */}
-            <div className="mt-6">
+            {!user && emailOpen ? (
+              <form onSubmit={emailList} className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+                <label className="block text-sm font-medium text-slate-900">
+                  Your email
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                  />
+                </label>
+                <label className="flex items-start gap-2 text-sm text-slate-700">
+                  <input type="checkbox" className="mt-0.5" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} />
+                  Also send weekly ideas and practical tips. No spam; stop anytime.
+                </label>
+                <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={trap} onChange={(e) => setTrap(e.target.value)} className="hidden" />
+                <button type="submit" disabled={emailing} className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:bg-slate-200 disabled:text-slate-500">
+                  {emailing ? 'Sending…' : 'Email me this list'}
+                </button>
+                <p className="text-xs text-slate-500">
+                  We email you once to confirm first.{' '}
+                  <Link href="/privacy" className={TEXT_BUTTON}>Privacy</Link>
+                </p>
+                {emailNote && <p role="status" className="text-sm">{emailNote}</p>}
+              </form>
+            ) : !user && (
+              <button type="button" onClick={() => setEmailOpen(true)} className={`mt-2 text-sm ${TEXT_BUTTON}`}>
+                Or get this list by email
+              </button>
+            )}
+
+            {/* Was this useful? */}
+            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
               {useful ? (
-                <p role="status" className="text-slate-800">
-                  Thank you. This helps us choose better starter resources.
+                <p role="status" className="text-sm text-slate-600">
+                  Thank you &mdash; this helps us choose better resources.
                   {useful === 'no' && (
-                    <>
-                      {' '}
-                      <button type="button" onClick={() => go('goal')} className={TEXT_BUTTON}>
-                        Try a different need
-                      </button>
-                    </>
+                    <> <button type="button" onClick={() => go('goal')} className={TEXT_BUTTON}>Try a different need</button></>
                   )}
                 </p>
               ) : (
-                <div role="group" aria-labelledby="start-useful" className="flex flex-wrap items-center gap-2">
-                  <span id="start-useful" className="font-medium text-slate-900">
-                    Was this useful?
-                  </span>
-                  <button type="button" onClick={() => rate('yes')} className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium text-slate-800 hover:border-indigo-400">
-                    Yes
-                  </button>
-                  <button type="button" onClick={() => rate('no')} className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium text-slate-800 hover:border-indigo-400">
-                    Not really
-                  </button>
-                </div>
+                <>
+                  <span id="start-useful" className="text-sm font-medium text-slate-700">Was this useful?</span>
+                  <div role="group" aria-labelledby="start-useful" className="flex gap-2">
+                    <button type="button" onClick={() => rate('yes')} className="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm text-slate-700 hover:border-indigo-400">Yes</button>
+                    <button type="button" onClick={() => rate('no')} className="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm text-slate-700 hover:border-indigo-400">Not really</button>
+                  </div>
+                </>
               )}
             </div>
 
-            {/* A few more, optional (lib/startHere.ts, REFINE_QUESTIONS): three,
-                or four with the age of someone you support (Group 12). */}
-            <div className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
+            {/* Refine questions */}
+            <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-4">
               {!refineOpen && !Object.values(answersFor(role, refine)).some(Boolean) ? (
-                <button type="button" onClick={() => setRefineOpen(true)} aria-expanded={false} className={TEXT_BUTTON}>
-                  Make this list fit you better: {refineQuestionsFor(role).length} quick questions, optional
+                <button type="button" onClick={() => setRefineOpen(true)} aria-expanded={false} className={`text-sm ${TEXT_BUTTON}`}>
+                  Make this list fit you better ({refineQuestionsFor(role).length} optional questions)
                 </button>
               ) : (
                 <div>
-                  <p className="font-medium text-slate-900">Make this list fit you better <span className="font-normal text-slate-700">(optional; the list changes as you answer)</span></p>
+                  <p className="text-sm font-medium text-slate-800">Make this list fit you better <span className="font-normal text-slate-500">(optional)</span></p>
                   {refineQuestionsFor(role).map((q) => (
                     <div key={q.id} role="group" aria-labelledby={`refine-${q.id}`} className="mt-3">
-                      <p id={`refine-${q.id}`} className="text-sm font-medium text-slate-800">{q.label}</p>
-                      <div className="mt-1 flex flex-wrap gap-2">
+                      <p id={`refine-${q.id}`} className="text-xs font-medium text-slate-700">{q.label}</p>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {q.options.map((o) => {
                           const on = refine[q.id] === o.id
                           return (
@@ -742,9 +704,9 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
                               type="button"
                               aria-pressed={on}
                               onClick={() => answerRefine(q.id, o.id)}
-                              className={`rounded-full border-2 px-3 py-1.5 text-sm font-medium ${on ? 'border-indigo-700 bg-indigo-50 text-indigo-900' : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-400'}`}
+                              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${on ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-300'}`}
                             >
-                              {on && <Check className="mr-1 inline h-4 w-4" aria-hidden="true" />}
+                              {on && <Check className="mr-1 inline h-3 w-3" aria-hidden="true" />}
                               {o.label}
                             </button>
                           )
@@ -756,7 +718,7 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
               )}
             </div>
 
-            <button type="button" onClick={startOver} className={`mt-6 text-sm ${TEXT_BUTTON}`}>
+            <button type="button" onClick={startOver} className={`mt-4 text-xs ${TEXT_BUTTON}`}>
               Start over
             </button>
           </div>

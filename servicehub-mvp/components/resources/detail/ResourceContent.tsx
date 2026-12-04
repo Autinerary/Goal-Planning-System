@@ -93,12 +93,6 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
         </section>
       )}
 
-      {/* Type of Services */}
-      <section>
-        <h2 className="text-xl font-semibold text-gray-900 mb-4">Type of Services</h2>
-        <p className="text-gray-700 capitalize">{resource.category}</p>
-      </section>
-
       {/* Contact Information */}
       {hasContact && (
         <section>

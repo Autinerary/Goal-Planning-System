@@ -30,6 +30,15 @@ export default function DateOfBirthPage() {
       setError('Please enter your date of birth.')
       return
     }
+    if (computeAge(dob)! < MIN_SIGNUP_AGE) {
+      setStatus('under_age')
+      return
+    }
+    // Guest mode: skip saving to Supabase and go straight to the app.
+    if (process.env.NEXT_PUBLIC_SKIP_AUTH === 'true' && !user) {
+      window.location.assign('/path')
+      return
+    }
     setStatus('saving')
     try {
       const res = await fetch('/api/auth/complete-profile', {
@@ -60,7 +69,9 @@ export default function DateOfBirthPage() {
     }
   }
 
-  if (isLoading || !user) {
+  const skipAuth = process.env.NEXT_PUBLIC_SKIP_AUTH === 'true'
+
+  if (isLoading || (!user && !skipAuth)) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" aria-label="Loading" />
@@ -75,7 +86,7 @@ export default function DateOfBirthPage() {
         <form onSubmit={onSubmit} className="surface rounded-2xl p-8">
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">One question before setup</h1>
           <p className="mb-6 text-sm text-slate-700">
-            {user.name ? `Welcome, ${user.name}. ` : 'Welcome. '}
+            {user?.name ? `Welcome, ${user.name}. ` : 'Welcome. '}
             Autinerary is for adults (18+) for now, so we need your date of birth. It is only used for that (see{' '}
             <Link href="/privacy" className="font-medium text-indigo-800 underline underline-offset-2">Privacy</Link>).
           </p>

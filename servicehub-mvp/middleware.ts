@@ -81,6 +81,9 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
+  // Local dev bypass: set SKIP_AUTH=true in .env.local to access all pages without signing in.
+  if (process.env.SKIP_AUTH === 'true') return response
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
