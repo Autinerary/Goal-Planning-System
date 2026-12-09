@@ -182,13 +182,17 @@ export default function LoginPage() {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={() => router.push('/auth/age')}
-              className="w-full border border-slate-300 hover:border-slate-400 text-slate-700 hover:text-slate-900 font-semibold py-3 rounded-lg transition-all flex items-center justify-center gap-2"
-            >
-              Continue as guest
-            </button>
+            {/* Guest mode works only with NEXT_PUBLIC_SKIP_AUTH=true (local development); on the live site the
+                age page needs an account, so the button only led back to this form. */}
+            {process.env.NEXT_PUBLIC_SKIP_AUTH === 'true' && (
+              <button
+                type="button"
+                onClick={() => router.push('/auth/age')}
+                className="w-full border border-slate-300 hover:border-slate-400 text-slate-700 hover:text-slate-900 font-semibold py-3 rounded-lg transition-all flex items-center justify-center gap-2"
+              >
+                Continue as guest
+              </button>
+            )}
           </form>
 
           {/* Sign Up Link */}

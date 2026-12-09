@@ -267,6 +267,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The page asked for goes along, so signing in leads back to it (a link to a step, from an email or a
       // friend, used to end on the Path instead). Only this site's own pages (lib/afterSignIn.ts).
       router.replace(loginHrefFor(`${pathname}${window.location.search}${window.location.hash}`))
+    } else if (user && user.needsDateOfBirth && !isPublic) {
+      // The 18+ check: an account with no date of birth yet (a Google sign-up, say) answers it before setup.
+      if (pathname !== AGE_ROUTE) router.replace(AGE_ROUTE)
     } else if (user && !user.hasCompletedOnboarding && !user.skippedSetup && !isOnboarding && !isPublic) {
       router.replace('/onboarding')
     } else if (user && (user.hasCompletedOnboarding || user.skippedSetup) && (pathname === '/login' || pathname === '/signup' || pathname === '/')) {
