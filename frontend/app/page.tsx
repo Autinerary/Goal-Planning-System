@@ -28,6 +28,7 @@ import { EXPLAINER } from '@/lib/media'
 import { gaEnabled } from '@/lib/analytics'
 import StartHere from './components/StartHere'
 import { CONTACT_EMAIL } from '@/lib/contact'
+import SectionCarousel from './components/SectionCarousel'
 
 /**
  * Landing page: what a visitor needs before deciding to make an account.
@@ -77,7 +78,7 @@ const WHAT_YOU_GET = [
   {
     icon: Flag,
     title: 'Your goals, broken into steps',
-    body: 'Each goal becomes a “race” with small milestones you tick off, so you can see progress instead of holding it in your head.',
+    body: 'Each goal becomes a "race" with small milestones you tick off, so you can see progress instead of holding it in your head.',
   },
   {
     icon: CalendarDays,
@@ -284,394 +285,204 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* The page in short sections, each one reachable from here (Riipen
-          Labs, Group 25: "shorter, more scannable sections"; Group 28:
-          before signing up, people should understand what Autinerary is,
-          who it is for, how it helps them, what it costs, how their
-          information is protected and what comes next). */}
-      <nav aria-label="On this page" className="border-t border-slate-200 bg-white px-4 py-3">
-        <ul className="mx-auto flex max-w-5xl flex-wrap gap-x-5 gap-y-2 text-sm">
-          {[
-            ['#start', 'Start here'],
-            ['#why', 'Why Autinerary'],
-            ['#inside', 'A look inside'],
-            ['#how', 'How it works'],
-            ['#who', 'Who it’s for'],
-            ['#who-makes', 'Who makes it'],
-            ['#before-you-sign-up', 'Cost, privacy and what setup asks'],
-          ].map(([href, label]) => (
-            <li key={href}>
-              <a href={href} className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">{label}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <SectionCarousel titles={[
+        'Start here',
+        'Why Autinerary',
+        'A look inside',
+        'How it works',
+        "Who it's for",
+        'Who makes it',
+        'Cost, privacy and what setup asks',
+      ]}>
 
-      <StartHere />
+        {/* Slide 1 — Start here */}
+        <StartHere />
 
-      {/* Why Autinerary: what you get, and what makes it different (Group
-          11: "most neurodivergent apps focus on one job"). */}
-      <section id="why" className="scroll-mt-4 border-t border-slate-200 bg-white px-4 py-12 md:py-16" aria-labelledby="what-heading">
-        <div className="mx-auto max-w-5xl">
-          <h2 id="what-heading" className="text-2xl font-bold md:text-3xl">Why Autinerary</h2>
-          <p className="mt-2 max-w-3xl text-lg text-slate-700">
-            Planning, services and advice from people with similar experiences, in one place and built around the norms
-            you navigate. Many apps do one of these. Autinerary connects them.
-          </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {WHAT_YOU_GET.map(({ icon: Icon, title, body }) => (
-              <div key={title} className="flex gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
-                <Icon className="mt-0.5 h-6 w-6 shrink-0 text-indigo-700" aria-hidden="true" />
-                <div>
-                  <h3 className="font-semibold">{title}</h3>
-                  <p className="mt-1 text-slate-700">{body}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          {/* Riipen Labs, Group 12: "It isn't immediately clear how Autinerary
-              differs from established providers like Geneva Centre for Autism
-              or Autism Ontario". Both are in ResourceHub
-              (backend/scripts/add_support_organisations.py). */}
-          <details className="group mt-6 max-w-3xl rounded-xl border border-slate-200 bg-white p-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
-              How is this different from Autism Ontario or the Geneva Centre for Autism?
-              <ChevronDown className="h-5 w-5 shrink-0 text-slate-600 transition-transform group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <p className="mt-3 text-slate-700">
-              Organisations like these run programs and services, and Autinerary does not replace them. Autinerary is
-              where you plan: your own goals in small steps, around your energy, and the services that can help, theirs
-              among them, found in ResourceHub and rated by people with similar experiences. It is free during the beta.
+        {/* Slide 2 — Why Autinerary */}
+        <section className="bg-white px-4 py-8 md:py-10" aria-label="Why Autinerary">
+          <div className="mx-auto max-w-4xl">
+            <p className="max-w-2xl text-base text-slate-600">
+              Planning, services and advice from people with similar experiences, in one place and built around the norms you navigate.
             </p>
-          </details>
-        </div>
-      </section>
-
-      {/* A look inside, before any account. */}
-      <section id="inside" className="scroll-mt-4 border-t border-slate-200 bg-slate-50 px-4 py-12 md:py-16" aria-labelledby="inside-heading">
-        <div className="mx-auto max-w-5xl">
-          <h2 id="inside-heading" className="text-2xl font-bold md:text-3xl">A look inside</h2>
-          <p className="mt-2 text-slate-700">
-            A short video, then four screens from the app to look at one at a time, with a sample plan for the goal &ldquo;Learn a new language&rdquo;.
-          </p>
-          {/* The explainer video (Group 11: "a 60-90 second captioned video"). */}
-          <div className="mt-6 max-w-3xl">
-            <MediaPlayer item={EXPLAINER} />
-          </div>
-          <LookInside shots={PREVIEW} />
-        </div>
-      </section>
-
-      <ListenSection />
-
-      {/* How it works: the clear first step, and what happens after it. */}
-      <section id="how" className="scroll-mt-4 border-t border-slate-200 bg-slate-50 px-4 py-12 md:py-16" aria-labelledby="how-heading">
-        <div className="mx-auto max-w-5xl">
-          <h2 id="how-heading" className="text-2xl font-bold md:text-3xl">How it works</h2>
-          <ol className="mt-6 grid gap-4 md:grid-cols-3">
-            {STEPS.map(({ icon: Icon, title, body }, i) => (
-              <li key={title} className="rounded-xl border border-slate-200 bg-white p-5">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-700 text-sm font-bold text-white" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <Icon className="h-5 w-5 text-indigo-700" aria-hidden="true" />
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {WHAT_YOU_GET.map(({ icon: Icon, title, body }) => (
+                <div key={title} className="flex gap-3 rounded-xl bg-slate-50 p-4">
+                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" aria-hidden="true" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{title}</p>
+                    <p className="mt-0.5 text-sm text-slate-600">{body}</p>
+                  </div>
                 </div>
-                <h3 className="mt-3 font-semibold">{title}</h3>
-                <p className="mt-1 text-slate-700">{body}</p>
-              </li>
-            ))}
-          </ol>
-
-          {/* How the pieces connect. A plain ordered list, so it reads in
-              order for screen readers and stacks cleanly on a phone. */}
-          <h3 className="mt-10 text-xl font-bold">How the pieces connect</h3>
-          <ol className="mt-4 flex flex-col gap-2 md:flex-row md:items-stretch md:gap-0">
-            {CONNECTIONS.map((c, i) => (
-              <li key={c.label} className="flex items-center md:flex-1">
-                <div className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3">
-                  <p className="font-semibold">{c.label}</p>
-                  <p className="text-sm text-slate-700">{c.detail}</p>
-                </div>
-                {i < CONNECTIONS.length - 1 && (
-                  <ArrowRight className="mx-2 hidden h-5 w-5 shrink-0 text-slate-500 md:block" aria-hidden="true" />
-                )}
-              </li>
-            ))}
-          </ol>
-
-          {/* Riipen Labs, Group 36: people should "distinguish among the main
-              website, ResourceHub and goal-planning application", with "a
-              visual roadmap connecting its platforms". The full version, with
-              a glossary of the app's own words, is /help. */}
-          <h3 className="mt-10 text-xl font-bold">Three places, one account</h3>
-          <ol className="mt-4 grid gap-2 md:grid-cols-3 md:gap-4">
-            {PLACES.map((place) => (
-              <li key={place.name} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-                <p className="font-semibold">{place.name}</p>
-                <p className="text-sm text-slate-700">{place.detail}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 text-slate-700">
-            The app and ResourceHub share one free account.{' '}
-            <Link href="/help" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
-              What things are called
-            </Link>
-          </p>
-        </div>
-      </section>
-
-      {/* Who it's for: two short paths, one per kind of visitor. */}
-      <section id="who" className="scroll-mt-4 border-t border-slate-200 bg-white px-4 py-12 md:py-16" aria-labelledby="who-heading">
-        <div className="mx-auto max-w-5xl">
-          <h2 id="who-heading" className="text-2xl font-bold md:text-3xl">Who it&apos;s for</h2>
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-              <div className="flex items-center gap-2">
-                <User className="h-5 w-5 text-indigo-700" aria-hidden="true" />
-                <h3 className="font-semibold">If you&apos;re planning for yourself</h3>
-              </div>
-              <p className="mt-2 text-slate-700">
-                Tell us your goal, and, whenever you like, the norms you navigate. Your plan, schedule and tool
-                suggestions are built from those answers, not from generic advice.
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-              <div className="flex items-center gap-2">
-                <HeartHandshake className="h-5 w-5 text-indigo-700" aria-hidden="true" />
-                <h3 className="font-semibold">If you support someone</h3>
-              </div>
-              <p className="mt-2 text-slate-700">
-                Parents, caregivers, family, educators, employers and allies can sign up too, and make a plan about
-                the person they support. Parents in Ontario get two step-by-step <Link href="/kits" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">starter kits</Link>:
-                getting an autism assessment, and support at school. Accounts for people under 18 are not available yet.
-              </p>
+              ))}
             </div>
           </div>
+        </section>
 
-          {/* Riipen Labs, Group 18: "a more explicit representation of
-              intersecting identities"; Group 15: neurodivergent people who are
-              also "visible minorities, women, or LGBTQ+" each carry "a
-              different relationship to disclosure, trust, and community
-              safety"; Group 19: "visible minorities, women, LGBTQ+,
-              newcomers, and economically vulnerable groups". */}
-          <p className="mt-6 max-w-3xl text-slate-700">
-            Neurodivergence is one part of who someone is. Autinerary is for people of every background, including
-            people of colour, women, LGBTQ+ people, newcomers and people on a tight budget, and you choose what you share.
-          </p>
-          <p className="mt-4 text-slate-700">Some of the norms people plan around:</p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {NORM_EXAMPLES.map((n) => (
-              <li key={n} className="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm text-slate-800">
-                {n}
-              </li>
-            ))}
-          </ul>
-          {/* Care and safety, said plainly (Riipen Labs, Group 21: "What's also
-              missing is a sense of human care or emotional safety"; people need
-              to understand "that their conditions, disabilities, differences
-              are not a barrier", "the value of completing milestones", and "that
-              they are cared for deeply"). Each line is something the app does. */}
-          <div className="mt-8 rounded-xl border border-emerald-300 bg-emerald-50 p-5">
-            <h3 className="font-semibold">At your own pace</h3>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-slate-800">
-              <li>How you work is not something to fix. Your plan is built around it, and &ldquo;Not sure yet&rdquo; is always an answer.</li>
-              <li>Nothing is a test. Every step is small, and you can stop and come back: your answers are saved.</li>
-              <li>Each step you finish brings up the next one and moves your goal along, so you can see how far you have come.</li>
-              <li>
-                Questions or problems? Email <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">{CONTACT_EMAIL}</a>:
-                it goes to a person on the team, not a bot. Need help right now?{' '}
-                <Link href="/help#talk-now" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">Who to call</Link>.
-              </li>
-            </ul>
+        {/* Slide 3 — A look inside */}
+        <section className="bg-slate-50 px-4 py-8 md:py-10" aria-label="A look inside">
+          <div className="mx-auto max-w-4xl">
+            <p className="text-sm text-slate-500">A short video and four screens with a sample plan for &ldquo;Learn a new language&rdquo;.</p>
+            <div className="mt-4 max-w-3xl">
+              <MediaPlayer item={EXPLAINER} />
+            </div>
+            <LookInside shots={PREVIEW} />
           </div>
+        </section>
 
-          <p className="mt-4 max-w-3xl text-sm text-slate-700">
-            Many people navigate more than one. In Canada, 1 in 50 children and youth have an autism diagnosis, and more
-            than two-thirds of them also have another long-term condition, most often ADHD, a learning disability or
-            anxiety (
-            <a href={NEED_SOURCE} className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
-              Public Health Agency of Canada, 2022
-            </a>
-            ).
-          </p>
-        </div>
-      </section>
-
-      {/* Who makes Autinerary (Riipen Labs, Group 15's risk map: "No visible
-          signal of who built this and with what lived-experience input";
-          Group 18: trust comes before sharing anything sensitive). Only what
-          the team says on autinerary.ca, checked 14 October 2026, and what
-          the app does with feedback. */}
-      <section id="who-makes" className="scroll-mt-4 border-t border-slate-200 bg-slate-50 px-4 py-12 md:py-16" aria-labelledby="who-makes-heading">
-        <div className="mx-auto max-w-5xl">
-          <h2 id="who-makes-heading" className="text-2xl font-bold md:text-3xl">Who makes Autinerary</h2>
-          <p className="mt-3 max-w-3xl text-lg text-slate-700">
-            Autinerary started with a family who navigated autism with almost no help. In the team&apos;s words on{' '}
-            <a href="https://www.autinerary.ca/about" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">autinerary.ca</a>,
-            it is made by &ldquo;families far along their autism journeys, for anyone who is just starting their own.&rdquo;
-          </p>
-          <ul className="mt-4 max-w-3xl list-disc space-y-1.5 pl-5 text-slate-700">
-            <li>People who use it shape it: answers to &ldquo;Tell us what&apos;s hard&rdquo; and to the questions after setup go to the team, and decide what we fix next.</li>
-            <li>Starter kits say who wrote them, from which sources, and when they were checked.</li>
-            <li>
-              A person answers email: <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">{CONTACT_EMAIL}</a>.
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <StoriesSection />
-
-      {BETA_RESULTS.length > 0 && (
-        <section className="border-t border-slate-200 bg-white px-4 py-12 md:py-16" aria-labelledby="beta-heading">
-          <div className="mx-auto max-w-5xl">
-            <h2 id="beta-heading" className="text-2xl font-bold md:text-3xl">So far in the beta</h2>
-            <ul className="mt-6 grid gap-4 md:grid-cols-3">
-              {BETA_RESULTS.map((r) => (
-                <li key={r.what} className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-                  <p className="text-3xl font-bold text-indigo-800">{r.figure}</p>
-                  <p className="mt-1 text-slate-800">{r.what}</p>
-                  <p className="mt-2 text-sm text-slate-700">From {r.people} people, measured in {r.measured}.</p>
+        {/* Slide 4 — How it works */}
+        <section className="bg-slate-50 px-4 py-8 md:py-10" aria-label="How it works">
+          <div className="mx-auto max-w-4xl">
+            <ol className="grid gap-3 md:grid-cols-3">
+              {STEPS.map(({ icon: Icon, title, body }, i) => (
+                <li key={title} className="rounded-xl bg-white p-5 shadow-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-700 text-xs font-bold text-white" aria-hidden="true">
+                      {i + 1}
+                    </span>
+                    <Icon className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+                  </div>
+                  <p className="mt-3 text-sm font-semibold text-slate-900">{title}</p>
+                  <p className="mt-1 text-sm text-slate-600">{body}</p>
                 </li>
               ))}
+            </ol>
+            <details className="group mt-6 rounded-xl border border-slate-200 bg-white p-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-slate-700">
+                How the pieces connect
+                <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <ol className="mt-3 flex flex-col gap-1.5 md:flex-row md:gap-0">
+                {CONNECTIONS.map((c, i) => (
+                  <li key={c.label} className="flex items-center md:flex-1">
+                    <div className="w-full rounded-lg bg-slate-50 px-3 py-2">
+                      <p className="text-xs font-semibold text-slate-800">{c.label}</p>
+                      <p className="text-xs text-slate-500">{c.detail}</p>
+                    </div>
+                    {i < CONNECTIONS.length - 1 && (
+                      <ArrowRight className="mx-1 hidden h-4 w-4 shrink-0 text-slate-400 md:block" aria-hidden="true" />
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          </div>
+        </section>
+
+        {/* Slide 5 — Who it's for */}
+        <section className="bg-white px-4 py-8 md:py-10" aria-label="Who it's for">
+          <div className="mx-auto max-w-4xl">
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="rounded-xl bg-slate-50 p-5">
+                <div className="flex items-center gap-2">
+                  <User className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+                  <p className="font-semibold text-slate-900">Planning for yourself</p>
+                </div>
+                <p className="mt-2 text-sm text-slate-600">
+                  Tell us your goal and, whenever you like, the norms you navigate. Your plan is built from your answers, not generic advice.
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-5">
+                <div className="flex items-center gap-2">
+                  <HeartHandshake className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+                  <p className="font-semibold text-slate-900">Supporting someone</p>
+                </div>
+                <p className="mt-2 text-sm text-slate-600">
+                  Parents, caregivers, educators and allies can sign up too. Ontario parents get <Link href="/kits" className="font-medium text-indigo-700 underline underline-offset-2">starter kits</Link> for assessment and school support.
+                </p>
+              </div>
+            </div>
+            <div className="mt-5">
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Norms people plan around</p>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {NORM_EXAMPLES.map((n) => (
+                  <li key={n} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs text-slate-700">
+                    {n}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+              <p className="text-sm font-semibold text-emerald-900">At your own pace</p>
+              <p className="mt-1 text-sm text-emerald-800">
+                How you work is not something to fix. Every step is small, your answers are saved, and{' '}
+                <Link href="/help#talk-now" className="font-medium underline underline-offset-2">someone answers email</Link> at {CONTACT_EMAIL}.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Slide 6 — Who makes it */}
+        <section className="bg-slate-50 px-4 py-8 md:py-10" aria-label="Who makes it">
+          <div className="mx-auto max-w-4xl">
+            <p className="max-w-2xl text-base text-slate-700">
+              Made by{' '}
+              <a href="https://www.autinerary.ca/about" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">families far along their autism journeys</a>,
+              for anyone just starting their own.
+            </p>
+            <ul className="mt-4 space-y-2">
+              <li className="flex gap-2 text-sm text-slate-600">
+                <span className="mt-0.5 text-indigo-500" aria-hidden="true">&#8226;</span>
+                Your feedback decides what gets fixed next.
+              </li>
+              <li className="flex gap-2 text-sm text-slate-600">
+                <span className="mt-0.5 text-indigo-500" aria-hidden="true">&#8226;</span>
+                Starter kits credit their sources and show when they were last checked.
+              </li>
+              <li className="flex gap-2 text-sm text-slate-600">
+                <span className="mt-0.5 text-indigo-500" aria-hidden="true">&#8226;</span>
+                Email{' '}
+                <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">{CONTACT_EMAIL}</a>
+                {' '}— a person replies.
+              </li>
             </ul>
           </div>
         </section>
-      )}
 
-      {/* Details people asked for, folded away until wanted so the page does
-          not front-load everything (the review's main risk to avoid). */}
-      <section id="before-you-sign-up" className="scroll-mt-4 border-t border-slate-200 bg-slate-50 px-4 py-12 md:py-16" aria-labelledby="details-heading">
-        <div className="mx-auto max-w-4xl">
-          <h2 id="details-heading" className="text-2xl font-bold md:text-3xl">Before you sign up</h2>
-          <ul className="mt-6 grid gap-4 md:grid-cols-3">
-            {EXCHANGE.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="rounded-xl border border-slate-200 bg-white p-5">
-                <Icon className="h-6 w-6 text-indigo-700" aria-hidden="true" />
-                <h3 className="mt-2 font-semibold">{title}</h3>
-                <p className="mt-1 text-slate-700">{body}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-sm text-slate-700">
-            <Link href="/privacy" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
-              Read what we collect and why
-            </Link>
-          </p>
-          <div className="mt-6 space-y-3">
-            <details className="group rounded-xl border border-slate-200 bg-white p-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
-                What will setup ask me?
-                <ChevronDown className="h-5 w-5 text-slate-600 transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <div className="mt-3 space-y-2 text-slate-700">
-                <p>
-                  <span className="font-semibold text-slate-900">Required:</span> confirming you are 18 or older,
-                  who you are here for, and one goal. You can create your path as soon as those are done.
-                </p>
-                <p>
-                  <span className="font-semibold text-slate-900">Optional, in setup:</span> what you are looking for
-                  today, so it is shown first.
-                </p>
-                <p>
-                  <span className="font-semibold text-slate-900">Optional, later, in the app:</span> the norms you
-                  navigate (or &ldquo;Prefer not to share&rdquo;), your city (to find services near you), what
-                  motivates you, your character and spirit animals, how the app looks, and reminders. Your Path
-                  suggests them one at a time, under &ldquo;Complete your profile&rdquo;, and says what each one
-                  changes. Answer any of them whenever you like, or never.
-                </p>
-              </div>
-            </details>
-            <details className="group rounded-xl border border-slate-200 bg-white p-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
-                What happens after setup?
-                <ChevronDown className="h-5 w-5 text-slate-600 transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <p className="mt-3 text-slate-700">
-                Your path is generated in about a minute. You land on a summary that starts with what you said
-                you were looking for (a plan, services, or advice from others), with starter resources picked from
-                your answers, and shows your first milestone, with an optional short tour that has you try the main
-                parts. You can replay the tour anytime from “How it works” in the top bar (“Guide” on a phone). The
-                optional questions, like your city or sensory needs, are under “Complete your profile” in Profile,
-                for whenever you like, and your Path suggests them one at a time.
-              </p>
-            </details>
-            {/* Riipen Labs' cohort report: "explain where AI is used, what user
-                benefit it provides, what controls exist and where
-                human-reviewed or source-based information matters", without
-                letting technology language eclipse what people get. Each
-                claim matches docs/ai-agents-beta.md and the privacy page. */}
-            <details className="group rounded-xl border border-slate-200 bg-white p-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
-                Where does Autinerary use AI?
-                <ChevronDown className="h-5 w-5 text-slate-600 transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <div className="mt-3 space-y-2 text-slate-700">
-                <p>
-                  AI writes your plan from your goal: the steps, the tools suggested for each one, and short notes on why.
-                  If you ask for it, the goal helper in setup, labelled &ldquo;AI helper&rdquo;, turns your own words into
-                  goal ideas. AI also makes Dream Self pictures, if you make one.
-                </p>
-                <p>
-                  Some things are not AI. Start here&apos;s starter resources are real listings from ResourceHub, chosen
-                  without AI. Your low, balanced and high-energy days are worked out by fixed rules, and the crisis lines
-                  are written by our team. Nothing Autinerary suggests is medical or clinical advice.
-                </p>
-                <p>
-                  AI gets only what it needs, such as your goals and any norms you chose to share. You can change or remove
-                  those answers. We don&apos;t use your information to train AI, and OpenAI&apos;s terms say it doesn&apos;t
-                  either.
-                </p>
-              </div>
-            </details>
-            <details className="group rounded-xl border border-slate-200 bg-white p-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
-                What does Autinerary count?
-                <ChevronDown className="h-5 w-5 text-slate-600 transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <p className="mt-3 text-slate-700">
-                To find where setup is confusing, we count page visits, sign-ups, which setup step people reach,
-                and return visits, plus which link someone first arrived from (for example TikTok or Facebook) and
-                whether it was a phone, a tablet or a computer.
-                In &ldquo;Start here&rdquo; we count the answers chosen, which starter resources are opened, and
-                whether people found them useful. Once you have an account, we count which parts of the app you
-                open, which optional questions you have answered (not the answers), and which parts of the tour you
-                tried. These counts never include anything you type. There are no advertising trackers on this site, and if
-                your browser sends Do Not Track or Global Privacy Control, you are not counted.
-                {gaEnabled() && ' If you allow it when asked, Google Analytics gets the same counts; it is off until you say yes.'}
-              </p>
-            </details>
-            <details className="group rounded-xl border border-slate-200 bg-white p-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
-                What does “beta” mean?
-                <ChevronDown className="h-5 w-5 text-slate-600 transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <p className="mt-3 text-slate-700">
-                Autinerary is still being built and tested with early users, so some things will change and
-                some features are not finished. After setup we ask two quick questions about how it went, and
-                your answers decide what we fix next.
-              </p>
-            </details>
-            {/* Riipen Labs, Group 5 found "confusion between free vs. paid
-                features". The line, decided 4 October 2026, is in
-                docs/free-and-paid.md; keep the two in step. */}
-            <details className="group rounded-xl border border-slate-200 bg-white p-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
-                Is Autinerary free?
-                <ChevronDown className="h-5 w-5 text-slate-600 transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <p className="mt-3 text-slate-700">
-                Yes. Everything in Autinerary is free during the beta, and no credit card is needed. After the beta,
-                the core stays free: making and following your plan, Start here, ResourceHub, Tidbits, check-ins,
-                and a parent supervising their child&apos;s account. Paid extras may come later, mainly for
-                organisations such as schools and employers, and we will tell you before anything you use changes.
-              </p>
-            </details>
+        {/* Slide 7 — Cost, privacy and what setup asks */}
+        <section className="bg-slate-50 px-4 py-8 md:py-10" aria-label="Cost, privacy and what setup asks">
+          <div className="mx-auto max-w-4xl">
+            <ul className="grid gap-3 md:grid-cols-3">
+              {EXCHANGE.map(({ icon: Icon, title, body }) => (
+                <li key={title} className="rounded-xl bg-white p-4 shadow-sm">
+                  <Icon className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+                  <p className="mt-2 text-sm font-semibold text-slate-900">{title}</p>
+                  <p className="mt-1 text-sm text-slate-600">{body}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-slate-500">
+              <Link href="/privacy" className="font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900">
+                Read what we collect and why
+              </Link>
+            </p>
+            <div className="mt-4 space-y-2">
+              {[
+                {
+                  q: 'Is Autinerary free?',
+                  a: 'Yes — everything is free during the beta, no credit card needed. The core stays free after: your plan, Start here, ResourceHub, Tidbits and check-ins.',
+                },
+                {
+                  q: 'What will setup ask me?',
+                  a: 'Required: that you are 18+, who you are here for, and one goal. Everything else is optional and asked later, in the app, one question at a time.',
+                },
+                {
+                  q: 'Where does Autinerary use AI?',
+                  a: 'AI writes your plan from your goal. Some things are not AI: starter resources, your energy-day schedule, and crisis lines. Nothing here is medical advice.',
+                },
+              ].map(({ q, a }) => (
+                <details key={q} className="group rounded-xl border border-slate-200 bg-white px-4 py-3">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-slate-800">
+                    {q}
+                    <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <p className="mt-2 text-sm text-slate-600">{a}</p>
+                </details>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+      </SectionCarousel>
 
       {/* Final call to action: same label as the top, one decision. */}
       <section className="border-t border-slate-200 bg-white px-4 py-12 text-center md:py-16">

@@ -259,19 +259,17 @@ async function ResourceDetailContent({ resourceId }: { resourceId: string }) {
 
             <ServiceComments resourceId={resourceId} resourceName={resource.name} signedIn={Boolean(user?.id)} />
 
-            <ResourcePatterns resourceId={resourceId} category={resource.category} />
+            <WaitTimes resource={resource as any} shortWaits={await countShortWaits()} />
 
+            <ResourcePatterns resourceId={resourceId} category={resource.category} />
+          </div>
+
+          {/* Sidebar */}
+          <div className="lg:col-span-1 space-y-4">
+            <ServiceSidebarNote />
             {similarResources.length > 0 && (
               <SimilarResources resources={similarResources} />
             )}
-          </div>
-
-          {/* Sidebar: a note for the person's norms (Goal 11), and the way in
-              for whoever runs the service (Resource Accounts). Similar
-              resources on mobile moved to main content. */}
-          <div className="lg:col-span-1 space-y-4">
-            <ServiceSidebarNote />
-            <WaitTimes resource={resource as any} shortWaits={await countShortWaits()} />
             <ClaimListing kind="resource" id={resourceId} />
             <ReportProblem about={resource.category === 'commentary' ? 'article' : 'service'} name={resource.name} />
           </div>

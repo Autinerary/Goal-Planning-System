@@ -38,9 +38,10 @@ export default function Navigation() {
   const { t } = useTranslation()
   const pathname = usePathname()
   const navRef = useRef<HTMLElement>(null)
+  const skipAuth = process.env.NEXT_PUBLIC_SKIP_AUTH === 'true'
   // Setup finished, or skipped for now (Riipen Labs, Group 33): the bar was
   // hidden until setup was done, so the app was a dead end without a plan.
-  const inApp = !!user && (user.hasCompletedOnboarding || !!user.skippedSetup)
+  const inApp = skipAuth || (!!user && (user.hasCompletedOnboarding || !!user.skippedSetup))
   const shown = !isLoading && !hideNavRoutes.includes(pathname) && inApp
   // Page headers that stick to the top sit below this bar (lib/useCssHeightVar.ts).
   useCssHeightVar(navRef, '--nav-h', shown)
@@ -49,7 +50,7 @@ export default function Navigation() {
     return null
   }
 
-  if (!user || !inApp) {
+  if (!inApp) {
     return null
   }
 
@@ -69,13 +70,13 @@ export default function Navigation() {
             {/* The name opens Your profile (Riipen Labs, Group 34); it was plain text. */}
             <Link
               href="/profile"
-              aria-label={`Your profile: ${user.name || user.email.split('@')[0]}`}
+              aria-label={`Your profile: ${user?.name || user?.email?.split('@')[0] || 'Guest'}`}
               data-info="Opens your profile: your name, what friends see, and your password."
               className={`${ITEM} text-slate-700 hover:bg-slate-100 hover:text-slate-900`}
             >
               <User className={ICON} aria-hidden="true" />
               <span className="sm:hidden">Profile</span>
-              <span className="hidden sm:inline">{user.name || user.email.split('@')[0]}</span>
+              <span className="hidden sm:inline">{user?.name || user?.email?.split('@')[0] || 'Guest'}</span>
             </Link>
 
             <button

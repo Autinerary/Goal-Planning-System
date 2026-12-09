@@ -2,6 +2,7 @@
 
 import { useState, useEffect, FormEvent } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth/AuthContext'
 import { appSignInHref, APP_SIGNUP, APP_URL } from '@/lib/appSignIn'
 import { safeNext } from '@/components/ui/safeNext'
@@ -29,6 +30,7 @@ export default function LoginPage() {
   // whenever there was no ?next=.
   const [appHref, setAppHref] = useState(`${APP_URL}/login`)
   const { signIn } = useAuth()
+  const router = useRouter()
   useEffect(() => {
     // Only a path on this site: '/\t/evil.example' and '/\\evil.example' passed
     // the old string check and left it (bug audit, 17 November 2026, item 7).
@@ -210,6 +212,15 @@ export default function LoginPage() {
             </button>
           </div>
         </form>
+
+        {process.env.NEXT_PUBLIC_SKIP_AUTH === 'true' && (
+          <button
+            onClick={() => router.push(next || '/')}
+            className="mt-4 w-full text-center text-sm text-gray-500 underline hover:text-gray-700"
+          >
+            Skip sign in (local dev only)
+          </button>
+        )}
 
       </div>
     </div>

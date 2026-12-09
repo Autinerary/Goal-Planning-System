@@ -14,7 +14,7 @@ import PublicDisplay from '../components/PublicDisplay'
 
 export default function LoginPage() {
   const router = useRouter()
-  const { login, isLoading } = useAuth()
+  const { login, loginAsGuest, isLoading } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -180,6 +180,14 @@ export default function LoginPage() {
               ) : (
                 'Sign In'
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => router.push('/auth/age')}
+              className="w-full border border-slate-300 hover:border-slate-400 text-slate-700 hover:text-slate-900 font-semibold py-3 rounded-lg transition-all flex items-center justify-center gap-2"
+            >
+              Continue as guest
             </button>
           </form>
 

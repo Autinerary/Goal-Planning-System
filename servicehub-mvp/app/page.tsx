@@ -1,6 +1,5 @@
 import { Suspense } from 'react'
 import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import ResourceCard from '@/components/resources/ResourceCard'
@@ -9,8 +8,6 @@ import RecommendationResult from '@/components/agents/RecommendationResult'
 import { orchestrator } from '@/lib/agents/orchestrator'
 import { getUserBarriers, getProfile, getResources, getRatingsByResource, getResourceCategories, countShortWaits } from '@/lib/supabase/queries'
 import type { UserRequest } from '@/lib/agents/orchestrator/types'
-import { CONDITION_GROUPS } from '@/lib/search/conditions'
-import { LIFE_AREAS } from '@/lib/search/lifeAreas'
 import { 
   getPopularResources, 
   getMostUsefulResources, 
@@ -22,53 +19,25 @@ import {
 } from '@/lib/resources/recommendations'
 import { isSelfListing, SELF_LISTING_SLACK } from '@/lib/resources/selfListing'
 import DiscoveryCard from '@/components/agents/DiscoveryCard'
+import CategoryFilterButton from '@/components/search/CategoryFilterButton'
+import SectionCarousel from '@/components/ui/SectionCarousel'
 import SetLocationPrompt from '@/components/resources/SetLocationPrompt'
 import PersonalizedBanner from '@/components/agents/PersonalizedBanner'
 import ForYou from '@/components/home/ForYou'
 import type { Location } from '@/types/database'
 import Link from 'next/link'
-import { 
-  Search, 
-  TrendingUp, 
-  Clock, 
-  Sparkles, 
-  AlertTriangle, 
-  MapPin, 
-  DollarSign, 
+import {
+  Search,
+  TrendingUp,
+  Clock,
+  Sparkles,
+  AlertTriangle,
+  MapPin,
+  DollarSign,
   Star,
-  Brain,
-  GraduationCap,
-  Stethoscope,
-  Trees,
-  ShoppingBag,
-  Smartphone,
-  BookOpen
+  ChevronRight,
 } from 'lucide-react'
 
-const categories = [
-  { id: 'therapist', label: 'Therapists', icon: Brain, color: 'bg-purple-500 hover:bg-purple-600' },
-  { id: 'school', label: 'Schools', icon: GraduationCap, color: 'bg-blue-500 hover:bg-blue-600' },
-  { id: 'doctor', label: 'Doctors', icon: Stethoscope, color: 'bg-blue-500 hover:bg-blue-600' },
-  { id: 'park', label: 'Parks', icon: Trees, color: 'bg-green-500 hover:bg-green-600' },
-  // The shop (feedback, 31 August: this tile searched a "store" category no
-  // listing has, so it always came back empty).
-  { id: 'shop', label: 'Shop', icon: ShoppingBag, color: 'bg-blue-500 hover:bg-blue-600', href: '/shop' },
-  // These two are SHOP categories, and their ids have to match
-  // SHOP_CATEGORIES exactly or the filter matches nothing. They were 'app'
-  // and 'book'; the shop vocabulary is 'apps' and 'books', so both chips
-  // returned an empty page.
-  { id: 'apps', label: 'Apps', icon: Smartphone, color: 'bg-purple-500 hover:bg-purple-600' },
-  { id: 'books', label: 'Books', icon: BookOpen, color: 'bg-blue-500 hover:bg-blue-600' },
-]
-
-// The "Help that's hard to find" row: the same searches the wait-time box on
-// a listing offers (components/resources/detail/WaitTimes.tsx).
-const HARD_TO_FIND = [
-  { label: 'Support for parents', href: '/search?tags=parent_support' },
-  { label: 'Help paying for services', href: '/search?tags=funding' },
-  { label: 'Short waits', href: '/search?wait=short' },
-  { label: 'Free services', href: '/search?cost=free' },
-]
 
 async function RecommendedSection() {
   const supabase = createClient()
@@ -491,40 +460,34 @@ async function CheapestSection() {
   }
 
   return (
-    <section className="mb-12" aria-labelledby="cheapest-heading">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center">
-          <DollarSign className="w-6 h-6 text-green-600 mr-2" aria-hidden="true" />
-          <h2 id="cheapest-heading" className="text-2xl font-bold text-gray-900">
-            Cheapest Resources
+    <section id="cheapest" aria-labelledby="cheapest-heading">
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h2 id="cheapest-heading" className="text-xl font-bold text-gray-900">
+            Cheapest resources
           </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Services and products at the lowest price — free first.
+          </p>
         </div>
         <Link
           href="/search?sort=cost:asc"
-          className="text-sm text-blue-600 hover:text-blue-700 font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 rounded"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
-          See all, cheapest first
+          See all
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {cheapest.map((resource: any) => {
-          const price = resource.price ?? null
-          return (
-            <div key={resource.id} className="relative">
-              <ResourceCard
-                resource={resource}
-                averageRating={resource.averageRating || 0}
-                ratingCount={resource.ratingCount || 0}
-              />
-              {price !== null && price !== undefined && typeof price === 'number' && (
-                <div className="absolute top-2 right-2 bg-green-700 text-white px-3 py-1 rounded-full text-sm font-semibold">
-                  ${price.toFixed(2)}
-                </div>
-              )}
-            </div>
-          )
-        })}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {cheapest.map((resource: any) => (
+          <ResourceCard
+            key={resource.id}
+            resource={resource}
+            averageRating={resource.averageRating || 0}
+            ratingCount={resource.ratingCount || 0}
+          />
+        ))}
       </div>
     </section>
   )
@@ -604,22 +567,25 @@ async function QualityListsSection() {
   }
 
   return (
-    <section className="mb-12" aria-labelledby="quality-lists-heading">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center">
-          <TrendingUp className="w-6 h-6 text-purple-600 mr-2" aria-hidden="true" />
-          <h2 id="quality-lists-heading" className="text-2xl font-bold text-gray-900">
-            Quality Lists
+    <section id="quality-lists" aria-labelledby="quality-lists-heading">
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h2 id="quality-lists-heading" className="text-xl font-bold text-gray-900">
+            Quality lists
           </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Places with the most helpful reviews from the community.
+          </p>
         </div>
         <Link
           href="/search?sort=reviews:desc"
-          className="text-sm font-medium text-blue-600 hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
-          See all, most reviewed first
+          See all
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {mostUseful.map((resource: any) => (
           <ResourceCard
             key={resource.id}
@@ -654,22 +620,25 @@ async function RecentlyAddedSection() {
   )
 
   return (
-    <section className="mb-12" aria-labelledby="recently-added-heading">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center">
-          <Clock className="w-6 h-6 text-green-600 mr-2" aria-hidden="true" />
-          <h2 id="recently-added-heading" className="text-2xl font-bold text-gray-900">
-            Recently Added
+    <section id="recently-added" aria-labelledby="recently-added-heading">
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h2 id="recently-added-heading" className="text-xl font-bold text-gray-900">
+            Recently added
           </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            New places and services just listed on ResourceHub.
+          </p>
         </div>
         <Link
           href="/search?sort=newest"
-          className="text-sm text-blue-600 hover:text-blue-700 font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 rounded"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
-          See all, newest first
+          See all
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {resourcesWithRatings.map((resource: any) => (
           <ResourceCard
             key={resource.id}
@@ -778,12 +747,13 @@ export default async function Home() {
                 />
                 <button
                   type="submit"
-                  className="bg-blue-700 hover:bg-blue-800 px-6 py-3 rounded-lg sm:rounded-l-none font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 flex items-center justify-center"
+                  className="bg-blue-700 hover:bg-blue-800 px-6 py-3 rounded-lg sm:rounded-none font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 flex items-center justify-center"
                   aria-label="Search"
                 >
                   <Search className="w-5 h-5 mr-2" aria-hidden="true" />
                   <span>Search</span>
                 </button>
+                <CategoryFilterButton />
               </form>
               <p className="mt-2 text-center text-sm text-white/90">
                 Type it the way you would say it. You will see what we understood, and can change it.{' '}
@@ -793,80 +763,18 @@ export default async function Home() {
               </p>
             </div>
 
-            {/* Quick Category Filters */}
-            <div className="max-w-4xl mx-auto">
-              <p className="text-center text-white mb-5 text-sm font-medium uppercase tracking-wide">
-                Browse by Category
-              </p>
-              <div className="flex flex-wrap justify-center gap-3">
-                {categories.map((category) => {
-                  const IconComponent = category.icon
-                  return (
-                    <Link
-                      key={category.id}
-                      href={'href' in category && category.href ? category.href : `/search?categories=${encodeURIComponent(category.id)}`}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-white/10 backdrop-blur-sm hover:bg-white/20 border border-white/20 rounded-lg text-sm font-medium text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50"
-                    >
-                      <IconComponent className="w-4 h-4" aria-hidden="true" />
-                      {category.label}
-                    </Link>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Browse by Norms — derived from the real conditions taxonomy so
-                every chip links to a filter that actually exists (Odosa). */}
-            <div className="max-w-4xl mx-auto mt-8">
-              <p className="text-center text-white mb-5 text-sm font-medium uppercase tracking-wide">
-                Browse by Norms
-              </p>
-              <div className="flex flex-wrap justify-center gap-3">
-                {CONDITION_GROUPS.flatMap((g: any) => [
-                  ...(g.conditions || []),
-                  ...((g.groups || []).flatMap((sg: any) => sg.conditions || [])),
-                ])
-                  .slice(0, 10)
-                  .map((c: any) => (
-                    <Link
-                      key={c.id}
-                      href={`/search?conditions=${encodeURIComponent(c.id)}`}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-white/10 backdrop-blur-sm hover:bg-white/20 border border-white/20 rounded-lg text-sm font-medium text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50"
-                    >
-                      {c.label}
-                    </Link>
-                  ))}
-              </div>
-            </div>
-
-            {/* Browse by Life Categories — the folded-in Resource Roadmap
-                domains, linking to the lifeAreas search filter (Odosa). */}
-            <div className="max-w-4xl mx-auto mt-8">
-              <p className="text-center text-white mb-5 text-sm font-medium uppercase tracking-wide">
-                Browse by Life Categories
-              </p>
-              <div className="flex flex-wrap justify-center gap-3">
-                {LIFE_AREAS.map((area) => (
-                  <Link
-                    key={area.id}
-                    href={`/search?lifeAreas=${encodeURIComponent(area.id)}`}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-white/10 backdrop-blur-sm hover:bg-white/20 border border-white/20 rounded-lg text-sm font-medium text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50"
-                  >
-                    {area.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* What parents in the 5Qs report said is hardest to find (October
-                2026): waits ("solution MUST be highlighted in SHub!!!"), help
-                that isn't tied to income, and support for parents. */}
+            {/* Help that's hard to find */}
             <div className="max-w-4xl mx-auto mt-8">
               <p className="text-center text-white mb-5 text-sm font-medium uppercase tracking-wide">
                 Help that&rsquo;s hard to find
               </p>
               <div className="flex flex-wrap justify-center gap-3">
-                {HARD_TO_FIND.filter((h) => h.href !== '/search?wait=short' || shortWaits > 0).map((h) => (
+                {[
+                  { label: 'Support for parents', href: '/search?tags=parent_support' },
+                  { label: 'Help paying for services', href: '/search?tags=funding' },
+                  ...(shortWaits > 0 ? [{ label: 'Short waits', href: '/search?wait=short' }] : []),
+                  { label: 'Free services', href: '/search?cost=free' },
+                ].map((h) => (
                   <Link
                     key={h.href}
                     href={h.href}
@@ -877,8 +785,66 @@ export default async function Home() {
                 ))}
               </div>
             </div>
+
           </div>
         </section>
+
+        {/* 5 / 7 / 9 — Cheapest · Quality Lists · Recently Added in a carousel */}
+        <SectionCarousel titles={['Cheapest resources', 'Quality lists', 'Recently added']}>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <Suspense
+              fallback={
+                <section aria-labelledby="cheapest-heading">
+                  <div className="flex items-center mb-6">
+                    <DollarSign className="w-6 h-6 text-green-600 mr-2" aria-hidden="true" />
+                    <h2 id="cheapest-heading" className="text-2xl font-bold text-gray-900">Cheapest Resources</h2>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {[...Array(4)].map((_, i) => <ResourceCardSkeleton key={i} />)}
+                  </div>
+                </section>
+              }
+            >
+              <CheapestSection />
+            </Suspense>
+          </div>
+
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <Suspense
+              fallback={
+                <section aria-labelledby="quality-lists-heading">
+                  <div className="flex items-center mb-6">
+                    <TrendingUp className="w-6 h-6 text-purple-600 mr-2" aria-hidden="true" />
+                    <h2 id="quality-lists-heading" className="text-2xl font-bold text-gray-900">Quality Lists</h2>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {[...Array(6)].map((_, i) => <ResourceCardSkeleton key={i} />)}
+                  </div>
+                </section>
+              }
+            >
+              <QualityListsSection />
+            </Suspense>
+          </div>
+
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <Suspense
+              fallback={
+                <section aria-labelledby="recently-added-heading">
+                  <div className="flex items-center mb-6">
+                    <Clock className="w-6 h-6 text-green-600 mr-2" aria-hidden="true" />
+                    <h2 id="recently-added-heading" className="text-2xl font-bold text-gray-900">Recently Added</h2>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {[...Array(6)].map((_, i) => <ResourceCardSkeleton key={i} />)}
+                  </div>
+                </section>
+              }
+            >
+              <RecentlyAddedSection />
+            </Suspense>
+          </div>
+        </SectionCarousel>
 
         {/* Content Sections - Organized per Architecture */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -978,27 +944,6 @@ export default async function Home() {
             <AvoidancesSection />
           </Suspense>
 
-          {/* 5. Cheapest */}
-          <Suspense
-            fallback={
-              <section className="mb-12" aria-labelledby="cheapest-heading">
-                <div className="flex items-center mb-6">
-                  <DollarSign className="w-6 h-6 text-green-600 mr-2" aria-hidden="true" />
-                  <h2 id="cheapest-heading" className="text-2xl font-bold text-gray-900">
-                    Cheapest Resources
-                  </h2>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {[...Array(4)].map((_, i) => (
-                    <ResourceCardSkeleton key={i} />
-                  ))}
-                </div>
-              </section>
-            }
-          >
-            <CheapestSection />
-          </Suspense>
-
           {/* 6. In Your Location */}
           {user && (
             <Suspense
@@ -1029,27 +974,6 @@ export default async function Home() {
             </Suspense>
           )}
 
-          {/* 7. Quality Lists */}
-          <Suspense
-            fallback={
-              <section className="mb-12" aria-labelledby="quality-lists-heading">
-                <div className="flex items-center mb-6">
-                  <TrendingUp className="w-6 h-6 text-purple-600 mr-2" aria-hidden="true" />
-                  <h2 id="quality-lists-heading" className="text-2xl font-bold text-gray-900">
-                    Quality Lists
-                  </h2>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {[...Array(6)].map((_, i) => (
-                    <ResourceCardSkeleton key={i} />
-                  ))}
-                </div>
-              </section>
-            }
-          >
-            <QualityListsSection />
-          </Suspense>
-
           {/* 8. Clusters/Profiles */}
           <Suspense
             fallback={
@@ -1070,28 +994,9 @@ export default async function Home() {
           >
             <ClustersProfilesSection />
           </Suspense>
-
-          {/* 9. Recently Added */}
-          <Suspense
-            fallback={
-              <section className="mb-12" aria-labelledby="recently-added-heading">
-                <div className="flex items-center mb-6">
-                  <Clock className="w-6 h-6 text-green-600 mr-2" aria-hidden="true" />
-                  <h2 id="recently-added-heading" className="text-2xl font-bold text-gray-900">
-                    Recently Added
-                  </h2>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {[...Array(6)].map((_, i) => (
-                    <ResourceCardSkeleton key={i} />
-                  ))}
-                </div>
-              </section>
-            }
-          >
-            <RecentlyAddedSection />
-          </Suspense>
         </div>
+
+
       </main>
 
       <Footer />

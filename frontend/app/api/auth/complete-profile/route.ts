@@ -49,7 +49,10 @@ export async function POST(req: NextRequest) {
     app_metadata: { date_of_birth: dateOfBirth },
     user_metadata: { date_of_birth: dateOfBirth },
   })
-  if (error) return NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 })
+  if (error) {
+    console.error('[complete-profile] updateUserById error:', error.message, error.status)
+    return NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 })
+  }
 
   try {
     await admin.from('profiles').upsert({ id: user.id, email: user.email, date_of_birth: dateOfBirth }, { onConflict: 'id' })
