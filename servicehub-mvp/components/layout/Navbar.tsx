@@ -85,10 +85,14 @@ function NavbarInner() {
               <Palette className="w-4 h-4" aria-hidden="true" />
               Visuals
             </Link>
-            <Link href="/my-resources" data-info="Your saved services, and the team you are building." className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
-              <FolderKanban className="w-4 h-4" aria-hidden="true" />
-              Resource Manager
-            </Link>
+            {/* Resource Manager and Recommend: signed in only, as before 4 Dec 2026. Shown signed out,
+                they only led to sign-in, and pushed Sign in past the edge of a 1280 px screen. */}
+            {user && (
+              <Link href="/my-resources" data-info="Your saved services, and the team you are building." className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
+                <FolderKanban className="w-4 h-4" aria-hidden="true" />
+                Resource Manager
+              </Link>
+            )}
             <Link href="/help-us-rate" data-info="Rate services you have used, so others can choose well." className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
               <Star className="w-4 h-4" aria-hidden="true" />
               Help us rate our resources!
@@ -101,12 +105,14 @@ function NavbarInner() {
             )}
           </div>
 
-          {/* Right side */}
-          <div className="flex items-center gap-2 shrink-0">
-            <Link href="/resources/new" data-info="Recommend a service ResourceHub should list." className={`${ITEM} hidden md:flex text-white bg-indigo-600 hover:bg-indigo-700`}>
-              <PlusCircle className="w-4 h-4" aria-hidden="true" />
-              Recommend
-            </Link>
+          {/* Right side. Narrower gaps on phones, so the bar fits a 320 px screen (WCAG 1.4.10). */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {user && (
+              <Link href="/resources/new" data-info="Recommend a service ResourceHub should list." className={`${ITEM} hidden md:flex text-white bg-indigo-600 hover:bg-indigo-700`}>
+                <PlusCircle className="w-4 h-4" aria-hidden="true" />
+                Recommend
+              </Link>
+            )}
             <a href={backHref} className={`${ITEM} hidden md:flex text-slate-600 hover:text-slate-900 hover:bg-slate-100`}>
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               {backLabel}
