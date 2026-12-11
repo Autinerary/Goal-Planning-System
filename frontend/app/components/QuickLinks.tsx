@@ -59,7 +59,10 @@ export default function QuickLinks({ audience, startPath, simple }: { audience?:
           </Link>
         </p>
       )}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+      {/* One column on phones under 480 px: two columns there left about 80 px
+          for a name, and "ResourceHub" with its new-tab mark spilled out of
+          its tile on phones up to about 450 px wide (December 2026). */}
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
         {shown.map((place) => {
           const { Icon, color, tint } = ICONS[place.key]
           const body = (
@@ -68,7 +71,7 @@ export default function QuickLinks({ audience, startPath, simple }: { audience?:
                 <Icon className={`h-6 w-6 ${color}`} />
               </span>
               <span className="min-w-0">
-                <span className="flex items-center gap-1 text-sm font-semibold text-slate-800">
+                <span className="flex flex-wrap items-center gap-x-1 text-sm font-semibold text-slate-800">
                   {place.name}
                   {place.hub && <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />}
                 </span>

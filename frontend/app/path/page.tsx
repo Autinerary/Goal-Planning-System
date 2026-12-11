@@ -35,6 +35,9 @@ import SupportNotesCard from '../components/SupportNotesCard'
 import Define from '../components/Define'
 import PickUpWhereYouLeftOff from '../components/PickUpWhereYouLeftOff'
 import SuggestedChanges from '../components/SuggestedChanges'
+import ParentFamilyCard from '../components/ParentFamilyCard'
+import SafePrivateCard from '../components/SafePrivateCard'
+import { parentViewOn } from '@/lib/parentView'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 const SERVICE_HUB_URL = process.env.NEXT_PUBLIC_SERVICE_HUB_URL || 'http://localhost:3001'
@@ -57,6 +60,10 @@ export default function PathView() {
   const { supabaseUser, fetchWithAuth } = useAuth()
   const { isSimple, level, setOverride } = useDisclosure()
   const { prefs } = usePreferences()
+  // The parent view (lib/parentView.ts): in Simplified View, a parent's Path is the family's Home: the next step
+  // together, their children, the parent Quick Links and "Safe and private", with nothing game-like in the header.
+  const parentLayout = isSimple && parentViewOn(prefs)
+  const parentFirstName = String(supabaseUser?.user_metadata?.full_name || supabaseUser?.user_metadata?.name || '').trim().split(/\s+/)[0]
   // Display (Riipen Labs, Group 26: "Personalize" as a toggle on the home page).
   const display = useDisplayToggle()
   // Reshuffle the motivational message on every visit (new mount = new seed),
@@ -387,7 +394,7 @@ useEffect(() => {
           <div className="flex min-w-0 items-center gap-4">
             {/* Only today's spirit animal — the pair view showed a weekly user
                 two unrelated days at once. */}
-            {todaysAnimal && (
+            {todaysAnimal && !parentLayout && (
               <div
                 className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-100 to-pink-100 border-2 border-white shadow-md flex items-center justify-center text-2xl"
                 title={`${todaysAnimal.label}: ${todaysAnimal.animal.type}`}
@@ -396,10 +403,16 @@ useEffect(() => {
               </div>
             )}
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 break-words">{userName}&apos;s Path</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 break-words">
+                {parentLayout ? 'Your family’s plan' : <>{userName}&apos;s Path</>}
+              </h1>
               <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                <p className="text-sm text-slate-600">Your journey snapshot</p>
-                <StreakBadge />
+                <p className="text-sm text-slate-600">
+                  {parentLayout
+                    ? `${parentFirstName ? `Hi ${parentFirstName}. ` : ''}One small step at a time, together.`
+                    : 'Your journey snapshot'}
+                </p>
+                {!parentLayout && <StreakBadge />}
                 {/* The "AI-Generated" badge that sat here went (Riipen Labs,
                     Group 18: front-facing AI labels read as impersonal);
                     the plan says once, under your next step, that AI wrote
@@ -413,12 +426,14 @@ useEffect(() => {
               data-tour="simplify"
               onClick={() => setOverride(isSimple ? 'full' : 'simple')}
               className="flex items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:text-purple-700 border border-slate-300 rounded-lg hover:bg-white hover:border-purple-300 transition-all"
-              title={isSimple
+              title={parentLayout
+                ? 'You’re in the parent view. Show all of Autinerary’s features.'
+                : isSimple
                 ? 'You’re in Simple view. Show all features.'
                 : `You’re in ${level === 'full' ? 'Full' : 'Standard'} view. Switch to a simpler layout.`}
             >
               <Map className="w-4 h-4 pref-icon-anim" />
-              {isSimple ? 'Show more' : 'Simplify'}
+              {parentLayout ? 'Show all features' : isSimple ? 'Show more' : 'Simplify'}
             </button>
             {/* How the app looks, in both views (Riipen Labs, Group 26). */}
             <DisplayButton open={display.open} onToggle={display.toggle} />
@@ -527,7 +542,7 @@ useEffect(() => {
         {pathMilestones.length > 0 && (
           <section aria-labelledby="next-step-heading" className="mb-6 rounded-2xl border border-cyan-200 bg-white p-5 shadow-sm">
             <h2 id="next-step-heading" className="text-xs font-semibold uppercase tracking-wide text-cyan-800">
-              {nextMilestone ? 'Your next step' : 'Every step done'}
+              {nextMilestone ? (parentLayout ? 'Your next step together' : 'Your next step') : 'Every step done'}
             </h2>
             {nextMilestone ? (
               <>
@@ -595,6 +610,9 @@ useEffect(() => {
             unless NEXT_PUBLIC_ADAPTATION_OFFERS_ENABLED. Only Accept changes the plan. */}
         {pathData?.id && <SuggestedChanges pathId={pathData.id} onChanged={reloadPath} />}
 
+        {/* ── The parent view: your children, from the Family page (in place of "Planning for someone else?") ── */}
+        {parentLayout && <ParentFamilyCard />}
+
         {/* ── Quick Links, with All places under them (components/QuickLinks.tsx) ── */}
         <QuickLinks audience={prefs.audience} startPath={Boolean(prefs.startPath)} simple={isSimple} />
 
@@ -619,6 +637,9 @@ useEffect(() => {
              slot, so a new person saw two (found going back over Groups 8 to
              11). ── */}
         <CheckinPrompt fallback={<MoreFeaturesOffer fallback={<StarterChecklist stepsDone={doneSteps} fallback={<ProfileCompletion />} />} />} />
+
+        {/* ── The parent view: how we look after your family's information (lib/familyPrivacy.ts) ── */}
+        {parentLayout && <SafePrivateCard />}
 
         {/* ── 2x2 Dashboard Grid (full view; Races and ResourceHub are Quick Links) ── */}
         {!isSimple && (
@@ -881,8 +902,9 @@ useEffect(() => {
              guardian adds a family member and manages their path. Shown to
              everyone in the fuller view, and in Simple view to people who said
              they are here for a child or family member. (This card's old
-             "Learn More" button did nothing; Riipen Labs, Group 3.) ── */}
-        {(!isSimple || prefs.audience === 'child' || prefs.audience === 'family') && (
+             "Learn More" button did nothing; Riipen Labs, Group 3.) The parent
+             view shows the children themselves instead (ParentFamilyCard). ── */}
+        {(!isSimple || prefs.audience === 'child' || prefs.audience === 'family') && !parentLayout && (
           <div className="bg-gradient-to-r from-slate-800 to-slate-900 rounded-2xl p-6 text-white shadow-lg">
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">

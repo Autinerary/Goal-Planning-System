@@ -108,6 +108,8 @@ export interface UserPreferences {
   reminders: ReminderPreferences
   /** Onboarding's first question: who this person is here for. */
   audience?: string | null
+  /** Settings' Parent view switch (lib/parentView.ts); unset, parents ("My child") get it. */
+  parentView?: boolean | null
   /** Onboarding: what they came for (plan, services, community, tools, learning). */
   lookingFor?: string[]
   /** Where they heard about Autinerary, from the post-setup questions (optional). */

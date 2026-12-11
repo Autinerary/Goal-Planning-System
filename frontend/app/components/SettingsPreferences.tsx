@@ -16,6 +16,7 @@ import { LANGUAGES, type LanguageCode } from '@/lib/i18n'
 import { VIEW_PREFERENCES, WIDGET_SIZES, ACCENTS, WEEKLY_PICKS_CONSENT, loadPreferences, type ViewPreference } from '@/lib/preferences'
 import { trackDisplayChoice } from '@/lib/displayChoices'
 import { useDisclosure, type DisclosureLevel } from '@/lib/disclosure'
+import { parentViewOn } from '@/lib/parentView'
 import PushOptIn from './PushOptIn'
 import ReminderFields from './ReminderFields'
 import ColourSettings from './ColourSettings'
@@ -177,6 +178,24 @@ export default function SettingsPreferences() {
           })}
         </div>
         <p className="text-xs text-slate-600 mt-2">New accounts start in Simplified View.</p>
+
+        {/* The parent view (lib/parentView.ts): on by itself for "My child"; anyone can switch it on or off. */}
+        <label className="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 p-4 text-sm text-slate-700 cursor-pointer" data-parent-view-switch>
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4"
+            checked={parentViewOn(prefs)}
+            onChange={(e) => update({ parentView: e.target.checked })}
+          />
+          <span>
+            <span className="block font-semibold text-slate-800">Parent view</span>
+            <span className="block text-xs text-slate-600 mt-0.5">
+              In Simplified View, a calmer Home for parents: your next step together, your children, places for families, and
+              how we keep your family’s information safe, with four tabs (Home, Calendar, Family, Resources). On for people who
+              chose “My child” when asked who they are here for.
+            </span>
+          </span>
+        </label>
       </section>
 
       {/* ── Colours: the theme and how strong ─────────────────────

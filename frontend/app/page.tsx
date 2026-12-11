@@ -280,6 +280,10 @@ export default function HomePage() {
               <a href="#how" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
                 Learn what to expect
               </a>
+              <span aria-hidden="true" className="text-slate-500"> · </span>
+              <Link href="/parents" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
+                For parents
+              </Link>
             </p>
           </div>
         </div>
@@ -388,6 +392,9 @@ export default function HomePage() {
                 </div>
                 <p className="mt-2 text-sm text-slate-600">
                   Parents, caregivers, educators and allies can sign up too. Ontario parents get <Link href="/kits" className="font-medium text-indigo-700 underline underline-offset-2">starter kits</Link> for assessment and school support.
+                </p>
+                <p className="mt-2 text-sm">
+                  <Link href="/parents" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">What Autinerary does for parents</Link>
                 </p>
               </div>
             </div>

@@ -55,7 +55,9 @@ const publicRoutes = ['/', '/start', '/login', '/signup', '/forgot-password', '/
   '/agents/community', '/settings/models/community',
   // Who we are, the cookie and refund policies, deleting your data, credits, and "Stop these emails" from an email
   // (the compliance checklist, November 2026): for anyone, with or without an account.
-  '/about', '/cookies', '/refunds', '/delete-my-data', '/credits', '/emails/stop']
+  '/about', '/cookies', '/refunds', '/delete-my-data', '/credits', '/emails/stop',
+  // What Autinerary does for parents (app/parents), December 2026.
+  '/parents']
 const isPublicRoute = (pathname: string) => publicRoutes.includes(pathname) || pathname === '/kits' || pathname.startsWith('/kits/')
 const AGE_ROUTE = '/auth/age'
 

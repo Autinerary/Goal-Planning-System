@@ -2,8 +2,11 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Map, Flag, Milestone, CalendarDays, CheckSquare, GitCompare } from 'lucide-react'
+import { Map, Flag, Milestone, CalendarDays, CheckSquare, GitCompare, Home, Users, Search, ExternalLink } from 'lucide-react'
 import { useDisclosure } from '@/lib/disclosure'
+import { useParentView } from '@/lib/useParentView'
+import { PARENT_TABS, parentTabFor, parentTabsShownOn, type ParentTabKey } from '@/lib/parentView'
+import { goHubHref } from '@/lib/serviceHub'
 
 /**
  * ViewTabs — the "Tabs flow" navigation across the five main screens.
@@ -30,7 +33,11 @@ const FLOW_PREFIXES = ['/path', '/races', '/milestones', '/calendar', '/tasks', 
 export default function ViewTabs() {
   const pathname = usePathname()
   const { isSimple } = useDisclosure()
+  const parent = useParentView()
   if (!pathname) return null
+
+  // The parent view (lib/parentView.ts): four tabs instead of the plan's five.
+  if (parent.on) return parentTabsShownOn(pathname) ? <ParentTabs pathname={pathname} /> : null
 
   const onFlowRoute = FLOW_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))
   if (!onFlowRoute) return null
@@ -89,6 +96,65 @@ export default function ViewTabs() {
             <span>Compare</span>
           </Link>
           </>}
+        </nav>
+      </div>
+    </div>
+  )
+}
+
+const PARENT_ICONS: Record<ParentTabKey, typeof Home> = { home: Home, calendar: CalendarDays, family: Users, resources: Search }
+
+/**
+ * The parent view's tabs: Home, Calendar, Family and Resources, a little
+ * larger than the plan's and with no arrows between them, since they are
+ * places rather than steps in a flow. Resources opens ResourceHub in a new
+ * tab, signed in, as the Quick Links do. On phones the four share the width,
+ * each icon over its name, so all four show from 320 px wide without
+ * scrolling sideways; from 640 px they are pills in a row.
+ */
+function ParentTabs({ pathname }: { pathname: string }) {
+  const active = parentTabFor(pathname)
+  return (
+    <div className="border-b border-white/50 surface-veil" data-parent-tabs>
+      <div className="max-w-5xl mx-auto px-2 sm:px-4">
+        <nav className="grid grid-cols-4 gap-1 py-1.5 sm:flex sm:items-center sm:py-2" aria-label="Parent view">
+          {PARENT_TABS.map((tab) => {
+            const Icon = PARENT_ICONS[tab.key]
+            const isActive = active === tab.key
+            const cls = `flex min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-1 py-1.5 text-xs font-semibold transition-all min-[360px]:text-sm sm:flex-shrink-0 sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-3 sm:py-2 ${
+              isActive ? 'bg-indigo-600 text-white shadow hover:bg-indigo-700 active:bg-indigo-800' : 'text-slate-700 hover:bg-white/70'
+            }`
+            return tab.hub ? (
+              <a
+                key={tab.key}
+                href={goHubHref(tab.href)}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-info={`Opens ${tab.label}: ${tab.info}.`}
+                className={cls}
+              >
+                {/* The new-tab mark sits by the icon on phones and after the name from 640 px. */}
+                <span className="flex items-center gap-0.5">
+                  <Icon className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
+                  <ExternalLink className="h-3 w-3 sm:hidden" aria-hidden="true" />
+                </span>
+                <span>{tab.label}</span>
+                <ExternalLink className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
+                <span className="sr-only"> (opens ResourceHub in a new tab)</span>
+              </a>
+            ) : (
+              <Link
+                key={tab.key}
+                href={tab.href}
+                aria-current={isActive ? 'page' : undefined}
+                data-info={`Opens ${tab.label}: ${tab.info}.`}
+                className={cls}
+              >
+                <Icon className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
+                <span>{tab.label}</span>
+              </Link>
+            )
+          })}
         </nav>
       </div>
     </div>
