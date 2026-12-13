@@ -168,6 +168,11 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+# No-AI mode (core/no_ai.py): whose request this is, and whether they have it on, before any route runs. Added
+# before CORS, so CORS stays outermost and its headers are on every answer.
+from core.no_ai import NoAiMiddleware
+app.add_middleware(NoAiMiddleware)
+
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,

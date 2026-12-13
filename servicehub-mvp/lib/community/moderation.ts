@@ -120,6 +120,9 @@ export interface ReviewFlag {
 export async function reviewFlag(text: string): Promise<ReviewFlag> {
   const key = process.env.OPENAI_API_KEY
   if (!key || !text.trim()) return { flag: null, reason: null, selfHarm: false }
+  // No-AI mode (lib/noAi.ts): what this person wrote isn't sent to the service. The word rules above have already
+  // run, and reports and moderators remain.
+  if (await (await import('@/lib/noAiServer')).viewerNoAi()) return { flag: null, reason: null, selfHarm: false }
   try {
     const res = await fetch('https://api.openai.com/v1/moderations', {
       method: 'POST',

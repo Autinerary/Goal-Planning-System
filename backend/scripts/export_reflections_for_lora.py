@@ -152,6 +152,25 @@ def _to_messages(row: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     }
 
 
+def _without_no_ai(sb, rows):
+    """`rows` without those of accounts with No-AI mode on (profiles.preferences.noAi; backend/core/no_ai.py):
+    nothing of theirs trains a model. If the switches can't be read this raises, so the job stops instead of
+    going ahead without knowing."""
+    off = set()
+    start = 0
+    while True:
+        batch = (sb.table("profiles").select("id").eq("preferences->>noAi", "true")
+                 .range(start, start + 999).execute().data or [])
+        off.update(str(r["id"]) for r in batch)
+        if len(batch) < 1000:
+            break
+        start += 1000
+    kept = [r for r in rows if str(r.get("user_id")) not in off]
+    if len(kept) != len(rows):
+        print(f"  left out {len(rows) - len(kept)} rows of accounts with No-AI mode on.")
+    return kept
+
+
 def fetch_rows(min_reward: float) -> List[Dict[str, Any]]:
     sb = get_supabase()
     if sb is None:
@@ -186,7 +205,7 @@ def fetch_rows(min_reward: float) -> List[Dict[str, Any]]:
             break
         offset += page_size
     print(f"  fetched {len(rows)} rows.")
-    return rows
+    return _without_no_ai(sb, rows)
 
 
 def main() -> int:

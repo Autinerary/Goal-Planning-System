@@ -225,6 +225,25 @@ def _to_messages(row: dict) -> dict | None:
     }
 
 
+def _without_no_ai(sb, rows):
+    """`rows` without those of accounts with No-AI mode on (profiles.preferences.noAi; backend/core/no_ai.py):
+    nothing of theirs trains a model. If the switches can't be read this raises, so the job stops instead of
+    going ahead without knowing."""
+    off = set()
+    start = 0
+    while True:
+        batch = (sb.table("profiles").select("id").eq("preferences->>noAi", "true")
+                 .range(start, start + 999).execute().data or [])
+        off.update(str(r["id"]) for r in batch)
+        if len(batch) < 1000:
+            break
+        start += 1000
+    kept = [r for r in rows if str(r.get("user_id")) not in off]
+    if len(kept) != len(rows):
+        print(f"  left out {len(rows) - len(kept)} rows of accounts with No-AI mode on.")
+    return kept
+
+
 def _fetch_corpus() -> list[dict]:
     """Pull qualifying reflections from Supabase. Runs INSIDE the Modal container."""
     from supabase import create_client  # imported here so it lives in train_image only
@@ -255,6 +274,7 @@ def _fetch_corpus() -> list[dict]:
             break
         offset += page_size
 
+    rows = _without_no_ai(sb, rows)
     messages = [m for m in (_to_messages(r) for r in rows) if m is not None]
     print(f"  fetched {len(rows)} rows, {len(messages)} usable training examples.")
     return messages
@@ -347,6 +367,7 @@ def _build_dpo_pairs() -> list[dict]:
             break
         offset += page_size
 
+    rows = _without_no_ai(sb, rows)
     # Bucket every row by (situation, polarity).
     from collections import defaultdict
     chosen_by_situation: dict[tuple, list[dict]] = defaultdict(list)

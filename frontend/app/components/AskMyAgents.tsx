@@ -6,6 +6,7 @@
  * planner's back). Nothing is changed until they press it.
  */
 import { useEffect, useState } from 'react'
+import { useNoAi } from '@/lib/useNoAi'
 import Link from 'next/link'
 import { Agent, PersonData, STEP_REVIEW, StepReview, contextFor, loadAgents, readStepReview } from '@/lib/agents'
 import { runnerFor, whereItRuns } from '../agents/run'
@@ -16,7 +17,7 @@ type Props = {
   onUsed: (step: { name: string; description: string; edited: boolean }) => void
 }
 
-export default function AskMyAgents({ step, data, onUsed }: Props) {
+function AskMyAgentsInner({ step, data, onUsed }: Props) {
   const [agents, setAgents] = useState<Agent[]>([])
   const [agentId, setAgentId] = useState('')
   const [where, setWhere] = useState<{ ready: boolean; words: string } | null>(null)
@@ -116,4 +117,10 @@ export default function AskMyAgents({ step, data, onUsed }: Props) {
       )}
     </section>
   )
+}
+
+/** In No-AI mode (lib/noAi.ts) this isn't offered: it only exists to ask a model. */
+export default function AskMyAgents(props: Parameters<typeof AskMyAgentsInner>[0]) {
+  const noAi = useNoAi()
+  return noAi ? null : <AskMyAgentsInner {...props} />
 }

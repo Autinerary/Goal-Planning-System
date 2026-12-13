@@ -276,7 +276,10 @@ class AutoGenOrchestrator:
         if not self.initialized:
             await self.initialize()
         
-        if SIMULATION_MODE or not AUTOGEN_AVAILABLE:
+        # Also when no model may be used for this person (core/llm.py, no_model_here: No-AI mode, or work asked to
+        # be done without AI): the group chat below would send their profile to a model without asking.
+        from core import llm
+        if SIMULATION_MODE or not AUTOGEN_AVAILABLE or llm.no_model_here():
             # In simulation mode, use the original orchestrator logic
             from core.orchestrator import Orchestrator
             fallback = Orchestrator()
@@ -322,7 +325,8 @@ class AutoGenOrchestrator:
         if not self.initialized:
             await self.initialize()
         
-        if SIMULATION_MODE or not AUTOGEN_AVAILABLE:
+        from core import llm, no_ai
+        if SIMULATION_MODE or not AUTOGEN_AVAILABLE or llm.no_model_here() or no_ai.is_on(user_id):
             from core.orchestrator import Orchestrator
             fallback = Orchestrator()
             await fallback.initialize()

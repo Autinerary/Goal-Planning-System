@@ -92,13 +92,29 @@ export function cleanModelName(value: string): string | null {
   return /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/.test(name) ? name : null
 }
 
+/**
+ * No-AI mode (lib/noAi.ts: `noAi` in the saved preferences, lib/preferences.ts) turns the person's own model off
+ * too: nothing they type goes to a model, on their device either. Read from the same storage without importing
+ * either file, so this one stays testable by itself (lib/noAi.test.mjs checks the two names).
+ */
+const PREFERENCES_KEY = 'autinerary_preferences'
+export function noAiInStorage(storage: Storage | null = browserStorage()): boolean {
+  try {
+    return JSON.parse(storage?.getItem(PREFERENCES_KEY) || 'null')?.noAi === true
+  } catch {
+    return false
+  }
+}
+export const NO_AI_OWN_MODEL = 'No-AI mode is on, so nothing is sent to a model, on your device either. You can turn it off in Settings.'
+
 export function loadOwnModel(storage: Storage | null = browserStorage()): OwnModelSettings {
   try {
     const raw = storage?.getItem(STORAGE_KEY)
     if (!raw) return DEFAULT_OWN_MODEL
     const parsed = JSON.parse(raw)
     return {
-      enabled: parsed?.enabled === true,
+      // Never on in No-AI mode, whatever was saved: everything that asks "is their own model on?" reads this.
+      enabled: parsed?.enabled === true && !noAiInStorage(storage),
       baseUrl: cleanBaseUrl(parsed?.baseUrl) ?? DEFAULT_OWN_MODEL.baseUrl,
       model: cleanModelName(parsed?.model) ?? DEFAULT_OWN_MODEL.model,
       runtime: parsed?.runtime === 'browser' ? 'browser' : 'ollama',
@@ -249,6 +265,8 @@ async function askOllama(native: string, model: string, settings: OwnModelSettin
  *  server on this machine through the OpenAI-compatible one. */
 export async function askOwnModel(settings: OwnModelSettings, ask: Ask, fetchFn: FetchFn = fetch,
                                   timeoutMs = 170_000): Promise<string> {
+  // The last step before words leave the page for a model: refused in No-AI mode, whoever asked.
+  if (noAiInStorage()) throw new Error(NO_AI_OWN_MODEL)
   const think = !!ask.think && settings.thinking === 'main'
   if (settings.runtime === 'browser') {
     return (await import('./browserModel')).askBrowserModel(settings.browserModel, { ...ask, think })

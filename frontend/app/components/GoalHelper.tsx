@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useNoAi } from '@/lib/useNoAi'
 import { MessageSquareText, LifeBuoy, Check } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { track } from '@/lib/funnel'
@@ -49,7 +50,7 @@ const UNAVAILABLE = 'The goal helper isn’t available just now. Pick a category
  * typed is stored, or sent to the funnel: the events say only that the helper
  * answered, and that a suggestion was added.
  */
-export default function GoalHelper({
+function GoalHelperInner({
   ideas,
   categoryLabel,
   audience,
@@ -228,4 +229,10 @@ export default function GoalHelper({
       )}
     </section>
   )
+}
+
+/** In No-AI mode (lib/noAi.ts) this isn't offered: it only exists to ask a model. */
+export default function GoalHelper(props: Parameters<typeof GoalHelperInner>[0]) {
+  const noAi = useNoAi()
+  return noAi ? null : <GoalHelperInner {...props} />
 }

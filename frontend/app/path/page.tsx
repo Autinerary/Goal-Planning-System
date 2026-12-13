@@ -292,6 +292,8 @@ export default function PathView() {
     | (ProgressMilestone & { name?: string; title?: string })
     | undefined
   const doneSteps = pathMilestones.filter((m) => completedMilestoneIds.has(m.id)).length
+  // Every step named from a template: no model wrote this plan (No-AI mode, or none answered).
+  const planFromTemplates = pathMilestones.length > 0 && pathMilestones.every((m) => (m as { nameSource?: string }).nameSource === 'template')
 
   const ultimateDream = pathData?.userProfile?.ultimateDream || 'Become a successful professional who thrives with my unique strengths'
   const overallProgress = races.length > 0
@@ -610,8 +612,12 @@ useEffect(() => {
                 {/* AI named once, where it worked (Group 18: "introducing AI
                     transparently only at the specific step where it
                     functions"). */}
-                <p className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-600">
-                  Your plan&apos;s steps were written with AI from your answers.{' '}
+                {/* A plan made in No-AI mode, or when no model answered, comes from the templates (the backend
+                    marks each step: nameSource). Say which it was. */}
+                <p className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-600" data-plan-source>
+                  {planFromTemplates
+                    ? 'Your plan’s steps came from our templates for each life area, not from AI. '
+                    : 'Your plan’s steps were written with AI from your answers. '}
                   <Link href="/help#ai" className="font-medium text-indigo-800 underline underline-offset-2">How Autinerary uses AI</Link>
                 </p>
               </>

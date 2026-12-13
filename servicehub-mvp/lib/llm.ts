@@ -5,6 +5,7 @@
  */
 
 import OpenAI from 'openai'
+import { viewerNoAi } from '@/lib/noAiServer'
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY || ''
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini'
@@ -66,6 +67,8 @@ export async function completeText(
 ): Promise<string | null> {
   const client = getClient()
   if (!client) return null
+  // No-AI mode (lib/noAi.ts): nothing is sent for this person; the caller uses its rules.
+  if (await viewerNoAi()) return null
   try {
     const res = await client.chat.completions.create({
       model: OPENAI_MODEL,
@@ -93,6 +96,8 @@ export async function completeJSON<T = Record<string, unknown>>(
 ): Promise<T | null> {
   const client = getClient()
   if (!client) return null
+  // No-AI mode (lib/noAi.ts): nothing is sent for this person; the caller uses its rules.
+  if (await viewerNoAi()) return null
   try {
     const res = await client.chat.completions.create({
       model: OPENAI_MODEL,

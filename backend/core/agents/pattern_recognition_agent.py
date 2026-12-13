@@ -199,6 +199,11 @@ class PatternRecognitionAgent(BaseAgent):
         from core import device_llm
         if device_llm.current() is not None:
             return None
+        # Nor when no model may be used at all: an account with No-AI mode on (core/no_ai.py), or work the person
+        # asked to be done without AI. A journal entry saved "without AI" used to send this summary all the same.
+        from core import llm
+        if llm.no_model_here():
+            return None
         text = build_embedding_text(barriers=barriers, goals=goals, profile=profile)
         try:
             response = await self._openai_client.embeddings.create(

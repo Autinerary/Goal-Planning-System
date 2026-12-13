@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, Suspense, useMemo } from 'react'
+import { noAiOn } from '@/lib/noAi'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Zap, Battery, BatteryLow, X, Check, Calendar, ArrowLeft, Download, Upload } from 'lucide-react'
@@ -1119,12 +1120,15 @@ function CalendarContent() {
             </div>
           )}
           {/* Add your own task (Chi) */}
+          {/* Not in No-AI mode (lib/noAi.ts): the photo is read by a model. */}
+          {!noAiOn(prefs) && (
           <button
             onClick={() => setShowPhotoImport(true)}
             className="ml-auto px-4 py-2 rounded-lg font-medium text-sm border border-cyan-300 text-cyan-700 hover:bg-cyan-50 transition-all"
           >
             📷 Add from photo
           </button>
+          )}
         </div>
 
         {/* Ideas for a free slot (Riipen Labs, Group 34: "allow the calendar

@@ -20,6 +20,8 @@ import { makePlanOnDevice, ownModelError } from '@/lib/deviceRun'
 import { createClient } from '@/lib/supabase/client'
 import { track } from '@/lib/funnel'
 import HubFirstGate, { FROM_HUB_NOTE_KEY } from './HubFirstGate'
+import { useNoAi } from '@/lib/useNoAi'
+import NoAiChoice from '../components/NoAiChoice'
 import { wakeBackend } from '@/lib/wakeBackend'
 import { ownLocalProfile } from '@/lib/personalData'
 import { START_FOR_KEY, START_NEED_KEY, START_GOALS, isStartGoal, isStartRole, suggestedStart } from '@/lib/startHere'
@@ -811,7 +813,10 @@ function OnboardingSetup() {
   }
   // Setup as a chat (components/ChatSetup, Riipen Labs, Group 11): the same
   // two questions, answered in a conversation; the extras stay the form.
-  const [chatMode, setChatMode] = useState(false)
+  const [chatModeChosen, setChatMode] = useState(false)
+  // No-AI mode (lib/noAi.ts): setup is the form; the chat version asks a model for ideas.
+  const noAi = useNoAi()
+  const chatMode = chatModeChosen && !noAi
 
   // Clear autosave + consumed path seed on successful submission
   const clearAutosave = () => {
@@ -1737,11 +1742,14 @@ function OnboardingSetup() {
                 )}
               </fieldset>
 
+              {/* Not in No-AI mode (lib/noAi.ts): the chat version asks a model for goal ideas. */}
+              {!noAi && (
               <p className="mt-4 text-sm">
                 <button type="button" onClick={() => setChatMode(true)} className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
                   Prefer to answer by chatting? Try the chat version
                 </button>
               </p>
+              )}
             </div>
           )}
 
@@ -2110,6 +2118,9 @@ function OnboardingSetup() {
                   )
                 })}
               </div>
+
+              {/* No-AI mode, offered before the first AI work: the plan (lib/noAi.ts). */}
+              <NoAiChoice />
 
               {/* Optional AI help for the hardest question in setup (Riipen
                   Labs, Group 11): one line until asked for. After the ideas

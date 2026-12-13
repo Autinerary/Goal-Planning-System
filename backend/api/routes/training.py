@@ -22,7 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from api.auth_guard import current_user_id
-from core import scrubber
+from core import no_ai, scrubber
 from database.supabase_client import get_supabase
 
 router = APIRouter()
@@ -221,6 +221,10 @@ async def my_items(user_id: str = Depends(current_user_id)):
 async def scrub_mine(body: ScrubIn, user_id: str = Depends(current_user_id)):
     if (body.items is None) == (body.texts is None):
         raise HTTPException(status_code=422, detail="Send either items or texts.")
+    # No-AI mode (core/no_ai.py): the scrubber finds names with a language model, and what it prepares is for
+    # tuning one, so it doesn't read their words.
+    if await asyncio.to_thread(no_ai.is_on, user_id):
+        raise HTTPException(status_code=403, detail=no_ai.REFUSED)
     sb = _supabase()
     names = await asyncio.to_thread(known_names, sb, user_id)
     if body.texts is not None:
@@ -248,6 +252,9 @@ def _scrubber_version():
 async def record_consent(body: ConsentIn, user_id: str = Depends(current_user_id)):
     """Which items the person approved, when, and with which scrubber. Only their own items, only with the scrubber
     that runs now (so the version recorded is the one that actually scrubbed them), and never any text."""
+    # No-AI mode (core/no_ai.py): nothing of theirs is approved for tuning a model.
+    if await asyncio.to_thread(no_ai.is_on, user_id):
+        raise HTTPException(status_code=403, detail=no_ai.REFUSED)
     if body.scrubberVersion != (await asyncio.to_thread(_scrubber_version))[0]:
         raise HTTPException(status_code=409, detail="The scrubber has changed since you checked these. Please check them again.")
     keys: List[tuple] = []

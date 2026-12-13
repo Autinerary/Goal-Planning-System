@@ -6,6 +6,7 @@
 // navigation's confirmations.
 
 import { loadPreferences } from '@/lib/preferences'
+import { localVoice, noAiOn } from '@/lib/noAi'
 
 export const SPEECH_RATES = [
   { id: 0.8, label: 'Slower' },
@@ -27,10 +28,10 @@ export function speechSupported(): boolean {
 const NATURAL = /natural|neural|enhanced|premium|online|google/i
 
 /** The voices for a language, more natural-sounding ones first. */
-export function voicesFor(language: string, voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice[] {
+export function voicesFor(language: string, voices: SpeechSynthesisVoice[], localOnly = false): SpeechSynthesisVoice[] {
   const base = (language || 'en').split('-')[0].toLowerCase()
   return voices
-    .filter((v) => v.lang.toLowerCase().startsWith(base))
+    .filter((v) => v.lang.toLowerCase().startsWith(base) && (!localOnly || v.localService))
     .sort((a, b) => Number(NATURAL.test(b.name)) - Number(NATURAL.test(a.name)) || a.name.localeCompare(b.name))
 }
 
@@ -50,13 +51,21 @@ export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   })
 }
 
-function utteranceFor(text: string): SpeechSynthesisUtterance {
+function utteranceFor(text: string): SpeechSynthesisUtterance | null {
   const prefs = loadPreferences()
   const a = prefs.accessibility
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = prefs.language
   utterance.rate = a.speechRate || 1
   utterance.volume = a.speechVolume ?? 1
+  if (noAiOn(prefs)) {
+    // Nothing is read aloud by a voice off this device; with none here, nothing is read aloud.
+    const voice = localVoice(window.speechSynthesis.getVoices(), prefs.language, a.voiceName)
+    if (!voice) return null
+    utterance.voice = voice
+    utterance.lang = voice.lang
+    return utterance
+  }
   if (a.voiceName) {
     const voice = window.speechSynthesis.getVoices().find((v) => v.name === a.voiceName)
     if (voice) {
@@ -71,6 +80,7 @@ function utteranceFor(text: string): SpeechSynthesisUtterance {
 export function speak(text: string): SpeechSynthesisUtterance | null {
   if (!speechSupported() || !text) return null
   const utterance = utteranceFor(text)
+  if (!utterance) return null
   window.speechSynthesis.cancel()
   window.speechSynthesis.speak(utterance)
   return utterance
@@ -104,8 +114,11 @@ export function speechChunks(text: string, max = 220): string[] {
 export function speakAll(chunks: string[], onEnd?: () => void): void {
   if (!speechSupported() || !chunks.length) return onEnd?.()
   window.speechSynthesis.cancel()
+  // In No-AI mode with no voice on this device, nothing is read aloud (utteranceFor).
+  if (!utteranceFor(chunks[0])) return onEnd?.()
   chunks.forEach((chunk, i) => {
     const u = utteranceFor(chunk)
+    if (!u) return
     if (i === chunks.length - 1) {
       u.onend = () => onEnd?.()
       u.onerror = () => onEnd?.()

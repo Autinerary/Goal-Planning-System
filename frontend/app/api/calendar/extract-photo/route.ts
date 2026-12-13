@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
+import { noAiFor, noAiRefusal } from '@/lib/noAiServer'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,6 +30,8 @@ export async function POST(req: NextRequest) {
   const supabase = createServerSupabase()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Sign-in required' }, { status: 401 })
+  // No-AI mode (lib/noAi.ts): this route only exists to send what they gave us to a model.
+  if (await noAiFor(supabase, user.id)) return noAiRefusal()
 
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {

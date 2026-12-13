@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
+import { noAiFor } from '@/lib/noAiServer'
 import { aboutMeForAssistant } from '@/lib/aboutMe'
 
 // Proxies at request time (never prerendered).
@@ -67,6 +68,10 @@ export async function POST(request: NextRequest) {
     // person-first, read from their own row like About me.
     let languageStyle: string | null = null
     const { data: { user } } = await supabase.auth.getUser()
+    // No-AI mode (lib/noAi.ts): what they typed goes no further. The backend refuses too (core/no_ai.py).
+    if (user && await noAiFor(supabase, user.id)) {
+      return NextResponse.json({ reply: 'No-AI mode is on, so the assistant is off. You can turn it back on in Settings.', noAi: true })
+    }
     if (user && !agent) {
       const { data: row } = await supabase.from('profiles').select('aboutMe:preferences->aboutMe, languageStyle:preferences->>languageStyle').eq('id', user.id).maybeSingle()
       aboutMe = aboutMeForAssistant((row as { aboutMe?: any } | null)?.aboutMe)

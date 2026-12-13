@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { noAiOn } from '@/lib/noAi'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, Type, Contrast, Zap, BookOpen, Underline, RotateCcw, Palette, Maximize, Volume2, Moon, Leaf } from 'lucide-react'
 import { usePreferences } from '../../context/usePreferences'
@@ -30,7 +31,7 @@ export default function AccessibilitySettingsPage() {
   useEffect(() => {
     setCanSpeak(speechSupported())
     let cancelled = false
-    loadVoices().then((all) => { if (!cancelled) setVoices(voicesFor(prefs.language, all)) })
+    loadVoices().then((all) => { if (!cancelled) setVoices(voicesFor(prefs.language, all, noAiOn(prefs))) })
     return () => { cancelled = true }
   }, [prefs.language])
 

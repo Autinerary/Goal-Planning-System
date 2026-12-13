@@ -97,9 +97,25 @@ async def reindex_user(sb, orchestrator, user_id: str) -> bool:
     The reads run in a worker thread: supabase-py is synchronous, and on the
     event loop they held every other request (bug audit, 17 November 2026).
     """
+    # No-AI mode (core/no_ai.py): nothing about them is embedded, and the vector they had is taken out, so they are
+    # no longer matched with similar people either. Turning the mode off lets the next plan or rating add them back.
+    from core import no_ai
+    if await asyncio.to_thread(no_ai.read, user_id, sb):
+        await asyncio.to_thread(forget, sb, user_id)
+        return False
     state = await asyncio.to_thread(current_profile, sb, user_id)
     if state is None:
         return False
+    with no_ai.acting_for(user_id, on=False):
+        return await _index(orchestrator, user_id, state)
+
+
+def forget(sb, user_id: str) -> None:
+    """Takes one person's vector out of the index."""
+    sb.table("pattern_user_embeddings").delete().eq("user_id", user_id).execute()
+
+
+async def _index(orchestrator, user_id: str, state: Dict[str, Any]) -> bool:
     return await orchestrator.index_user(
         user_id=user_id,
         user_profile=state["profile"],

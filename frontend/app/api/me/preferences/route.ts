@@ -1,7 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { NO_AI_KEY } from '@/lib/noAi'
 
 const SERVER_ONLY_KEYS = ['lookups']
+
+/** The two places a summary of a person is kept as a vector: the app's pattern index, and ResourceHub's. */
+async function forgetVectors(userId: string) {
+  try {
+    const admin = createAdminClient()
+    const results = await Promise.all([
+      admin.from('pattern_user_embeddings').delete().eq('user_id', userId),
+      admin.from('user_embeddings').delete().eq('user_id', userId),
+    ])
+    for (const { error } of results) if (error) console.error('[preferences] no-AI: a vector was not removed:', error.message)
+  } catch (e) {
+    console.error('[preferences] no-AI: vectors not removed:', (e as Error).message)
+  }
+}
 
 /**
  * GET /api/me/preferences
@@ -74,6 +90,8 @@ export async function POST(req: NextRequest) {
   const current = (existing?.preferences as Record<string, any>) || {}
   // Keys only the server writes: a page can't set or clear them (the old look-up counter lived here).
   for (const key of SERVER_ONLY_KEYS) delete (patch as Record<string, unknown>)[key]
+  // No-AI mode (lib/noAi.ts) is on or off, nothing in between: anything else is dropped, not saved.
+  if (NO_AI_KEY in patch && typeof patch[NO_AI_KEY] !== 'boolean') delete (patch as Record<string, unknown>)[NO_AI_KEY]
   const merged: Record<string, any> = { ...current, ...patch }
   if (patch.layout || current.layout) {
     merged.layout = { ...(current.layout || {}), ...(patch.layout || {}) }
@@ -100,6 +118,10 @@ export async function POST(req: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
+
+  // Turning No-AI mode on: their vectors come out of "people like you" matching, here and in ResourceHub
+  // (the backend and ResourceHub stop making new ones). Best effort: the mode itself is already saved.
+  if (patch[NO_AI_KEY] === true && current[NO_AI_KEY] !== true) await forgetVectors(user.id)
 
   return NextResponse.json({ preferences: merged })
 }

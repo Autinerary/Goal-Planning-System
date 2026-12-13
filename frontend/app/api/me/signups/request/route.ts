@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email'
 import { mapFields } from '@/lib/formMapper'
+import { noAiFor } from '@/lib/noAiServer'
 import { robotBrowser } from '@/lib/signupBrowser'
 import { SIGNUP_KIT_SOURCE } from '@/lib/signupKitSource'
 import { robotContact } from '@/lib/signupRobot'
@@ -55,6 +56,9 @@ export async function POST(req: NextRequest) {
   if (!resource) return NextResponse.json({ error: 'No such service.' }, { status: 404 })
   const how = howToRequest(resource)
   const robotOn = process.env.SIGNUP_ROBOT === 'on'
+  // No-AI mode (lib/noAi.ts): the form's labels aren't sent to a model to be read; fields it can't place by their
+  // own names are left for the person, as when the AI isn't set up.
+  const noAi = await noAiFor(admin, user.id)
   if (how === 'none') return NextResponse.json({ error: 'There’s no online way to reach them yet.', how }, { status: 400 })
   if (how === 'form' && !robotOn) return NextResponse.json({ error: 'Requests through a website’s form aren’t switched on yet.', how }, { status: 409 })
 
@@ -126,7 +130,7 @@ export async function POST(req: NextRequest) {
     if (!b) detail = 'The robot couldn’t start.'
     else {
       try {
-        const r = await robotContact(b, SIGNUP_KIT_SOURCE, website!, { firstName: input.firstName, lastName: input.lastName, email: input.email, phone: input.extras.phone, message: formMessage(input), subject: formSubject(input) }, { map: mapFields, timeoutMs: 70000 })
+        const r = await robotContact(b, SIGNUP_KIT_SOURCE, website!, { firstName: input.firstName, lastName: input.lastName, email: input.email, phone: input.extras.phone, message: formMessage(input), subject: formSubject(input) }, { map: noAi ? undefined : mapFields, timeoutMs: 70000 })
         if (r.status === 'requested') {
           status = 'requested'
           detail = r.detail || null

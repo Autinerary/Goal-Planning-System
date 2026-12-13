@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { generateUserEmbeddingJob } from '@/lib/embeddings/background-jobs'
 import { orchestrator } from '@/lib/agents/orchestrator'
+import { withNoAi } from '@/lib/noAiServer'
 import type { UserRequest } from '@/lib/agents/orchestrator/types'
 import type { Json, Location } from '@/types/database'
 import { geocodeLocation } from '@/lib/geocode'
@@ -311,7 +312,9 @@ export async function POST(request: NextRequest) {
         barriers,
       }
 
-      const orchestrationResult = await orchestrator.handleRequest(userRequest)
+      // No-AI mode (lib/noAi.ts): the app forwards this without a sign-in and says when its person has the mode
+      // on (frontend app/api/recommendations); everything this request does then goes without a model.
+      const orchestrationResult = await withNoAi((body as { noAi?: unknown })?.noAi === true, () => orchestrator.handleRequest(userRequest))
       const recommendationOutput = orchestrationResult.agentOutputs.RecommendationAgent
 
       if (recommendationOutput && recommendationOutput.resources) {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { skipVectorFor } from '@/lib/noAiServer'
 import {
   generateBarrierEmbedding,
   generateResourceEmbedding,
@@ -96,6 +97,11 @@ async function generateUserEmbedding(
       }
     }
 
+    // No-AI mode (lib/noAi.ts): no vector of this person is made, and the one they had is taken out.
+    if (await skipVectorFor(userId, { forget: true })) {
+      return NextResponse.json({ message: 'No-AI mode is on, so no embedding is made for this account.', userId, noAi: true })
+    }
+
     // Get user barriers
     const barriers = await getUserBarriers(userId)
 
@@ -174,6 +180,11 @@ async function generateResourceEmbeddingData(
           resourceId,
         })
       }
+    }
+
+    // No-AI mode (lib/noAi.ts): what its author wrote isn't put through the model.
+    if (await skipVectorFor((resource as { submitted_by?: string | null }).submitted_by)) {
+      return NextResponse.json({ message: 'Its author has No-AI mode on, so no embedding is made for this listing.', resourceId, noAi: true })
     }
 
     // Generate embeddings

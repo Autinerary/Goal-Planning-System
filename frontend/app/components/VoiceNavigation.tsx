@@ -6,6 +6,7 @@ import { Mic, MicOff } from 'lucide-react'
 import { usePreferences } from '../context/usePreferences'
 import { goHubHref } from '@/lib/serviceHub'
 import { speak, speakAll } from '@/lib/speech'
+import { noAiOn } from '@/lib/noAi'
 import { VOICE_HELP, bestMatch, parseVoiceCommand } from '@/lib/voiceCommands'
 
 interface Recognition {
@@ -63,7 +64,8 @@ export default function VoiceNavigation() {
   const [listening, setListening] = useState(false)
   const [message, setMessage] = useState('')
 
-  const enabled = Boolean(prefs.accessibility.voiceNavigation)
+  // Off in No-AI mode (lib/noAi.ts): the browser sends what it hears to its maker's speech service.
+  const enabled = Boolean(prefs.accessibility.voiceNavigation) && !noAiOn(prefs)
   useEffect(() => () => { on.current = false; recognition.current?.abort() }, [])
   useEffect(() => {
     if (!enabled) {

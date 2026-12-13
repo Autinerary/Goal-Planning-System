@@ -198,8 +198,15 @@ def run_checks(sb, user_id: str, agent: AgentIn, post=None) -> Dict[str, Any]:
     content is checked only once the words and rules checks pass, so what goes to OpenAI names no one."""
     words = words_check(agent, known_names(sb, user_id))
     rules = rules_check(agent)
-    harm = (harm_check(agent, post) if words["passed"] and rules["passed"]
-            else {"passed": False, "waiting": True, "why": "Checked for harmful content once the checks above pass."})
+    # No-AI mode (core/no_ai.py): the check for harmful content is an AI service, so it isn't run, and nothing can
+    # be shared without it.
+    from core import no_ai
+    if no_ai.is_on(user_id):
+        harm = {"passed": False, "why": "No-AI mode is on, and sharing needs an AI check for harmful content. "
+                                        "Turn No-AI mode off in Settings to share an agent."}
+    else:
+        harm = (harm_check(agent, post) if words["passed"] and rules["passed"]
+                else {"passed": False, "waiting": True, "why": "Checked for harmful content once the checks above pass."})
     return {
         "words": words,
         "rules": rules,

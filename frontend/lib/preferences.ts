@@ -112,6 +112,8 @@ export interface UserPreferences {
   parentView?: boolean | null
   /** Settings' Today view switch (lib/todayView.ts); unset, someone planning for themselves with ADHD gets it. */
   todayView?: boolean | null
+  /** No-AI mode (lib/noAi.ts): nothing they type or have saved is sent to an AI model. The servers enforce it. */
+  noAi?: boolean
   /** Onboarding: what they came for (plan, services, community, tools, learning). */
   lookingFor?: string[]
   /** Where they heard about Autinerary, from the post-setup questions (optional). */

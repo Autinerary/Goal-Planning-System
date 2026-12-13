@@ -22,7 +22,7 @@ from typing import Any, Dict, Optional, Set
 
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 
-from core import budget, device_llm
+from core import budget, device_llm, no_ai
 
 router = APIRouter()
 
@@ -89,6 +89,10 @@ async def plan_on_device(ws: WebSocket) -> None:
         await fail("Cannot create another account's path.")
         return
     request.userId = actor
+    # No-AI mode (core/no_ai.py): no model, their own device's included.
+    if await asyncio.to_thread(no_ai.read, actor):
+        await fail(no_ai.REFUSED)
+        return
     # Whatever the browser sent, every agent uses the person's device in this run.
     config = request.llmConfig if isinstance(request.llmConfig, dict) else {}
     request.llmConfig = {**config, "model": "device", "agents": {}}
@@ -279,6 +283,10 @@ async def run_on_device(ws: WebSocket) -> None:
         actor = await asyncio.to_thread(check, f"Bearer {token}")
     except HTTPException as e:
         await fail(str(e.detail))
+        return
+    # No-AI mode (core/no_ai.py): no model, their own device's included.
+    if await asyncio.to_thread(no_ai.read, actor):
+        await fail(no_ai.REFUSED)
         return
     key = f"{actor}:{job}"
     if key in _jobs:

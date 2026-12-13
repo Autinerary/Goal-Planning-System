@@ -1,5 +1,7 @@
 import { pipeline, env, type FeatureExtractionPipeline } from '@xenova/transformers'
 import type { UserBarrier, Resource } from '@/types/database'
+import { NoAiError } from '@/lib/noAi'
+import { viewerNoAi } from '@/lib/noAiServer'
 
 // Configure transformers to use web backend (avoids native Node.js bindings)
 // This ensures it works in Next.js without bundling native modules
@@ -39,6 +41,9 @@ export async function generateEmbedding(text: string): Promise<number[]> {
   if (!text || text.trim().length === 0) {
     throw new Error('Text cannot be empty')
   }
+  // No-AI mode (lib/noAi.ts): not for this person's words, even though this model runs on our own server. Every
+  // caller already has a path for "no embedding": search falls back to matching words, matching to none.
+  if (await viewerNoAi()) throw new NoAiError()
 
   const pipe = await initEmbeddings()
 

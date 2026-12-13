@@ -1,5 +1,6 @@
 'use client'
 
+import { useNoAi } from '@/lib/useNoAi'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Mic, MicOff, Volume2, VolumeX, X, ChevronLeft, ChevronRight, Hand, Signpost, ShoppingCart, Flame, type LucideIcon, Map as MapIcon } from 'lucide-react'
 import { speak } from '@/lib/speech'
@@ -77,7 +78,10 @@ export default function FirstRunIntro() {
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window
+  // Not in No-AI mode (lib/noAi.ts): the browser sends what it hears to its maker's speech service.
+  const noAi = useNoAi()
   const sttSupported =
+    !noAi &&
     typeof window !== 'undefined' &&
     ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)
 

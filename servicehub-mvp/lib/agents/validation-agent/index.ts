@@ -44,7 +44,7 @@ export class ValidationAgent {
       }
 
       // Check 1: Content quality
-      const contentCheck = await validateContent(input.item, input.itemType)
+      const contentCheck = await validateContent(input.item, input.itemType, input.context?.userId)
       checks.push({
         name: 'Content Quality',
         passed: contentCheck.passed,

@@ -4,6 +4,7 @@ import { lookUpContact } from '@/lib/contactLookup'
 import { SIGNUP_ON } from '@/lib/signups'
 import { howToRequest, isPlace, lookedUpAt } from '@/lib/requests'
 import { accountFor, userFrom } from '@/lib/signupServer'
+import { noAiFor } from '@/lib/noAiServer'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -42,6 +43,8 @@ export async function POST(req: NextRequest) {
   if (howToRequest(r) !== 'none') return NextResponse.json({ how: howToRequest(r), found: null })
   const at = lookedUpAt(r)
   if (at && Date.now() - new Date(at).getTime() < AGAIN_AFTER_DAYS * 24 * 3600 * 1000) return NextResponse.json({ how: 'none', found: null, lookedUp: at })
+  // No-AI mode (lib/noAi.ts): the look-up is an AI model searching the web, so it isn't asked for them.
+  if (await noAiFor(admin, user.id)) return NextResponse.json({ how: 'none', found: null, noAi: true })
 
   // Ten a person a day (each costs a little). Counted in the account's app_metadata, which only the server can
   // write: it used to sit in profiles.preferences, which the person can rewrite (/api/me/preferences), so

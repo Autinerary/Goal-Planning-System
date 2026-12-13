@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { detectSpam, containsProfanity } from './spam-detector'
 import { completeJSON, isLLMEnabled } from '@/lib/llm'
+import { noAiFor } from '@/lib/noAiServer'
 import type { ContentCheckResult } from './types'
 
 /**
@@ -9,10 +10,14 @@ import type { ContentCheckResult } from './types'
  */
 export async function validateContent(
   item: any,
-  itemType: 'rating' | 'resource' | 'user'
+  itemType: 'rating' | 'resource' | 'user',
+  /** Who wrote it, when the caller knows; otherwise read from the item. */
+  writtenBy?: string | null
 ): Promise<ContentCheckResult> {
   const issues: string[] = []
   let contentText = ''
+  const authorId: string | null =
+    writtenBy || item?.user_id || item?.submitted_by || (itemType === 'user' ? item?.id : null) || null
 
   // Extract content text based on item type
   if (itemType === 'rating') {
@@ -53,8 +58,10 @@ export async function validateContent(
     issues.push('Description too short (minimum 10 characters)')
   }
 
-  // Check 6: LLM-powered safety moderation (graceful no-op if disabled)
-  if (isLLMEnabled() && contentText && contentText.length >= 20) {
+  // Check 6: LLM-powered safety moderation (graceful no-op if disabled). Not for an author in No-AI mode
+  // (lib/noAi.ts): the wrapper below already refuses for the person asking, and this covers text checked while
+  // someone else is asking, such as a listing validated for another person's recommendations.
+  if (isLLMEnabled() && contentText && contentText.length >= 20 && !(await noAiFor(authorId))) {
     const moderation = await completeJSON<{
       safe: boolean
       issues: string[]

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { noAiHere } from '@/lib/noAiServer'
 import { HELP_SYSTEM } from '@/lib/helpKnowledge'
 import { ipHash } from '@/lib/newsletter'
 import { HELP_CARE_REPLY, crisisIn } from '@/lib/aiSafety'
@@ -33,6 +34,8 @@ export async function POST(req: NextRequest) {
   if (!messages.length || messages[messages.length - 1].role !== 'user') return NextResponse.json({ error: 'Ask a question first.' }, { status: 400 })
   // Someone who may be in danger gets the crisis lines at once, and no AI (as in setup; lib/aiSafety.ts).
   if (crisisIn(messages[messages.length - 1].content)) return NextResponse.json({ reply: HELP_CARE_REPLY, crisis: true })
+  // No-AI mode (lib/noAi.ts): the question isn't sent to a model. The crisis answer above is word rules, and stays.
+  if (await noAiHere()) return NextResponse.json({ reply: 'No-AI mode is on, so the help chat can’t answer. Every answer is on the Help page in words, and a person answers heydevs@autinerary.ca.', noAi: true })
 
   try {
     const res = await fetch('https://api.openai.com/v1/chat/completions', {

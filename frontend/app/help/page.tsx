@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { NO_AI_CHANGES } from '@/lib/noAi'
 import type { ReactNode } from 'react'
 import { goHubHref } from '@/lib/serviceHub'
 import { CONTACT_EMAIL } from '@/lib/contact'
@@ -206,6 +207,7 @@ const SEARCH_ENTRIES: HelpEntry[] = [
     text: typeof t.body === 'string' ? t.body : t.plain || '',
   }))),
   { id: 'ai', term: 'AI', section: 'Where AI is used', text: 'AI writes your plan from your goal, the goal helper, Dream Self pictures and journal notes. Starter resources, energy levels and crisis lines are not AI. Suggestions for each step are linked from your next step on the Path.' },
+  { id: 'no-ai', term: 'No-AI mode', section: 'Where AI is used', text: 'A switch in Settings: nothing you type or have saved is sent to an AI model, ours, another company’s or one on your own device. Your plan comes from our templates, your journal is saved without a reading, search matches your own words, and the assistant, My agents and voice control are off. The safety check uses word rules only.' },
   { id: 'ai-safety', term: 'Safety check', section: 'Where AI is used', text: 'What you write to the assistant or an agent, and the answer, are checked first: personal details hidden from the AI, crisis lines when someone may be in danger (in the journal too), unsafe answers written again. Light on purpose.' },
   { id: 'tell-us', term: 'Feedback', section: 'It’s in beta', text: 'Tell us what is hard, missing or too much, at any time.' },
   { id: 'talk-now', term: 'Crisis lines', section: 'Talk to someone now', text: '9-8-8 Suicide Crisis Helpline, Kids Help Phone, 988 Lifeline, emergency 911.' },
@@ -323,6 +325,18 @@ export default function HelpPage() {
               AI gets only what it needs, such as your goals and any norms you chose to share. We don’t sell your information,
               show ads, or use it to train AI. <Link href="/privacy" className={linkClass}>Read Privacy</Link>
             </p>
+            {/* No-AI mode (lib/noAi.ts): the switch that turns all of the above off. */}
+            <h3 id="no-ai" className="scroll-mt-20 pt-2 text-lg font-bold text-slate-900">No-AI mode</h3>
+            <p>
+              If you would rather nothing you type went to an AI model at all, turn on <strong>No-AI mode</strong> in{' '}
+              <Link href="/profile/settings#no-ai" className={linkClass}>Settings</Link>. It covers our cloud model, other
+              companies’ models and a model on your own device, in the app and in ResourceHub.
+            </p>
+            <ul className="list-disc space-y-1 pl-6">
+              {NO_AI_CHANGES.map((c) => (
+                <li key={c.title}><strong>{c.title}.</strong> {c.text}</li>
+              ))}
+            </ul>
             {/* The safety check (backend core/moderation.py; docs/ai-moderation.md): every AI answer's label links here. */}
             <h3 id="ai-safety" className="scroll-mt-20 pt-2 text-lg font-bold text-slate-900">How the safety check works</h3>
             <p>

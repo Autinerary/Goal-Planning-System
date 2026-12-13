@@ -234,6 +234,16 @@ def without_a_model():
         _no_model.reset(token)
 
 
+def no_model_here() -> bool:
+    """No model may answer in this piece of work: it is inside without_a_model(), or the account it is for has
+    No-AI mode on (core/no_ai.py). Everything that sends words to a model asks this first: resolve() for every
+    agent and for the person's own device, and the embedding of a profile summary."""
+    if _no_model.get():
+        return True
+    from core import no_ai
+    return no_ai.blocked()
+
+
 def _legacy_default_model() -> Optional[str]:
     """Pre-harness behavior, still honoured when it names a listed model."""
     if os.getenv("LOCAL_LLM_BASE_URL", "").strip():
@@ -269,7 +279,7 @@ def resolve(agent: Optional[str] = None) -> Tuple[Optional[registry.Model], regi
     model_id: Optional[str] = None
     effort_id: Optional[str] = None
 
-    if _no_model.get():
+    if no_model_here():
         return (None, registry.resolve_effort(selection.effort if selection else None))
 
     if selection is not None:
@@ -306,8 +316,9 @@ def resolve(agent: Optional[str] = None) -> Tuple[Optional[registry.Model], regi
 
 def is_enabled() -> bool:
     """True if a model can answer: any configured provider, or with PRIVATE_MODE=require only our own, or the
-    person's own device while their connection is open. Never inside without_a_model()."""
-    if _no_model.get():
+    person's own device while their connection is open. Never inside without_a_model(), and never for an account
+    with No-AI mode on (core/no_ai.py)."""
+    if no_model_here():
         return False
     if device_llm.current() is not None:
         return True

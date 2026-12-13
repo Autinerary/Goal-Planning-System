@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { noAiHere, noAiRefusal } from '@/lib/noAiServer'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -200,6 +201,8 @@ export async function POST(req: NextRequest) {
   let usedModel = IMAGE_MODELS[0]
   try {
     let oaRes: Response | null = null
+    // No-AI mode (lib/noAi.ts), for the day this route is switched back on (AI_PICTURES_OFF).
+    if (await noAiHere()) return noAiRefusal()
     for (const model of IMAGE_MODELS) {
       usedModel = model
       oaRes = await fetch('https://api.openai.com/v1/images/generations', {

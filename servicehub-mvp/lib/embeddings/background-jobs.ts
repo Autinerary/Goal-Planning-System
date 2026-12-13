@@ -9,6 +9,7 @@
  * authorization is enforced upstream in the route handler.
  */
 
+import { skipVectorFor } from '@/lib/noAiServer'
 import {
   generateBarrierEmbedding,
   generateResourceEmbedding,
@@ -33,6 +34,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
  */
 export async function generateUserEmbeddingJob(userId: string): Promise<void> {
   try {
+    // No-AI mode (lib/noAi.ts): no vector of this person is made, and the one they had is taken out.
+    if (await skipVectorFor(userId, { forget: true })) return
     const admin = createAdminClient()
 
     // Get user barriers
@@ -71,6 +74,8 @@ export async function generateResourceEmbeddingJob(
       console.warn(`Resource ${resourceId} not found for embedding generation`)
       return
     }
+    // No-AI mode (lib/noAi.ts): what its author wrote isn't put through the model. It is still found by its words.
+    if (await skipVectorFor((resource as { submitted_by?: string | null }).submitted_by)) return
 
     // Generate embeddings
     const embedding = await generateResourceEmbedding(resource)

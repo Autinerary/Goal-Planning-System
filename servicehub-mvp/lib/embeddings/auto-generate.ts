@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { generateBarrierEmbedding, generateResourceEmbedding, generateResourceDescriptionEmbedding } from '@/lib/embeddings/generator'
+import { skipVectorFor } from '@/lib/noAiServer'
 import { upsertUserEmbedding, upsertResourceEmbedding } from '@/lib/supabase/vector-queries'
 import { getUserBarriers } from '@/lib/supabase/queries'
 import type { UserBarrier, Resource } from '@/types/database'
@@ -28,6 +29,8 @@ export async function onUserBarriersUpdated(userId: string, barriers: UserBarrie
       console.warn(`No barriers provided for user ${userId}`)
       return false
     }
+    // No-AI mode (lib/noAi.ts): no vector of this person is made, and the one they had is taken out.
+    if (await skipVectorFor(userId, { forget: true })) return false
 
     // Generate barrier embedding from barriers
     const barrierEmbedding = await generateBarrierEmbedding(barriers)
@@ -84,6 +87,8 @@ export async function onResourceCreated(resource: Resource): Promise<boolean> {
       console.warn('No resource provided for embedding generation')
       return false
     }
+    // No-AI mode (lib/noAi.ts): what its author wrote isn't put through the model. It is still found by its words.
+    if (await skipVectorFor((resource as { submitted_by?: string | null }).submitted_by)) return false
 
     // Generate embeddings for resource
     const mainEmbedding = await generateResourceEmbedding(resource)
@@ -127,6 +132,7 @@ export async function onResourceDescriptionUpdated(
     if (!resourceId || !resource) {
       return false
     }
+    if (await skipVectorFor((resource as { submitted_by?: string | null }).submitted_by)) return false
 
     // Generate both embeddings
     const mainEmbedding = await generateResourceEmbedding(resource)

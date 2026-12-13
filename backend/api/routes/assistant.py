@@ -108,6 +108,10 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
     if not llm.is_enabled():
         if in_danger:
             return care_only
+        # No-AI mode (core/no_ai.py): say that, not that the server isn't set up.
+        from core import no_ai
+        if no_ai.blocked():
+            return {"configured": False, "noAi": True, "reply": no_ai.REFUSED}
         return {
             "configured": False,
             "reply": (

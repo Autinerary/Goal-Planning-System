@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { noAiHere } from '@/lib/noAiServer'
 
 // Server-side proxy — must run per-request, never prerendered.
 export const dynamic = 'force-dynamic'
@@ -30,11 +31,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
+  // No-AI mode (lib/noAi.ts): ResourceHub is told, so it explains its matches by rules, not with a model. This
+  // request carries no sign-in to ResourceHub, so it couldn't find the switch out itself.
+  const noAi = await noAiHere()
+
   try {
     const res = await fetch(`${SERVICE_HUB_URL}/api/onboarding/complete`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(noAi ? { ...body, noAi: true } : body),
       // ServiceHub may be cold-starting; don't hang onboarding forever.
       signal: AbortSignal.timeout(45000),
     })
