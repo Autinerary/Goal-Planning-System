@@ -2,10 +2,12 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Map, Flag, Milestone, CalendarDays, CheckSquare, GitCompare, Home, Users, Search, ExternalLink } from 'lucide-react'
+import { Map, Flag, Milestone, CalendarDays, CheckSquare, GitCompare, Home, Users, Search, ExternalLink, Sun, type LucideIcon } from 'lucide-react'
 import { useDisclosure } from '@/lib/disclosure'
 import { useParentView } from '@/lib/useParentView'
 import { PARENT_TABS, parentTabFor, parentTabsShownOn, type ParentTabKey } from '@/lib/parentView'
+import { TODAY_TABS, todayTabFor, todayTabsShownOn, type TodayTabKey } from '@/lib/todayView'
+import { useTodayView } from '../context/useTodayView'
 import { goHubHref } from '@/lib/serviceHub'
 
 /**
@@ -34,10 +36,21 @@ export default function ViewTabs() {
   const pathname = usePathname()
   const { isSimple } = useDisclosure()
   const parent = useParentView()
+  const today = useTodayView()
   if (!pathname) return null
 
   // The parent view (lib/parentView.ts): four tabs instead of the plan's five.
-  if (parent.on) return parentTabsShownOn(pathname) ? <ParentTabs pathname={pathname} /> : null
+  if (parent.on) {
+    return parentTabsShownOn(pathname)
+      ? <PlaceTabs tabs={PARENT_TABS} icons={PARENT_ICONS} active={parentTabFor(pathname)} label="Parent view" attr="parent" />
+      : null
+  }
+  // The Today view (lib/todayView.ts): Today, My Path, Calendar and Resources.
+  if (today.on) {
+    return todayTabsShownOn(pathname)
+      ? <PlaceTabs tabs={TODAY_TABS} icons={TODAY_ICONS} active={todayTabFor(pathname)} label="Today view" attr="today" />
+      : null
+  }
 
   const onFlowRoute = FLOW_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))
   if (!onFlowRoute) return null
@@ -102,24 +115,27 @@ export default function ViewTabs() {
   )
 }
 
-const PARENT_ICONS: Record<ParentTabKey, typeof Home> = { home: Home, calendar: CalendarDays, family: Users, resources: Search }
+const PARENT_ICONS: Record<ParentTabKey, LucideIcon> = { home: Home, calendar: CalendarDays, family: Users, resources: Search }
+const TODAY_ICONS: Record<TodayTabKey, LucideIcon> = { today: Sun, path: Map, calendar: CalendarDays, resources: Search }
+
+interface PlaceTab { key: string; label: string; href: string; hub?: boolean; info: string }
 
 /**
- * The parent view's tabs: Home, Calendar, Family and Resources, a little
- * larger than the plan's and with no arrows between them, since they are
- * places rather than steps in a flow. Resources opens ResourceHub in a new
- * tab, signed in, as the Quick Links do. On phones the four share the width,
- * each icon over its name, so all four show from 320 px wide without
- * scrolling sideways; from 640 px they are pills in a row.
+ * Four tabs for a simpler view of the app: the parent view's (Home, Calendar,
+ * Family, Resources) and the Today view's (Today, My Path, Calendar,
+ * Resources). A little larger than the plan's and with no arrows between
+ * them, since they are places rather than steps in a flow. Resources opens
+ * ResourceHub in a new tab, signed in, as the Quick Links do. On phones the
+ * four share the width, each icon over its name, so all four show from 320 px
+ * wide without scrolling sideways; from 640 px they are pills in a row.
  */
-function ParentTabs({ pathname }: { pathname: string }) {
-  const active = parentTabFor(pathname)
+function PlaceTabs({ tabs, icons, active, label, attr }: { tabs: readonly PlaceTab[]; icons: Record<string, LucideIcon>; active: string | null; label: string; attr: 'parent' | 'today' }) {
   return (
-    <div className="border-b border-white/50 surface-veil" data-parent-tabs>
+    <div className="border-b border-white/50 surface-veil" {...{ [`data-${attr}-tabs`]: '' }}>
       <div className="max-w-5xl mx-auto px-2 sm:px-4">
-        <nav className="grid grid-cols-4 gap-1 py-1.5 sm:flex sm:items-center sm:py-2" aria-label="Parent view">
-          {PARENT_TABS.map((tab) => {
-            const Icon = PARENT_ICONS[tab.key]
+        <nav className="grid grid-cols-4 gap-1 py-1.5 sm:flex sm:items-center sm:py-2" aria-label={label}>
+          {tabs.map((tab) => {
+            const Icon = icons[tab.key]
             const isActive = active === tab.key
             const cls = `flex min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-1 py-1.5 text-xs font-semibold transition-all min-[360px]:text-sm sm:flex-shrink-0 sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-3 sm:py-2 ${
               isActive ? 'bg-indigo-600 text-white shadow hover:bg-indigo-700 active:bg-indigo-800' : 'text-slate-700 hover:bg-white/70'

@@ -17,6 +17,8 @@ import { VIEW_PREFERENCES, WIDGET_SIZES, ACCENTS, WEEKLY_PICKS_CONSENT, loadPref
 import { trackDisplayChoice } from '@/lib/displayChoices'
 import { useDisclosure, type DisclosureLevel } from '@/lib/disclosure'
 import { parentViewOn } from '@/lib/parentView'
+import { todayViewOn } from '@/lib/todayView'
+import { useAgentPath } from '../context/AgentPathContext'
 import PushOptIn from './PushOptIn'
 import ReminderFields from './ReminderFields'
 import ColourSettings from './ColourSettings'
@@ -41,6 +43,8 @@ const VIEW_LEVEL_COPY: Record<ViewPreference, string> = {
 export default function SettingsPreferences() {
   const { prefs, update } = usePreferences()
   const { user, supabaseUser } = useAuth()
+  // The plan's norms, for whether the Today view is on by itself (lib/todayView.ts).
+  const norms = (useAgentPath().payload as any)?.userProfile?.barrierTypes
   // The whole reminder, fresh from this device: the server replaces it, not
   // merges, and several fields can change in one go.
   const loadReminders = () => loadPreferences().reminders
@@ -193,6 +197,25 @@ export default function SettingsPreferences() {
               In Simplified View, a calmer Home for parents: your next step together, your children, places for families, and
               how we keep your family’s information safe, with four tabs (Home, Calendar, Family, Resources). On for people who
               chose “My child” when asked who they are here for.
+            </span>
+          </span>
+        </label>
+
+        {/* The Today view (lib/todayView.ts): on by itself for someone planning for themselves with ADHD. */}
+        <label className="mt-3 flex items-start gap-3 rounded-xl border border-slate-200 p-4 text-sm text-slate-700 cursor-pointer" data-today-view-switch>
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4"
+            checked={todayViewOn(prefs, norms)}
+            onChange={(e) => update({ todayView: e.target.checked })}
+          />
+          <span>
+            <span className="block font-semibold text-slate-800">Today view</span>
+            <span className="block text-xs text-slate-600 mt-0.5">
+              In Simplified View, one thing at a time: how much energy you have today, one next step, your week with no
+              streak to lose, and one thing from ResourceHub, with four tabs (Today, My Path, Calendar, Resources). Made
+              with ADHD in mind, and on for people who told us ADHD is one of their norms. The parent view comes first
+              when both are on.
             </span>
           </span>
         </label>

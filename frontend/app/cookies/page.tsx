@@ -88,7 +88,7 @@ export default function CookiesPage() {
       <Section id="settings" title="Your settings: kept in this browser only">
         <p>These are in the browser’s storage, not cookies. They stay on your device and are not sent to us, unless it says so.</p>
         <List>
-          <li>Display and accessibility settings, unfinished setup answers, whether setup has already taken you to ResourceHub, the tour’s progress, and which notes and prompts you have already seen.</li>
+          <li>Display and accessibility settings, unfinished setup answers, whether setup has already taken you to ResourceHub, tasks you set aside with “Not today” this week, the tour’s progress, and which notes and prompts you have already seen.</li>
           <li>The pages you have opened this time, for the way back, and the days you have used the app, so it can show more of itself as you go, and your streak.</li>
           <li>Things that live only here: your agents (My agents), your own model’s settings, and your Start here answers.</li>
           <li>A copy of the app’s files, so it opens when you are offline.</li>

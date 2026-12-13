@@ -1,4 +1,4 @@
-# Parents, and where setup starts (December 2026)
+# Parents, where setup starts, and the Today view (December 2026)
 
 What the team asked for, in its planning note of 11 December 2026 and the answers that followed on 13 December:
 
@@ -91,7 +91,34 @@ the page is right before it is drawn. The cookie is a layout choice only; it giv
 On a tablet (768 to 1023 px) the parent view uses the menu button, because the bar's links do not fit beside each
 other there.
 
-## 4. "Safe and private"
+## 4. The Today view (13 December)
+
+The team's design draft, "MEETING DRAFT — Hurtle ADHD Simplified View" (the main design file in Figma), built as a
+view of the Path for one thing at a time:
+
+- "Small steps count, too. Choose one thing to do today. The rest can wait."
+- **How much energy do you have?** Low, Balanced or High. It is the Calendar's own choice: choosing it in either
+  place sets it in both.
+- **One next step**: a task from today's plan, with how long it takes and the step it belongs to. With low energy
+  it is the shortest one. "Start task" opens the task. "Make this easier" shows the tricks written for it (or the
+  general ones) and offers a shorter task when there is one. "Not today" sets it aside: it comes back later in the
+  week, and nothing is lost.
+- **This week: 3 of 5 steps**, from the ticks saved with the account. "Returning counts. No streak penalty."
+- **Something that might help**: one of the step's resources, opened in ResourceHub.
+- Four tabs: Today, My Path, Calendar and Resources. "Full view" opens the rest of the app.
+
+Nothing in it asks an AI model for anything: it shows what the plan already holds.
+
+**Who gets it** (`frontend/lib/todayView.ts`): anyone who turns on "Today view" in Settings; and, until they choose,
+someone planning for themselves whose norms include ADHD. A parent gets the parent view first. The first time, a
+note says what the view is and how to leave it.
+
+**Where it differs from the draft**, on purpose: the tabs are at the top, where the app's tabs already are; the
+eyebrow says "Today", not "Hurtle / Today", since the app's name on screen is Autinerary; the energy choices carry a
+plain battery icon until George's drawings replace it; and colours follow the person's chosen theme (green by
+default, as drawn).
+
+## 5. "Safe and private"
 
 The same five lines in both apps (`lib/familyPrivacy.ts` in each; a check in CI keeps the two files the same). They
 say we follow Canada's privacy law (PIPEDA), and otherwise repeat only what the Privacy Policy and the Terms already
@@ -99,11 +126,12 @@ say. There is no HIPAA claim: it is a US health law.
 
 ## Checks
 
-- Rules: `frontend/lib/hubFirst.test.mjs`, `frontend/lib/parentView.test.mjs`,
+- Rules: `frontend/lib/hubFirst.test.mjs`, `frontend/lib/parentView.test.mjs`, `frontend/lib/todayView.test.mjs`,
   `servicehub-mvp/lib/onboarding/thenPlan.test.mjs`, `servicehub-mvp/lib/parentView.test.mjs` (all in CI).
 - The two apps' shared files: `scripts/qa/check-sponsored.mjs` (in CI).
-- End to end, on local builds with made-up people and no real database: 73 checks, including accessibility checks
-  and six screen widths.
+- End to end, on local builds with made-up people and no real database: 73 checks for setup and ResourceHub's
+  parent view, 61 for the Today view and 65 for the app's parent view, including accessibility checks and screen
+  widths from 320 to 1280 px.
 
 ## For the team to decide
 
@@ -113,3 +141,6 @@ say. There is no HIPAA claim: it is a US health law.
    the app can ask instead.
 3. **People who arrive to plan one particular goal** skip ResourceHub's setup. They can still do it from ResourceHub.
 4. **The six things on the parent home page** are a first choice, from the tags ResourceHub already has.
+5. **The Today view turns itself on** for people who told us ADHD is one of their norms. If it should only ever be
+   chosen, one line in `todayViewOn` changes that.
+6. **An autism-specific view** is in the UX/UI plan too, and has no design yet.

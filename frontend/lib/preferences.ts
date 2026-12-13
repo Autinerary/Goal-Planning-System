@@ -110,6 +110,8 @@ export interface UserPreferences {
   audience?: string | null
   /** Settings' Parent view switch (lib/parentView.ts); unset, parents ("My child") get it. */
   parentView?: boolean | null
+  /** Settings' Today view switch (lib/todayView.ts); unset, someone planning for themselves with ADHD gets it. */
+  todayView?: boolean | null
   /** Onboarding: what they came for (plan, services, community, tools, learning). */
   lookingFor?: string[]
   /** Where they heard about Autinerary, from the post-setup questions (optional). */

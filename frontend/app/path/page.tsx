@@ -38,6 +38,8 @@ import SuggestedChanges from '../components/SuggestedChanges'
 import ParentFamilyCard from '../components/ParentFamilyCard'
 import SafePrivateCard from '../components/SafePrivateCard'
 import { parentViewOn } from '@/lib/parentView'
+import TodayFocus from '../components/TodayFocus'
+import { todayViewOn } from '@/lib/todayView'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 const SERVICE_HUB_URL = process.env.NEXT_PUBLIC_SERVICE_HUB_URL || 'http://localhost:3001'
@@ -70,6 +72,9 @@ export default function PathView() {
   // so returning to the Path always surfaces a fresh line (Liam/pinwheel).
 
   const [pathData, setPathData] = useState<PathData | null>(null)
+  // The Today view (lib/todayView.ts): in Simplified View, one thing at a time, for someone planning for themselves
+  // whose norms include ADHD, or anyone who turned it on in Settings. The parent view comes first for a parent.
+  const todayLayout = isSimple && !parentLayout && todayViewOn(prefs, (pathData as any)?.userProfile?.barrierTypes)
   const [isLoadingPath, setIsLoadingPath] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [completedMilestoneIds, setCompletedMilestoneIds] = useState<Set<string>>(new Set())
@@ -394,7 +399,7 @@ useEffect(() => {
           <div className="flex min-w-0 items-center gap-4">
             {/* Only today's spirit animal — the pair view showed a weekly user
                 two unrelated days at once. */}
-            {todaysAnimal && !parentLayout && (
+            {todaysAnimal && !parentLayout && !todayLayout && (
               <div
                 className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-100 to-pink-100 border-2 border-white shadow-md flex items-center justify-center text-2xl"
                 title={`${todaysAnimal.label}: ${todaysAnimal.animal.type}`}
@@ -404,15 +409,18 @@ useEffect(() => {
             )}
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 break-words">
-                {parentLayout ? 'Your family’s plan' : <>{userName}&apos;s Path</>}
+                {parentLayout ? 'Your family’s plan' : todayLayout ? 'Today' : <>{userName}&apos;s Path</>}
               </h1>
               <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                <p className="text-sm text-slate-600">
-                  {parentLayout
-                    ? `${parentFirstName ? `Hi ${parentFirstName}. ` : ''}One small step at a time, together.`
-                    : 'Your journey snapshot'}
-                </p>
-                {!parentLayout && <StreakBadge />}
+                {/* The Today view says its one line in the card below, and keeps no streak. */}
+                {!todayLayout && (
+                  <p className="text-sm text-slate-600">
+                    {parentLayout
+                      ? `${parentFirstName ? `Hi ${parentFirstName}. ` : ''}One small step at a time, together.`
+                      : 'Your journey snapshot'}
+                  </p>
+                )}
+                {!parentLayout && !todayLayout && <StreakBadge />}
                 {/* The "AI-Generated" badge that sat here went (Riipen Labs,
                     Group 18: front-facing AI labels read as impersonal);
                     the plan says once, under your next step, that AI wrote
@@ -428,12 +436,14 @@ useEffect(() => {
               className="flex items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:text-purple-700 border border-slate-300 rounded-lg hover:bg-white hover:border-purple-300 transition-all"
               title={parentLayout
                 ? 'You’re in the parent view. Show all of Autinerary’s features.'
+                : todayLayout
+                ? 'You’re in the Today view. Show all of Autinerary’s features.'
                 : isSimple
                 ? 'You’re in Simple view. Show all features.'
                 : `You’re in ${level === 'full' ? 'Full' : 'Standard'} view. Switch to a simpler layout.`}
             >
               <Map className="w-4 h-4 pref-icon-anim" />
-              {parentLayout ? 'Show all features' : isSimple ? 'Show more' : 'Simplify'}
+              {parentLayout ? 'Show all features' : todayLayout ? 'Full view' : isSimple ? 'Show more' : 'Simplify'}
             </button>
             {/* How the app looks, in both views (Riipen Labs, Group 26). */}
             <DisplayButton open={display.open} onToggle={display.toggle} />
@@ -538,8 +548,13 @@ useEffect(() => {
         {/* ── No plan yet (setup skipped, Riipen Labs, Group 33): its step one ── */}
         {!isLoadingPath && !pathData && <NoPlanYet variant="card" />}
 
+        {/* ── The Today view (lib/todayView.ts): one thing today, in place of the rest of this page ── */}
+        {todayLayout && pathData && (
+          <TodayFocus nextStep={nextMilestone} stepsDone={doneSteps} stepsTotal={pathMilestones.length} chosenInSettings={prefs.todayView === true} />
+        )}
+
         {/* ── Your next step: the clear "step one" ── */}
-        {pathMilestones.length > 0 && (
+        {pathMilestones.length > 0 && !todayLayout && (
           <section aria-labelledby="next-step-heading" className="mb-6 rounded-2xl border border-cyan-200 bg-white p-5 shadow-sm">
             <h2 id="next-step-heading" className="text-xs font-semibold uppercase tracking-wide text-cyan-800">
               {nextMilestone ? (parentLayout ? 'Your next step together' : 'Your next step') : 'Every step done'}
@@ -608,13 +623,13 @@ useEffect(() => {
 
         {/* Suggested changes, each naming one step (Adaptation, STEP 73): off
             unless NEXT_PUBLIC_ADAPTATION_OFFERS_ENABLED. Only Accept changes the plan. */}
-        {pathData?.id && <SuggestedChanges pathId={pathData.id} onChanged={reloadPath} />}
+        {pathData?.id && !todayLayout && <SuggestedChanges pathId={pathData.id} onChanged={reloadPath} />}
 
         {/* ── The parent view: your children, from the Family page (in place of "Planning for someone else?") ── */}
         {parentLayout && <ParentFamilyCard />}
 
         {/* ── Quick Links, with All places under them (components/QuickLinks.tsx) ── */}
-        <QuickLinks audience={prefs.audience} startPath={Boolean(prefs.startPath)} simple={isSimple} />
+        {!todayLayout && <QuickLinks audience={prefs.audience} startPath={Boolean(prefs.startPath)} simple={isSimple} />}
 
         {/* ── Motivational message (mood-aware; reshuffles each visit). The
              simple view leaves it out, with the dashboard below: Simplify
@@ -636,7 +651,7 @@ useEffect(() => {
              a time. One card at a time: the profile card was drawn beside the
              slot, so a new person saw two (found going back over Groups 8 to
              11). ── */}
-        <CheckinPrompt fallback={<MoreFeaturesOffer fallback={<StarterChecklist stepsDone={doneSteps} fallback={<ProfileCompletion />} />} />} />
+        {!todayLayout && <CheckinPrompt fallback={<MoreFeaturesOffer fallback={<StarterChecklist stepsDone={doneSteps} fallback={<ProfileCompletion />} />} />} />}
 
         {/* ── The parent view: how we look after your family's information (lib/familyPrivacy.ts) ── */}
         {parentLayout && <SafePrivateCard />}
@@ -904,7 +919,7 @@ useEffect(() => {
              they are here for a child or family member. (This card's old
              "Learn More" button did nothing; Riipen Labs, Group 3.) The parent
              view shows the children themselves instead (ParentFamilyCard). ── */}
-        {(!isSimple || prefs.audience === 'child' || prefs.audience === 'family') && !parentLayout && (
+        {(!isSimple || prefs.audience === 'child' || prefs.audience === 'family') && !parentLayout && !todayLayout && (
           <div className="bg-gradient-to-r from-slate-800 to-slate-900 rounded-2xl p-6 text-white shadow-lg">
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
