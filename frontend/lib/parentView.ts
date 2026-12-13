@@ -17,6 +17,9 @@
  * off, or on for anyone (`parentView` in preferences; unset, it follows the
  * answer).
  *
+ * ResourceHub has its own parent view (servicehub-mvp/lib/parentView.ts), for
+ * the same people; its test checks that the two rules agree.
+ *
  * Plain data, no imports. Run the test from frontend/:
  *   node --experimental-strip-types lib/parentView.test.mjs
  */

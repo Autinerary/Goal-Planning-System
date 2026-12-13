@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { X, Home, Search, Star, Plus, User, Shield, Bell, ArrowLeft, Sparkles, Handshake, FolderKanban, ShoppingBag, MessageSquareHeart, Palette } from 'lucide-react'
+import { X, Home, Search, Star, Plus, User, Shield, Bell, ArrowLeft, Sparkles, Handshake, FolderKanban, ShoppingBag, MessageSquareHeart, Palette, LayoutGrid } from 'lucide-react'
 import FeedbackLink from './FeedbackLink'
+import ViewSwitch from './ViewSwitch'
 import { useAuth } from '@/lib/auth/AuthContext'
 import NotificationBell from '@/components/notifications/NotificationBell'
 
@@ -147,7 +148,7 @@ export default function MobileNav({ isOpen, onClose, isAdmin, backHref, backLabe
       {/* Backdrop */}
       <div
         ref={backdropRef}
-        className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+        className="parent-to-lg fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
         onMouseDown={(e) => {
           // Prevent immediate closing when menu just opened
           if (backdropDisabled || justOpenedRef.current) {
@@ -172,7 +173,8 @@ export default function MobileNav({ isOpen, onClose, isAdmin, backHref, backLabe
       {/* Mobile Menu */}
       <nav
         ref={navRef}
-        className="fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white shadow-xl z-50 md:hidden transform transition-transform duration-300 ease-in-out overflow-hidden"
+        id="mobile-navigation"
+        className="parent-to-lg fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white shadow-xl z-50 md:hidden transform transition-transform duration-300 ease-in-out overflow-hidden"
         role="navigation"
         aria-label="Main navigation"
         aria-modal="true"
@@ -208,7 +210,7 @@ export default function MobileNav({ isOpen, onClose, isAdmin, backHref, backLabe
 
               <Link
                 href="/search-all"
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                className={`parent-hide flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                   pathname === '/search-all'
                     ? 'bg-blue-50 text-blue-600'
                     : 'text-gray-700 hover:bg-gray-100'
@@ -236,7 +238,7 @@ export default function MobileNav({ isOpen, onClose, isAdmin, backHref, backLabe
 
               <Link
                 href="/shop"
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                className={`parent-hide flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                   pathname?.startsWith('/shop') ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-100'
                 }`}
                 onClick={onClose}
@@ -255,12 +257,13 @@ export default function MobileNav({ isOpen, onClose, isAdmin, backHref, backLabe
                 onClick={onClose}
               >
                 <Sparkles className="w-5 h-5" aria-hidden="true" />
-                Tidbits Community
+                <span className="parent-hide">Tidbits Community</span>
+                <span className="parent-only">Ask other parents</span>
               </Link>
 
               <Link
                 href="/visuals"
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 ${
+                className={`parent-hide flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 ${
                   pathname?.startsWith('/visuals') ? 'bg-rose-50 text-rose-800' : 'text-gray-700 hover:bg-gray-100'
                 }`}
                 onClick={onClose}
@@ -281,12 +284,13 @@ export default function MobileNav({ isOpen, onClose, isAdmin, backHref, backLabe
                     onClick={onClose}
                   >
                     <Star className="w-5 h-5" aria-hidden="true" />
-                    Resource Manager
+                    <span className="parent-hide">Resource Manager</span>
+                    <span className="parent-only">Saved</span>
                   </Link>
 
                   <Link
                     href="/resources/new"
-                    className={`flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                    className={`parent-hide flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                       pathname === '/resources/new'
                         ? 'bg-blue-50 text-blue-600'
                         : 'text-gray-700 hover:bg-gray-100'
@@ -353,7 +357,7 @@ export default function MobileNav({ isOpen, onClose, isAdmin, backHref, backLabe
 
               <Link
                 href="/help-us-rate"
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 ${
+                className={`parent-hide flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 ${
                   pathname === '/help-us-rate' ? 'bg-amber-50 text-amber-900' : 'text-gray-700 hover:bg-gray-100'
                 }`}
                 onClick={onClose}
@@ -361,6 +365,20 @@ export default function MobileNav({ isOpen, onClose, isAdmin, backHref, backLabe
                 <Star className="w-5 h-5" aria-hidden="true" />
                 Help us rate our resources!
               </Link>
+
+              {/* The parent view (lib/parentView.ts): its way out, and back. */}
+              {user && (
+                <>
+                  <ViewSwitch to="all" onDone={onClose} className="parent-only flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-base font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <LayoutGrid className="w-5 h-5" aria-hidden="true" />
+                    Show all of ResourceHub
+                  </ViewSwitch>
+                  <ViewSwitch to="parent" onDone={onClose} className="all-only flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-base font-medium text-indigo-800 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <LayoutGrid className="w-5 h-5" aria-hidden="true" />
+                    Parent view
+                  </ViewSwitch>
+                </>
+              )}
             </div>
           </div>
 
@@ -372,7 +390,12 @@ export default function MobileNav({ isOpen, onClose, isAdmin, backHref, backLabe
               onClick={onClose}
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-              {backLabel ? `Back to ${backLabel.replace(/^Back to /, '')}` : 'Back to My Journey'}
+              {backLabel && backLabel !== 'My Journey' ? `Back to ${backLabel.replace(/^Back to /, '')}` : (
+                <>
+                  <span className="parent-hide">Back to My Journey</span>
+                  <span className="parent-only">Back to my plan</span>
+                </>
+              )}
             </a>
           </div>
 

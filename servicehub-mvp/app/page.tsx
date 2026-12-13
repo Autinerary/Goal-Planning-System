@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
@@ -24,6 +25,9 @@ import SectionCarousel from '@/components/ui/SectionCarousel'
 import SetLocationPrompt from '@/components/resources/SetLocationPrompt'
 import PersonalizedBanner from '@/components/agents/PersonalizedBanner'
 import ForYou from '@/components/home/ForYou'
+import ParentHome from '@/components/home/ParentHome'
+import ViewSwitch from '@/components/layout/ViewSwitch'
+import { VIEW_COOKIE, cleanView } from '@/lib/parentView'
 import type { Location } from '@/types/database'
 import Link from 'next/link'
 import {
@@ -709,12 +713,27 @@ export default async function Home() {
 
   const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'there'
   const shortWaits = await countShortWaits()
+  // The parent view (lib/parentView.ts): a shorter home page for a parent, from the cookie that signing in sets.
+  // "all" is a parent who chose to see everything: the usual page, with the way back.
+  const view = user ? cleanView(cookies().get(VIEW_COOKIE)?.value) : null
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <Navbar />
 
       <main id="main-content" className="flex-1" role="main">
+        {view === 'parent' ? (
+          <ParentHome userName={userName} shortWaits={shortWaits} />
+        ) : (
+        <>
+        {view === 'all' && (
+          <div className="border-b border-indigo-200 bg-indigo-50 px-4 py-2 text-center text-sm text-indigo-950" data-all-view-note>
+            You&rsquo;re seeing all of ResourceHub.{' '}
+            <ViewSwitch to="parent" className="font-semibold underline underline-offset-2">
+              Back to the parent view
+            </ViewSwitch>
+          </div>
+        )}
         {/* Hero Section */}
         <section className="bg-gradient-to-r from-blue-600 to-purple-600 text-white py-16 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
@@ -995,7 +1014,8 @@ export default async function Home() {
             <ClustersProfilesSection />
           </Suspense>
         </div>
-
+        </>
+        )}
 
       </main>
 

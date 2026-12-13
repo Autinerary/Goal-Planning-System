@@ -19,6 +19,7 @@ import { cloudFallbackQuestion, loadOwnModel, pingOwnModel, planRoute } from '@/
 import { makePlanOnDevice, ownModelError } from '@/lib/deviceRun'
 import { createClient } from '@/lib/supabase/client'
 import { track } from '@/lib/funnel'
+import HubFirstGate, { FROM_HUB_NOTE_KEY } from './HubFirstGate'
 import { wakeBackend } from '@/lib/wakeBackend'
 import { ownLocalProfile } from '@/lib/personalData'
 import { START_FOR_KEY, START_NEED_KEY, START_GOALS, isStartGoal, isStartRole, suggestedStart } from '@/lib/startHere'
@@ -336,7 +337,7 @@ function getGoalSuggestions(categoryId: string, barrierTypes: string[]): string[
   return Array.from(out)
 }
 
-export default function OnboardingPage() {
+function OnboardingSetup() {
   const router = useRouter()
   const { user, supabaseUser, completeOnboarding, skipSetup, isLoading: authLoading } = useAuth()
   // "Skip for now" (Riipen Labs, Group 33): into the app without a plan.
@@ -549,6 +550,16 @@ export default function OnboardingPage() {
   // The step a saved draft reopened on, to say so there (Riipen Labs, Group
   // 11: "Need a break? Your progress is saved"). Null on a fresh start.
   const [resumedStep, setResumedStep] = useState<number | null>(null)
+  // Back from ResourceHub's setup (lib/hubFirst.ts): the answer it filled in for "Who are you here for?", so the
+  // question can say where it came from; '' when it filled in nothing.
+  const [fromHub, setFromHub] = useState<string | null>(null)
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get('from') !== 'hub') return
+      setFromHub(localStorage.getItem(FROM_HUB_NOTE_KEY) || '')
+      localStorage.removeItem(FROM_HUB_NOTE_KEY)
+    } catch {}
+  }, [])
   const draftSubmitted = useRef(false)
   // Stable answers from the last completed onboarding, reused to prefill when a
   // returning user starts another path (see the carry-over block on mount).
@@ -1471,6 +1482,11 @@ export default function OnboardingPage() {
               Welcome back. Your answers were saved, so you are where you left off.
             </p>
           )}
+          {fromHub !== null && resumedStep === null && currentStep === 0 && (
+            <p role="status" data-from-hub className="mb-5 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-slate-800">
+              That was ResourceHub. You can open it any time from the top of the app. Now your plan: one goal, in small steps.
+            </p>
+          )}
           {missingSections.length > 0 && (
             <div role="alert" className="mb-6 rounded-lg border border-amber-400 bg-amber-50 p-4">
               <p className="font-semibold">Complete these required sections:</p>
@@ -1630,6 +1646,11 @@ export default function OnboardingPage() {
                     the content visible to them"; Group 28: "each question
                     carries a visible reason for being asked"). */}
                 <p className="mb-2 text-sm text-slate-700">Why we ask: {AUDIENCE_EFFECT}</p>
+                {fromHub && fromHub === formData.audience && (
+                  <p className="mb-2 text-sm text-slate-800" data-from-hub-answer>
+                    Filled in from what you told ResourceHub. Change it if it isn&apos;t right.
+                  </p>
+                )}
                 {(() => {
                   const audienceButton = (a: typeof AUDIENCES[number]) => (
                     <button
@@ -2250,5 +2271,17 @@ export default function OnboardingPage() {
         )}
       </div>
     </div>
+  )
+}
+
+/**
+ * Setup, behind the choice of where it starts: ResourceHub first for a new
+ * account, then here for the plan (HubFirstGate; lib/hubFirst.ts).
+ */
+export default function OnboardingPage() {
+  return (
+    <HubFirstGate>
+      <OnboardingSetup />
+    </HubFirstGate>
   )
 }

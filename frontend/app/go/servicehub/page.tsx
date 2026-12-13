@@ -71,7 +71,15 @@ function Redirector() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-slate-700">
-      <p>Opening ResourceHub…</p>
+      {/* A new account's setup starts in ResourceHub (lib/hubFirst.ts): say what it is, and that the plan follows. */}
+      {params.get('first') === '1' ? (
+        <>
+          <p className="text-lg font-semibold text-slate-900">First, a place to start</p>
+          <p className="max-w-md px-4 text-center">Opening ResourceHub, where you find services and places. Your plan comes next.</p>
+        </>
+      ) : (
+        <p>Opening ResourceHub…</p>
+      )}
       {/* Says where it goes, not "Click here" (the Government of Canada's
           guidance for autistic users, Riipen Labs, Group 31). */}
       <a href={manualHref} className="text-sm font-medium text-indigo-800 underline underline-offset-2">

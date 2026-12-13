@@ -120,9 +120,11 @@ from statistics import median
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 # Must match ONBOARDING_VERSION in frontend/lib/funnel.ts. The ones before it
-# were clear-2026-10, paced-2026-10 and express-2026-10; every version stays
-# in the comparisons by version.
-CURRENT_VERSION = "guided-2026-10"
+# were guided-2026-10, clear-2026-10, paced-2026-10 and express-2026-10; every
+# version stays in the comparisons by version. Since hubfirst-2026-12 a new
+# account does ResourceHub's setup before "About you", so the drop between
+# "account created" and "About you" includes ResourceHub's three steps.
+CURRENT_VERSION = "hubfirst-2026-12"
 
 # Onboarding step ids in order, as in frontend/app/onboarding/page.tsx. The
 # first two are setup. The optional extras were offered after them until

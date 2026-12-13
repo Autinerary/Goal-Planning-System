@@ -8,6 +8,8 @@ import { Suspense } from 'react'
 import ProfileSync from '@/components/layout/ProfileSync'
 import VisitTracker from '@/components/layout/VisitTracker'
 import { A11Y_SCRIPT } from '@/lib/a11y'
+import { VIEW_SCRIPT } from '@/lib/parentView'
+import ViewSync from '@/components/layout/ViewSync'
 import UserWay from '@/components/layout/UserWay'
 import InfoModeProvider from '@/components/layout/InfoModeProvider'
 
@@ -38,6 +40,9 @@ export default function RootLayout({
         {/* The app's accessibility settings (lib/a11y.ts), before the first
             paint, so dark mode doesn't flash white or text jump in size. */}
         <script dangerouslySetInnerHTML={{ __html: A11Y_SCRIPT }} />
+        {/* The parent view (lib/parentView.ts), before the first paint too, so the
+            top bar doesn't show everything and then shrink. */}
+        <script dangerouslySetInnerHTML={{ __html: VIEW_SCRIPT }} />
       </head>
       <body>
         {/* Skip to main content link for keyboard navigation */}
@@ -51,6 +56,7 @@ export default function RootLayout({
         <AuthProvider>
           <Suspense fallback={null}><ProfileSync /></Suspense>
           <VisitTracker />
+          <ViewSync />
           {children}
           <InfoModeProvider />
         </AuthProvider>

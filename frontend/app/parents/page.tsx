@@ -28,10 +28,11 @@ const WHAT_YOU_GET = [
   { Icon: MessagesSquare, title: 'Ask other parents', body: 'Tidbits has questions and answers from people with similar experiences, not only from experts.' },
 ]
 
+// The order setup takes since December 2026: ResourceHub first, then the plan (lib/hubFirst.ts).
 const HOW = [
   { title: 'Create your free account', body: 'Free during the beta, with no credit card. Accounts are for adults.' },
-  { title: 'Answer a few questions', body: 'Choose “My child” when asked who you are here for. Anything sensitive is always optional.' },
-  { title: 'Get your plan and places to try', body: 'Your first goal becomes small steps, with services and tools for each one. Add your child from the Family page whenever you like.' },
+  { title: 'Find a first place to start', body: 'ResourceHub asks who you are here as and what you are hoping to find, then shows places to try. Choose “Parent or family”. Anything sensitive is always optional.' },
+  { title: 'Make your plan', body: 'Your first goal becomes small steps, with services and tools for each one. Add your child from the Family page whenever you like.' },
 ]
 
 /**
@@ -104,7 +105,8 @@ export default function ParentsPage() {
           <p className="mt-3 text-slate-800">
             When you tell us you are here for your child, Autinerary starts in the parent view: four tabs (Home, Calendar,
             Family and Resources) and one calm Home with your next step together, your children and the places you use most.
-            Everything else is a click away, under Show all features, and you can turn the parent view off in Settings.
+            ResourceHub has a parent view too, with the six things parents most often look for first. Everything else is
+            a click away, under Show all features, and you can turn the parent view off in Settings.
           </p>
         </div>
       </section>

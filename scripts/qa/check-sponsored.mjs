@@ -14,9 +14,10 @@ const body = (s) =>
 // Info Mode (lib/infoMode.ts) is kept the same in both apps too, and so are
 // ResourceHub's tags (lib/filters/tags.ts), which the app uses to label a
 // milestone's tools, and its norms and filter lists (lib/norms/taxonomy.ts,
-// lib/filters/taxonomy.ts), which the Path Market's filters use.
+// lib/filters/taxonomy.ts), which the Path Market's filters use. "Safe and
+// private" (lib/familyPrivacy.ts) says the same thing to parents in both.
 let failed = false
-for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts']) {
+for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts', 'familyPrivacy.ts']) {
   const a = body(read(`servicehub-mvp/lib/${file}`))
   const b = body(read(`frontend/lib/${file}`))
   if (a !== b) {

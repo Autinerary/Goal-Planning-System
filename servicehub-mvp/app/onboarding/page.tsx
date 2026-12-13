@@ -21,6 +21,9 @@ import {
 } from '@/lib/onboarding/setup'
 import type { MatchedPlace } from '@/lib/onboarding/first'
 import { track } from '@/lib/track'
+import { planSetupHref, readThenPlan } from '@/lib/onboarding/thenPlan'
+import { APP_URL } from '@/lib/appSignIn'
+import { VIEW_CHANGED } from '@/lib/parentView'
 
 /**
  * ResourceHub setup: who you are, one topic and what you hope to find, then
@@ -28,6 +31,12 @@ import { track } from '@/lib/track'
  * Location, Norms, Impact, Context) before anything useful appeared. Location,
  * identity, health and more topics are asked later, where they are used:
  * the home page, search and the profile (lib/onboarding/setup.ts).
+ *
+ * A new account starts here and then makes its plan in the app (the team,
+ * December 2026: "the onboarding must go to ResourceHub and then Hurtle").
+ * The app sends it with ?then=plan (lib/onboarding/thenPlan.ts): the page
+ * then says the plan comes next, the last step's main button leads to the
+ * app's setup with these answers, and every step has a way straight there.
  */
 
 interface FirstPlaces {
@@ -55,6 +64,16 @@ export default function OnboardingPage() {
   const [first, setFirst] = useState<FirstPlaces | null>(null)
   const [prefilled, setPrefilled] = useState(false)
   const [locating, setLocating] = useState(false)
+  // Sent by the app as the first half of setup: the plan comes next.
+  const [thenPlan, setThenPlan] = useState(false)
+
+  // The app's link: ?then=plan, and what "Start here" already asked (?role=, ?need=), unless answers are saved.
+  useEffect(() => {
+    const link = readThenPlan(window.location.search)
+    setThenPlan(link.thenPlan)
+    if (link.role) setRole((prev) => prev ?? link.role)
+    if (link.need) setNeeds((prev) => (prev.length ? prev : [link.need as string]))
+  }, [])
 
   // Someone setting up again starts from their answers.
   useEffect(() => {
@@ -108,6 +127,8 @@ export default function OnboardingPage() {
         return
       }
       track('rh_setup_complete', !skip && topic ? 'topic' : 'no_topic')
+      // A parent gets the parent view from here on (lib/parentView.ts): ask which view this account has now.
+      window.dispatchEvent(new Event(VIEW_CHANGED))
       setStep(2)
       await loadFirst()
     } catch {
@@ -123,6 +144,9 @@ export default function OnboardingPage() {
     : first?.topic
     ? searchHref({ conditions: first.topic.id })
     : '/search'
+  // On to the plan, in the app, with who this is for and the first need (never the topic: the app reads saved
+  // norms itself, and nothing about them goes in a link).
+  const planHref = planSetupHref(APP_URL, role, first?.needs?.length ? first.needs : needs)
 
   return (
     <div className="min-h-screen bg-gray-50 px-4 py-10 sm:px-6">
@@ -136,6 +160,7 @@ export default function OnboardingPage() {
           </div>
           <p className="mt-2 text-sm text-gray-500" aria-live="polite">
             Step {step + 1} of {SETUP_STEPS.length}
+            {thenPlan && <span data-then-plan> · First ResourceHub, then your plan</span>}
           </p>
         </div>
 
@@ -165,6 +190,15 @@ export default function OnboardingPage() {
               >
                 Continue
               </button>
+              {thenPlan && (
+                <p className="text-sm text-gray-600">
+                  Rather start with your plan?{' '}
+                  <a href={planHref} className="font-medium text-blue-700 underline" data-skip-to-plan>
+                    Skip to making my plan
+                  </a>
+                  . ResourceHub stays one click away.
+                </p>
+              )}
             </div>
           )}
 
@@ -345,18 +379,39 @@ export default function OnboardingPage() {
               ))}
 
               <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  href="/"
-                  className="rounded-lg bg-blue-600 px-6 py-2.5 font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
-                  Go to ResourceHub
-                </Link>
+                {thenPlan ? (
+                  <>
+                    <a
+                      href={planHref}
+                      data-next-plan
+                      className="rounded-lg bg-blue-600 px-6 py-2.5 font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    >
+                      Next: make your plan
+                    </a>
+                    <Link href="/" className="text-sm font-medium text-blue-700 underline">
+                      Stay in ResourceHub for now
+                    </Link>
+                  </>
+                ) : (
+                  <Link
+                    href="/"
+                    className="rounded-lg bg-blue-600 px-6 py-2.5 font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                  >
+                    Go to ResourceHub
+                  </Link>
+                )}
                 {first && (
                   <Link href={moreHref} className="text-sm font-medium text-blue-700 underline">
                     {firstNeed ? `See more: ${firstNeed.label.toLowerCase()}` : 'Search ResourceHub'}
                   </Link>
                 )}
               </div>
+              {thenPlan && (
+                <p className="text-sm text-gray-700">
+                  Your plan turns one goal into small steps, with services and tools for each one. ResourceHub stays
+                  one click away from your plan.
+                </p>
+              )}
               <p className="text-sm text-gray-600">
                 You can add more about yourself anytime from{' '}
                 <Link href="/profile" className="underline">

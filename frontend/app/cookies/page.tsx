@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: 'What Autinerary and ResourceHub keep in your browser, why, and your choice about counting visits.',
 }
 
-const UPDATED = '8 November 2026'
+const UPDATED = '13 December 2026'
 
 // On a phone the table can scroll sideways, so its box can be reached and scrolled with the keyboard (WCAG 2.1.1).
 function Table({ label, rows }: { label: string; rows: [ReactNode, ReactNode, ReactNode][] }) {
@@ -76,6 +76,7 @@ export default function CookiesPage() {
           rows={[
             ['sb-…-auth-token (in two parts)', 'Keeps you signed in, on the app and on ResourceHub. A cookie from our sign-in provider, Supabase.', 'Until you sign out, or about 13 months'],
             ['autinerary_a11y', 'ResourceHub only: your accessibility settings (text size, dark mode), so the page is right before it appears. A cookie.', 'One year'],
+            ['rh_view', 'ResourceHub only, for parents: whether you are seeing the parent view or all of ResourceHub, so the page is right before it appears. A cookie.', 'One year, or until you sign out'],
             ['autinerary_cookie_consent, rh_cookie_consent', 'Your answer to the question about counting visits, on each site.', 'Until you change it'],
           ]}
         />
@@ -87,7 +88,7 @@ export default function CookiesPage() {
       <Section id="settings" title="Your settings: kept in this browser only">
         <p>These are in the browser’s storage, not cookies. They stay on your device and are not sent to us, unless it says so.</p>
         <List>
-          <li>Display and accessibility settings, unfinished setup answers, the tour’s progress, and which notes and prompts you have already seen.</li>
+          <li>Display and accessibility settings, unfinished setup answers, whether setup has already taken you to ResourceHub, the tour’s progress, and which notes and prompts you have already seen.</li>
           <li>The pages you have opened this time, for the way back, and the days you have used the app, so it can show more of itself as you go, and your streak.</li>
           <li>Things that live only here: your agents (My agents), your own model’s settings, and your Start here answers.</li>
           <li>A copy of the app’s files, so it opens when you are offline.</li>

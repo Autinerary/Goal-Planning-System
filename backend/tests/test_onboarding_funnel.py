@@ -1010,7 +1010,7 @@ class ExpressSetupTests(unittest.TestCase):
     def test_the_version_matches_the_app(self):
         ts = (REPO / "frontend/lib/funnel.ts").read_text()
         self.assertIn(f"export const ONBOARDING_VERSION = '{CURRENT_VERSION}'", ts)
-        self.assertEqual(CURRENT_VERSION, "guided-2026-10")
+        self.assertEqual(CURRENT_VERSION, "hubfirst-2026-12")
 
     def test_return_within_thirty_days(self):
         signup = "2026-10-01T09:00:00+00:00"

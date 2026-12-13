@@ -38,8 +38,11 @@ import { countingAllowed } from '@/lib/consent'
 // supports in Start here, a first action for neurodivergent adults after
 // setup, and a day-3 question in the app (Groups 8 to 14). The funnel report
 // compares them by this (before and after, which Groups 26, 28 and 29 asked
-// for).
-export const ONBOARDING_VERSION = 'guided-2026-10'
+// for). hubfirst-2026-12: setup starts in ResourceHub (who you are, one topic,
+// a first place) and then comes to the plan, with those answers filled in
+// (lib/hubFirst.ts; the team, December 2026). In the report, the step from
+// "account created" to "About you" now includes ResourceHub's three steps.
+export const ONBOARDING_VERSION = 'hubfirst-2026-12'
 
 export type FunnelEvent =
   | 'landing_view'

@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { A11Y_COOKIE, cleanA11y } from '@/lib/a11y'
+import { VIEW_COOKIE, parentViewWanted, viewFor } from '@/lib/parentView'
 import { safeSameSitePath } from '@/lib/safeRedirect'
 
 export const dynamic = 'force-dynamic'
@@ -60,16 +61,42 @@ export async function GET(request: NextRequest) {
 
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    const { error } = await Promise.race([
+    const { data, error } = await Promise.race([
       supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' }),
       new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), 5000) }),
     ])
     // Never log the code itself.
     if (error) console.warn('[auth/handoff] sign-in code not accepted:', error.message)
+    else if (data?.user) await setView(supabase, data.user.id, request, response)
   } catch (e) {
     console.warn('[auth/handoff] sign-in code skipped:', (e as Error).message)
   } finally {
     if (timer) clearTimeout(timer)
   }
   return response
+}
+
+/**
+ * Signed in: which ResourceHub this person sees (lib/parentView.ts), so a
+ * parent arriving from the app lands on the parent view at once. Bounded and
+ * best effort: components/layout/ViewSync checks again on the page.
+ */
+async function setView(supabase: ReturnType<typeof createServerClient>, userId: string, request: NextRequest, response: NextResponse) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const view = await Promise.race([
+      (async () => {
+        const { data } = await supabase.from('profiles').select('role, preferences').eq('id', userId).maybeSingle()
+        return viewFor(parentViewWanted(data?.role, data?.preferences), request.cookies.get(VIEW_COOKIE)?.value)
+      })(),
+      new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), 2500) }),
+    ])
+    if (view === undefined) return
+    if (view) response.cookies.set({ name: VIEW_COOKIE, value: view, path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
+    else response.cookies.delete(VIEW_COOKIE)
+  } catch {
+    // The page's own check sets it.
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
 }
