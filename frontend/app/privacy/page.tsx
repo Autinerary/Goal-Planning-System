@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 // Where privacy questions and requests go (lib/contact.ts).
 const CONTACT = CONTACT_EMAIL
-const UPDATED = '14 November 2026'
+const UPDATED = '13 December 2026'
 
 // Sponsored listings (STEP 83; lib/sponsored.ts): what this page says changes when the team turns them on.
 const SPONSORED = process.env.NEXT_PUBLIC_SPONSORED === 'on'
@@ -139,6 +139,11 @@ export default function PrivacyPage() {
               If you choose to tune your own model, it learns only from items you pick and approve, on your own device, and it
               stays there unless you share it, after checks that it doesn’t say your items back.
             </li>
+            <li>
+              With <strong>No-AI mode</strong> on, in Settings, nothing you type or have saved is sent to an AI model: ours,
+              another company’s, or one on your own device.
+            </li>
+            <li>We follow Canada’s privacy law, the Personal Information Protection and Electronic Documents Act (PIPEDA).</li>
             <li>Your information is stored in the United States.</li>
             <li>You can ask to see, correct or delete your information at any time.</li>
           </List>
@@ -397,6 +402,16 @@ export default function PrivacyPage() {
           <Sub title="Your own model, your agents, and what you share">
             <List>
               <li>
+                <strong>No-AI mode</strong> (Settings, and offered in setup before your first plan). We keep whether it is
+                on with your account, so it holds on every device and in ResourceHub. While it is on, nothing you type or
+                have saved is sent to an AI model, ours, another company’s or one on your own device: your plan comes from our
+                templates, your journal is saved without an AI reading, ResourceHub matches the words you type, the
+                assistant, agents and voice control are off, and the safety check uses word rules only. Turning it on also
+                deletes the summary of you kept for matching you with similar people, in both apps, and none is made while
+                it is on. What an AI model wrote for you before stays as it is. If we can’t tell whether it is on, we treat
+                it as on.
+              </li>
+              <li>
                 <strong>Use my own model.</strong> Which model, and where it runs, are kept in your browser. When it is on, the
                 AI work goes to the model on your device instead of OpenAI. Our server still puts together what the model is
                 asked, and saves your plan, as it always does.
@@ -606,8 +621,10 @@ export default function PrivacyPage() {
             </li>
             <li>Change your answer about counting at any time with “Cookie settings”, at the bottom of every page.</li>
             <li>You can withdraw your consent for optional information at any time.</li>
+            <li>Turn on No-AI mode in Settings at any time, so that nothing you type or have saved goes to an AI model.</li>
             <li>
-              If you are not happy with how we handled something, please tell us first. You can also contact the Office of the
+              We follow Canada’s privacy law, the Personal Information Protection and Electronic Documents Act (PIPEDA). If you
+              are not happy with how we handled something, please tell us first. You can also contact the Office of the
               Privacy Commissioner of Canada, or the privacy commissioner in your province.
             </li>
           </List>

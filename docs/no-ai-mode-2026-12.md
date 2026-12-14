@@ -67,8 +67,9 @@ Turning it on is immediate in the app and the backend, and within two seconds in
 
 ## For the team to decide
 
-1. **The Privacy Policy does not mention No-AI mode.** It was left unchanged, since a change to it re-asks every
-   person to accept. One line under "Your own model, your agents, and what you share" would cover it.
+1. ~~The Privacy Policy does not mention No-AI mode.~~ Done 13 December: it describes it in the short version, under
+   "Your own model, your agents, and what you share", and among your choices. (Changing the Privacy page doesn't ask
+   anyone to accept again; only the Terms have a version that does.)
 2. **The safety check in No-AI mode uses word rules only**, as "no information through the AI" requires. Posts by
    No-AI people in Tidbits are therefore not sent to the outside moderation service; reports and moderators remain.
 3. **Listings submitted by a No-AI person are not embedded**, so they are found by their words but not by meaning.

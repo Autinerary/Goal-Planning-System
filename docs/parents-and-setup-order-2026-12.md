@@ -135,8 +135,8 @@ say. There is no HIPAA claim: it is a US health law.
 
 ## For the team to decide
 
-1. **The Privacy Policy does not name PIPEDA**, though the parent pages now do. It already does what PIPEDA expects
-   (the Privacy Commissioner, breach notices, information kept outside Canada). For the meeting with Nye and UofT Law.
+1. ~~The Privacy Policy does not name PIPEDA.~~ Done 13 December: it says we follow it, in the short version and
+   beside the Privacy Commissioner. Whether to say more is a question for the meeting with Nye and UofT Law.
 2. **"Parent or family" becomes "My child"** in the app's setup, with a note saying so. If that is wrong too often,
    the app can ask instead.
 3. **People who arrive to plan one particular goal** skip ResourceHub's setup. They can still do it from ResourceHub.

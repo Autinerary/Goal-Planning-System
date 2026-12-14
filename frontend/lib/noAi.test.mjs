@@ -126,6 +126,13 @@ for (const page of ['assistant', 'agents', 'settings/models', 'bulk-import']) {
   assert.ok(read('../app/components/FirstRunIntro.tsx').includes('!noAi &&'))
 }
 
+// The Privacy Policy describes it, in the short version, where AI is explained, and among your choices.
+{
+  const privacy = read('../app/privacy/page.tsx')
+  assert.equal(privacy.split('No-AI mode').length - 1, 3, 'three mentions in the policy')
+  assert.ok(privacy.includes('If we can’t tell whether it is on, we treat\n                it as on.') || privacy.includes('we treat it as on'), 'the policy says what happens when the switch can’t be read')
+}
+
 // Setup offers it before the first plan is written.
 assert.ok(read('../app/onboarding/page.tsx').includes('<NoAiChoice />'))
 

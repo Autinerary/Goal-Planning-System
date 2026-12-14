@@ -58,6 +58,8 @@ assert.ok(fs.existsSync(new URL('../app/delete-my-data/page.tsx', import.meta.ur
 // …and the facts are still the policies' own words.
 assert.match(privacy, /stored in the United States/)
 assert.match(privacy, /United States \(Ohio\)/)
+// The parent pages say "We follow Canada’s privacy law (PIPEDA)": the policy says so too (13 December 2026).
+assert.match(privacy, /We follow Canada’s privacy law, the Personal Information Protection and Electronic Documents Act \(PIPEDA\)/)
 assert.match(privacy, /Connections to Autinerary are encrypted/)
 assert.match(privacy, /we don’t show ads/)
 assert.match(privacy, /see, correct or delete your information at any time/)
