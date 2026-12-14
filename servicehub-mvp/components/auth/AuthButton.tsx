@@ -71,18 +71,17 @@ export default function AuthButton({ className = '', showUserMenu = true }: Auth
     <div className={`relative ${className}`}>
       <button
         type="button"
+        id="user-menu-button"
         onClick={() => setIsMenuOpen(!isMenuOpen)}
         className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
         aria-expanded={isMenuOpen}
         aria-haspopup="true"
       >
-        {/* Named by what it shows, the person's name, then what it opens: it
-            was "User menu", a name with none of the words on it (WCAG 2.5.3,
-            label in name; axe on the signed-in pages, 15 October 2026). */}
+        {/* The initial only: with the person's name too, the bar didn't fit (13 December 2026). The name and
+            email are at the top of the menu this opens. */}
         <div aria-hidden="true" className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-600 text-white text-xs font-semibold">
           {displayName.charAt(0).toUpperCase()}
         </div>
-        <span className="hidden sm:block">{displayName}</span>
         <span className="sr-only">Account menu</span>
         <svg
           className={`w-4 h-4 transition-transform ${isMenuOpen ? 'transform rotate-180' : ''}`}

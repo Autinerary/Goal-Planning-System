@@ -780,7 +780,8 @@ function SearchResults() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  {/* Wraps on the narrowest phones: at 320 px it was 5 px too wide, so the page scrolled sideways. */}
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-4">
                     <SortMultiSelect
                       value={sortRules}
                       onChange={handleSortChange}

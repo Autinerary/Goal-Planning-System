@@ -50,3 +50,23 @@ export function signInReturn(search: string, kept?: string | null): string | nul
   const params = new URLSearchParams(search)
   return hubReturnHref(params.get('returnTo')) || afterSignInPath(params.get('next')) || hubReturnHref(kept)
 }
+
+/**
+ * Where signing in leads when nothing else was asked for (the team, December 2026: ResourceHub first, with the
+ * plan one click away). An account that is set up (or chose "Skip setup for now") goes to ResourceHub's home,
+ * signed in through the hand-off; one that isn't goes to setup, which starts in ResourceHub too (lib/hubFirst.ts).
+ * NEXT_PUBLIC_SIGN_IN_HOME=app puts it back to the Path.
+ *
+ * Only after signing in: opening the app while already signed in still goes to the Path, so the installed app and
+ * bookmarks to it open the plan (app/context/AuthContext.tsx).
+ */
+export function homeAfterSignIn(user: { hasCompletedOnboarding?: boolean; skippedSetup?: boolean } | null | undefined): string {
+  if (!user?.hasCompletedOnboarding && !user?.skippedSetup) return '/onboarding'
+  return process.env.NEXT_PUBLIC_SIGN_IN_HOME === 'app' ? '/path' : goHubHref('/')
+}
+
+/** The same, from Supabase's user (the account's metadata), for code that has no profile of it: Google's callback. */
+export function homeAfterSignInFor(metadata: Record<string, unknown> | null | undefined): string {
+  const done = metadata?.has_completed_onboarding === true
+  return homeAfterSignIn({ hasCompletedOnboarding: done, skippedSetup: !done && metadata?.setup_skipped === true })
+}

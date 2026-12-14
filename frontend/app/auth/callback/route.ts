@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
+import { homeAfterSignInFor } from '@/lib/serviceHub'
 import { cookies } from 'next/headers'
 import { safeNextPath } from '@/lib/safeNext'
 
@@ -61,9 +62,10 @@ export async function GET(request: Request) {
       if (!onboarded && !u.app_metadata?.date_of_birth && !u.user_metadata?.date_of_birth) {
         return NextResponse.redirect(`${origin}/auth/age`)
       }
-      // Setup skipped for now (Riipen Labs, Group 33) goes to the app too.
+      // Setup skipped for now (Riipen Labs, Group 33) goes to the app too. With nothing asked for, signing in lands
+      // in ResourceHub, with the plan one click away (lib/serviceHub.ts, homeAfterSignInFor).
       const inApp = onboarded || u.user_metadata?.setup_skipped === true
-      return NextResponse.redirect(`${origin}${inApp ? next || '/path' : '/onboarding'}`)
+      return NextResponse.redirect(`${origin}${inApp ? next || homeAfterSignInFor(u.user_metadata) : '/onboarding'}`)
     }
   }
 

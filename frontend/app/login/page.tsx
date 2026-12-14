@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import { Eye, EyeOff, LogIn, Loader2 } from 'lucide-react'
 import GoogleSignIn from '../components/GoogleSignIn'
 import { wakeBackend } from '@/lib/wakeBackend'
-import { signInReturn } from '@/lib/serviceHub'
+import { homeAfterSignIn, signInReturn } from '@/lib/serviceHub'
 import { afterSignInPath } from '@/lib/afterSignIn'
 import PublicDisplay from '../components/PublicDisplay'
 
@@ -49,10 +49,11 @@ export default function LoginPage() {
       const kept = sessionStorage.getItem('returnTo')
       sessionStorage.removeItem('returnTo')
       sessionStorage.removeItem('returnTo_used')
-      const to = signInReturn(window.location.search, kept) || afterSignInPath(kept)
-      // The hand-off page with a full load; back from the Path shouldn't reopen the sign-in page.
-      if (to && to.startsWith('/go/')) window.location.href = to
-      else router.replace(to || '/path')
+      // Nothing asked for: ResourceHub for an account that is set up, setup for one that isn't (homeAfterSignIn).
+      const to = signInReturn(window.location.search, kept) || afterSignInPath(kept) || homeAfterSignIn(result.user)
+      // The hand-off page with a full load. Replace, so Back doesn't reopen the sign-in page.
+      if (to.startsWith('/go/')) window.location.replace(to)
+      else router.replace(to)
     } else {
       setError(result.error || 'Login failed. Please check your credentials.')
     }

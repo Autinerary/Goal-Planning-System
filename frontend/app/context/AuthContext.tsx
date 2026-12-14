@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { hubReturnHref } from '@/lib/serviceHub'
+import { homeAfterSignIn, hubReturnHref } from '@/lib/serviceHub'
 import { isHalloween } from '@/lib/achievements'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { trackArea, trackDailyOpen } from '@/lib/funnel'
@@ -30,7 +30,7 @@ interface AuthContextType {
   user: User | null
   supabaseUser: SupabaseUser | null
   isLoading: boolean
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string; user?: User }>
   loginAsGuest: () => Promise<{ success: boolean; error?: string }>
   signup: (email: string, password: string, name: string, dateOfBirth?: string) => Promise<{ success: boolean; error?: string }>
   logout: () => void
@@ -276,7 +276,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       router.replace('/onboarding')
     } else if (user && (user.hasCompletedOnboarding || user.skippedSetup) && (pathname === '/login' || pathname === '/signup' || pathname === '/')) {
       const next = pathname === '/login' ? afterSignInPath(new URLSearchParams(window.location.search).get('next')) : null
-      router.replace(next || '/path')
+      // Signing in lands in ResourceHub, with the plan one click away (lib/serviceHub.ts, homeAfterSignIn). The
+      // front page while already signed in still opens the plan, as the installed app and bookmarks expect.
+      const to = next || (pathname === '/' ? '/path' : homeAfterSignIn(user))
+      if (to.startsWith('/go/')) window.location.replace(to)
+      else router.replace(to)
     }
   }, [user, isLoading, pathname, router])
 
@@ -332,7 +336,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // sign-in came from the same few hosting addresses, so a group signing in
   // together shared one Supabase limit and saw "Too many requests" (Riipen
   // Labs, Group 34); waiting on a sleeping backend also made signing in slow.
-  const login = useCallback(async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+  const login = useCallback(async (email: string, password: string): Promise<{ success: boolean; error?: string; user?: User }> => {
     if (!supabase) return { success: false, error: 'Sign-in is not available right now. Please try again in a minute.' }
     try {
       const normalizedEmail = email.trim().toLowerCase()
@@ -346,7 +350,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('app_user', JSON.stringify(userProfile))
       setSupabaseUser(data.user)
       setUser(userProfile)
-      return { success: true }
+      return { success: true, user: userProfile }
     } catch (err: any) {
       console.error('Login error:', err)
       return { success: false, error: 'Network error during login' }

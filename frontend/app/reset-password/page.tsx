@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense, useState } from 'react'
+import { homeAfterSignIn } from '@/lib/serviceHub'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { KeyRound, Loader2 } from 'lucide-react'
@@ -54,9 +55,10 @@ function ResetPassword() {
             <div role="status" className="space-y-4 text-center text-slate-800">
               <p className="font-semibold">Your password is changed.</p>
               <p className="text-sm">Use it next time you sign in, here and in ResourceHub. You are signed in now.</p>
-              <Link href={user?.hasCompletedOnboarding ? '/path' : '/onboarding'} className="inline-block rounded-lg bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700">
-                {user?.hasCompletedOnboarding ? 'Go to my Path' : 'Continue'}
-              </Link>
+              {/* Where signing in leads (lib/serviceHub.ts, homeAfterSignIn): ResourceHub, or setup. */}
+              <a href={homeAfterSignIn(user)} className="inline-block rounded-lg bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700">
+                Continue
+              </a>
             </div>
           ) : badLink ? (
             <div role="alert" className="space-y-4 text-center text-slate-800">

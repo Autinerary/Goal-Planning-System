@@ -54,4 +54,27 @@ assert.ok(src('../app/components/GoogleSignIn.tsx').includes('signInReturn(windo
 assert.ok(src('../app/login/page.tsx').includes('signInReturn(window.location.search, kept)'), 'email sign-in')
 assert.ok(!src('../app/login/page.tsx').includes("setItem('returnTo_used'"), 'no mark that sticks to the tab')
 
+
+// ── With nothing asked for: ResourceHub for an account that is set up, setup for one that isn't ──
+const { homeAfterSignIn, homeAfterSignInFor } = await import('./serviceHub.ts')
+assert.equal(homeAfterSignIn({ hasCompletedOnboarding: true }), '/go/servicehub?next=%2F')
+assert.equal(homeAfterSignIn({ hasCompletedOnboarding: false, skippedSetup: true }), '/go/servicehub?next=%2F', 'skipped setup counts as set up')
+assert.equal(homeAfterSignIn({ hasCompletedOnboarding: false }), '/onboarding')
+assert.equal(homeAfterSignIn(null), '/onboarding')
+assert.equal(homeAfterSignInFor({ has_completed_onboarding: true }), '/go/servicehub?next=%2F')
+assert.equal(homeAfterSignInFor({ setup_skipped: true }), '/go/servicehub?next=%2F')
+assert.equal(homeAfterSignInFor({ has_completed_onboarding: 'true' }), '/onboarding', 'only a real true')
+assert.equal(homeAfterSignInFor(undefined), '/onboarding')
+process.env.NEXT_PUBLIC_SIGN_IN_HOME = 'app'
+assert.equal(homeAfterSignIn({ hasCompletedOnboarding: true }), '/path', 'the switch puts it back to the Path')
+assert.equal(homeAfterSignIn({ hasCompletedOnboarding: false }), '/onboarding')
+delete process.env.NEXT_PUBLIC_SIGN_IN_HOME
+// Every place that decides it uses the rule; the front page while signed in still opens the plan.
+const auth = src('../app/context/AuthContext.tsx')
+assert.ok(auth.includes("const to = next || (pathname === '/' ? '/path' : homeAfterSignIn(user))"))
+assert.ok(src('../app/login/page.tsx').includes('|| homeAfterSignIn(result.user)'))
+assert.ok(src('../app/auth/callback/route.ts').includes('next || homeAfterSignInFor(u.user_metadata)'))
+assert.ok(src('../app/reset-password/page.tsx').includes('href={homeAfterSignIn(user)}'))
+assert.ok(src('../../servicehub-mvp/components/layout/Navbar.tsx').includes('data-plan-link'), 'ResourceHub keeps the plan one tap away on phones')
+
 console.log('afterSignIn: ok')

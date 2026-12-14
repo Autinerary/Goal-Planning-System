@@ -377,11 +377,7 @@ html[data-reduce-motion="on"] .shine::after { animation: none; display: none; }
 html[data-view='parent'] .parent-hide { display: none !important; }
 html:not([data-view='parent']) .parent-only { display: none !important; }
 html:not([data-view='all']) .all-only { display: none !important; }
-/* On a tablet the parent view's top bar uses the menu button: its links, the
-   way back to the plan and the bell don't fit beside each other under 1024 px.
-   .parent-from-lg  in the bar from 1024 px
-   .parent-to-lg    the menu button and the menu, up to 1024 px */
-@media (min-width: 768px) and (max-width: 1023.98px) {
-  html[data-view='parent'] .parent-from-lg { display: none !important; }
-  html[data-view='parent'] .parent-to-lg { display: block !important; }
-}
+/* The top bar's row of links scrolls within itself if something extra still doesn't fit (components/layout/
+   Navbar.tsx), without a scrollbar over the links. */
+.nav-row { scrollbar-width: none; }
+.nav-row::-webkit-scrollbar { display: none; }

@@ -148,7 +148,7 @@ export default function MobileNav({ isOpen, onClose, isAdmin, backHref, backLabe
       {/* Backdrop */}
       <div
         ref={backdropRef}
-        className="parent-to-lg fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+        className="fixed inset-0 bg-black bg-opacity-50 z-40 xl:hidden"
         onMouseDown={(e) => {
           // Prevent immediate closing when menu just opened
           if (backdropDisabled || justOpenedRef.current) {
@@ -174,10 +174,9 @@ export default function MobileNav({ isOpen, onClose, isAdmin, backHref, backLabe
       <nav
         ref={navRef}
         id="mobile-navigation"
-        className="parent-to-lg fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white shadow-xl z-50 md:hidden transform transition-transform duration-300 ease-in-out overflow-hidden"
+        className="fixed top-0 right-0 h-full w-80 max-w-[85vw] bg-white shadow-xl z-50 xl:hidden transform transition-transform duration-300 ease-in-out overflow-hidden"
         role="navigation"
         aria-label="Main navigation"
-        aria-modal="true"
       >
         <div className="flex flex-col h-full">
           {/* Header */}
