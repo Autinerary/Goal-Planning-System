@@ -249,6 +249,21 @@ Every email now says why it came, how to stop it, who sent it and the mailing ad
   which adds the service to `service_email_optouts`.
 - **Already compliant:** the setup reminders, the first two weeks' emails, the newsletter, and texts (reply STOP).
 
+**The secret the links are signed with** (December 2026; `frontend/lib/linkSecret.ts`). Every signed link (stop
+links, check-ins, Community's Choice votes, the first weeks' emails, setup reminders, Sign me up's stop links, and a
+Resource Account's claim codes and survey links) is signed with `CHECKIN_SECRET`, or the service-role key when that
+isn't set. To change either without breaking links already sent:
+
+1. On the app's Vercel project, set `LINK_SECRET_PREVIOUS` to the secret the links were signed with until now (the
+   current `CHECKIN_SECRET`, or the service-role key if `CHECKIN_SECRET` was never set), and
+   `LINK_SECRET_PREVIOUS_UNTIL` to the last day to accept it, as `YYYY-MM-DD`: at least 60 days ahead, for the stop
+   links. Then set `CHECKIN_SECRET` to a new random value (for example `openssl rand -base64 48`), and redeploy.
+2. New links are signed with the new secret; links already sent keep working until that day. Without a valid date
+   the old secret isn't accepted at all.
+3. After that day, remove `LINK_SECRET_PREVIOUS` and `LINK_SECRET_PREVIOUS_UNTIL`.
+
+Giving the links a secret of their own also means the service-role key can then be changed without touching them.
+
 ### 19. Licences for fonts and images
 
 `/credits` credits everything that asks for it:

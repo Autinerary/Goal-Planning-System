@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto'
+import { signingSecret, verifyingSecrets } from './linkSecret'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isEmail } from './requests'
 
@@ -13,22 +14,21 @@ import { isEmail } from './requests'
  * goes to them again.
  */
 
-function key(): Buffer {
-  const secret = process.env.CHECKIN_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!secret) throw new Error('No signing secret configured')
+// Signed with the current secret; a link signed with the previous one still works while it is accepted (lib/linkSecret.ts).
+function key(secret: string = signingSecret()): Buffer {
   return createHmac('sha256', 'autinerary-request-stop-v1').update(secret).digest()
 }
 
+const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(String(b || '')); return x.length === y.length && timingSafeEqual(x, y) }
+
 const norm = (email: string) => String(email || '').trim().toLowerCase()
 
-export const requestStopSignature = (email: string): string => createHmac('sha256', key()).update(norm(email)).digest('base64url')
+export const requestStopSignature = (email: string, secret?: string): string => createHmac('sha256', key(secret)).update(norm(email)).digest('base64url')
 
 export function requestStopMatches(email: string, signature: string): boolean {
   try {
     if (!isEmail(norm(email))) return false
-    const expected = Buffer.from(requestStopSignature(email))
-    const given = Buffer.from(String(signature || ''))
-    return expected.length === given.length && timingSafeEqual(expected, given)
+    return verifyingSecrets().some((secret) => same(requestStopSignature(email, secret), signature))
   } catch {
     return false
   }

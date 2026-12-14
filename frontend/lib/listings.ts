@@ -1,4 +1,5 @@
 import { createHmac, randomInt, timingSafeEqual } from 'crypto'
+import { signingSecret, verifyingSecrets } from './linkSecret'
 
 /**
  * Resource Accounts (the planning note's Goal 11, the Service Provider
@@ -7,9 +8,9 @@ import { createHmac, randomInt, timingSafeEqual } from 'crypto'
  * (V1.5).
  */
 
-function key(label: string): Buffer {
-  const secret = process.env.CHECKIN_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!secret) throw new Error('No signing secret configured')
+// Signed with the current secret; a code or link signed with the previous one still works while it is accepted
+// (lib/linkSecret.ts).
+function key(label: string, secret: string = signingSecret()): Buffer {
   return createHmac('sha256', label).update(secret).digest()
 }
 
@@ -20,14 +21,16 @@ export const CODE_TRIES = 5
 export const newClaimCode = () => String(randomInt(0, 1_000_000)).padStart(6, '0')
 
 /** Only this is stored: the code can't be read back from it. */
-export const claimCodeHash = (claimId: string, code: string) =>
-  createHmac('sha256', key('autinerary-listing-claim-v1')).update(`${claimId}|${code}`).digest('base64url')
+export const claimCodeHash = (claimId: string, code: string, secret?: string) =>
+  createHmac('sha256', key('autinerary-listing-claim-v1', secret)).update(`${claimId}|${code}`).digest('base64url')
 
 export function claimCodeMatches(claimId: string, code: unknown, hash: string | null): boolean {
   if (!hash || !/^\d{6}$/.test(String(code || ''))) return false
-  const a = Buffer.from(claimCodeHash(claimId, String(code)))
   const b = Buffer.from(hash)
-  return a.length === b.length && timingSafeEqual(a, b)
+  return verifyingSecrets().some((secret) => {
+    const a = Buffer.from(claimCodeHash(claimId, String(code), secret))
+    return a.length === b.length && timingSafeEqual(a, b)
+  })
 }
 
 const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i
@@ -147,15 +150,17 @@ export function rowUpdate(kind: ItemKind, row: Record<string, any>, now: Record<
 }
 
 /** The V1.5 survey link for a service: signed, so answers can be trusted to come from that listing's email. */
-export const surveySignature = (resourceId: string) =>
-  createHmac('sha256', key('autinerary-provider-survey-v1')).update(resourceId).digest('base64url')
+export const surveySignature = (resourceId: string, secret?: string) =>
+  createHmac('sha256', key('autinerary-provider-survey-v1', secret)).update(resourceId).digest('base64url')
 
 export function surveySignatureMatches(resourceId: unknown, sig: unknown): boolean {
   try {
     if (!/^[0-9a-f-]{36}$/i.test(String(resourceId || ''))) return false
-    const a = Buffer.from(surveySignature(String(resourceId).toLowerCase()))
     const b = Buffer.from(String(sig || ''))
-    return a.length === b.length && timingSafeEqual(a, b)
+    return verifyingSecrets().some((secret) => {
+      const a = Buffer.from(surveySignature(String(resourceId).toLowerCase(), secret))
+      return a.length === b.length && timingSafeEqual(a, b)
+    })
   } catch {
     return false
   }

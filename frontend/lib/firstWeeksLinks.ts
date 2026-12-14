@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto'
+import { signingSecret, verifyingSecrets } from './linkSecret'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { safeNextPath } from './safeNext'
 
@@ -12,22 +13,21 @@ import { safeNextPath } from './safeNext'
  * page of the app; it never shows anything.
  */
 
-function key(): Buffer {
-  const secret = process.env.CHECKIN_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!secret) throw new Error('No signing secret configured')
+// Signed with the current secret; a link signed with the previous one still works while it is accepted (lib/linkSecret.ts).
+function key(secret: string = signingSecret()): Buffer {
   return createHmac('sha256', 'autinerary-first-weeks-v1').update(secret).digest()
 }
 
-export function firstWeeksSignature(userId: string): string {
-  return createHmac('sha256', key()).update(userId).digest('base64url')
+const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(String(b || '')); return x.length === y.length && timingSafeEqual(x, y) }
+
+export function firstWeeksSignature(userId: string, secret?: string): string {
+  return createHmac('sha256', key(secret)).update(userId).digest('base64url')
 }
 
 export function firstWeeksSignatureMatches(userId: string, signature: string): boolean {
   try {
     if (!/^[0-9a-f-]{36}$/i.test(String(userId || ''))) return false
-    const expected = Buffer.from(firstWeeksSignature(userId))
-    const given = Buffer.from(String(signature || ''))
-    return expected.length === given.length && timingSafeEqual(expected, given)
+    return verifyingSecrets().some((secret) => same(firstWeeksSignature(userId, secret), signature))
   } catch {
     return false
   }

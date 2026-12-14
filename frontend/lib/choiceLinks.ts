@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto'
+import { signingSecret, verifyingSecrets } from './linkSecret'
 
 /**
  * The vote links in the newsletter's last edition of a month (Community's
@@ -12,22 +13,21 @@ import { createHmac, timingSafeEqual } from 'crypto'
 const VOTER = /^(u|s):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 
-function key(): Buffer {
-  const secret = process.env.CHECKIN_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!secret) throw new Error('No signing secret configured')
+// Signed with the current secret; a link signed with the previous one still works while it is accepted (lib/linkSecret.ts).
+function key(secret: string = signingSecret()): Buffer {
   return createHmac('sha256', 'autinerary-choice-vote-v1').update(secret).digest()
 }
 
-export function voteSignature(voter: string, month: string): string {
-  return createHmac('sha256', key()).update(`${voter}|${month}`).digest('base64url')
+const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(String(b || '')); return x.length === y.length && timingSafeEqual(x, y) }
+
+export function voteSignature(voter: string, month: string, secret?: string): string {
+  return createHmac('sha256', key(secret)).update(`${voter}|${month}`).digest('base64url')
 }
 
 export function voteSignatureMatches(voter: unknown, month: unknown, signature: unknown): boolean {
   try {
     if (!VOTER.test(String(voter || '')) || !MONTH.test(String(month || ''))) return false
-    const expected = Buffer.from(voteSignature(String(voter).toLowerCase(), String(month)))
-    const given = Buffer.from(String(signature || ''))
-    return expected.length === given.length && timingSafeEqual(expected, given)
+    return verifyingSecrets().some((secret) => same(voteSignature(String(voter).toLowerCase(), String(month), secret), String(signature || '')))
   } catch {
     return false
   }

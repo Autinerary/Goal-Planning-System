@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto'
+import { signingSecret, verifyingSecrets } from './linkSecret'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
@@ -16,14 +17,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 const MAX_AGE_DAYS = 30
 export const STOP_MAX_AGE_DAYS = 365
 
-function key(): Buffer {
-  const secret = process.env.CHECKIN_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!secret) throw new Error('No signing secret configured')
+// Signed with the current secret; a token signed with the previous one still works while it is accepted (lib/linkSecret.ts).
+function key(secret: string = signingSecret()): Buffer {
   return createHmac('sha256', 'autinerary-checkin-v1').update(secret).digest()
 }
 
-function sign(payload: string): string {
-  return createHmac('sha256', key()).update(payload).digest('base64url')
+function sign(payload: string, secret?: string): string {
+  return createHmac('sha256', key(secret)).update(payload).digest('base64url')
 }
 
 export function createCheckinToken(userId: string, now: Date = new Date()): string {
@@ -37,9 +37,12 @@ export function verifyCheckinToken(token: string, now: Date = new Date(), maxAge
     const [encoded, signature] = String(token || '').split('.')
     if (!encoded || !signature) return null
     const payload = Buffer.from(encoded, 'base64url').toString()
-    const expected = Buffer.from(sign(payload))
     const given = Buffer.from(signature)
-    if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null
+    const signed = verifyingSecrets(now).some((secret) => {
+      const expected = Buffer.from(sign(payload, secret))
+      return expected.length === given.length && timingSafeEqual(expected, given)
+    })
+    if (!signed) return null
     const [userId, issued] = payload.split('.')
     if (!/^[0-9a-f-]{36}$/i.test(userId) || !/^\d{4}-\d{2}-\d{2}$/.test(issued)) return null
     const ageDays = (now.getTime() - Date.parse(`${issued}T00:00:00Z`)) / 86_400_000
