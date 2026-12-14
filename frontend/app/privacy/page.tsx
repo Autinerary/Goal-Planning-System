@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 // Where privacy questions and requests go (lib/contact.ts).
 const CONTACT = CONTACT_EMAIL
-const UPDATED = '13 December 2026'
+const UPDATED = '14 December 2026'
 
 // Sponsored listings (STEP 83; lib/sponsored.ts): what this page says changes when the team turns them on.
 const SPONSORED = process.env.NEXT_PUBLIC_SPONSORED === 'on'
@@ -430,7 +430,14 @@ export default function PrivacyPage() {
                 an agent. On your own model, they go to your device.
               </li>
               <li>
-                <strong>The safety check</strong> (on the assistant and on agents;{' '}
+                <strong>Stream</strong> (making sense of a message). What you paste, or a screenshot you add, goes through our
+                server to the AI model you chose, to be explained, and is not saved: not the words, the picture or the
+                explanation. Phone numbers, email addresses and ID numbers in what you paste are hidden from it first; a
+                screenshot is sent as it is, so crop out anything you don’t want read. On your own model, what you paste goes to
+                your device instead, and a screenshot isn’t sent at all.
+              </li>
+              <li>
+                <strong>The safety check</strong> (on the assistant, agents and Stream;{' '}
                 <Link href="/help#ai-safety" className="font-medium text-indigo-800 underline underline-offset-2">how it works</Link>). Before the AI reads what you write,
                 phone numbers, email addresses, ID numbers, passwords and your own address are hidden from it. When the answer
                 comes from OpenAI, your message is also read by a second OpenAI model, to tell real danger from a figure of

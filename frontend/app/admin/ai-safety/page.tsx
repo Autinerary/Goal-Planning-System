@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import BackButton from '../../components/BackButton'
-import { ACTION_WORDS, CATEGORY_WORDS, type SafetySummary } from '@/lib/aiSafety'
+import { ACTION_WORDS, CATEGORY_WORDS, SURFACE_WORDS, type SafetySummary } from '@/lib/aiSafety'
 
 const HIDDEN_WORDS: Record<string, string> = {
   phone: 'Phone numbers', email: 'Email addresses', id_number: 'ID numbers', address: 'Their own address', password: 'Passwords',
@@ -76,7 +76,7 @@ export default function AiSafetyPage() {
           </section>
           <section>
             <h2 className="mb-2 text-lg font-bold text-slate-900">Where</h2>
-            <Counts label="Where" rows={Object.entries(s.bySurface).map(([k, n]) => [k === 'agent' ? 'My agents' : 'The assistant', n])} />
+            <Counts label="Where" rows={Object.entries(s.bySurface).map(([k, n]) => [SURFACE_WORDS[k] || k, n])} />
           </section>
           <section>
             <h2 className="mb-2 text-lg font-bold text-slate-900">Week by week</h2>

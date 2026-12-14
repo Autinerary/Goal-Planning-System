@@ -174,9 +174,12 @@ async def plan_on_device(ws: WebSocket) -> None:
 #                from the person's own row, as that route reads them)
 #   goal-helper  goal ideas from what they wrote in setup (POST /api/onboarding/goal-helper)
 #   agent-setup  their agents set up from what they typed on My agents (POST /api/onboarding/agent-setup)
+#   stream-explain, stream-tasks  Stream: what a message's words mean, and what it asks them to do
+#                (POST /api/stream/explain and /tasks; a screenshot needs a model that reads pictures, so it can't)
 # While it runs every model call goes to their device (core.llm.resolve): nothing in it reaches a cloud model.
 
-JOBS = ("guidance", "goal-steps", "reflection", "assistant", "goal-helper", "agent-setup")
+JOBS = ("guidance", "goal-steps", "reflection", "assistant", "goal-helper", "agent-setup", "stream-explain",
+        "stream-tasks")
 # Setup's work, with setup's check (age, and a guardian's approval: auth_guard.onboarding_user_id), as each one's own
 # endpoint has over HTTP. Here they had only a valid session (bug audit, 17 November 2026, item 16).
 SETUP_JOBS = ("goal-steps", "goal-helper", "agent-setup")
@@ -220,7 +223,7 @@ def _own_profile(actor: str) -> Dict[str, Any]:
 
 async def _run_job(job: str, request: Any, actor: str, token: str) -> Any:
     from fastapi.encoders import jsonable_encoder
-    from api.routes import assistant, onboarding, paths, reflections
+    from api.routes import assistant, onboarding, paths, reflections, stream
 
     body = request if isinstance(request, dict) else {}
     if job == "guidance":
@@ -235,6 +238,10 @@ async def _run_job(job: str, request: Any, actor: str, token: str) -> Any:
         return await onboarding.goal_helper(onboarding.GoalHelperRequest.model_validate(body), actor=actor)
     if job == "agent-setup":
         return await onboarding.agent_setup(onboarding.AgentSetupRequest.model_validate(body), actor=actor)
+    if job == "stream-explain":
+        return await stream.explain(stream.TextIn.model_validate(body), actor=actor)
+    if job == "stream-tasks":
+        return await stream.tasks(stream.TextIn.model_validate(body), actor=actor)
     # The assistant: what the app's route adds, read here from the person's own row, never taken from the browser.
     prefs = await asyncio.to_thread(_own_profile, actor)
     style = prefs.get("languageStyle")

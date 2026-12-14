@@ -123,6 +123,7 @@ export function makePlanOnDevice(options: DeviceRunOptions): Promise<DeviceRunRe
  *  and plan changes, the assistant's answer, and goal ideas in setup (backend api/routes/device.py, /run). The result
  *  is what the job's own endpoint returns. */
 export type DeviceJob = 'guidance' | 'goal-steps' | 'reflection' | 'assistant' | 'goal-helper' | 'agent-setup'
+  | 'stream-explain' | 'stream-tasks'
 
 export function deviceRunUrl(apiUrl: string): string {
   return `${apiUrl.replace(/\/$/, '').replace(/^http/, 'ws')}/api/device/run`

@@ -168,6 +168,27 @@ export function weekDays(anyDayInWeek: Date): Date[] {
 
 export const toISODate = (d: Date) => format(d, 'yyyy-MM-dd')
 
+/**
+ * A suggestion's own day and time, from its link (?date=YYYY-MM-DD&time=HH:MM: Stream's tasks, lib/stream.ts), kept
+ * only when they are a real day and a real time. With a day, "Add to Calendar" adds it once, on that day, instead of
+ * every week.
+ */
+export function oneTimeWhen(date: string | null | undefined, time: string | null | undefined): { date: string | null; time: string | null } {
+  let day: string | null = null
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || '')
+  if (m) {
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+    if (d.getFullYear() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 && d.getDate() === Number(m[3])) day = date as string
+  }
+  return { date: day, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(time || '') ? (time as string) : null }
+}
+
+/** The weekday of a YYYY-MM-DD day, read as a calendar day (not midnight UTC, the evening before in the Americas). */
+export function weekdayOfISO(date: string): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return format(new Date(y, m - 1, d), 'EEEE')
+}
+
 /** Overlapping blocks share the column width, the way GCal lays out a clash. */
 export function layoutDayColumn(occurrences: Occurrence[]): Array<Occurrence & { lane: number; lanes: number }> {
   const sorted = [...occurrences].sort((a, b) => a.startMinutes - b.startMinutes)

@@ -22,7 +22,7 @@ import WeekTimeGrid from '../components/calendar/WeekTimeGrid'
 import MonthGrid from '../components/calendar/MonthGrid'
 import GamificationSettings, { useGamification } from '../components/GamificationSettings'
 import { animalForDay, themeForDate, ANIMAL_COLORS, WEEKDAYS, type GamificationPreferences } from '@/lib/gamification'
-import { movedOccurrenceId, parseDurationString, weekDays, type CalendarTask as DatedTask } from '@/lib/calendarModel'
+import { movedOccurrenceId, oneTimeWhen, parseDurationString, weekDays, weekdayOfISO, type CalendarTask as DatedTask } from '@/lib/calendarModel'
 import { addDays, addMonths, format as fmtDate } from 'date-fns'
 import { useCalendarHistory } from '@/lib/calendarHistory'
 import { Undo2, Redo2 } from 'lucide-react'
@@ -247,6 +247,9 @@ function CalendarContent() {
   const comparisonType = searchParams.get('comparison') || 'day' // 'day' or 'week'
   const suggestionParam = searchParams.get('suggestion')
   const fromParam = searchParams.get('from')
+  // A suggestion with its own day (and time) is added once, on that day (Stream's tasks: lib/stream.ts).
+  const dateParam = searchParams.get('date')
+  const timeParam = searchParams.get('time')
   const [scenario, setScenario] = useState<'worst' | 'average' | 'best'>('average')
   // Day / Week / Month period (Odosa). 'day' shows one day; 'week'/'month' show
   // the full pattern (month adds a note that it repeats weekly).
@@ -321,7 +324,7 @@ function CalendarContent() {
     return () => { cancelled = true }
   }, [])
   const [showSuggestionModal, setShowSuggestionModal] = useState(false)
-  const [pendingSuggestion, setPendingSuggestion] = useState<{suggestion: string, from: string} | null>(null)
+  const [pendingSuggestion, setPendingSuggestion] = useState<{suggestion: string, from: string, date?: string | null, time?: string | null} | null>(null)
   const [showComparison, setShowComparison] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
   const [completedMilestoneIds, setCompletedMilestoneIds] = useState<Set<string>>(new Set())
@@ -455,7 +458,7 @@ function CalendarContent() {
   // Check for pending suggestion on mount or when params change
   useEffect(() => {
     if (suggestionParam && fromParam) {
-      setPendingSuggestion({ suggestion: suggestionParam, from: fromParam })
+      setPendingSuggestion({ suggestion: suggestionParam, from: fromParam, ...oneTimeWhen(dateParam, timeParam) })
       setShowSuggestionModal(true)
       // Clear URL params
       router.replace('/calendar?view=' + viewType + '&comparison=' + comparisonType, { scroll: false })
@@ -477,7 +480,7 @@ function CalendarContent() {
         }
       }
     }
-  }, [suggestionParam, fromParam, router, viewType, comparisonType])
+  }, [suggestionParam, fromParam, dateParam, timeParam, router, viewType, comparisonType])
 
   const toggleTask = async (taskId: string) => {
     const added = addedTasks.find(task => task.id === taskId)
@@ -594,7 +597,7 @@ function CalendarContent() {
     return history.change([...addedTasks, ...created.map(task => ({ ...task, scenario, durationMinutes: 30 }))]).then(saved => { if (saved) setShowPhotoImport(false); return saved })
   }
 
-  const addSuggestionToCalendar = (suggestion: string, from: string, selectedDay: string, selectedTime: string) => {
+  const addSuggestionToCalendar = (suggestion: string, from: string, selectedDay: string, selectedTime: string, onceOn?: string | null) => {
     // Generate task ID
     const taskId = `suggestion_${Date.now()}`
     
@@ -618,12 +621,14 @@ function CalendarContent() {
     
     const newTask = {
       id: taskId,
-      day: selectedDay,
+      day: onceOn ? weekdayOfISO(onceOn) : selectedDay,
       time: selectedTime,
       name: taskName,
       duration: duration,
       priority: priority,
-      from: from
+      from: from,
+      // Once, on that day; without it, every week on the day chosen.
+      ...(onceOn ? { scheduledDate: onceOn } : {}),
     }
     
     void history.change([...addedTasks, { ...newTask, scenario }]).then(saved => {
@@ -832,6 +837,18 @@ function CalendarContent() {
                   <div className="text-sm text-slate-800">{pendingSuggestion.suggestion}</div>
                 </div>
                 
+                {pendingSuggestion.date ? (
+                  <div className="space-y-2">
+                    <label htmlFor="suggestion-date" className="block text-sm font-medium text-slate-700">Date (added once):</label>
+                    <input
+                      id="suggestion-date"
+                      type="date"
+                      required
+                      className="w-full px-4 py-3 rounded-lg focus:outline-none focus:border-purple-500 text-slate-800 surface"
+                      defaultValue={pendingSuggestion.date}
+                    />
+                  </div>
+                ) : (
                 <div className="space-y-2">
                   <label htmlFor="suggestion-day" className="block text-sm font-medium text-slate-700">Select Day:</label>
                   {/* Every day of the week, plan or no plan: it listed only the
@@ -847,6 +864,7 @@ function CalendarContent() {
                     ))}
                   </select>
                 </div>
+                )}
                 
                 <div className="space-y-2">
                   <label htmlFor="suggestion-time" className="block text-sm font-medium text-slate-700">Select Time:</label>
@@ -854,10 +872,11 @@ function CalendarContent() {
                     id="suggestion-time"
                     size={8}
                     className="w-full px-4 py-2 rounded-lg focus:outline-none focus:border-purple-500 text-slate-800 max-h-56 overflow-y-auto surface"
-                    defaultValue="14:00"
+                    defaultValue={pendingSuggestion.time || '14:00'}
                   >
-                    {/* Full 24-hour clock, hour by hour, scrollable (Odosa) */}
-                    {Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`).map(time => (
+                    {/* Full 24-hour clock, hour by hour, scrollable (Odosa); and the suggestion's own time, when it
+                        isn't on the hour (2:30 PM in a message). */}
+                    {Array.from(new Set([...Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`), ...(pendingSuggestion.time ? [pendingSuggestion.time] : [])])).sort().map(time => (
                       <option key={time} value={time} className="bg-white text-slate-800">{time}</option>
                     ))}
                   </select>
@@ -875,14 +894,18 @@ function CalendarContent() {
                   </button>
                   <button
                     onClick={() => {
-                      const daySelect = document.getElementById('suggestion-day') as HTMLSelectElement
+                      const daySelect = document.getElementById('suggestion-day') as HTMLSelectElement | null
+                      const dateInput = document.getElementById('suggestion-date') as HTMLInputElement | null
                       const timeSelect = document.getElementById('suggestion-time') as HTMLSelectElement
-                      if (daySelect && timeSelect) {
+                      const onceOn = dateInput ? oneTimeWhen(dateInput.value, null).date : null
+                      if (dateInput && !onceOn) { dateInput.focus(); dateInput.reportValidity(); return }
+                      if ((daySelect || onceOn) && timeSelect) {
                         addSuggestionToCalendar(
                           pendingSuggestion.suggestion,
                           pendingSuggestion.from,
-                          daySelect.value,
-                          timeSelect.value
+                          daySelect?.value || '',
+                          timeSelect.value,
+                          onceOn
                         )
                       }
                     }}

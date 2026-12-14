@@ -599,3 +599,51 @@ async def complete_json(
     except Exception as e:
         print(f"   ⚠️  LLM JSON call failed ({model.id}): {e}")
         return None
+
+
+def reads_images(agent: Optional[str] = None) -> bool:
+    """True when the model that would answer can read a picture: an OpenAI model (all of ours read images). Not the
+    person's own model on their device, nor ours, which read words only; nor another company's, whose picture format
+    differs. The picture is never sent to a different model than the one chosen."""
+    model, _effort = resolve(agent)
+    return bool(model is not None and model.provider == "openai")
+
+
+async def complete_json_image(
+    system: str,
+    text: str,
+    image_url: str,
+    temperature: float = 0.2,
+    max_tokens: int = 2000,
+    agent: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """complete_json with a picture (a data: URL) beside the words: for Stream's chat screenshots
+    (api/routes/stream.py). The same guards as every call: resolve() (No-AI mode, the person's choice), the budget,
+    the usage record. None when the chosen model can't read pictures (reads_images) or the call fails."""
+    model, effort = resolve(agent)
+    if model is None or model.provider != "openai":
+        return None
+    client = await _client_for(model)
+    if client is None:
+        return None
+    tuned, planned = _tuned(model, effort, temperature, max_tokens)
+    # A picture is read as about a thousand tokens of input: counted, so the budget sees it.
+    await _guard(model, planned + 1100)
+    try:
+        resp = await client.chat.completions.create(
+            messages=[
+                {"role": "system", "content": _styled(system) + " Respond ONLY with valid JSON."},
+                {"role": "user", "content": [
+                    {"type": "text", "text": text},
+                    {"type": "image_url", "image_url": {"url": image_url, "detail": "high"}},
+                ]},
+            ],
+            response_format={"type": "json_object"},
+            **tuned,
+        )
+        _record(model, resp, agent)
+        content = (resp.choices[0].message.content or "").strip()
+        return json.loads(content) if content else None
+    except Exception as e:
+        print(f"   ⚠️  LLM image call failed ({model.id}): {e}")
+        return None

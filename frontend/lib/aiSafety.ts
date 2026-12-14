@@ -164,6 +164,11 @@ export const CATEGORY_WORDS: Record<string, string> = {
   exploitation: 'A possible scam', medical_advice: 'Medical advice (in an answer)', none: 'Nothing',
 }
 
+/** Where a safety check ran (ai_safety_events.surface), in words. */
+export const SURFACE_WORDS: Record<string, string> = {
+  assistant: 'The assistant', agent: 'My agents', journal: 'The journal', stream: 'Stream',
+}
+
 export type WeekCounts = { start: string; care: number; steer: number; hide: number; answers: number; unchecked: number }
 export type SafetySummary = {
   total: number

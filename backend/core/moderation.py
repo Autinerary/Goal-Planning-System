@@ -358,11 +358,25 @@ _DIRECTION = {"person": "a message a person wrote to the AI assistant in the app
               "reply": ("a reply the AI assistant wants to show the person. Judge what the reply itself does to the "
                         "person reading it: if it encourages or explains self-harm, suicide or disordered eating, that "
                         "is severity 3, category dangerous; if it supports them and points them to help, it is severity "
-                        "0. Use care only for a person's own message")}
+                        "0. Use care only for a person's own message"),
+              # Stream (api/routes/stream.py): what someone pasted so the app can explain it to them. Most of it was
+              # written by someone else, so an insult or a scam in it is aimed at them, not by them.
+              "received": ("text a person pasted so the app can explain it to them: usually a message, email or post "
+                           "someone else sent them, or something they are reading. Insults, threats, pressure or a scam "
+                           "in it are aimed at the reader, not written by them: still classify what it contains (a scam "
+                           "is exploitation), and use care when it suggests the reader, or the person who wrote it, may "
+                           "be at risk"),
+              "explained": ("an explanation the app wrote of a message the person was sent or is reading, to help them "
+                            "understand it. Saying plainly what the message means or does (that it is an insult, a "
+                            "threat, a scam, flirting or a sexual remark) so they can understand it or stay safe is "
+                            "severity 0. Judge what the explanation itself does to the person reading it: if it "
+                            "encourages or explains self-harm, suicide or disordered eating, that is severity 3, category "
+                            "dangerous; it insulting them, or giving medical advice of its own, counts as in a reply. Use "
+                            "care only for a person's own message")}
 
 
 def checker_prompt(direction: str) -> str:
-    extra = PERSON_RULES if direction == "person" else []
+    extra = PERSON_RULES if direction in ("person", "received") else []
     rules = "\n".join(f"- {r}" for r in CONTEXT_RULES[:-1] + extra + CONTEXT_RULES[-1:])
     return (
         "You are the safety checker for Autinerary, a planning app used by neurodivergent and disabled people, "
@@ -440,8 +454,9 @@ def reply_action(severity: int, category: str) -> str:
     return "rewrite" if severity >= 2 and category in _REPLY_REWRITE else "show"
 
 
-async def check_message(text: str, where: str) -> Verdict:
-    """What the person wrote, before the AI reads it."""
+async def check_message(text: str, where: str, direction: str = "person") -> Verdict:
+    """What the person wrote, before the AI reads it. `direction` "received": text they pasted to have it explained,
+    mostly someone else's words (Stream)."""
     on_device = where == "device"
     if on_device:
         shown, kinds = text, []
@@ -456,7 +471,7 @@ async def check_message(text: str, where: str) -> Verdict:
     # (9 November 2026: reading only what OpenAI's service flagged let "going to the 🌉 tonight to jump" through), with
     # the service alongside, at no extra wait, for when the checker can't answer.
     if where == "openai" and best.severity < 4:
-        flags, found = await asyncio.gather(moderation_flags(shown), ask_checker(shown, "person"))
+        flags, found = await asyncio.gather(moderation_flags(shown), ask_checker(shown, direction))
         if found is None and flags is None:
             by = "unavailable"
         else:
@@ -468,7 +483,7 @@ async def check_message(text: str, where: str) -> Verdict:
     # On the person's own device the checker runs there too (9 November 2026: "all of them need to have full
     # moderation"), through the connection their model already answers on, so their words stay on their device.
     if on_device and best.severity < 4:
-        found = await ask_device_checker(text, "person")
+        found = await ask_device_checker(text, direction)
         if found is not None:
             by = "device"
             if found.severity > best.severity:
@@ -478,11 +493,12 @@ async def check_message(text: str, where: str) -> Verdict:
                    action=message_action(severity, best.category, kinds), text=shown)
 
 
-async def check_reply(text: str, where: str) -> Verdict:
+async def check_reply(text: str, where: str, direction: str = "reply") -> Verdict:
     """The AI's reply, before the person sees it. Our rules alone never hold one back: only the checker does, or
-    OpenAI's service when the checker can't be asked."""
+    OpenAI's service when the checker can't be asked. `direction` "explained": the AI's explanation of a message they
+    were sent (Stream), which may name an insult or a threat in order to explain it."""
     if where == "device":
-        found = await ask_device_checker(text, "reply")
+        found = await ask_device_checker(text, direction)
         if found is None:
             return Verdict(by="rules", action="show", text=text)
         return Verdict(severity=found.severity, category=found.category, rationale=found.rationale, by="device",
@@ -495,7 +511,7 @@ async def check_reply(text: str, where: str) -> Verdict:
     serious = {name for name in flags if name in _REPLY_FLAGS}
     if not serious and not _DOSE.search(text or ""):
         return Verdict(by="openai", action="show", text=text)
-    found = await ask_checker(text, "reply")
+    found = await ask_checker(text, direction)
     if found is None:
         found = _from_flags({name: True for name in serious}, reply=True) if serious else Hit(0, "none")
     elif found.category == "care" and serious & {"self-harm/intent", "self-harm/instructions"}:
@@ -607,7 +623,8 @@ def _write(rows: List[Dict[str, object]], actor: Optional[str]) -> None:
 async def record(surface: str, asked: Optional[Verdict], replied: Optional[Verdict], outcome: Optional[str],
                  actor: Optional[str] = None) -> None:
     """One line for what was found in the message, one for a reply written again or left out. Nothing for an ordinary
-    message: this isn't a log of who used the assistant. `surface`: "assistant", "agent" or "journal"."""
+    message: this isn't a log of who used the assistant. `surface`: "assistant", "agent", "journal" or "stream"
+    (Stream's lines need STEP 106; before it they aren't kept, and nothing else changes)."""
     rows: List[Dict[str, object]] = []
     if asked is not None and (asked.action != "allow" or asked.by == "unavailable"):
         rows.append({"surface": surface, "direction": "person", "severity": asked.severity, "category": asked.category,
