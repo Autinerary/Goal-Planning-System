@@ -150,7 +150,7 @@ export default function StartPathDialog({
                       className={`flex flex-col rounded-xl border-2 transition-all ${s.border} ${s.bg} ${on ? `ring-2 ${s.ring} shadow-md` : 'shadow-sm'}`}
                     >
                       {/* Race header */}
-                      <label className="flex cursor-pointer items-start gap-3 p-4">
+                      <label className="flex cursor-pointer items-start gap-3 rounded-t-xl p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-indigo-700">
                         <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors ${
                           on ? 'border-indigo-600 bg-indigo-600' : 'border-slate-400 bg-white'
                         }`}>
@@ -166,13 +166,13 @@ export default function StartPathDialog({
                       {/* Steps */}
                       {race.milestones.length > 0 ? (
                         <div className="border-t border-white/60 px-4 pb-4 pt-3">
-                          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Steps</p>
+                          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">Steps</p>
                           <ol className="flex flex-col gap-2" aria-label={`Steps in ${race.name}`}>
                             {race.milestones.map((m, i) => {
                               const stepOn = (steps[race.name] || []).includes(m)
                               return (
                                 <li key={m}>
-                                  <label className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-sm transition-colors ${
+                                  <label className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-700 ${
                                     stepOn ? 'border-indigo-200 bg-indigo-50 text-indigo-900' : 'border-white bg-white/80 text-slate-800 hover:border-slate-200 hover:bg-white'
                                   }`}>
                                     <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
@@ -182,7 +182,7 @@ export default function StartPathDialog({
                                       <input type="checkbox" checked={stepOn} onChange={() => toggleStep(race.name, m)} className="sr-only" />
                                     </span>
                                     <span>
-                                      <span className="block text-xs font-semibold text-slate-400">Step {i + 1}</span>
+                                      <span className="block text-xs font-semibold text-slate-600">Step {i + 1}</span>
                                       {m}
                                     </span>
                                   </label>
@@ -219,6 +219,7 @@ export default function StartPathDialog({
                           type="button"
                           onClick={() => !model.races.length ? undefined : toggleIdea(idea)}
                           disabled={!model.races.length}
+                          aria-pressed={on}
                           className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                             on
                               ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'

@@ -165,7 +165,7 @@ function MilestoneView() {
           <div className="mt-4">
             <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600">
               <span>{progressPct}% complete</span>
-              <span className="text-slate-400">🏁 Finish</span>
+              <span className="text-slate-600">🏁 Finish</span>
             </div>
             <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
               <div

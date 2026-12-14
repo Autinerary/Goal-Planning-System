@@ -1,8 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { noAiFor } from '@/lib/noAiServer'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 150
+
+/**
+ * ResourceHub's assistant (components/layout/AssistantWidget; Preta, December 2026): the app's assistant (backend
+ * /api/assistant/chat), with the same safety check, limits and crisis lines. For someone signed in only, as in the app
+ * (Autinerary is 18+, and the backend would otherwise answer anyone), and never in No-AI mode: then nothing they type
+ * goes further than here (lib/noAiServer.ts; the backend refuses too, core/no_ai.py).
+ */
 
 interface ChatMessage {
   role: 'user' | 'assistant'
@@ -10,6 +18,15 @@ interface ChatMessage {
 }
 
 const BACKEND = (process.env.NEXT_PUBLIC_API_URL || process.env.BACKEND_URL || '').replace(/\/$/, '')
+const NO_AI = 'No-AI mode is on for this account, so the assistant is off. You can turn it back on in Settings.'
+
+/** Whether the widget shows: signed in, and not in No-AI mode. Nothing is sent to a model. */
+export async function GET() {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ signedIn: false, noAi: false })
+  return NextResponse.json({ signedIn: true, noAi: await noAiFor(user.id) })
+}
 
 export async function POST(request: NextRequest) {
   let body: { messages?: ChatMessage[]; context?: string }
@@ -31,6 +48,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Say something first.' }, { status: 400 })
   }
 
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Please sign in first.' }, { status: 401 })
+  if (await noAiFor(user.id)) return NextResponse.json({ reply: NO_AI, noAi: true })
+
   if (!BACKEND) {
     return NextResponse.json({
       configured: false,
@@ -39,9 +61,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const supabase = createClient()
     const { data: { session } } = await supabase.auth.getSession()
-    const pathContext = typeof body.context === 'string' ? body.context : ''
+    const pathContext = typeof body.context === 'string' ? body.context.slice(0, 500) : ''
 
     const res = await fetch(`${BACKEND}/api/assistant/chat`, {
       method: 'POST',
@@ -70,8 +91,15 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await res.json().catch(() => null)
+    // The model's name (the answer's AI label) and what the safety check did, crisis lines included (backend
+    // core/moderation.py), as the app's route passes them on.
     return NextResponse.json({
+      configured: data?.configured ?? true,
+      noAi: data?.noAi === true,
       reply: data?.reply || "I'm not sure how to answer that — could you tell me a bit more?",
+      model: typeof data?.model === 'string' ? data.model : null,
+      modelLabel: typeof data?.modelLabel === 'string' ? data.modelLabel : null,
+      safety: data?.safety && typeof data.safety === 'object' ? data.safety : null,
     })
   } catch (err) {
     console.error('[assistant] proxy failed:', err)

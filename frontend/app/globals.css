@@ -509,13 +509,18 @@ html[data-reduce-motion="on"] .hero-clouds {
   50%  { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
-.animated-gradient {
+/* On the default colour theme only (earthy: lib/preferences.ts themeOf; before the preferences load, the head script
+   sets data-theme only for a theme someone chose). A colour theme someone picked keeps its own sky (themes.css): on
+   it the class does nothing and the page shows the theme's background, as before. */
+html:not([data-theme]) .animated-gradient,
+html[data-theme="earthy"] .animated-gradient {
   background: linear-gradient(-45deg, #eef2ff, #ede9fe, #f5f3ff, #ecfeff, #cffafe, #f0f9ff, #ede9fe);
   background-size: 400% 400%;
   animation: gradientShift 18s ease infinite;
 }
 /* Freeze the gradient for users who prefer reduced motion. */
-html[data-reduce-motion="on"] .animated-gradient {
+html:not([data-theme])[data-reduce-motion="on"] .animated-gradient,
+html[data-theme="earthy"][data-reduce-motion="on"] .animated-gradient {
   animation: none;
   background: #eef2ff;
 }
