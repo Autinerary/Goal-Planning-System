@@ -284,83 +284,84 @@ function FeedInner() {
     />
   )
 
+  // Odosa: "Tabs above from ResourceHub are completely missing; how will a
+  // user get back to ResourceHub from here?" - Tidbits rendered no Navbar,
+  // so it was a dead end. Same chrome and same sidebar layout as search, so
+  // the two read as one product rather than two apps.
   return (
-    /* Odosa: "Tabs above from ResourceHub are completely missing; how will a
-       user get back to ResourceHub from here?" — Tidbits rendered no Navbar,
-       so it was a dead end. Same chrome and same sidebar layout as search, so
-       the two read as one product rather than two apps. */
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-b from-violet-50 via-white to-slate-50 flex flex-col">
       <Navbar />
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Tidbits', href: '/community' }]} />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-6 h-6 text-emerald-600" />
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Tidbits</h1>
-          </div>
-          <p className="text-sm text-gray-600 mt-1">
-            Short, useful Tidbits from people who&apos;ve been there, and questions for the community. Pseudonymous, or anonymous if you like.
-          </p>
-          {/* Visible safety signals (Riipen Labs, Group 15: "clear moderation
-              policy, content warnings, and an easy report path, especially
-              for first-time posters"). */}
-          <p className="text-sm text-gray-700 mt-1">
-            Moderated by people on the Autinerary team. Report anything from the post itself.{' '}
-            <Link href="/community/guidelines" className="font-medium text-blue-800 underline underline-offset-2">Community guidelines</Link>
-          </p>
-          {/* Riipen Labs, Group 34: the community features "lack transparency";
-              explain how each one works and why it is there. Each line is what
-              the code does: generated pseudonyms, community_cast_vote (never
-              your own), the accept route, karma in 2026_community_tidbits.sql,
-              threshold badges, reports to the /admin/community queue, and
-              author delete. Update this when any of those change. */}
-          <details className="mt-2 max-w-2xl text-sm text-gray-700">
-            <summary className="cursor-pointer font-medium text-blue-700 hover:underline">
-              How Tidbits works
-            </summary>
-            <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>A Tidbit is a short piece, up to 500 words; a Tadbit, up to 1000. You write them in a group you&apos;ve joined, and you can publish one anonymously.</li>
-              <li>Reading a Tidbit to the end is a Bite. Rating one, 1 to 5, is a Well-Done. Best puts the best-rated first, and the best of the week is the Chef&apos;s pick.</li>
-              <li>Slurs aren&apos;t published, and swear words are bleeped, automatically.</li>
-              <li>You post under a pseudonym, not your real name.</li>
-              <li>You can vote other people&apos;s posts and answers up or down.</li>
-              <li>The person who asked can accept one answer as the solution.</li>
-              <li>
-                Helpful points are up-votes minus down-votes, plus 15 for each accepted answer.
-              </li>
-              <li>Badges mark milestones, like a first post.</li>
-              <li>You can report a post or answer. A moderator reviews it and may remove it.</li>
-              <li>You can delete your own posts and answers.</li>
-              <li>It is a place to learn from each other, not a contest.</li>
-            </ul>
-          </details>
-        </div>
-        <div className="flex flex-col items-stretch gap-2 sm:items-end">
-          <div className="flex flex-wrap gap-2">
-            {tidbitsOpen && (
-              <Link href="/community/write" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
-                <PenLine className="w-4 h-4" aria-hidden="true" />
-                Write a Tidbit
-              </Link>
-            )}
-            <Link
-              href={withOriginContext('/community/new')}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium ${tidbitsOpen ? 'border border-gray-300 bg-white text-gray-900 hover:bg-gray-50' : 'bg-blue-600 text-white hover:bg-blue-700'}`}
-            >
-              <Plus className="w-4 h-4" />
-              Ask a question
-            </Link>
-          </div>
-          {tidbitsOpen && (
-            <div className="flex gap-4 text-sm">
-              <Link href="/community/mine" className="font-medium text-blue-800 underline underline-offset-2">My Tidbits</Link>
-              <Link href="/community/groups" className="inline-flex items-center gap-1 font-medium text-blue-800 underline underline-offset-2">
-                <Users className="h-4 w-4" aria-hidden="true" /> Groups
-              </Link>
+        {/* Social header banner */}
+        <div className="rounded-2xl bg-gradient-to-r from-violet-100 via-purple-50 to-indigo-100 border border-violet-200 px-6 py-5 mb-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <Sparkles className="w-6 h-6 text-violet-600" aria-hidden="true" />
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Tidbits</h1>
+              </div>
+              <p className="text-sm text-gray-700 max-w-2xl">
+                Short, useful posts from people who&apos;ve been there, and questions for the community. Pseudonymous, or anonymous if you like.
+              </p>
+              {/* Visible safety signals (Riipen Labs, Group 15: "clear moderation
+                  policy, content warnings, and an easy report path, especially
+                  for first-time posters"). */}
+              <p className="mt-1 text-sm text-gray-600">
+                Moderated by the Autinerary team. Report anything from the post itself.{' '}
+                <Link href="/community/guidelines" className="font-medium text-violet-800 underline underline-offset-2">Community guidelines</Link>
+              </p>
+              {/* Riipen Labs, Group 34: the community features "lack transparency";
+                  explain how each one works and why it is there. Each line is what
+                  the code does: generated pseudonyms, community_cast_vote (never
+                  your own), the accept route, karma in 2026_community_tidbits.sql,
+                  threshold badges, reports to the /admin/community queue, and
+                  author delete. Update this when any of those change. */}
+              <details className="mt-2 max-w-2xl text-sm text-gray-700">
+                <summary className="cursor-pointer font-medium text-violet-700 hover:underline">
+                  How Tidbits works
+                </summary>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  <li>A Tidbit is a short piece, up to 500 words; a Tadbit, up to 1000. You write them in a group you&apos;ve joined, and you can publish one anonymously.</li>
+                  <li>Reading a Tidbit to the end is a Bite. Rating one, 1 to 5, is a Well-Done. Best puts the best-rated first, and the best of the week is the Chef&apos;s pick.</li>
+                  <li>Slurs aren&apos;t published, and swear words are bleeped, automatically.</li>
+                  <li>You post under a pseudonym, not your real name.</li>
+                  <li>You can vote other people&apos;s posts and answers up or down.</li>
+                  <li>The person who asked can accept one answer as the solution.</li>
+                  <li>Helpful points are up-votes minus down-votes, plus 15 for each accepted answer.</li>
+                  <li>Badges mark milestones, like a first post.</li>
+                  <li>You can report a post or answer. A moderator reviews it and may remove it.</li>
+                  <li>You can delete your own posts and answers.</li>
+                  <li>It is a place to learn from each other, not a contest.</li>
+                </ul>
+              </details>
             </div>
-          )}
-        </div>
+            <div className="flex flex-col items-stretch gap-2 sm:items-end">
+              <div className="flex flex-wrap gap-2">
+                {tidbitsOpen && (
+                  <Link href="/community/write" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 shadow-sm">
+                    <PenLine className="w-4 h-4" aria-hidden="true" />
+                    Write a Tidbit
+                  </Link>
+                )}
+                <Link
+                  href={withOriginContext('/community/new')}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold shadow-sm ${tidbitsOpen ? 'border border-violet-300 bg-white text-violet-800 hover:bg-violet-50' : 'bg-violet-600 text-white hover:bg-violet-700'}`}
+                >
+                  <Plus className="w-4 h-4" />
+                  Ask a question
+                </Link>
+              </div>
+              {tidbitsOpen && (
+                <div className="flex gap-4 text-sm">
+                  <Link href="/community/mine" className="inline-flex items-center font-medium text-violet-800 underline underline-offset-2">My Tidbits</Link>
+                  <Link href="/community/groups" className="inline-flex items-center gap-1 font-medium text-violet-800 underline underline-offset-2">
+                    <Users className="h-4 w-4" aria-hidden="true" /> Groups
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="flex gap-8">
@@ -369,7 +370,7 @@ function FeedInner() {
               resource type). A post has no price and no address. */}
           <aside className="hidden lg:block lg:w-64 shrink-0">
             {/* Same self-scrolling behaviour as the search sidebar. */}
-            <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto overscroll-contain bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto overscroll-contain bg-white rounded-2xl shadow-sm border border-violet-100 p-4">
               {filterPanel}
             </div>
           </aside>
@@ -448,19 +449,19 @@ function FeedInner() {
         </div>
       )}
 
-      <nav className="flex flex-wrap gap-1 mb-4 border-b border-gray-200">
+      <nav className="flex flex-wrap gap-1.5 mb-4" aria-label="Sort posts">
         {SORTS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
             onClick={() => setQuery({ sort: id })}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 -mb-px text-sm border-b-2 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-all ${
               sort === id
-                ? 'border-blue-600 text-blue-700 font-semibold'
-                : 'border-transparent text-gray-600 hover:text-gray-900'
+                ? 'bg-violet-600 text-white shadow-sm'
+                : 'border border-gray-200 bg-white text-gray-600 hover:border-violet-300 hover:text-violet-700 hover:bg-violet-50'
             }`}
           >
-            <Icon className="w-4 h-4" />
+            <Icon className="w-3.5 h-3.5" aria-hidden="true" />
             {label}
           </button>
         ))}
@@ -517,15 +518,18 @@ function FeedInner() {
       )}
 
       {chefsPick && (
-        <Link href={withOriginContext(`/community/post/${chefsPick.id}`)} className="mb-4 block rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 hover:shadow-sm">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-900">
-            <Award className="h-4 w-4" aria-hidden="true" /> Chef&apos;s pick this week
-          </p>
-          <h2 className="mt-1 text-lg font-semibold text-gray-900">{chefsPick.title}</h2>
-          {chefsPick.excerpt && <p className="mt-1 line-clamp-2 text-sm text-gray-800">{chefsPick.excerpt}</p>}
-          <p className="mt-2 text-xs text-gray-800">
-            {chefsPick.well_done_avg} out of 5 from {chefsPick.well_done_count} Well-Dones · {chefsPick.author.pseudonym}
-          </p>
+        <Link href={withOriginContext(`/community/post/${chefsPick.id}`)} className="mb-5 flex items-start gap-4 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 p-5 hover:shadow-md transition-all">
+          <div className="shrink-0 text-3xl" aria-hidden="true">🏆</div>
+          <div className="min-w-0 flex-1">
+            <p className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
+              <Award className="h-3.5 w-3.5" aria-hidden="true" /> Chef&apos;s pick this week
+            </p>
+            <h2 className="text-lg font-bold text-gray-900 leading-snug">{chefsPick.title}</h2>
+            {chefsPick.excerpt && <p className="mt-1 line-clamp-2 text-sm text-gray-700">{chefsPick.excerpt}</p>}
+            <p className="mt-2 text-xs font-medium text-amber-800">
+              ⭐ {chefsPick.well_done_avg}/5 · {chefsPick.well_done_count} Well-Done{chefsPick.well_done_count === 1 ? '' : 's'} · by {chefsPick.author.pseudonym}
+            </p>
+          </div>
         </Link>
       )}
 
@@ -534,93 +538,102 @@ function FeedInner() {
           <li key={p.id}>
             <Link
               href={withOriginContext(`/community/post/${p.id}`)}
-              className="block rounded-2xl border border-gray-200 bg-white p-4 hover:border-blue-300 hover:shadow-sm transition"
+              className={`block rounded-2xl border-l-4 bg-white shadow-sm hover:shadow-md transition-all ${
+                p.kind === 'tidbit'
+                  ? 'border-l-amber-400 hover:border-l-amber-500'
+                  : 'border-l-indigo-400 hover:border-l-indigo-500'
+              }`}
             >
-              <div className="flex gap-4">
-                {p.kind === 'tidbit' ? (
-                  <div className="hidden sm:flex flex-col items-center text-xs text-gray-700 w-14 shrink-0">
-                    <ChefHat className="h-4 w-4 text-amber-700" aria-hidden="true" />
-                    <div className="font-semibold tabular-nums text-gray-900">{p.well_done_avg ?? '–'}</div>
-                    <div>{p.well_done_count ?? 0} Well-Done{p.well_done_count === 1 ? '' : 's'}</div>
-                    <Cookie className="mt-2 h-4 w-4 text-amber-700" aria-hidden="true" />
-                    <div className="font-semibold tabular-nums text-gray-900">{p.bite_count ?? 0}</div>
-                    <div>Bites</div>
-                  </div>
-                ) : (
-                <div className="hidden sm:flex flex-col items-center text-xs text-gray-500 w-12 shrink-0">
-                  <div className={`font-semibold tabular-nums ${
-                    p.score > 0 ? 'text-emerald-700' : p.score < 0 ? 'text-rose-700' : 'text-gray-700'
-                  }`}>
-                    {p.score}
-                  </div>
-                  <div>votes</div>
-                  <div className="mt-2 font-semibold tabular-nums text-gray-700">
-                    {p.answer_count}
-                  </div>
-                  <div>answers</div>
-                </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <TidbitBadges p={p} />
-                    {p.is_solved && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-600 text-white">
-                        <CheckCircle2 className="w-3 h-3" />
-                        Solved
-                      </span>
-                    )}
-                    {p.is_locked && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-700">
-                        Locked
-                      </span>
-                    )}
-                    <h2 className="text-lg font-semibold text-gray-900 truncate">{p.title}</h2>
-                  </div>
-                  {/* A content note (lib/community/contentNotes.ts): the note,
-                      not the post's words, until someone opens it. */}
-                  {p.content_note && (
-                    <p className="text-sm text-gray-800 mb-1">
-                      <span className="font-semibold">Content note:</span> {contentNoteLabel(p.content_note)}. Open the post to read it.
-                    </p>
-                  )}
-                  {!p.content_note && p.is_solved && p.solved_key_insight && (
-                    <p className="text-sm text-emerald-700 mb-1 line-clamp-2">
-                      <Sparkles className="inline w-3.5 h-3.5 mr-1" />
-                      <span className="font-medium">Solved insight:</span> {p.solved_key_insight}
-                    </p>
-                  )}
-                  {!p.content_note && p.unlocking_moment && (
-                    <p className="text-sm text-amber-800 mb-1 line-clamp-2 italic">
-                      <Sparkles className="inline w-3.5 h-3.5 mr-1 text-amber-500" />
-                      “{p.unlocking_moment}”
-                    </p>
-                  )}
-                  {!p.content_note && p.what_didnt_work && (
-                    <p className="text-sm text-rose-800 mb-1 line-clamp-2 italic">
-                      <Sparkles className="inline w-3.5 h-3.5 mr-1 text-rose-500" />
-                      Didn&apos;t work: “{p.what_didnt_work}”
-                    </p>
-                  )}
-                  {p.excerpt && <p className="text-sm text-gray-600 line-clamp-2">{p.excerpt}</p>}
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                    {p.barrier_tags.slice(0, 4).map((t) => (
-                      <span
-                        key={t}
-                        className="inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-700"
-                      >
-                        #{t}
-                      </span>
-                    ))}
-                    <span className="ml-auto flex items-center gap-2">
-                      <ChefAvatar author={p.author} size="sm" />
-                      <span className="font-medium text-gray-700">{p.author.pseudonym}</span>
-                      {p.group && <span className="text-gray-600">in {p.group.name}</span>}
-                      <RelationshipBadge relationship={p.author_relationship} />
-                      <BadgeList badges={p.author.top_badges} max={1} />
-                      <span aria-hidden="true">·</span>
-                      <span>{new Date(p.last_activity_at).toLocaleDateString()}</span>
+              <div className="p-4">
+                {/* Badges row */}
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <TidbitBadges p={p} />
+                  {p.is_solved && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">
+                      <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Solved
                     </span>
+                  )}
+                  {p.is_locked && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-700">
+                      Locked
+                    </span>
+                  )}
+                </div>
+
+                {/* Title */}
+                <h2 className="text-base font-bold text-gray-900 leading-snug mb-1">{p.title}</h2>
+
+                {/* Content previews */}
+                {/* A content note (lib/community/contentNotes.ts): the note,
+                    not the post's words, until someone opens it. */}
+                {p.content_note && (
+                  <p className="text-sm text-gray-800 mb-1">
+                    <span className="font-semibold">Content note:</span> {contentNoteLabel(p.content_note)}. Open the post to read it.
+                  </p>
+                )}
+                {!p.content_note && p.is_solved && p.solved_key_insight && (
+                  <p className="text-sm text-emerald-700 mb-1 line-clamp-2">
+                    <Sparkles className="inline w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                    <span className="font-medium">Solved insight:</span> {p.solved_key_insight}
+                  </p>
+                )}
+                {!p.content_note && p.unlocking_moment && (
+                  <p className="text-sm text-amber-800 mb-1 line-clamp-2 italic">
+                    <Sparkles className="inline w-3.5 h-3.5 mr-1 text-amber-500" aria-hidden="true" />
+                    "{p.unlocking_moment}"
+                  </p>
+                )}
+                {!p.content_note && p.what_didnt_work && (
+                  <p className="text-sm text-rose-800 mb-1 line-clamp-2 italic">
+                    <Sparkles className="inline w-3.5 h-3.5 mr-1 text-rose-500" aria-hidden="true" />
+                    {"Didn't work: \""}{p.what_didnt_work}{"\" "}
+                  </p>
+                )}
+                {p.excerpt && <p className="text-sm text-gray-600 line-clamp-2 mb-2">{p.excerpt}</p>}
+
+                {/* Tags */}
+                {p.barrier_tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mb-3">
+                    {p.barrier_tags.slice(0, 4).map((t) => (
+                      <span key={t} className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">#{t}</span>
+                    ))}
                   </div>
+                )}
+              </div>
+
+              {/* Social bottom bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-4 py-2.5 text-xs text-gray-500">
+                {/* Author */}
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <ChefAvatar author={p.author} size="sm" />
+                  <span className="font-semibold text-gray-700 truncate">{p.author.pseudonym}</span>
+                  {p.group && <span className="hidden sm:inline">in <span className="font-medium text-gray-600">{p.group.name}</span></span>}
+                  <RelationshipBadge relationship={p.author_relationship} />
+                  <BadgeList badges={p.author.top_badges} max={1} />
+                  <span aria-hidden="true" className="text-gray-300">·</span>
+                  <span>{new Date(p.last_activity_at).toLocaleDateString()}</span>
+                </div>
+                {/* Reactions */}
+                <div className="flex items-center gap-3 shrink-0">
+                  {p.kind === 'tidbit' ? (
+                    <>
+                      <span className="flex items-center gap-1 font-semibold text-amber-700">
+                        <ChefHat className="h-3.5 w-3.5" aria-hidden="true" /> {p.well_done_avg ?? '–'}/5
+                      </span>
+                      <span className="flex items-center gap-1 text-amber-600">
+                        <Cookie className="h-3.5 w-3.5" aria-hidden="true" /> {p.bite_count ?? 0}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className={`flex items-center gap-1 font-semibold ${p.score > 0 ? 'text-emerald-600' : p.score < 0 ? 'text-rose-600' : 'text-gray-500'}`}>
+                        ↑ {p.score}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden="true" /> {p.answer_count}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </Link>

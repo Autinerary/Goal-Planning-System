@@ -174,7 +174,33 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-10 text-gray-500 text-sm">Loading post…</div>
+      <div className="min-h-screen bg-gradient-to-b from-violet-50 via-white to-slate-50 flex flex-col">
+        <Navbar />
+        <div className="flex flex-1 items-center justify-center px-4 py-20">
+          <div className="text-center space-y-6">
+            <div className="flex items-end justify-center gap-4">
+              {[
+                { emoji: '🍪', delay: '0ms', label: 'cookie' },
+                { emoji: '👨‍🍳', delay: '150ms', label: 'chef' },
+                { emoji: '✨', delay: '300ms', label: 'sparkles' },
+              ].map(({ emoji, delay, label }) => (
+                <span
+                  key={label}
+                  aria-hidden="true"
+                  className="inline-block animate-bounce text-4xl"
+                  style={{ animationDelay: delay, animationDuration: '900ms' }}
+                >
+                  {emoji}
+                </span>
+              ))}
+            </div>
+            <div>
+              <p className="text-base font-semibold text-violet-800">Loading your Tidbit…</p>
+              <p className="mt-1 text-sm text-slate-500">Just a moment while we fetch it</p>
+            </div>
+          </div>
+        </div>
+      </div>
     )
   }
   if (error) {
@@ -187,7 +213,7 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
   return (
     /* Chrome so this is not a dead end (Odosa) — every community page needs a
        way back to ResourceHub, not just the feed. */
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-b from-violet-50 via-white to-slate-50 flex flex-col">
       <Navbar />
       <Breadcrumbs
         items={[
@@ -199,7 +225,7 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
       <Link
         href={`/community${contextQuery}`}
-        className="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900"
+        className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white/80 px-3 py-1.5 text-sm font-medium text-violet-700 shadow-sm hover:bg-violet-50 hover:text-violet-900"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Tidbits
@@ -216,7 +242,7 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
         </p>
       )}
 
-      <article className="rounded-2xl border border-gray-200 bg-white p-5 space-y-3">
+      <article className={`rounded-2xl border bg-white p-5 shadow-sm space-y-3 ${post.kind === 'tidbit' ? 'border-amber-200 border-l-[5px] border-l-amber-400' : 'border-indigo-200 border-l-[5px] border-l-indigo-400'}`}>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {post.kind === 'tidbit' && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-950">
@@ -263,7 +289,7 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
           ) : (
             <Link
               href={`/community/profile/${post.author.user_id}${contextQuery}`}
-              className="font-medium text-blue-700 underline underline-offset-2"
+              className="font-medium text-violet-700 underline underline-offset-2"
             >
               {post.author.pseudonym}
             </Link>
@@ -277,7 +303,7 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
             </>
           )}
           {post.viewer_can_edit && post.kind === 'tidbit' && (
-            <Link href={`/community/write?id=${post.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-blue-800 underline underline-offset-2">
+            <Link href={`/community/write?id=${post.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-violet-800 underline underline-offset-2">
               <PenLine className="h-3.5 w-3.5" aria-hidden="true" /> Edit
             </Link>
           )}
@@ -294,11 +320,11 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
         {/* Written by the author, so only an http(s) address becomes a link. */}
         {post.source === 'external' && safeHref(post.external_url) && (
           <p className="flex flex-wrap gap-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm">
-            <a href={safeHref(post.external_url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-blue-800 underline underline-offset-2">
+            <a href={safeHref(post.external_url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-violet-800 underline underline-offset-2">
               Read the article here <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
             {safeHref(post.external_platform_url) && (
-              <a href={safeHref(post.external_platform_url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-blue-800 underline underline-offset-2">
+              <a href={safeHref(post.external_platform_url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-violet-800 underline underline-offset-2">
                 See more from {post.external_platform || 'its site'} here <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             )}
@@ -467,16 +493,16 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
       </article>
 
       {post.kind === 'tidbit' && post.status === 'published' && (
-        <div className="space-y-3">
-          <p className="flex flex-wrap items-center gap-4 text-sm text-gray-800">
-            <span className="inline-flex items-center gap-1">
-              <ChefHat className="h-4 w-4 text-amber-700" aria-hidden="true" />
-              {post.well_done_count ? `${post.well_done_avg} out of 5 from ${post.well_done_count} Well-Done${post.well_done_count === 1 ? '' : 's'}` : 'No Well-Dones yet'}
+        <div className="rounded-2xl border border-amber-100 bg-gradient-to-r from-amber-50/80 to-orange-50/60 px-5 py-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-5">
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-amber-900">
+              <ChefHat className="h-5 w-5 text-amber-600" aria-hidden="true" />
+              {post.well_done_count ? `${post.well_done_avg} / 5 from ${post.well_done_count} Well-Done${post.well_done_count === 1 ? '' : 's'}` : 'No Well-Dones yet'}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Cookie className="h-4 w-4 text-amber-700" aria-hidden="true" /> {post.bite_count ?? 0} Bite{post.bite_count === 1 ? '' : 's'}
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-amber-900">
+              <Cookie className="h-5 w-5 text-amber-600" aria-hidden="true" /> {post.bite_count ?? 0} Bite{post.bite_count === 1 ? '' : 's'}
             </span>
-          </p>
+          </div>
           {post.viewer_can_rate && (
             <WellDoneRating
               postId={post.id}
@@ -535,9 +561,9 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
             {post.kind === 'tidbit' ? 'Your comment' : 'Your answer'}
           </h2>
           {rules.needed && (
-            <p className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-gray-900">
+            <p className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-gray-900">
               Before your first answer or comment, please read the community rules.{' '}
-              <button type="button" onClick={() => setRulesOpen(true)} className="font-medium text-blue-800 underline underline-offset-2">
+              <button type="button" onClick={() => setRulesOpen(true)} className="font-medium text-violet-800 underline underline-offset-2">
                 Read them
               </button>
             </p>

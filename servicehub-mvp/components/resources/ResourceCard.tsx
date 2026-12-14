@@ -115,7 +115,8 @@ export default function ResourceCard({
   trendingTier,
 }: ResourceCardProps) {
   // With actions, the frame moves from the link to a box around both.
-  const FRAME = 'bg-white rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow'
+  const accent = (resource as any).kind === 'product' ? 'border-l-[5px] border-l-amber-400' : 'border-l-[5px] border-l-violet-400'
+  const FRAME = `bg-white rounded-lg shadow-sm border border-gray-200 ${accent} hover:shadow-md transition-shadow`
   const framed = (link: ReactNode) =>
     footer ? (
       <div className={`${FRAME} overflow-hidden flex flex-col`}>
@@ -149,7 +150,7 @@ export default function ResourceCard({
     return framed(
       <Link
         href={href}
-        className={`block ${footer ? '' : FRAME} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500`}
+        className={`block ${footer ? '' : FRAME} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-violet-500`}
       >
         <div className="p-6 flex flex-col sm:flex-row gap-6">
           {/* Thumbnail */}
@@ -170,7 +171,7 @@ export default function ResourceCard({
                   {resource.name}
                 </h3>
                 <div className="mb-2">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-800">
                     {resource.category}
                   </span>
                 </div>
@@ -234,7 +235,7 @@ export default function ResourceCard({
   return framed(
     <Link
       href={href}
-      className={`block ${footer ? 'flex-1' : FRAME} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 overflow-hidden group`}
+      className={`block ${footer ? 'flex-1' : FRAME} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-violet-500 overflow-hidden group`}
     >
       {/* Image banner */}
       <div className="aspect-[16/9] w-full overflow-hidden bg-gray-100">
@@ -254,7 +255,7 @@ export default function ResourceCard({
       <div className="p-6">
         {/* Category Badge */}
         <div className="mb-2 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-800">
             {resource.category}
           </span>
           {isProduct && (

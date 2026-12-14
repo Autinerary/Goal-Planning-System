@@ -12,6 +12,7 @@ import { VIEW_SCRIPT } from '@/lib/parentView'
 import ViewSync from '@/components/layout/ViewSync'
 import UserWay from '@/components/layout/UserWay'
 import InfoModeProvider from '@/components/layout/InfoModeProvider'
+import AssistantWidget from '@/components/layout/AssistantWidget'
 
 export const metadata: Metadata = {
   title: "ResourceHub",
@@ -59,6 +60,7 @@ export default function RootLayout({
           <ViewSync />
           {children}
           <InfoModeProvider />
+          <AssistantWidget />
         </AuthProvider>
         <Toaster
           position="top-right"

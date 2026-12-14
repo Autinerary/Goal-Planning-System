@@ -1590,61 +1590,66 @@ function OnboardingSetup() {
               {/* Age: sign-up already asked for the date of birth, so it is not
                   asked twice (Riipen Labs, Groups 25 to 30: fewer questions
                   before the app). Asked here only when it is not known. */}
-              {ageFromSignup ? (
-                <p className="mb-5 flex items-center gap-2 text-sm text-slate-800" role="status">
-                  <Check className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                  Age: 18 or older, from the date of birth you gave when you signed up.
-                </p>
-              ) : (
-                <label className="block mb-5 font-medium">
-                  Confirm your age <RequiredMark />
-                  <span className="mt-0.5 block text-sm font-normal text-slate-700">Why we ask: {WHY_WE_ASK.age}</span>
-                  <select
-                    value={formData.ageConfirmation}
-                    onChange={event => setFormData(previous => ({ ...previous, ageConfirmation: event.target.value as '' | 'adult' | 'under18' }))}
-                    className="mt-2 block w-full rounded-lg border border-slate-300 p-3"
-                    aria-required="true"
-                  >
-                    <option value="">Select your age group</option>
-                    <option value="adult">I am 18 or older</option>
-                    <option value="under18">I am under 18</option>
-                  </select>
-                </label>
-              )}
-              {guardianApproved && <p role="status" className="mb-4 text-sm text-emerald-700">Your legal adult has approved this supervised account.</p>}
-              {!guardianApproved && (formData.ageConfirmation === 'under18' || isManagedAccount) && (
-                <p role="alert" className="mb-6 rounded-lg border border-amber-400 bg-amber-50 p-4">Sorry, Autinerary is only for people 18 or older right now. A parent or legal guardian can add you from their own account, on their Family page.</p>
-              )}
+              <div className="rounded-xl border border-slate-200 bg-white p-5 mb-4">
+                {ageFromSignup ? (
+                  <p className="flex items-center gap-2 text-sm text-slate-800" role="status">
+                    <Check className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                    Age: 18 or older, from the date of birth you gave when you signed up.
+                  </p>
+                ) : (
+                  <label className="block font-medium">
+                    Confirm your age <RequiredMark />
+                    <span className="mt-0.5 block text-sm font-normal text-slate-700">Why we ask: {WHY_WE_ASK.age}</span>
+                    <select
+                      value={formData.ageConfirmation}
+                      onChange={event => setFormData(previous => ({ ...previous, ageConfirmation: event.target.value as '' | 'adult' | 'under18' }))}
+                      className="mt-2 block w-full rounded-lg border border-slate-300 p-3"
+                      aria-required="true"
+                    >
+                      <option value="">Select your age group</option>
+                      <option value="adult">I am 18 or older</option>
+                      <option value="under18">I am under 18</option>
+                    </select>
+                  </label>
+                )}
+                {guardianApproved && <p role="status" className="mt-3 text-sm text-emerald-700">Your legal adult has approved this supervised account.</p>}
+                {!guardianApproved && (formData.ageConfirmation === 'under18' || isManagedAccount) && (
+                  <p role="alert" className="mt-3 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm">Sorry, Autinerary is only for people 18 or older right now. A parent or legal guardian can add you from their own account, on their Family page.</p>
+                )}
+              </div>
 
               {/* The energy check-in (ENERGY_CHOICES; Riipen Labs, Group 23). */}
-              <fieldset className="mb-6">
-                <legend className="mb-1 font-medium text-slate-900">
-                  How much energy do you have for this today? <span className="font-normal text-slate-700">(optional)</span>
-                </legend>
-                <p className="mb-2 text-sm text-slate-700">Why we ask: {WHY_WE_ASK.energy}</p>
-                <div className="flex flex-wrap gap-2">
-                  {ENERGY_CHOICES.map((e) => {
-                    const on = formData.setupEnergy === e.id
-                    return (
-                      <button
-                        key={e.id}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => chooseEnergy(e.id)}
-                        className={`rounded-full border-2 px-3 py-1.5 text-sm font-medium shadow-sm transition-colors ${
-                          on ? 'border-indigo-700 bg-indigo-50 text-indigo-900' : 'border-slate-400 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50/40'
-                        }`}
-                      >
-                        {on && <Check className="mr-1 inline h-4 w-4" aria-hidden="true" />}
-                        {e.label}{e.hint ? `: ${e.hint}` : ''}
-                      </button>
-                    )
-                  })}
-                </div>
-                {formData.setupEnergy && <p role="status" className="mt-2 text-sm text-slate-800">{ENERGY_NOTE[formData.setupEnergy]}</p>}
-              </fieldset>
+              <div className="rounded-xl border border-slate-200 bg-white p-5 mb-4">
+                <fieldset>
+                  <legend className="mb-1 font-medium text-slate-900">
+                    How much energy do you have for this today? <span className="font-normal text-slate-700">(optional)</span>
+                  </legend>
+                  <p className="mb-3 text-sm text-slate-700">Why we ask: {WHY_WE_ASK.energy}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {ENERGY_CHOICES.map((e) => {
+                      const on = formData.setupEnergy === e.id
+                      return (
+                        <button
+                          key={e.id}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => chooseEnergy(e.id)}
+                          className={`rounded-full border-2 px-3 py-1.5 text-sm font-medium shadow-sm transition-colors ${
+                            on ? 'border-indigo-700 bg-indigo-50 text-indigo-900' : 'border-slate-400 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50/40'
+                          }`}
+                        >
+                          {on && <Check className="mr-1 inline h-4 w-4" aria-hidden="true" />}
+                          {e.label}{e.hint ? `: ${e.hint}` : ''}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {formData.setupEnergy && <p role="status" className="mt-2 text-sm text-slate-800">{ENERGY_NOTE[formData.setupEnergy]}</p>}
+                </fieldset>
+              </div>
 
-              <fieldset className="mb-6" disabled={!canAccessOnboarding}>
+              <div className="rounded-xl border border-slate-200 bg-white p-5 mb-4">
+              <fieldset disabled={!canAccessOnboarding}>
                 <legend className="mb-1 font-medium text-slate-900">Who are you here for? <RequiredMark /></legend>
                 {/* Why it is asked, and that it can be changed (Riipen Labs,
                     Group 32: "assurance that their selected role will tailor
@@ -1704,12 +1709,14 @@ function OnboardingSetup() {
                   </p>
                 )}
               </fieldset>
+              </div>
 
+              <div className="rounded-xl border border-slate-200 bg-white p-5 mb-4">
               <fieldset disabled={!canAccessOnboarding}>
                 <legend className="mb-1 font-medium text-slate-900">
                   What are you looking for today? <span className="font-normal text-slate-700">(optional, pick any)</span>
                 </legend>
-                <p className="mb-2 text-sm text-slate-700">Why we ask: {WHY_WE_ASK.lookingFor}</p>
+                <p className="mb-3 text-sm text-slate-700">Why we ask: {WHY_WE_ASK.lookingFor}</p>
                 <div className="flex flex-wrap gap-2">
                   {[...LOOKING_FOR, ...(KIT_AUDIENCES.has(formData.audience) ? LOOKING_FOR_CARE : []), LOOKING_FOR_URGENT].map((o) => {
                     const on = formData.lookingFor.includes(o.id)
@@ -1741,6 +1748,7 @@ function OnboardingSetup() {
                   </div>
                 )}
               </fieldset>
+              </div>
 
               {/* Not in No-AI mode (lib/noAi.ts): the chat version asks a model for goal ideas. */}
               {!noAi && (
@@ -1773,21 +1781,24 @@ function OnboardingSetup() {
                   <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> About you is done. This is the last question.
                 </p>
               )}
-              <h2 id="step-heading-goalsAndDreams" tabIndex={-1} className="text-2xl font-bold mb-2 text-slate-800 focus:outline-none">Your goal <RequiredMark /></h2>
-              <p className="text-slate-700 mb-2">{goalIntro}</p>
-              <p className="mb-6 text-sm text-slate-700">
-                Why we ask: {WHY_WE_ASK.goal}{' '}
-                {/* Riipen Labs, Group 19: "terms like 'milestone' and 'path'
-                    are not clearly defined"; Group 16: the screen before the
-                    plan "does not explain what a path even does". */}
-                <Define term="path" ask />
-              </p>
+              <div className="rounded-xl border border-slate-200 bg-white p-5 mb-4">
+                <h2 id="step-heading-goalsAndDreams" tabIndex={-1} className="text-2xl font-bold mb-1 text-slate-800 focus:outline-none">Your goal <RequiredMark /></h2>
+                <p className="text-slate-700 mb-1 text-sm">{goalIntro}</p>
+                <p className="text-sm text-slate-600">
+                  Why we ask: {WHY_WE_ASK.goal}{' '}
+                  {/* Riipen Labs, Group 19: "terms like 'milestone' and 'path'
+                      are not clearly defined"; Group 16: the screen before the
+                      plan "does not explain what a path even does". */}
+                  <Define term="path" ask />
+                </p>
+              </div>
 
+              <div className="rounded-xl border border-slate-200 bg-white p-5 mb-4">
               {/* One life area first (Riipen Labs, Group 20: "Start with one,
                   and reveal the others after a first step"): the area that
                   fits the answers, with the others one tap away. */}
               {!allAreasShown && (
-                <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
                   <p className="text-sm text-slate-800">
                     Starting with <strong>{startArea.label}</strong>
                     {firstArea.fromAnswers ? ', from your answers.' : ', the area people pick most often.'}
@@ -1805,7 +1816,7 @@ function OnboardingSetup() {
               {/* Category tabs: pick one, and only that one opens (Riipen Labs,
                   Group 9: all six used to show at once, each with its own
                   ideas and fields, on a step everyone has to complete). */}
-              {allAreasShown && <div className="flex flex-wrap gap-2 mb-6">
+              {allAreasShown && <div className="flex flex-wrap gap-2 mb-4">
                 {goalCategories.map((cat) => {
                   const count = (formData.goalsByCategory[cat.id] || []).filter(e => e.goal.trim()).length
                   const isOpen = openGoalCategory === cat.id
@@ -1845,9 +1856,11 @@ function OnboardingSetup() {
               {/* Category sections: the one picked, the chosen path's focus, and
                   any that already hold a goal. */}
               {!openGoalCategory && !pathSeed && !goalCategories.some(c => (formData.goalsByCategory[c.id] || []).some(e => e.goal.trim())) && (
-                <p className="mb-6 text-sm text-slate-600">Pick a category above to add your goal.</p>
+                <p className="mb-3 text-sm text-slate-600">Pick a category above to add your goal.</p>
               )}
-              <div className="space-y-6">
+              </div>
+
+              <div className="space-y-4">
                 {goalCategories.map((cat) => {
                   const entries = formData.goalsByCategory[cat.id] || []
                   const shown = openGoalCategory === cat.id

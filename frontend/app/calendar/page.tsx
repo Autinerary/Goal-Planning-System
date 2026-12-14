@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, Suspense, useMemo } from 'react'
 import { noAiOn } from '@/lib/noAi'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Zap, Battery, BatteryLow, X, Check, Calendar, ArrowLeft, Download, Upload } from 'lucide-react'
+import { Zap, Battery, BatteryLow, X, Check, Calendar, ArrowLeft, Download, Upload, Settings2 } from 'lucide-react'
 import AgentInsightsBanner from '../components/AgentInsightsBanner'
 import ScheduleFeedback from '../components/ScheduleFeedback'
 import { useAgentPath } from '../context/AgentPathContext'
@@ -326,6 +326,7 @@ function CalendarContent() {
   const [showSuggestionModal, setShowSuggestionModal] = useState(false)
   const [pendingSuggestion, setPendingSuggestion] = useState<{suggestion: string, from: string, date?: string | null, time?: string | null} | null>(null)
   const [showComparison, setShowComparison] = useState(false)
+  const [showCustomize, setShowCustomize] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
   const [completedMilestoneIds, setCompletedMilestoneIds] = useState<Set<string>>(new Set())
 
@@ -701,11 +702,17 @@ function CalendarContent() {
     // A Sunny Day or a Grey Day chosen for today colours the Calendar too.
     <div
       data-today-theme={todayTheme || 'none'}
-      className={`min-h-screen bg-gradient-to-b p-4 sm:p-8 relative overflow-hidden ${
-        todayTheme === 'sunny' ? 'from-amber-100 via-yellow-50 to-sky-100' : todayTheme === 'grey' ? 'from-slate-200 via-slate-100 to-slate-200' : 'from-amber-50 via-orange-50/50 to-sky-50'
+      className={`min-h-screen p-4 sm:p-8 relative overflow-hidden ${
+        todayTheme === 'sunny' ? 'bg-gradient-to-b from-amber-100 via-yellow-50 to-sky-100' : todayTheme === 'grey' ? 'bg-gradient-to-b from-slate-200 via-slate-100 to-slate-200' : 'animated-gradient'
       }`}
     >
       <style>{`@keyframes turtlePeek{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}} @keyframes scrollUnfurl{from{max-height:0;opacity:0}to{max-height:2000px;opacity:1}} .turtle-peek{animation:turtlePeek 3s ease-in-out infinite}`}</style>
+      {/* Blurred orb decorations — matches the journal page aesthetic */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="absolute top-10 left-10 w-72 h-72 bg-pink-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '4s' }} />
+        <div className="absolute bottom-10 right-10 w-96 h-96 bg-purple-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '5s', animationDelay: '1s' }} />
+        <div className="absolute top-1/2 right-1/4 w-72 h-72 bg-cyan-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '6s', animationDelay: '2s' }} />
+      </div>
       <div className="relative z-10">
         {showPhotoImport && (
           <PhotoScheduleImport
@@ -805,6 +812,30 @@ function CalendarContent() {
                 </div>
                 {history.error && <p role="alert" className="text-sm text-red-700">{history.error}</p>}
               </form>
+            </div>
+          </div>
+        )}
+
+        {showCustomize && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowCustomize(false)}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Settings2 className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+                  Customize animals and themes
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setShowCustomize(false)}
+                  className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="px-6 py-5">
+                <GamificationSettings />
+              </div>
             </div>
           </div>
         )}
@@ -922,187 +953,197 @@ function CalendarContent() {
         </div>
       )}
         {/* Header */}
-        <div className="mb-8">
-          {/* Back button */}
+        <div className="mb-6">
           <button onClick={() => router.back()} className="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 font-medium mb-4 group">
-            <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
             Back
           </button>
-          {/* Agent insights */}
-          <div className="mb-3">
-            <AgentInsightsBanner agent="calendar_optimization" />
-          </div>
-          <div className="flex items-center gap-3 mb-3">
-            <div className="px-3 py-1.5 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs font-bold rounded-full shadow">🏁 {payload?.races?.[0]?.name || payload?.userProfile?.goals?.[0] || 'Your first race'}</div>
-            <div className="px-3 py-1.5 bg-amber-100 border border-amber-300 text-amber-800 text-xs font-bold rounded-full">📍 Current: {currentMilestoneName}</div>
-          </div>
-          {/* Title, with adding a task beside it (Riipen Labs, Group 23: "Make
-              the 'Add task' action easier to find"). It was the last button
-              in the row of views. */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border border-slate-200 rounded-xl p-6 surface">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1 flex items-center gap-2"><Calendar className="w-6 h-6 text-indigo-600" aria-hidden="true" />Your Calendar</h1>
-              <p className="text-slate-500 text-sm">Plan your journey through each day</p>
+          <AgentInsightsBanner agent="calendar_optimization" />
+          <div className="mt-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2">
+                  <Calendar className="w-6 h-6 text-indigo-600" aria-hidden="true" />
+                  Your Calendar
+                </h1>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-800">
+                    🏁 {payload?.races?.[0]?.name || payload?.userProfile?.goals?.[0] || 'Your first race'}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-xs font-semibold text-indigo-800">
+                    📍 {currentMilestoneName}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCustomize(true)}
+                  aria-label="Customize animals and themes"
+                  title="Customize animals and themes"
+                  className="shrink-0 rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                >
+                  <Settings2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddTask(true)}
+                  className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 active:bg-indigo-800 transition-colors"
+                >
+                  + Add task
+                </button>
+              </div>
             </div>
+          </div>
+        </div>
+
+        {/* How are you feeling today? */}
+        <div className="mb-5 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+          <p className="mb-3 text-sm font-semibold text-slate-700">How are you feeling today?</p>
+          <div className="grid grid-cols-3 gap-3" role="group" aria-label="Energy today" data-tour="calendar-energy">
             <button
               type="button"
-              onClick={() => setShowAddTask(true)}
-              className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-indigo-700 active:bg-indigo-800"
+              aria-pressed={scenario === 'worst'}
+              onClick={() => { chooseScenario('worst'); try { localStorage.setItem(LOW_ENERGY_TRIED_KEY, '1') } catch {} }}
+              className={`flex flex-col items-center gap-1.5 rounded-xl border-2 px-3 py-3 text-sm transition-all ${
+                scenario === 'worst'
+                  ? 'border-red-300 bg-red-50 text-red-800 shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-red-200 hover:bg-red-50/50'
+              }`}
             >
-              + Add task
+              <BatteryLow className="h-5 w-5" aria-hidden="true" />
+              <span className="font-semibold">Low</span>
+              <span className="text-xs text-slate-500">Essentials only</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={scenario === 'average'}
+              onClick={() => chooseScenario('average')}
+              className={`flex flex-col items-center gap-1.5 rounded-xl border-2 px-3 py-3 text-sm transition-all ${
+                scenario === 'average'
+                  ? 'border-amber-300 bg-amber-50 text-amber-800 shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-amber-200 hover:bg-amber-50/50'
+              }`}
+            >
+              <Battery className="h-5 w-5" aria-hidden="true" />
+              <span className="font-semibold">Balanced</span>
+              <span className="text-xs text-slate-500">Steady pace</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={scenario === 'best'}
+              onClick={() => chooseScenario('best')}
+              className={`flex flex-col items-center gap-1.5 rounded-xl border-2 px-3 py-3 text-sm transition-all ${
+                scenario === 'best'
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-200 hover:bg-emerald-50/50'
+              }`}
+            >
+              <Zap className="h-5 w-5" aria-hidden="true" />
+              <span className="font-semibold">High</span>
+              <span className="text-xs text-slate-500">Full schedule</span>
             </button>
           </div>
         </div>
 
-        {/* View Toggle + Compare + Google Cal */}
-        <div className="flex flex-wrap items-center gap-3 mb-8">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="View" data-tour="calendar-view">
-            {([
-              { id: 'list', label: '📋 List View' },
-              { id: 'timeblock', label: '⏰ Time Blocks' },
-              // The team's notes, October 2026: "Add an 'Analysis' tab".
-              { id: 'analysis', label: '📊 Analysis' },
-            ] as const).map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                aria-pressed={viewType === v.id}
-                onClick={() => router.replace(`/calendar?view=${v.id}&comparison=${comparisonType}`)}
-                className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${
-                  viewType === v.id
-                    ? 'bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-lg'
-                    : 'surface text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {v.label}
+        {/* Controls: view type, period, undo/redo, import/export */}
+        <div className="mb-6 space-y-3">
+          {/* Row 1: view tabs + undo/redo + import/export */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-label="View" data-tour="calendar-view">
+              {([
+                { id: 'list', label: '📋 List' },
+                { id: 'timeblock', label: '⏰ Time Blocks' },
+                { id: 'analysis', label: '📊 Analysis' },
+              ] as const).map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={viewType === v.id}
+                  onClick={() => router.replace(`/calendar?view=${v.id}&comparison=${comparisonType}`)}
+                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
+                    viewType === v.id
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  }`}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="ml-auto flex items-center gap-1.5">
+              <button type="button" title="Undo" aria-label="Undo calendar change" disabled={!history.canUndo || history.busy} onClick={() => history.undo()} className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:text-slate-900 disabled:opacity-40 transition-colors"><Undo2 className="h-4 w-4" /></button>
+              <button type="button" title="Redo" aria-label="Redo calendar change" disabled={!history.canRedo || history.busy} onClick={() => history.redo()} className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:text-slate-900 disabled:opacity-40 transition-colors"><Redo2 className="h-4 w-4" /></button>
+              {history.busy && <span role="status" className="text-xs text-slate-500">Saving…</span>}
+              {history.error && <span role="alert" className="max-w-xs text-xs text-red-700">{history.error}</span>}
+              <input ref={importInputRef} type="file" accept=".ics,text/calendar" onChange={handleImportIcs} className="hidden" />
+              <button onClick={() => importInputRef.current?.click()} title="Import .ics" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors flex items-center gap-1.5">
+                <Upload className="w-3.5 h-3.5" /> Import
               </button>
-            ))}
-          </div>
-
-          <div className="h-6 w-px bg-slate-300" />
-
-          {/* Compare toggle */}
-          <button
-            onClick={() => setShowComparison(!showComparison)}
-            className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${
-              showComparison
-                ? 'bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-lg'
-                : 'surface text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            👥 {showComparison ? 'Hide' : 'Compare with'} Role Model / Mentor
-          </button>
-
-          {showComparison && (
-            <div className="flex gap-2">
-              <button
-                onClick={() => router.replace(`/calendar?view=${viewType}&comparison=day`)}
-                className={`px-3 py-2 rounded-lg font-medium text-sm transition-all ${
-                  comparisonType === 'day'
-                    ? 'bg-purple-100 border border-purple-300 text-purple-800'
-                    : 'bg-white/60 border border-slate-300 text-slate-700 hover:bg-white/80'
-                }`}
-              >
-                📅 Day
-              </button>
-              <button
-                onClick={() => router.replace(`/calendar?view=${viewType}&comparison=week`)}
-                className={`px-3 py-2 rounded-lg font-medium text-sm transition-all ${
-                  comparisonType === 'week'
-                    ? 'bg-purple-100 border border-purple-300 text-purple-800'
-                    : 'bg-white/60 border border-slate-300 text-slate-700 hover:bg-white/80'
-                }`}
-              >
-                📊 Week
+              <button onClick={handleExportIcs} title="Export .ics" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors flex items-center gap-1.5">
+                <Download className="w-3.5 h-3.5" /> Export
               </button>
             </div>
-          )}
+          </div>
 
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <button type="button" title="Undo calendar change" aria-label="Undo calendar change" disabled={!history.canUndo || history.busy} onClick={() => history.undo()} className="rounded border p-2 disabled:opacity-40"><Undo2 className="h-5 w-5" /></button>
-            <button type="button" title="Redo calendar change" aria-label="Redo calendar change" disabled={!history.canRedo || history.busy} onClick={() => history.redo()} className="rounded border p-2 disabled:opacity-40"><Redo2 className="h-5 w-5" /></button>
-            {history.busy && <span role="status" className="text-sm">Saving calendar...</span>}
-            {history.error && <span role="alert" className="max-w-sm text-sm text-red-700">{history.error}</span>}
-            <input
-              ref={importInputRef}
-              type="file"
-              accept=".ics,text/calendar"
-              onChange={handleImportIcs}
-              className="hidden"
-            />
+          {/* Row 2: period + compare + photo */}
+          <div className="flex flex-wrap items-center gap-3">
+            {viewType !== 'analysis' && (
+              <div className="flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-labelledby="period-label">
+                <span id="period-label" className="sr-only">Show</span>
+                {([
+                  { id: 'day', label: 'Day' },
+                  { id: 'week', label: 'Week' },
+                  { id: 'month', label: 'Month' },
+                ] as const).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={period === p.id}
+                    onClick={() => choosePeriod(p.id)}
+                    className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
+                      period === p.id
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Compare toggle */}
             <button
-              onClick={() => importInputRef.current?.click()}
-              title="Import events from Google Calendar, Outlook, Apple Calendar (.ics)"
-              className="px-4 py-2 rounded-lg font-medium text-sm bg-white/60 border border-slate-300 text-slate-700 hover:bg-white/80 transition-all flex items-center gap-1.5"
+              onClick={() => setShowComparison(!showComparison)}
+              className={`rounded-xl border px-3 py-2 text-sm font-medium transition-all ${
+                showComparison
+                  ? 'border-purple-300 bg-purple-50 text-purple-800'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+              }`}
             >
-              <Upload className="w-4 h-4" />
-              Import .ics
+              👥 Compare
             </button>
-            <button
-              onClick={handleExportIcs}
-              title="Export your schedule as an .ics file for Google Calendar, Outlook, Apple Calendar"
-              className="px-4 py-2 rounded-lg font-medium text-sm bg-white/60 border border-slate-300 text-slate-700 hover:bg-white/80 transition-all flex items-center gap-1.5"
-            >
-              <Download className="w-4 h-4" />
-              Export .ics
+            {showComparison && (
+              <div className="flex gap-1.5">
+                <button onClick={() => router.replace(`/calendar?view=${viewType}&comparison=day`)} className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-all ${comparisonType === 'day' ? 'border-purple-300 bg-purple-50 text-purple-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>Day</button>
+                <button onClick={() => router.replace(`/calendar?view=${viewType}&comparison=week`)} className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-all ${comparisonType === 'week' ? 'border-purple-300 bg-purple-50 text-purple-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>Week</button>
+              </div>
+            )}
+
+            <button onClick={() => setShowPhotoImport(true)} className="ml-auto rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+              📷 From photo
             </button>
           </div>
         </div>
-
-        {/* Scenario Selector */}
-        <div className="flex flex-wrap gap-3 mb-3" role="group" aria-label="Energy today" data-tour="calendar-energy">
-          <button
-            type="button"
-            aria-pressed={scenario === 'worst'}
-            onClick={() => {
-              chooseScenario('worst')
-              // Ticks "Try a low-energy day" in the Path's getting-started list.
-              try { localStorage.setItem(LOW_ENERGY_TRIED_KEY, '1') } catch {}
-            }}
-            className={`px-4 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2 ${
-              scenario === 'worst' 
-                ? 'bg-gradient-to-r from-red-600 to-orange-600 text-white shadow-lg' 
-                : 'surface text-slate-800 hover:bg-slate-50'
-            }`}
-          >
-            <BatteryLow className="w-5 h-5" aria-hidden="true" />
-            Low Energy
-          </button>
-          <button
-            type="button"
-            aria-pressed={scenario === 'average'}
-            onClick={() => chooseScenario('average')}
-            className={`px-4 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2 ${
-              scenario === 'average' 
-                ? 'bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-lg' 
-                : 'surface text-slate-800 hover:bg-slate-50'
-            }`}
-          >
-            <Battery className="w-5 h-5" aria-hidden="true" />
-            Balanced
-          </button>
-          <button
-            type="button"
-            aria-pressed={scenario === 'best'}
-            onClick={() => chooseScenario('best')}
-            className={`px-4 py-2.5 rounded-lg font-medium transition-all flex items-center gap-2 ${
-              scenario === 'best' 
-                ? 'bg-gradient-to-r from-green-700 to-emerald-700 text-white shadow-lg' 
-                : 'surface text-slate-800 hover:bg-slate-50'
-            }`}
-          >
-            <Zap className="w-5 h-5" aria-hidden="true" />
-            High Energy
-          </button>
-        </div>
         {energyFromWeather && todayForecast && (
-          <p className="mb-3 text-sm text-slate-800" data-energy-from-weather-note>
+          <p className="mb-3 text-sm text-slate-700" data-energy-from-weather-note>
             {ENERGY_LABEL[energyForKind(todayForecast.kind)]}, matched to today’s weather ({todayForecast.label.toLowerCase()}). Choose another any time.
           </p>
         )}
 
-        {/* The last layer of the energy options: Sunny Day or Grey Day, with
-            the local forecast and rain days coming (Odosa, October 2026). */}
+        {/* Weather layer */}
         <WeatherLayer
           today={todayKey}
           themes={themes}
@@ -1154,6 +1195,7 @@ function CalendarContent() {
           )}
         </div>
 
+
         {/* Ideas for a free slot (Riipen Labs, Group 34: "allow the calendar
             to suggest relevant activities"). */}
         {ideas.length > 0 && (
@@ -1187,27 +1229,23 @@ function CalendarContent() {
           ) : (
           <>
           {/* Scenario Info Banner */}
-          <div className={`mb-8 p-6 rounded-xl border-2 backdrop-blur-sm ${
-            scenario === 'worst' ? 'bg-red-500/20 border-red-400/30' :
-            scenario === 'average' ? 'bg-yellow-500/20 border-yellow-400/30' :
-            'bg-green-500/20 border-green-400/30'
+          <div className={`mb-6 flex items-center gap-3 rounded-xl border px-4 py-3 ${
+            scenario === 'worst' ? 'border-red-200 bg-red-50' :
+            scenario === 'average' ? 'border-amber-200 bg-amber-50' :
+            'border-emerald-200 bg-emerald-50'
           }`}>
-            <div className="flex items-center gap-4">
-              <div className={`p-3 rounded-lg ${
-                scenario === 'worst' ? 'bg-red-500/30' :
-                scenario === 'average' ? 'bg-yellow-500/30' :
-                'bg-green-500/30'
-              }`}>
-                <ScenarioIcon className={`w-6 h-6 ${
-                  scenario === 'worst' ? 'text-red-700' :
-                  scenario === 'average' ? 'text-amber-700' :
-                  'text-green-700'
-                }`} aria-hidden="true" />
-              </div>
-              <div>
-                <h3 className="font-bold text-lg text-slate-800 capitalize">{scenario} Case Schedule</h3>
-                <p className="text-sm text-slate-700 mt-1">{currentData.description}</p>
-              </div>
+            <ScenarioIcon className={`w-5 h-5 shrink-0 ${
+              scenario === 'worst' ? 'text-red-600' :
+              scenario === 'average' ? 'text-amber-600' :
+              'text-emerald-600'
+            }`} aria-hidden="true" />
+            <div>
+              <span className={`text-sm font-semibold ${
+                scenario === 'worst' ? 'text-red-800' :
+                scenario === 'average' ? 'text-amber-800' :
+                'text-emerald-800'
+              }`}>{scenario === 'worst' ? 'Low energy' : scenario === 'average' ? 'Balanced' : 'High energy'} day</span>
+              <span className="ml-2 text-sm text-slate-600">{currentData.description}</span>
             </div>
           </div>
 
@@ -1219,20 +1257,20 @@ function CalendarContent() {
           )}
 
           {/* Real dates for the Day, the Week and the Month, in both views. */}
-          <div className="space-y-3" data-period={period}>
-            <nav aria-label={`Change the ${period}`} className="flex flex-wrap items-center justify-between gap-2">
-              <button type="button" onClick={() => step(-1)} className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 hover:bg-slate-50">
-                ← Previous {period}
+          <div className="space-y-4" data-period={period}>
+            <nav aria-label={`Change the ${period}`} className="flex items-center justify-between gap-2">
+              <button type="button" onClick={() => step(-1)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                ← Prev
               </button>
-              <h2 className="text-sm font-bold text-slate-900" aria-live="polite" data-period-label>{periodLabel}</h2>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setAnchorDate(new Date())} className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 hover:bg-slate-50">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-slate-900" aria-live="polite" data-period-label>{periodLabel}</h2>
+                <button type="button" onClick={() => setAnchorDate(new Date())} className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors">
                   Today
                 </button>
-                <button type="button" onClick={() => step(1)} className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 hover:bg-slate-50">
-                  Next {period} →
-                </button>
               </div>
+              <button type="button" onClick={() => step(1)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                Next →
+              </button>
             </nav>
 
             {period === 'month' ? (
@@ -1317,11 +1355,6 @@ function CalendarContent() {
             </div>
           )}
 
-
-          <details className="mt-6 border-t border-slate-300 pt-4">
-            <summary className="cursor-pointer font-semibold text-slate-800">Customize animals and themes</summary>
-            <GamificationSettings />
-          </details>
 
         {/* Journal Button */}
           <div className="mt-8 text-center">

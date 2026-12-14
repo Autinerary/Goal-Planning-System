@@ -95,16 +95,6 @@ function MilestoneView() {
   const raceIndex = Math.max(0, races.findIndex((r: any) => r.id === currentMilestone?.raceId || r.name === currentMilestone?.goal))
   const race = races[raceIndex] || races[0]
 
-  /* Tool symbols - keys, hammers, lift, spray boots, etc. */
-  const toolSymbols = [
-    { emoji: '🔑', name: 'Key', desc: 'Unlocks access' },
-    { emoji: '🔨', name: 'Hammer', desc: 'Breaks through blockers' },
-    { emoji: '🏋️', name: 'Lift', desc: 'Builds strength over time' },
-    { emoji: '👢', name: 'Spray Boots', desc: 'Speeds through obstacles' },
-    { emoji: '🔧', name: 'Wrench', desc: 'Fixes broken processes' },
-    { emoji: '🛡️', name: 'Shield', desc: 'Protects from setbacks' },
-  ]
-
   // Real barriers from the user profile (challenges and barrier types).
   const profileBarriers: string[] = [
     ...((payload?.userProfile?.currentChallenges || []) as string[]),
@@ -132,125 +122,79 @@ function MilestoneView() {
     return <NoPlanYet what="Every small step of your plan is listed here" />
   }
 
+  const progressPct = race?.progress ?? 0
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50 via-orange-50 to-amber-100">
-      <div className="max-w-4xl mx-auto px-4 pt-4 space-y-3">
+    <div className="min-h-screen animated-gradient relative overflow-hidden">
+      <style>{`@keyframes unlockPop{0%{transform:scale(1)}30%{transform:scale(1.3)}60%{transform:scale(0.9)}100%{transform:scale(1)}}`}</style>
+      {/* Blurred orb decorations — matches the journal page aesthetic */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="absolute top-10 left-10 w-72 h-72 bg-pink-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '4s' }} />
+        <div className="absolute bottom-10 right-10 w-96 h-96 bg-purple-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '5s', animationDelay: '1s' }} />
+        <div className="absolute top-1/2 right-1/4 w-72 h-72 bg-cyan-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '6s', animationDelay: '2s' }} />
+      </div>
+      <div className="relative z-10 max-w-4xl mx-auto px-4 pt-4 pb-10 space-y-4">
+
+        {/* Agent insights */}
         <AgentInsightsBanner agent="path_planning" />
         <AgentInsightsBanner agent="pattern_recognition" />
-        {/* Stuck? — three ways to get help (Odosa): make a Tidbit, ask a
-            mentor/role model, or ask the assistant. */}
-        <div className="relative overflow-hidden rounded-xl border border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-4 shadow-sm">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-emerald-600" aria-hidden="true" />
-            </div>
-            <div>
-              <span className="text-sm font-bold text-slate-800">Stuck on something?</span>
-              <p className="text-xs text-slate-600">Get help three ways: from the community, a role model, or the assistant.</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {/* 1 — Make a Tidbit (opens the community composer in ResourceHub) */}
-            <a
-              href={goHubHref('/community/new?from=milestones')}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white border border-emerald-200 hover:border-emerald-400 hover:shadow-sm transition-all"
-            >
-              <Sparkles className="w-4 h-4 text-emerald-600 flex-shrink-0" aria-hidden="true" />
-              <span className="text-xs font-semibold text-slate-800">Make a Tidbit</span>
-            </a>
-            {/* 2 — Ask a mentor / role model (Hare World) */}
-            <Link
-              href="/hare-world"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white border border-purple-200 hover:border-purple-400 hover:shadow-sm transition-all"
-            >
-              <Users className="w-4 h-4 text-purple-600 flex-shrink-0" aria-hidden="true" />
-              <span className="text-xs font-semibold text-slate-800">Ask a mentor / role model</span>
-            </Link>
-            {/* 3 — Ask the assistant (AI chatbot) */}
-            <Link
-              href="/assistant"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white border border-sky-200 hover:border-sky-400 hover:shadow-sm transition-all"
-            >
-              <MessageCircle className="w-4 h-4 text-sky-600 flex-shrink-0" aria-hidden="true" />
-              <span className="text-xs font-semibold text-slate-800">Ask the assistant</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-      {/* Wooden signpost header */}
-      <div className="relative">
-        <div className="max-w-4xl mx-auto px-4 pt-6 pb-4">
-          {/* Close button */}
-          <button onClick={() => router.back()} aria-label="Close" className="absolute top-4 right-4 p-2 bg-white/80 rounded-full hover:bg-white shadow-sm z-10">
-            <X className="w-5 h-5 text-slate-600" />
-          </button>
 
-          {/* Sign post structure */}
-          <div className="flex flex-col items-center">
-            {/* Hanging sign */}
-            <div className="relative">
-              {/* Rope/chains */}
-              <div className="flex justify-center gap-32 mb-1">
-                <div className="w-1 h-4 bg-amber-700 rounded-full" />
-                <div className="w-1 h-4 bg-amber-700 rounded-full" />
-              </div>
-              <div className="bg-gradient-to-b from-amber-200 to-amber-300 border-4 border-amber-700 rounded-xl px-8 py-4 shadow-lg" style={{ animation: 'signSwing 4s ease-in-out infinite', transformOrigin: 'top center' }}>
-                <style>{`@keyframes signSwing{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}} @keyframes unlockPop{0%{transform:scale(1)}30%{transform:scale(1.3)}60%{transform:scale(0.9)}100%{transform:scale(1)}} @keyframes shatter{0%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.2)}100%{opacity:0;transform:scale(0) rotate(180deg)}} @keyframes barGrow{from{width:0}}`}</style>
-                {/* Nails */}
-                <div className="absolute top-2 left-3 w-2 h-2 rounded-full bg-amber-600" />
-                <div className="absolute top-2 right-3 w-2 h-2 rounded-full bg-amber-600" />
-                <h1 className="text-2xl font-bold text-amber-900 text-center flex items-center justify-center gap-2"><Flag className="w-6 h-6" aria-hidden="true" />Milestone View</h1>
-                <p className="text-amber-800 text-sm text-center mt-1">{race?.name}: Race {raceIndex + 1}</p>
+        {/* Header card */}
+        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
+                <Flag className="w-5 h-5 text-indigo-600 shrink-0" aria-hidden="true" />
+                Milestones
+              </h1>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-200 px-3 py-0.5 text-xs font-semibold text-amber-800">
+                  🏁 {race?.name || 'Your race'}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-0.5 text-xs font-semibold text-indigo-800">
+                  Race {raceIndex + 1}
+                </span>
               </div>
             </div>
-            {/* Post */}
-            <div className="w-3 h-8 bg-amber-800 rounded-b" />
+            <button onClick={() => router.back()} aria-label="Back" className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-colors shrink-0">
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
-          {/* Progress bar — game style, getting BIGGER */}
-          <div className="mt-4 max-w-md mx-auto">
-            <div className="flex justify-between text-xs font-bold text-amber-800 mb-1">
-              <span>Progress: {race?.progress ?? 0}%</span>
-              <span>🏁 Finish</span>
+          {/* Progress bar */}
+          <div className="mt-4">
+            <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600">
+              <span>{progressPct}% complete</span>
+              <span className="text-slate-400">🏁 Finish</span>
             </div>
-            <div className="relative h-6 bg-amber-200 rounded-full border-2 border-amber-600 overflow-hidden shadow-inner">
+            <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
               <div
-                className="h-full bg-gradient-to-r from-green-400 via-emerald-500 to-teal-500 rounded-full transition-all duration-1000 relative"
-                style={{ width: `${race?.progress ?? 0}%`, animation: 'barGrow 1.5s ease-out' }}
-              >
-                <div className="absolute right-1 top-1/2 -translate-y-1/2 text-sm">🧑‍🚀</div>
-              </div>
-              {/* Level markers */}
-              {[25, 50, 75].map(p => (
-                <div key={p} className="absolute top-0 bottom-0 w-0.5 bg-amber-600/30" style={{ left: `${p}%` }} />
-              ))}
-            </div>
-            <div className="flex justify-between text-[0.5625rem] text-amber-600 mt-0.5">
-              {['Start', 'Lv 1', 'Lv 2', 'Lv 3', 'Dream'].map((l, i) => (
-                <span key={i}>{l}</span>
-              ))}
+                className="h-full rounded-full bg-indigo-500 transition-all duration-700"
+                style={{ width: `${progressPct}%` }}
+              />
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Main content: Summary + unified Tools/Barriers table */}
-      <div className="max-w-4xl mx-auto px-4 pb-8">
-
-        {/* Summary — moved to just below the progress bar (Odosa) */}
-        <div className="mb-4 border border-amber-300 rounded-2xl p-4 surface">
-          <h3 className="font-bold text-amber-900 mb-1 flex items-center gap-2"><ClipboardList className="w-4 h-4" aria-hidden="true" />Summary</h3>
-          <p className="text-sm text-slate-700">{currentMilestone && !completedMilestoneIds.has(currentMilestone.id) ? 'Current milestone' : 'Milestone'}: <strong>{currentName || 'Your current milestone'}</strong></p>
-          <p className="text-sm text-slate-600 mt-1">Each task is you using tools to move forward. Choose your tools wisely. Steps get bigger, but so do you!</p>
+        {/* Current milestone + selector */}
+        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {currentMilestone && !completedMilestoneIds.has(currentMilestone.id) ? 'Current milestone' : 'Milestone'}
+              </p>
+              <h2 className="mt-0.5 text-lg font-bold text-slate-900 leading-snug">{currentName || 'Your current milestone'}</h2>
+              <p className="mt-1 text-sm text-slate-600">Use the tools below to move this milestone forward.</p>
+            </div>
+            <ClipboardList className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+          </div>
           {planMilestoneList.length > 1 && (
-            <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-800">
-              <span className="font-semibold">Show another milestone</span>
+            <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+              <span className="font-medium">Switch milestone:</span>
               <select
                 value={currentMilestone?.id || ''}
                 onChange={(e) => router.replace(`/milestones?m=${encodeURIComponent(e.target.value)}`)}
-                className="max-w-full rounded-lg border border-amber-300 bg-white px-2 py-1 text-sm"
+                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"
               >
                 {planMilestoneList.map((m: any, i: number) => (
                   <option key={m.id} value={m.id}>{`${i + 1}. ${m.name || m.title}${completedMilestoneIds.has(m.id) ? ' (done)' : ''}`}</option>
@@ -260,11 +204,40 @@ function MilestoneView() {
           )}
         </div>
 
-        {/* What NOT to do, as strongly as the tools (the team's notes):
-            the same five as this step's Avoidance in the Race view. */}
+        {/* Stuck? */}
+        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+          <p className="mb-3 text-sm font-semibold text-slate-800">Stuck on something?</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <a
+              href={goHubHref('/community/new?from=milestones')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 hover:border-emerald-300 hover:bg-emerald-50 transition-colors"
+            >
+              <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+              Make a Tidbit
+            </a>
+            <Link
+              href="/hare-world"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 hover:border-purple-300 hover:bg-purple-50 transition-colors"
+            >
+              <Users className="w-4 h-4 text-purple-600 shrink-0" aria-hidden="true" />
+              Ask a mentor
+            </Link>
+            <Link
+              href="/assistant"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 hover:border-sky-300 hover:bg-sky-50 transition-colors"
+            >
+              <MessageCircle className="w-4 h-4 text-sky-600 shrink-0" aria-hidden="true" />
+              Ask the assistant
+            </Link>
+          </div>
+        </div>
+
+        {/* Top mistakes */}
         {currentMilestone && (
           <TopMistakes
-            className="mb-4"
+            className=""
             milestoneId={currentMilestone.id}
             guidance={guidanceFor(guidance, currentMilestone.id, currentName)}
             loading={guidanceLoading}
@@ -273,84 +246,88 @@ function MilestoneView() {
           />
         )}
 
-        {/* Recommended Tools to use: this milestone's (the team's notes). */}
-        <div className="border border-amber-300 rounded-2xl overflow-hidden surface">
-          {/* Collapsible toggle — lets users slim the page (Odosa: dropdown) */}
+        {/* Recommended tools */}
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
           <button
             type="button"
             onClick={() => setToolsOpen(o => !o)}
             aria-expanded={toolsOpen}
-            className="w-full flex items-center justify-between px-4 py-2.5 bg-amber-50 hover:bg-amber-100 border-b border-amber-200 transition-colors"
+            className="flex w-full items-center justify-between px-5 py-3.5 hover:bg-slate-50 transition-colors"
           >
-            <span className="font-bold text-amber-900 flex items-center gap-2 text-sm">
-              <Wrench className="w-4 h-4" aria-hidden="true" /> Recommended Tools to use
+            <span className="flex items-center gap-2 font-semibold text-slate-900">
+              <Wrench className="w-4 h-4 text-indigo-500" aria-hidden="true" />
+              Recommended tools
             </span>
-            <span className="flex items-center gap-2 text-xs text-amber-800">
-              <ChevronDown className={`w-4 h-4 transition-transform ${toolsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-            </span>
+            <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${toolsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
-          {toolsOpen && (<>
-          {/* Tool symbol legend */}
-          <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 flex flex-wrap gap-2">
-            {toolSymbols.map((ts, i) => (
-              <div key={i} className="flex items-center gap-1 text-[0.625rem] text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
-                <span aria-hidden="true">{ts.emoji}</span><span className="font-medium">{ts.name}</span>
+
+          {toolsOpen && (
+            <>
+              <div className="border-t border-slate-100 p-5">
+                {currentMilestone && completedLoaded ? (
+                  <MilestoneTools
+                    milestoneId={currentMilestone.id}
+                    milestoneName={currentName}
+                    baseTools={baseTools}
+                    initialEdits={(payload as any)?.toolEdits?.[currentMilestone.id]}
+                    onRated={onRated}
+                    hubButton={false}
+                  />
+                ) : (
+                  <p className="py-6 text-center text-sm text-slate-600">
+                    {currentMilestone ? 'Loading tools…' : 'No milestones in your plan yet.'}
+                  </p>
+                )}
               </div>
-            ))}
-          </div>
 
-          <div className="p-4">
-            {currentMilestone && completedLoaded ? (
-              <MilestoneTools
-                milestoneId={currentMilestone.id}
-                milestoneName={currentName}
-                baseTools={baseTools}
-                initialEdits={(payload as any)?.toolEdits?.[currentMilestone.id]}
-                onRated={onRated}
-                hubButton={false}
-              />
-            ) : (
-              <p className="py-6 text-center text-sm text-slate-700">{currentMilestone ? 'Loading this milestone’s tools…' : 'No milestones in your plan yet.'}</p>
-            )}
-          </div>
-
-          {/* Progress — the norms your used, rated tools helped with */}
-          <div className="px-4 py-3 bg-amber-50/60 border-t border-amber-200">
-            <div className="flex justify-between text-xs font-bold text-slate-700 mb-1">
-              <span>Categories addressed</span>
-              <span>{unlockedBarriers.size}/{barriers.length}</span>
-            </div>
-            <div className="h-3 bg-slate-200 rounded-full overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-green-400 to-emerald-500 rounded-full transition-all" style={{ width: `${(unlockedBarriers.size / Math.max(barriers.length, 1)) * 100}%` }} />
-            </div>
-          </div>
-          </>)}
+              {barriers.length > 0 && (
+                <div className="border-t border-slate-100 px-5 py-3">
+                  <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600">
+                    <span>Categories addressed</span>
+                    <span>{unlockedBarriers.size}/{barriers.length}</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full bg-emerald-500 transition-all"
+                      style={{ width: `${(unlockedBarriers.size / Math.max(barriers.length, 1)) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
 
-        {/* "View these resources & more in ResourceHub" (the team's notes) */}
-        <div className="mt-4 flex justify-center">
+        {/* ResourceHub link */}
+        <div className="flex justify-center">
           <HubButton milestoneName={currentName} />
         </div>
 
-        {/* Could add gifs of barriers being unlocked */}
-        {showGif && (
-          <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 pointer-events-none">
-            <div className="text-center" style={{ animation: 'unlockPop 1s ease-out' }}>
-              <div className="text-8xl mb-2">🔓</div>
-              <div className="text-2xl font-bold text-white drop-shadow-lg">Norm Unlocked!</div>
-            </div>
-          </div>
-        )}
-
         {/* Footer navigation */}
-        <div className="mt-6 flex justify-center gap-3">
-          <Link href="/reflection?contextType=milestone" className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl font-medium text-sm hover:shadow-lg transition-all flex items-center gap-2">
-            <Sparkles className="w-4 h-4" /> Journal / Reflection
+        <div className="flex justify-center gap-3 pt-2">
+          <Link
+            href="/reflection?contextType=milestone"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 transition-colors"
+          >
+            <Sparkles className="w-4 h-4 text-indigo-500" /> Journal
           </Link>
-          <Link href="/calendar" className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl font-medium text-sm hover:shadow-lg transition-all flex items-center gap-2">
+          <Link
+            href="/calendar"
+            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+          >
             <Calendar className="w-4 h-4" /> Calendar
           </Link>
         </div>
+
+        {/* Norm unlock animation */}
+        {showGif && (
+          <div className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none">
+            <div className="text-center" style={{ animation: 'unlockPop 1s ease-out' }}>
+              <div className="text-7xl mb-2">🔓</div>
+              <div className="text-xl font-bold text-slate-900 drop-shadow">Norm Unlocked!</div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

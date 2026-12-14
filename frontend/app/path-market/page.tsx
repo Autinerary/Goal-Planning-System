@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Loader2, Plus, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronUp, Loader2, Plus, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import {
   NO_FILTERS, awaitingFor, communityModel, facetCounts, foundationsModel, isFiltered, matches, sortModels, startSeed, userNormIds,
@@ -49,6 +49,8 @@ export default function PathMarketPage() {
   const [sharing, setSharing] = useState(false)
   const [myNormLabels, setMyNormLabels] = useState<string[]>([])
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [awaitingExpanded, setAwaitingExpanded] = useState(false)
+  const AWAITING_PREVIEW = 4
 
   useEffect(() => {
     fetch('/api/path-categories', { cache: 'no-store' })
@@ -208,13 +210,26 @@ export default function PathMarketPage() {
                 <h2 id="awaiting-heading" className="mb-1 text-xl font-semibold text-slate-900">Pathways awaiting content</h2>
                 <p className="mb-3 text-sm text-slate-700">Asked for, and waiting for people who have walked them (or qualified reviewers). We don’t write these ourselves.</p>
                 <div className="grid gap-x-8 sm:grid-cols-2">
-                  {awaiting.map((p) => (
+                  {(awaitingExpanded ? awaiting : awaiting.slice(0, AWAITING_PREVIEW)).map((p) => (
                     <div key={p.name} className="border-b py-3">
                       <h3 className="font-medium text-slate-900">{p.name}</h3>
                       <p className="mt-1 text-sm text-slate-700">{p.note}</p>
                     </div>
                   ))}
                 </div>
+                {awaiting.length > AWAITING_PREVIEW && (
+                  <button
+                    type="button"
+                    onClick={() => setAwaitingExpanded((v) => !v)}
+                    className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+                  >
+                    {awaitingExpanded ? (
+                      <><ChevronUp className="h-4 w-4" aria-hidden="true" /> Show less</>
+                    ) : (
+                      <><ChevronDown className="h-4 w-4" aria-hidden="true" /> See {awaiting.length - AWAITING_PREVIEW} more</>
+                    )}
+                  </button>
+                )}
               </section>
             )}
           </main>

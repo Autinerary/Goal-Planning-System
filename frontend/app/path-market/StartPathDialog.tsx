@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ExternalLink, Users, X } from 'lucide-react'
+import { Check, ExternalLink, Users, X } from 'lucide-react'
 import PathResources from '@/app/components/PathResources'
 import { goHubHref } from '@/lib/serviceHub'
 import { tidbitQuery } from '@/lib/tidbitQuery'
@@ -9,14 +9,16 @@ import { PATH_CATEGORIES, type MarketCategory, type MarketModel } from '@/lib/pa
 import { ModelLabels } from './ModelCard'
 
 const AREA = Object.fromEntries(PATH_CATEGORIES.map((a) => [a.id, a])) as Record<string, (typeof PATH_CATEGORIES)[number]>
-const TINT: Record<string, string> = {
-  education: 'border-violet-200 bg-violet-50/60',
-  career: 'border-amber-200 bg-amber-50/60',
-  relationships: 'border-pink-200 bg-pink-50/60',
-  health: 'border-emerald-200 bg-emerald-50/60',
-  barrier: 'border-sky-200 bg-sky-50/60',
-  other: 'border-slate-200 bg-slate-50/60',
+
+const AREA_STYLE: Record<string, { border: string; bg: string; badge: string; ring: string }> = {
+  education: { border: 'border-violet-200', bg: 'bg-violet-50', badge: 'bg-violet-100 text-violet-900', ring: 'ring-violet-400' },
+  career:    { border: 'border-amber-200',  bg: 'bg-amber-50',  badge: 'bg-amber-100 text-amber-900',  ring: 'ring-amber-400'  },
+  relationships: { border: 'border-pink-200', bg: 'bg-pink-50', badge: 'bg-pink-100 text-pink-900', ring: 'ring-pink-400' },
+  health:    { border: 'border-emerald-200', bg: 'bg-emerald-50', badge: 'bg-emerald-100 text-emerald-900', ring: 'ring-emerald-400' },
+  barrier:   { border: 'border-sky-200',    bg: 'bg-sky-50',    badge: 'bg-sky-100 text-sky-900',    ring: 'ring-sky-400'    },
+  other:     { border: 'border-slate-200',  bg: 'bg-slate-50',  badge: 'bg-slate-100 text-slate-800', ring: 'ring-slate-400'  },
 }
+const areaStyle = (id: string) => AREA_STYLE[id] || AREA_STYLE.other
 
 /**
  * "Start this Path" (the team's notes, October 2026): the model's races side
@@ -54,6 +56,9 @@ export default function StartPathDialog({
 
   if (!model) return null
   const first = categories[model.categoryKeys[0]]
+  const firstArea = AREA[first?.lifeAreas?.[0] || '']
+  const style = areaStyle(firstArea?.id || 'other')
+
   const toggleRace = (name: string) => {
     if (races.includes(name)) {
       setRaces(races.filter((r) => r !== name))
@@ -83,112 +88,232 @@ export default function StartPathDialog({
     onStart(model, races, chosen)
   }
   const topics = Array.from(new Set([...model.races.map((r) => tidbitQuery(r.name)), first?.title || ''].filter(Boolean))).slice(0, 4)
+  const totalSelected = races.length + Object.keys(ideas).length
 
   return (
     <dialog
       ref={dialog}
       onCancel={(e) => { e.preventDefault(); onClose() }}
       aria-labelledby="start-path-title"
-      className="max-h-[92vh] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto rounded-2xl bg-white p-0 backdrop:bg-black/50"
+      className="max-h-[92vh] w-[calc(100%-2rem)] max-w-4xl overflow-hidden rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-black/60"
       data-start-path={model.key}
     >
-      <div className="p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 id="start-path-title" className="text-xl font-bold text-slate-900">{model.name}</h2>
-            {model.contributors.length > 0 && <p className="text-sm text-slate-700">Contributed by {model.contributors.join(', ')}</p>}
-          </div>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1 text-slate-700 hover:bg-slate-100"><X className="h-5 w-5" aria-hidden="true" /></button>
-        </div>
-        <p className="mt-2 text-sm text-slate-800">{model.description}</p>
-        <ModelLabels model={model} categories={categories} className="mt-2" />
-
-        <h3 className="mt-6 text-lg font-semibold text-slate-900">Races in this path</h3>
-        <p className="text-sm text-slate-700">Take a whole race, or only the steps you want. Nothing is chosen for you.</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-race-columns>
-          {model.races.map((race, ri) => {
-            const area = AREA[race.area]
-            const on = races.includes(race.name)
-            return (
-              <section key={race.name} aria-labelledby={`race-${ri}`} className={`rounded-xl border-2 p-3 ${TINT[race.area] || TINT.other} ${on ? 'ring-2 ring-indigo-500' : ''}`}>
-                <label className="flex cursor-pointer items-start gap-2">
-                  <input type="checkbox" checked={on} onChange={() => toggleRace(race.name)} className="mt-1 h-4 w-4" />
-                  <span>
-                    <span id={`race-${ri}`} className="block font-semibold text-slate-900">{race.name}</span>
-                    <span className="text-xs text-slate-700">{area ? `${area.emoji} ${area.label}` : 'Other'} · Take this race</span>
+      <div className="flex h-full max-h-[92vh] flex-col">
+        {/* Header */}
+        <div className={`shrink-0 border-b ${style.border} ${style.bg} px-6 py-5`}>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                {first && (
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.badge}`}>
+                    {first.lifeAreas.map((a) => AREA[a]?.emoji).join('')} {first.title}
                   </span>
-                </label>
-                {race.milestones.length > 0 ? (
-                  <ol className="mt-3 flex flex-col-reverse gap-1.5" aria-label={`Steps in ${race.name}, the first at the bottom`}>
-                    {race.milestones.map((m, i) => (
-                      <li key={m}>
-                        <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-white bg-white/80 p-2 text-sm text-slate-900">
-                          <input type="checkbox" checked={(steps[race.name] || []).includes(m)} onChange={() => toggleStep(race.name, m)} className="mt-0.5 h-4 w-4" />
-                          <span><span className="text-xs font-mono text-slate-600">Step {i + 1}</span><span className="block">{m}</span></span>
-                        </label>
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="mt-3 text-sm text-slate-700">No steps written for this race yet. If you take it, your plan writes them.</p>
                 )}
+                {model.contributors.length > 0 && (
+                  <span className="text-xs text-slate-600">by {model.contributors.join(', ')}</span>
+                )}
+              </div>
+              <h2 id="start-path-title" className="text-2xl font-bold text-slate-900 leading-tight">{model.name}</h2>
+              <p className="mt-1.5 text-sm text-slate-700 leading-relaxed">{model.description}</p>
+              <ModelLabels model={model} categories={categories} className="mt-3" />
+            </div>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={onClose}
+              className="shrink-0 rounded-xl p-2 text-slate-600 hover:bg-white/60 hover:text-slate-900 transition-colors"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="px-6 py-5 space-y-8">
+
+            {/* Races */}
+            <section>
+              <div className="mb-4">
+                <h3 className="text-lg font-bold text-slate-900">Races in this path</h3>
+                <p className="mt-0.5 text-sm text-slate-600">Take a whole race, or only the steps you want. Nothing is chosen for you.</p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-race-columns>
+                {model.races.map((race, ri) => {
+                  const area = AREA[race.area]
+                  const s = areaStyle(race.area)
+                  const on = races.includes(race.name)
+                  return (
+                    <section
+                      key={race.name}
+                      aria-labelledby={`race-${ri}`}
+                      className={`flex flex-col rounded-xl border-2 transition-all ${s.border} ${s.bg} ${on ? `ring-2 ${s.ring} shadow-md` : 'shadow-sm'}`}
+                    >
+                      {/* Race header */}
+                      <label className="flex cursor-pointer items-start gap-3 p-4">
+                        <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors ${
+                          on ? 'border-indigo-600 bg-indigo-600' : 'border-slate-400 bg-white'
+                        }`}>
+                          {on && <Check className="h-3 w-3 text-white" aria-hidden="true" />}
+                          <input type="checkbox" checked={on} onChange={() => toggleRace(race.name)} className="sr-only" />
+                        </span>
+                        <span className="min-w-0">
+                          <span id={`race-${ri}`} className="block font-semibold text-slate-900 leading-snug">{race.name}</span>
+                          {area && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${s.badge}`}>{area.emoji} {area.label}</span>}
+                        </span>
+                      </label>
+
+                      {/* Steps */}
+                      {race.milestones.length > 0 ? (
+                        <div className="border-t border-white/60 px-4 pb-4 pt-3">
+                          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Steps</p>
+                          <ol className="flex flex-col gap-2" aria-label={`Steps in ${race.name}`}>
+                            {race.milestones.map((m, i) => {
+                              const stepOn = (steps[race.name] || []).includes(m)
+                              return (
+                                <li key={m}>
+                                  <label className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-sm transition-colors ${
+                                    stepOn ? 'border-indigo-200 bg-indigo-50 text-indigo-900' : 'border-white bg-white/80 text-slate-800 hover:border-slate-200 hover:bg-white'
+                                  }`}>
+                                    <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                                      stepOn ? 'border-indigo-600 bg-indigo-600' : 'border-slate-300 bg-white'
+                                    }`}>
+                                      {stepOn && <Check className="h-2.5 w-2.5 text-white" aria-hidden="true" />}
+                                      <input type="checkbox" checked={stepOn} onChange={() => toggleStep(race.name, m)} className="sr-only" />
+                                    </span>
+                                    <span>
+                                      <span className="block text-xs font-semibold text-slate-400">Step {i + 1}</span>
+                                      {m}
+                                    </span>
+                                  </label>
+                                </li>
+                              )
+                            })}
+                          </ol>
+                        </div>
+                      ) : (
+                        <p className="border-t border-white/60 px-4 pb-4 pt-3 text-sm text-slate-600">No steps yet — your plan writes them.</p>
+                      )}
+                    </section>
+                  )
+                })}
+                {model.races.length === 0 && (
+                  <p className="col-span-full text-sm text-slate-600">This path has no races yet.</p>
+                )}
+              </div>
+            </section>
+
+            {/* Step ideas */}
+            {model.stepIdeas.length > 0 && (
+              <section>
+                <div className="mb-3">
+                  <h3 className="text-lg font-bold text-slate-900">Smaller steps you could add</h3>
+                  <p className="mt-0.5 text-sm text-slate-600">Ideas from {first?.title || 'this category'}. Each goes with the race you pick.</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {model.stepIdeas.map((idea) => {
+                    const on = idea in ideas
+                    return (
+                      <div key={idea} className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => !model.races.length ? undefined : toggleIdea(idea)}
+                          disabled={!model.races.length}
+                          className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+                            on
+                              ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'
+                              : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-400 hover:bg-indigo-50'
+                          }`}
+                        >
+                          {on && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                          {idea}
+                        </button>
+                        {on && races.length > 1 && (
+                          <select
+                            value={ideas[idea]}
+                            onChange={(e) => setIdeas({ ...ideas, [idea]: e.target.value })}
+                            className="rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-800"
+                            aria-label={`Race for "${idea}"`}
+                          >
+                            {races.map((r) => <option key={r} value={r}>{r}</option>)}
+                          </select>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
               </section>
-            )
-          })}
-          {model.races.length === 0 && <p className="text-sm text-slate-700">This path has no races yet.</p>}
+            )}
+
+            {/* People */}
+            {model.people.length > 0 && (
+              <section aria-labelledby="path-people">
+                <h3 id="path-people" className="mb-3 flex items-center gap-2 text-lg font-bold text-slate-900">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100">
+                    <Users className="h-4 w-4 text-slate-700" aria-hidden="true" />
+                  </span>
+                  People on this path
+                </h3>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {model.people.map((p) => (
+                    <li key={p.role} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                      <span className="block font-semibold text-slate-900">{p.role}</span>
+                      {p.note && <span className="text-sm text-slate-600">{p.note}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* Resources */}
+            <PathResources categoryKey={first?.key} />
+
+            {/* Tidbits */}
+            {topics.length > 0 && (
+              <section>
+                <h3 className="mb-3 text-base font-bold text-slate-900">Related Tidbits</h3>
+                <div className="flex flex-wrap gap-2">
+                  {topics.map((topic) => (
+                    <a
+                      key={topic}
+                      href={goHubHref(`/community?${new URLSearchParams({ q: topic, from: 'path-market' })}`)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-sm font-medium text-cyan-800 hover:bg-cyan-100 transition-colors"
+                    >
+                      {topic}
+                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="sr-only">(opens in a new tab)</span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+
+          </div>
         </div>
 
-        {model.stepIdeas.length > 0 && (
-          <fieldset className="mt-6">
-            <legend className="text-lg font-semibold text-slate-900">Smaller steps you could add</legend>
-            <p className="text-sm text-slate-700">Ideas from {first?.title || 'this category'}. Each goes with the race you pick.</p>
-            <ul className="mt-2 space-y-2">
-              {model.stepIdeas.map((idea) => (
-                <li key={idea} className="flex flex-wrap items-center gap-2">
-                  <label className="flex flex-1 cursor-pointer items-center gap-2 text-sm text-slate-900">
-                    <input type="checkbox" checked={idea in ideas} onChange={() => toggleIdea(idea)} className="h-4 w-4" disabled={!model.races.length} />
-                    {idea}
-                  </label>
-                  {idea in ideas && races.length > 1 && (
-                    <label className="text-xs text-slate-800">
-                      <span className="mr-1">for</span>
-                      <select value={ideas[idea]} onChange={(e) => setIdeas({ ...ideas, [idea]: e.target.value })} className="rounded border border-slate-300 px-1 py-0.5 text-xs">
-                        {races.map((r) => <option key={r} value={r}>{r}</option>)}
-                      </select>
-                    </label>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </fieldset>
-        )}
-
-        {model.people.length > 0 && (
-          <section className="mt-6" aria-labelledby="path-people">
-            <h3 id="path-people" className="flex items-center gap-2 text-lg font-semibold text-slate-900"><Users className="h-5 w-5" aria-hidden="true" /> People on this path</h3>
-            <ul className="mt-2 space-y-1 text-sm text-slate-800">
-              {model.people.map((p) => <li key={p.role}><span className="font-semibold">{p.role}</span>{p.note ? `: ${p.note}` : ''}</li>)}
-            </ul>
-          </section>
-        )}
-
-        <PathResources categoryKey={first?.key} />
-
-        <h3 className="mb-2 mt-6 font-medium text-slate-900">Related Tidbits</h3>
-        <div className="flex flex-wrap gap-3">
-          {topics.map((topic) => (
-            <a key={topic} href={goHubHref(`/community?${new URLSearchParams({ q: topic, from: 'path-market' })}`)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-cyan-800 underline">
-              {topic} <ExternalLink className="h-3 w-3" aria-hidden="true" /><span className="sr-only">(opens in a new tab)</span>
-            </a>
-          ))}
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={start} className="rounded-xl bg-indigo-700 px-5 py-2.5 font-semibold text-white hover:bg-indigo-800">
-            Start this Path{races.length ? ` with ${races.length} ${races.length === 1 ? 'race' : 'races'}` : ''}
-          </button>
-          <button type="button" onClick={onClose} className="rounded-xl border border-slate-300 px-4 py-2.5 font-semibold text-slate-900">Cancel</button>
-          <span className="text-sm text-slate-700">Setup comes next, with these filled in. You can change anything there.</span>
+        {/* Sticky footer CTA */}
+        <div className="shrink-0 border-t border-slate-200 bg-white px-6 py-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={start}
+              className="rounded-xl bg-indigo-700 px-6 py-2.5 font-semibold text-white shadow-sm hover:bg-indigo-800 active:bg-indigo-900 transition-colors"
+            >
+              {races.length
+                ? `Start with ${races.length} ${races.length === 1 ? 'race' : 'races'}${totalSelected > races.length ? ` + ${totalSelected - races.length} steps` : ''}`
+                : 'Start this Path'}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+            >
+              Cancel
+            </button>
+            <p className="text-sm text-slate-600">Setup comes next — you can change anything there.</p>
+          </div>
         </div>
       </div>
     </dialog>

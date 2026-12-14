@@ -718,7 +718,7 @@ export default async function Home() {
   const view = user ? cleanView(cookies().get(VIEW_COOKIE)?.value) : null
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-b from-violet-50 via-white to-slate-50 flex flex-col">
       <Navbar />
 
       <main id="main-content" className="flex-1" role="main">
@@ -735,7 +735,7 @@ export default async function Home() {
           </div>
         )}
         {/* Hero Section */}
-        <section className="bg-gradient-to-r from-blue-600 to-purple-600 text-white py-16 px-4 sm:px-6 lg:px-8">
+        <section className="bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-700 text-white py-16 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-10">
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 tracking-tight">

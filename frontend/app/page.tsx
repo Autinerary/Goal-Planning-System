@@ -240,15 +240,7 @@ export default function HomePage() {
 
       {/* Hero. The sky stays as the backdrop, but the words sit on a solid
           panel so they are readable whatever the photo does behind them. */}
-      <section
-        className="relative px-4 py-10 md:py-16"
-        style={{
-          backgroundImage:
-            "var(--page-clouds), var(--page-wash)",
-          backgroundSize: 'cover, cover',
-          backgroundPosition: 'center, center',
-        }}
-      >
+      <section className="hero-clouds relative px-4 py-10 md:py-16">
         <div className="mx-auto max-w-3xl rounded-2xl bg-white/95 p-6 shadow-lg md:p-10">
           <h1 className="text-3xl font-bold leading-tight md:text-5xl">
             A life plan built around how you work

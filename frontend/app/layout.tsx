@@ -25,6 +25,8 @@ import TermsNotice from './components/TermsNotice'
 import Paywall from './components/Paywall'
 import PageFooter from './components/PageFooter'
 import UserWay from './components/UserWay'
+import AssistantWidget from './components/AssistantWidget'
+import FloatingHomeButton from './components/FloatingHomeButton'
 
 /**
  * Typeface.
@@ -119,7 +121,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen">
+      <body className="min-h-screen animated-gradient">
         {/* The first thing a keyboard reaches: past the menus to the page (WCAG 2.4.1). */}
         <a
           href="#main-content"
@@ -153,6 +155,8 @@ export default function RootLayout({
             <SkyBackdrop />
             <CookieConsent />
             <UserWay />
+            <FloatingHomeButton />
+            <AssistantWidget />
             </LanguageProvider>
           </AgentPathProvider>
         </AuthProvider>

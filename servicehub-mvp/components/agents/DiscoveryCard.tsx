@@ -21,10 +21,10 @@ export default function DiscoveryCard({
 
   return (
     <div
-      className={`rounded-lg border p-4 transition-all ${
+      className={`rounded-lg border border-l-[5px] p-4 transition-all ${
         highlight || isRecent
-          ? 'border-blue-300 bg-blue-50 shadow-sm'
-          : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
+          ? 'border-violet-300 border-l-violet-500 bg-violet-50 shadow-sm'
+          : 'border-gray-200 border-l-violet-400 bg-white hover:border-gray-300 hover:shadow-sm'
       }`}
     >
       {/* Header */}

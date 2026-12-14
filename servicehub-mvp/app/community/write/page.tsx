@@ -202,13 +202,13 @@ function WriteInner() {
   if (source === 'external' && !/^https:\/\//.test(externalUrl.trim())) blockers.push('the link to the article (https://…)')
   if (words > limit) blockers.push(`under ${limit} words`)
 
-  const input = 'w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500'
+  const input = 'w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500'
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
+    <div className="flex min-h-screen flex-col bg-gradient-to-b from-violet-50 via-white to-slate-50">
       <Navbar />
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Tidbits', href: '/community' }, { label: id ? 'Edit a Tidbit' : 'Write a Tidbit', href: '/community/write' }]} />
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-6 sm:px-6">
-        <Link href="/community" className="inline-flex items-center gap-1 text-sm text-gray-800 hover:text-gray-900">
+        <Link href="/community" className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-white/80 px-3 py-1.5 text-sm font-medium text-violet-700 shadow-sm hover:bg-violet-50 hover:text-violet-900">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Tidbits
         </Link>
         <div>
@@ -219,7 +219,7 @@ function WriteInner() {
           <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-gray-900">
             <span className="font-semibold">The short and sweet rule:</span> one idea, what you tried and what worked, in a Tidbit (up to 500 words) or a
             Tadbit (up to 1000). Readers come for the useful part.{' '}
-            <Link href="/community/guidelines" className="font-medium text-blue-800 underline underline-offset-2">
+            <Link href="/community/guidelines" className="font-medium text-violet-800 underline underline-offset-2">
               Community guidelines
             </Link>
           </p>
@@ -234,13 +234,13 @@ function WriteInner() {
             <p className="font-semibold">{loadError}</p>
             <p className="mt-1 text-sm text-gray-800">Nothing has been changed.</p>
             <p className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-              <Link href="/community/mine" className="font-medium text-blue-800 underline underline-offset-2">
+              <Link href="/community/mine" className="font-medium text-violet-800 underline underline-offset-2">
                 Back to My Tidbits
               </Link>
-              <Link href="/community" className="font-medium text-blue-800 underline underline-offset-2">
+              <Link href="/community" className="font-medium text-violet-800 underline underline-offset-2">
                 Back to Tidbits
               </Link>
-              <button type="button" onClick={() => window.location.reload()} className="font-medium text-blue-800 underline underline-offset-2">
+              <button type="button" onClick={() => window.location.reload()} className="font-medium text-violet-800 underline underline-offset-2">
                 Try again
               </button>
             </p>
@@ -251,13 +251,13 @@ function WriteInner() {
               e.preventDefault()
               void save(true)
             }}
-            className="space-y-6"
+            className="space-y-6 rounded-2xl border border-violet-100 bg-white/80 p-6 shadow-sm backdrop-blur-sm"
           >
             <fieldset>
               <legend className="text-sm font-semibold text-gray-900">How long</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {(Object.keys(LENGTHS) as LengthType[]).map((k) => (
-                  <label key={k} className={`flex cursor-pointer items-start gap-2 rounded-xl border p-3 text-sm ${lengthType === k ? 'border-amber-600 bg-amber-50' : 'border-gray-300 bg-white'}`}>
+                  <label key={k} className={`flex cursor-pointer items-start gap-2 rounded-xl border p-3 text-sm transition-colors ${lengthType === k ? 'border-violet-500 bg-violet-50' : 'border-slate-200 bg-white hover:border-violet-200'}`}>
                     <input type="radio" name="length" value={k} checked={lengthType === k} onChange={() => setLengthType(k)} className="mt-0.5 h-4 w-4" />
                     <span>
                       <span className="font-semibold text-gray-900">{LENGTHS[k].label}</span>
@@ -278,7 +278,7 @@ function WriteInner() {
                 <label htmlFor="tidbit-body" className="text-sm font-semibold text-gray-900">
                   Your {LENGTHS[lengthType].label}
                 </label>
-                <button type="button" onClick={() => setPreview((p) => !p)} className="text-xs font-medium text-blue-800 underline underline-offset-2">
+                <button type="button" onClick={() => setPreview((p) => !p)} className="text-xs font-medium text-violet-800 underline underline-offset-2">
                   {preview ? 'Edit' : 'Preview'}
                 </button>
               </div>
@@ -335,7 +335,7 @@ function WriteInner() {
                     setKeySentence(picked.replace(/\s+/g, ' ').slice(0, 280))
                     setKeyHint('')
                   }}
-                  className="text-xs font-semibold text-blue-800 underline underline-offset-2 disabled:opacity-60"
+                  className="text-xs font-semibold text-violet-800 underline underline-offset-2 disabled:opacity-60"
                 >
                   Use the sentence I selected above
                 </button>
@@ -440,7 +440,7 @@ function WriteInner() {
               <button type="button" onClick={() => save(false)} disabled={!!busy} className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-50 disabled:opacity-60">
                 <Save className="h-4 w-4" aria-hidden="true" /> {busy === 'draft' ? 'Saving…' : 'Save draft'}
               </button>
-              <button type="submit" disabled={!!busy || blockers.length > 0} className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
+              <button type="submit" disabled={!!busy || blockers.length > 0} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60">
                 <Send className="h-4 w-4" aria-hidden="true" /> {busy === 'publish' ? 'Publishing…' : status === 'published' ? 'Save changes' : 'Publish'}
               </button>
             </div>
@@ -464,7 +464,7 @@ function WriteInner() {
                     Make it a Tadbit
                   </button>
                 )}
-                <button type="button" autoFocus onClick={() => setOverLimit(false)} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+                <button type="button" autoFocus onClick={() => setOverLimit(false)} className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800">
                   I&apos;ll shorten it
                 </button>
               </div>
