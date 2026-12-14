@@ -7,8 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import { Eye, EyeOff, LogIn, Loader2 } from 'lucide-react'
 import GoogleSignIn from '../components/GoogleSignIn'
 import { wakeBackend } from '@/lib/wakeBackend'
-import { hubReturnHref } from '@/lib/serviceHub'
-import { safeNextPath } from '@/lib/safeNext'
+import { signInReturn } from '@/lib/serviceHub'
 import { afterSignInPath } from '@/lib/afterSignIn'
 import PublicDisplay from '../components/PublicDisplay'
 
@@ -29,10 +28,11 @@ export default function LoginPage() {
     wakeBackend()
     const params = new URLSearchParams(window.location.search)
     if (params.get('deleted') === '1') setDeleted(true)
+    // ResourceHub's address, kept for this tab in case of a trip to "Forgot password?" and back. Each visit from
+    // ResourceHub replaces it, and signing in uses it up (below).
     const returnTo = params.get('returnTo')
-    if (returnTo && !sessionStorage.getItem('returnTo_used')) {
-      sessionStorage.setItem('returnTo', returnTo)
-    }
+    if (returnTo) sessionStorage.setItem('returnTo', returnTo)
+    sessionStorage.removeItem('returnTo_used')
   }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -43,22 +43,16 @@ export default function LoginPage() {
     const result = await login(email.trim().toLowerCase(), password)
     
     if (result.success) {
-      const returnTo = sessionStorage.getItem('returnTo')
-      const alreadyUsed = sessionStorage.getItem('returnTo_used')
-      if (returnTo && !alreadyUsed) {
-        sessionStorage.removeItem('returnTo')
-        sessionStorage.setItem('returnTo_used', 'true')
-        // Back to ResourceHub through the hand-off, so it arrives signed in.
-        // Anything else must be a page of this app: returnTo used to send
-        // people to any address at all (lib/safeNext.ts).
-        window.location.href = hubReturnHref(returnTo) || safeNextPath(returnTo) || '/path'
-      } else {
-        sessionStorage.removeItem('returnTo')
-        sessionStorage.removeItem('returnTo_used')
-        // Back from the Path shouldn't reopen the sign-in page. A link opened
-        // signed out (?next=, from the sign-in guard) goes back to its page.
-        router.replace(afterSignInPath(new URLSearchParams(window.location.search).get('next')) || '/path')
-      }
+      // Back where they came from (lib/serviceHub.ts, signInReturn): ResourceHub through the hand-off, so it arrives
+      // signed in, or a page of this app opened signed out; otherwise the Path. Only those: returnTo used to send
+      // people to any address at all (lib/safeNext.ts). The kept address is used once.
+      const kept = sessionStorage.getItem('returnTo')
+      sessionStorage.removeItem('returnTo')
+      sessionStorage.removeItem('returnTo_used')
+      const to = signInReturn(window.location.search, kept) || afterSignInPath(kept)
+      // The hand-off page with a full load; back from the Path shouldn't reopen the sign-in page.
+      if (to && to.startsWith('/go/')) window.location.href = to
+      else router.replace(to || '/path')
     } else {
       setError(result.error || 'Login failed. Please check your credentials.')
     }

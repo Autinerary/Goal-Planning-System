@@ -1,3 +1,5 @@
+import { afterSignInPath } from './afterSignIn'
+
 /**
  * Build a Goal Planning → ServiceHub link that carries the user's session.
  *
@@ -33,4 +35,18 @@ export function hubReturnHref(returnTo: string | null | undefined): string | nul
   } catch {
     return null
   }
+}
+
+/**
+ * Where to go once signed in, from the sign-in page's address: back to ResourceHub through the hand-off when it
+ * sent the person here (?returnTo=), else the app page they opened signed out (?next=, lib/afterSignIn.ts), else
+ * null, for the Path. `kept` is a ResourceHub address the sign-in page remembered for this tab, for a trip to
+ * "Forgot password?" and back.
+ *
+ * The email sign-in and Google's both use it (app/login, components/GoogleSignIn). Google's read only ?next=, so
+ * signing in with Google from ResourceHub landed everyone on the Path (found 13 December 2026).
+ */
+export function signInReturn(search: string, kept?: string | null): string | null {
+  const params = new URLSearchParams(search)
+  return hubReturnHref(params.get('returnTo')) || afterSignInPath(params.get('next')) || hubReturnHref(kept)
 }
