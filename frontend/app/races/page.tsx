@@ -26,6 +26,8 @@ import { socialAvailable } from '@/lib/moments'
 import { PeopleOnGoal } from '../hare-world/SameGoals'
 import { raceRoads as buildRaceRoads } from '@/lib/raceRoads'
 import CharacterCar from './CharacterCar'
+import SteppingStones from './SteppingStones'
+import { planMilestones } from '@/lib/activePath'
 import { playCarBeep } from '@/lib/taskSound'
 import { useMilestoneGuidance } from '@/lib/useMilestoneGuidance'
 import { guidanceFor, guidanceSource } from '@/lib/guidanceData'
@@ -46,6 +48,11 @@ const STATS_SHOWN_KEY = 'autinerary_races_stats_shown'
 // How many steps were done when Races last saw them, so a step finished on
 // another page still gets its "beep beep" here.
 const DONE_SEEN_KEY = 'autinerary_races_done_seen'
+// The view Races opens in, remembered in this browser: the stepping stones unless someone chose another.
+const RACES_VIEW_KEY = 'autinerary_races_view'
+type RacesView = 'stones' | 'track' | 'list'
+const VIEW_ORDER: RacesView[] = ['stones', 'track', 'list']
+const isRacesView = (v: unknown): v is RacesView => VIEW_ORDER.includes(v as RacesView)
 
 function RacesContent() {
   const { payload, pathPlanning, toolRecommendation, loading, refresh } = useAgentPath()
@@ -81,7 +88,9 @@ function RacesContent() {
   // After a milestone is done: two ways to help someone else (HelpOthersPrompt).
   const [helpFor, setHelpFor] = useState<{ id: string; name: string } | null>(null)
   // Before that, "Capture this moment" for the milestone (Hare World Social).
-  const [captureFor, setCaptureFor] = useState<{ id: string; name: string } | null>(null)
+  const [captureFor, setCaptureFor] = useState<{ id: string; name: string; offered?: boolean } | null>(null)
+  // Whether "Capture this moment" can be offered at all (signed in, and Hare World Social is there).
+  const [canCapture, setCanCapture] = useState(false)
   // "Your Goals, Dreams & Obstacles", opened from "Add one" under an area.
   const [goalsOpen, setGoalsOpen] = useState(false)
   // Its last message, kept here: the plan reloads after a change, and the editor is taken away while it does.
@@ -135,13 +144,25 @@ function RacesContent() {
   const [separateRaceId, setSeparateRaceId] = useState<string | null>(null)
   // "Choose your next path" prompts the user has dismissed (by completed step id).
   const [dismissedBranches, setDismissedBranches] = useState<Set<string>>(new Set())
-  const [layoutMode, setLayoutModeState] = useState<'track' | 'list'>('list')
+  // Stepping stones first (December 2026; SteppingStones.tsx): the whole plan as one path of clouds, the view the
+  // page opens in. Track View and List View are one tap away, and the one chosen is remembered in this browser
+  // (?view= opens one without changing that, for a link).
+  const [layoutMode, setLayoutModeState] = useState<RacesView>('stones')
+  const viewAsked = searchParams.get('view')
+  useEffect(() => {
+    if (isRacesView(viewAsked)) { setLayoutModeState(viewAsked); return }
+    try {
+      const kept = localStorage.getItem(RACES_VIEW_KEY)
+      if (isRacesView(kept)) setLayoutModeState(kept)
+    } catch {}
+  }, [viewAsked])
   // Which way the switch slides (Liam: "a transition animation to make it look more smooth").
   const [slideFrom, setSlideFrom] = useState<'left' | 'right'>('right')
-  const setLayoutMode = (v: 'track' | 'list') => {
+  const setLayoutMode = (v: RacesView) => {
     if (v === layoutMode) return
-    setSlideFrom(v === 'list' ? 'right' : 'left')
+    setSlideFrom(VIEW_ORDER.indexOf(v) > VIEW_ORDER.indexOf(layoutMode) ? 'right' : 'left')
     setLayoutModeState(v)
+    try { localStorage.setItem(RACES_VIEW_KEY, v) } catch {}
   }
   // 'trail' is the level-map view — the whole path as a set of zones you
   // move through, rather than the five-stop road. Default, because seeing
@@ -299,7 +320,16 @@ function RacesContent() {
       if (done) next.add(id); else next.delete(id)
       return next
     })
-  const toggleMilestoneComplete = async (id: string, name?: string) => {
+  useEffect(() => {
+    if (!isSignedIn) { setCanCapture(false); return }
+    let live = true
+    socialAvailable().then((on) => { if (live) setCanCapture(on) })
+    return () => { live = false }
+  }, [isSignedIn])
+  // `prompts`: 'ask' opens them after the step, as List View and Track View always have. 'offer' leaves them to the
+  // stepping stones, which put the same two there as buttons beside "Step 5 done": on a path where finishing a step
+  // is the game, two windows after every step would stop it each time.
+  const toggleMilestoneComplete = async (id: string, name?: string, prompts: 'ask' | 'offer' = 'ask') => {
     const wasCompleted = completedMilestoneIds.has(id)
     if (!wasCompleted) {
       // Beep beep, and the car bounces (CharacterCar).
@@ -308,8 +338,10 @@ function RacesContent() {
       // Then "Capture this moment" (Hare World Social), and after it, unless
       // they asked not to: help someone at the same step.
       // (Capturing needs STEP 87; until then, straight to helping.)
-      if (name && isSignedIn) socialAvailable().then((on) => (on ? setCaptureFor({ id, name }) : !helpPromptOff() && setHelpFor({ id, name })))
-      else if (name && !helpPromptOff()) setHelpFor({ id, name })
+      if (prompts === 'ask') {
+        if (name && isSignedIn) socialAvailable().then((on) => (on ? setCaptureFor({ id, name }) : !helpPromptOff() && setHelpFor({ id, name })))
+        else if (name && !helpPromptOff()) setHelpFor({ id, name })
+      }
     }
     setMilestoneDone(id, !wasCompleted)
     if (!isSignedIn) return
@@ -526,6 +558,13 @@ function RacesContent() {
         { id: 'm2', name: 'Join Study Group', dist: '4 steps', status: 'upcoming' as const, dimension: '', dimensionLabel: '', goal: '' },
         { id: 'm3', name: 'Graduate!', dist: '10 steps', status: 'far' as const, dimension: '', dimensionLabel: '', goal: '' },
       ]
+
+  // The stepping stones' steps. Older plans keep their steps inside their races only (lib/activePath.ts,
+  // planMilestones, reads both places): those are shown too, so the page's first view isn't empty for the accounts
+  // that have been here longest. Never for someone signed out, whose sample steps are above.
+  const stoneSteps = milestones.length || !isSignedIn || !payload
+    ? milestones
+    : planMilestones(payload as Record<string, any>).map((m) => ({ id: m.id, name: m.name, dimension: m.dimension || '', dimensionLabel: _dimLabel(m.dimension), goal: m.goal || '' }))
 
   // ── Real progress ─────────────────────────────────────────────────
   // Override each race's progress with the % of its milestones the user has
@@ -852,6 +891,23 @@ function RacesContent() {
     return <NoPlanYet what="Each goal becomes a race here, made of small steps," />
   }
 
+  // The view switch: above the stepping stones when they show (they fill the first screen), and below the goals
+  // otherwise, where it always was.
+  const viewTabs = (
+    <div className="pt-4 w-full max-w-full flex justify-center overflow-x-auto" data-tour="races-view">
+      <GameTabs
+        tone="ink"
+        value={layoutMode}
+        onChange={(v) => setLayoutMode(v)}
+        options={[
+          { id: 'stones' as const, label: 'Stepping Stones' },
+          { id: 'track' as const, label: 'Track View' },
+          { id: 'list' as const, label: 'List View' },
+        ]}
+      />
+    </div>
+  )
+
   return (
     <>
       {/* ═══ ROCKET ENTRY ═══ */}
@@ -986,7 +1042,7 @@ function RacesContent() {
             first used"): the character stands on this track. */}
         {!myCharacter && milestones.length > 0 && (
           <p className={`mx-auto mt-2 max-w-5xl px-4 text-sm ${day ? 'text-slate-800' : 'text-indigo-100'}`}>
-            On the track you are a placeholder for now.{' '}
+            {layoutMode === 'stones' ? 'On your path' : 'On the track'} you are a placeholder for now.{' '}
             <Link href="/ideal-self" className="font-semibold underline underline-offset-2">Design your character</Link>
           </p>
         )}
@@ -1089,6 +1145,32 @@ function RacesContent() {
            ═════════════════════════════════════════════════════════ */}
         <div className="relative z-10 flex flex-col items-center max-w-4xl mx-auto px-4">
 
+          {/* ═══ STEPPING STONES ═══ Every step as a cloud on one path, from the
+              start up to Cloud 9 (December 2026; SteppingStones.tsx, drawn like
+              Autinerary's own logo). First on the page: it is the page. */}
+          {layoutMode === 'stones' && (<>
+            {viewTabs}
+            <div className="w-full pt-3" data-race-view="stones">
+              <SteppingStones
+                steps={stoneSteps as any[]}
+                completedIds={completedMilestoneIds}
+                clouded={areaView.all ? [] : areaView.hidden}
+                onReveal={revealAreas}
+                day={day && !prefs.accessibility?.darkMode}
+                character={myCharacter ? <UserAvatar {...myCharacter} size={44} /> : <DefaultAvatar size={44} />}
+                dreamSelf={prefs.dreamAppearance ? <UserAvatar {...prefs.dreamAppearance} size={58} /> : <DefaultAvatar size={58} />}
+                dreamText={ultimateDream}
+                notes={stepNotes}
+                onOpen={(id) => router.push(`/milestones/${id}`)}
+                onToggle={(id, name) => { void toggleMilestoneComplete(id, name, 'offer') }}
+                onCapture={canCapture ? (id, name) => setCaptureFor({ id, name, offered: true }) : undefined}
+                onHelp={helpPromptOff() ? undefined : (id, name) => setHelpFor({ id, name })}
+                onAddGoal={addGoal}
+                races={rawRaces.filter((r: any) => r.id !== 'r_placeholder').map((r: any) => ({ name: r.name, progress: races.find((x: any) => x.id === r.id)?.progress ?? r.progress ?? 0 }))}
+              />
+            </div>
+          </>)}
+
           {/* ═══ YOUR GOALS, DREAMS & OBSTACLES ═══
               Surfaced at the top so users can see their choices ARE being
               considered (Odosa), and changed right here without setting up
@@ -1125,18 +1207,10 @@ function RacesContent() {
           )}
 
           {/* ═══════════════════
-              TRACK / LIST toggle — centered, below the main nav
+              The view switch — centered, below the main nav (above the
+              stepping stones when they show)
              ═══════════════════ */}
-          <div className="pt-4 w-full flex justify-center" data-tour="races-view">
-            <GameTabs
-              value={layoutMode}
-              onChange={(v) => setLayoutMode(v)}
-              options={[
-                { id: 'track' as const, label: 'Track View', icon: '🏁' },
-                { id: 'list' as const, label: 'List View', icon: '📋' },
-              ]}
-            />
-          </div>
+          {layoutMode !== 'stones' && viewTabs}
 
           {isSignedIn && <GoalsTogether day={day} collabs={collabs} />}
 
@@ -1291,7 +1365,7 @@ function RacesContent() {
               track below covers the goal. Anything view-specific comes
               AFTER this point.
              ═══════════════════ */}
-          <div className="pt-8 flex flex-col items-center" data-dream-self>
+          {layoutMode !== 'stones' && <div className="pt-8 flex flex-col items-center" data-dream-self>
             <div className="relative dg rounded-full p-4 mb-1">
               <div className={`absolute -bottom-3 left-1/2 -translate-x-1/2 w-28 h-8 rounded-full blur-lg ${day ? 'bg-white/60' : 'bg-indigo-300/15'}`} />
               <div className="bn relative">
@@ -1318,7 +1392,7 @@ function RacesContent() {
             >
               <GitCompare className="w-3 h-3" /> Compare / switch paths
             </Link>
-          </div>
+          </div>}
 
           {/* ═══════════════════════════════════════════════════
               CHECKLIST VIEW — One dimension at a time
@@ -2162,6 +2236,16 @@ function RacesContent() {
             </Link>
           </div>
           </>)}
+          {layoutMode === 'stones' && (
+            <div className="flex flex-wrap items-center justify-center gap-3 pb-8 pt-6">
+              <Link href="/reflection?contextType=race" className={`inline-flex items-center gap-2 px-4 py-2 border-2 rounded-xl font-medium hover:shadow-lg transition-all ${pill} ${txt} text-sm`}>
+                <Sparkles className="w-4 h-4" aria-hidden="true" /> Journal / Reflection
+              </Link>
+              <Link href="/paths/compare" className={`inline-flex items-center gap-2 px-4 py-2 border-2 rounded-xl font-medium hover:shadow-lg transition-all ${pill} ${txt} text-sm`}>
+                <GitCompare className="w-4 h-4" aria-hidden="true" /> Compare / switch paths
+              </Link>
+            </div>
+          )}
           </div>
         </div>
 
@@ -2175,7 +2259,7 @@ function RacesContent() {
             onClose={() => {
               const done = captureFor
               setCaptureFor(null)
-              if (done && !helpPromptOff()) setHelpFor(done)
+              if (done && !done.offered && !helpPromptOff()) setHelpFor(done)
             }}
           />
         )}

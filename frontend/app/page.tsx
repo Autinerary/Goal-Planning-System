@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import {
-  ArrowDown,
   ArrowRight,
   Flag,
   CalendarDays,
@@ -23,7 +22,7 @@ import MediaPlayer from './components/MediaPlayer'
 import ListenSection from './components/ListenSection'
 import StoriesSection from './components/StoriesSection'
 import NewsletterPrompt from './components/NewsletterPrompt'
-import PublicDisplay from './components/PublicDisplay'
+import LandingHero from './components/LandingHero'
 import { EXPLAINER } from '@/lib/media'
 import { gaEnabled } from '@/lib/analytics'
 import StartHere from './components/StartHere'
@@ -219,67 +218,9 @@ export default function HomePage() {
     <div className="min-h-screen text-slate-900">
       <FunnelPing event="landing_view" />
       <NewsletterPrompt />
-      {/* Top bar: brand, beta status, and sign-in as a quiet link so it does
-          not compete with the one primary action. */}
-      <header className="relative z-10 bg-white/95 border-b border-slate-200">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="text-lg font-bold">Autinerary</span>
-            <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900">
-              Beta
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <PublicDisplay />
-            <Link href="/login" className="text-sm font-medium text-indigo-800 underline-offset-4 underline">
-              Sign in
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Hero. The sky stays as the backdrop, but the words sit on a solid
-          panel so they are readable whatever the photo does behind them. */}
-      <section className="hero-clouds relative px-4 py-10 md:py-16">
-        <div className="mx-auto max-w-3xl rounded-2xl bg-white/95 p-6 shadow-lg md:p-10">
-          <h1 className="text-3xl font-bold leading-tight md:text-5xl">
-            A life plan built around how you work
-          </h1>
-          <p className="mt-4 text-lg text-slate-700 md:text-xl">
-            Autinerary turns your goals into small, clear steps, schedules them around your energy,
-            and points you to tools and services rated by people with similar norms. Made for
-            neurodivergent adults and the people who support them.
-          </p>
-
-          <div className="mt-8 flex flex-col items-start gap-3">
-            <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-              <a href="#start" className={PRIMARY_CTA}>
-                Find starter resources
-                <ArrowDown className="h-5 w-5" aria-hidden="true" />
-              </a>
-              <Link href="/signup" className={SECONDARY_CTA}>
-                Create your free account
-              </Link>
-            </div>
-            <p className="text-sm text-slate-700">
-              Free during the beta · No credit card · For adults 18+ · We never sell your information
-            </p>
-            <p className="text-sm">
-              <a href={`${SERVICE_HUB_URL}/search`} className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
-                Explore services
-              </a>
-              <span aria-hidden="true" className="text-slate-500"> · </span>
-              <a href="#how" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
-                Learn what to expect
-              </a>
-              <span aria-hidden="true" className="text-slate-500"> · </span>
-              <Link href="/parents" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
-                For parents
-              </Link>
-            </p>
-          </div>
-        </div>
-      </section>
+      {/* The first screen: the top bar, the headline, the one first step, and the
+          app's own stepping stones (components/LandingHero.tsx, December 2026). */}
+      <LandingHero serviceHubUrl={SERVICE_HUB_URL} />
 
       <SectionCarousel titles={[
         'Start here',

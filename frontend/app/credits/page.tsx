@@ -44,6 +44,8 @@ export default function CreditsPage() {
       <Section id="pictures" title="Pictures and type">
         <List>
           <li>Text is set in Atkinson Hyperlegible, by the Braille Institute of America, under the <A href="https://openfontlicense.org">SIL Open Font License 1.1</A>.</li>
+          <li>A few large headings (the front page, “Cloud 9” on Races) are set in Fraunces, by Undercase Type and its contributors, under the <A href="https://openfontlicense.org">SIL Open Font License 1.1</A>.</li>
+          <li>The clouds, dashes and stars on Races and the front page are Autinerary’s own: traced from our logo and our website’s star.</li>
           <li>Icons: <A href="https://lucide.dev">Lucide</A>, under the ISC License.</li>
           <li>Spirit animals: <A href="https://github.com/twitter/twemoji">Twemoji</A> 14.0.2 graphics by Twitter and other contributors, under <A href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</A>, unchanged (the app may tint them).</li>
           <li>Your character’s face: the Avataaars design by <A href="https://avataaars.com/">Pablo Stanley</A>, free for personal and commercial use, drawn with <A href="https://www.dicebear.com">DiceBear</A> (MIT).</li>

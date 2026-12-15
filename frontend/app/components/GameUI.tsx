@@ -134,18 +134,26 @@ export function GameTabs<T extends string>({
   value,
   options,
   onChange,
+  tone = 'parchment',
 }: {
   value: T
   options: { id: T; label: string; icon?: string }[]
   onChange: (v: T) => void
+  /** 'ink': white with the logo's ink outline, for the switch above the stepping stones (app/races). */
+  tone?: 'parchment' | 'ink'
 }) {
+  const ink = tone === 'ink'
   return (
     <div
-      className="inline-flex rounded-full p-1 gap-1 border-[3px] border-white/70"
-      style={{
-        background: 'linear-gradient(180deg,#e7dcc6,#d6c7a8)',
-        boxShadow: 'inset 0 2px 6px rgba(90,70,40,.35), 0 3px 0 #b9a582',
-      }}
+      className={`inline-flex rounded-full p-1 gap-1 ${ink ? 'keep-colors border-2' : 'border-[3px] border-white/70'}`}
+      style={
+        ink
+          ? { background: '#ffffff', borderColor: '#26252b', boxShadow: '0 3px 0 #26252b' }
+          : {
+              background: 'linear-gradient(180deg,#e7dcc6,#d6c7a8)',
+              boxShadow: 'inset 0 2px 6px rgba(90,70,40,.35), 0 3px 0 #b9a582',
+            }
+      }
     >
       {options.map((o) => {
         const active = o.id === value
@@ -155,18 +163,23 @@ export function GameTabs<T extends string>({
             type="button"
             onClick={() => onChange(o.id)}
             aria-pressed={active}
-            className="rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-extrabold transition-all focus:outline-none focus-visible:ring-2 sm:px-3.5 ${ink ? 'focus-visible:ring-sky-500 focus-visible:ring-offset-1' : 'focus-visible:ring-white'}`}
             style={
-              active
-                ? {
-                    background: 'linear-gradient(180deg,#fcd34d,#f59e0b)',
-                    color: '#4a2500',
-                    boxShadow: '0 3px 0 #b45309',
-                  }
-                : { color: '#6b5a3e' }
+              ink
+                ? active
+                  ? { background: '#26252b', color: '#ffffff' }
+                  : { color: '#26252b' }
+                : active
+                  ? {
+                      background: 'linear-gradient(180deg,#fcd34d,#f59e0b)',
+                      color: '#4a2500',
+                      boxShadow: '0 3px 0 #b45309',
+                    }
+                  : { color: '#6b5a3e' }
             }
           >
-            {o.icon && <span className="mr-1" aria-hidden="true">{o.icon}</span>}
+            {/* The pictures are decoration: on a narrow phone they go, so three or four tabs fit on one line. */}
+            {o.icon && <span className="mr-1 max-[430px]:hidden" aria-hidden="true">{o.icon}</span>}
             {o.label}
           </button>
         )

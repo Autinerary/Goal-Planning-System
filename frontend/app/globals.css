@@ -483,27 +483,6 @@ table {
  * base. Individual page wrappers (calendar, milestones) inherit it;
  * white cards sit on top as normal.
  * ----------------------------------------------------------------- */
-/* Landing-page hero: cloud image drifts slowly left-to-right over the wash
-   gradient, giving the sky a living quality without being distracting.
-   Two-layer background: clouds move, wash stays put. */
-@keyframes cloudDrift {
-  0%   { background-position: 0% 55%, center center; }
-  50%  { background-position: 100% 55%, center center; }
-  100% { background-position: 0% 55%, center center; }
-}
-.hero-clouds {
-  background-image: var(--page-clouds), var(--page-wash);
-  background-size: 220% auto, cover;
-  background-repeat: no-repeat, no-repeat;
-  background-position: 0% 55%, center center;
-  animation: cloudDrift 90s ease-in-out infinite;
-}
-html[data-reduce-motion="on"] .hero-clouds {
-  animation: none;
-  background-size: cover, cover;
-  background-position: center center, center center;
-}
-
 @keyframes gradientShift {
   0%   { background-position: 0% 50%; }
   50%  { background-position: 100% 50%; }
