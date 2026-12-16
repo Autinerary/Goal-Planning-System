@@ -1,11 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '../context/AuthContext'
 import { useTranslation } from '../context/LanguageContext'
-import { LogOut, User, ExternalLink, Settings, PlayCircle } from 'lucide-react'
+import { LogOut, User, ExternalLink, Settings, PlayCircle, Menu, X } from 'lucide-react'
 import InfoModeButton from './InfoModeButton'
 import VoiceNavigation from './VoiceNavigation'
 import NotificationBell from './NotificationBell'
@@ -19,16 +19,9 @@ function goToServiceHub() {
   window.location.href = goHubHref('/')
 }
 
-// One look for the bar's controls: an icon with its name under it on a phone,
-// beside it on a wider screen. On a phone the bar was icons only (Riipen Labs,
-// Groups 31 and 32: "dual-labeling text", and a clear difference between the
-// app's menu and your plan's pages, which have their own bar).
-// Riipen Labs, Group 19: "the interface also uses small icons and navigation
-// tools"; on a phone the icons are 20 pixels and the names 12 (they were 16
-// and 11). The room comes from the space around them, so the controls fit
-// on one row on phones 375 pixels wide and wider, each still at least 44
-// pixels; narrower phones take two rows.
-const ITEM = 'flex min-w-[2.75rem] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-lg px-1 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm leading-tight transition-all'
+// Dual labels stay available in the menu at phone widths. Only the tools
+// collapse; product switching, alerts and the plan tabs stay in sight.
+const ITEM = 'flex min-h-[44px] min-w-[44px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg px-1 sm:px-2 py-1 text-xs sm:text-sm leading-tight hover:bg-slate-100'
 const ICON = 'w-5 h-5 sm:w-4 sm:h-4'
 
 const hideNavRoutes = ['/', '/login', '/signup', '/forgot-password', '/reset-password', '/auth/age', '/onboarding', '/checkin']
@@ -38,6 +31,21 @@ export default function Navigation() {
   const { t } = useTranslation()
   const pathname = usePathname()
   const navRef = useRef<HTMLElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => setMenuOpen(false), [pathname])
+  useEffect(() => {
+    if (!menuOpen) return
+    const closeOutside = (event: Event) => {
+      if (!navRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+    }
+  }, [menuOpen])
   const skipAuth = process.env.NEXT_PUBLIC_SKIP_AUTH === 'true'
   // Setup finished, or skipped for now (Riipen Labs, Group 33): the bar was
   // hidden until setup was done, so the app was a dead end without a plan.
@@ -55,18 +63,29 @@ export default function Navigation() {
   }
 
   return (
-    <nav ref={navRef} className="text-slate-800 sticky top-0 z-50 shadow-sm border-b border-white/40 surface-chrome">
-      <div className="max-w-7xl mx-auto px-3 sm:px-4">
-        <div className="flex flex-wrap justify-between items-center min-h-16 py-2 gap-2">
-          <Link href="/path" className="flex min-h-[2.75rem] min-w-[2.75rem] items-center gap-2">
-            <div aria-hidden="true" className="w-8 h-8 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-lg flex items-center justify-center">
-              <span className="font-bold text-sm text-white">A</span>
-            </div>
-            <span className="font-bold text-lg hidden sm:block text-slate-700">Autinerary</span>
-            <span className="sr-only sm:hidden">Autinerary</span>
+    <nav ref={navRef} aria-label="Hurtle" className="sticky top-0 z-50 border-b border-slate-200 bg-white text-slate-800" onKeyDown={e => {
+      if (e.key === 'Escape' && menuOpen) { setMenuOpen(false); menuButton.current?.focus() }
+    }}>
+      <div className="plan-shell plan-bar relative">
+        <div className="plan-nav-main flex min-h-14 flex-wrap items-center gap-1 py-1 sm:min-h-16 sm:gap-3">
+          <Link href="/path" aria-label="Hurtle by Autinerary" className="plan-brand mr-auto flex min-h-[44px] items-center gap-1.5 sm:gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/autinerary-cloud.png" alt="" width="40" height="40" className="w-8 sm:w-10" />
+            <span className="text-lg font-bold leading-none tracking-tight sm:text-xl">Hurtle<span className="mt-0.5 hidden text-xs font-normal tracking-normal text-slate-600 sm:block">by Autinerary</span></span>
           </Link>
 
-          <div className="flex flex-wrap items-center sm:gap-3">
+          <button type="button" onClick={goToServiceHub} aria-label="Find resources in ResourceHub"
+            data-info="Opens ResourceHub to find services and tools for your goals."
+            className={`${ITEM} bg-indigo-50 font-bold text-indigo-800 hover:bg-indigo-100`}>
+            <ExternalLink className={ICON} aria-hidden="true" />
+            <span className="sm:hidden">Resources</span>
+            <span className="hidden sm:inline">{t('nav.findResources')}</span>
+          </button>
+          <NotificationBell />
+          <button type="button" ref={menuButton} className={`${ITEM} app-tools-toggle`} aria-expanded={menuOpen} aria-controls="app-tools" onClick={() => setMenuOpen(!menuOpen)}>
+            {menuOpen ? <X className={ICON} aria-hidden="true" /> : <Menu className={ICON} aria-hidden="true" />} Menu
+          </button>
+          <div className="app-tools" data-open={menuOpen} id="app-tools">
             {/* The name opens Your profile (Riipen Labs, Group 34); it was plain text. */}
             <Link
               href="/profile"
@@ -76,25 +95,14 @@ export default function Navigation() {
             >
               <User className={ICON} aria-hidden="true" />
               <span className="sm:hidden">Profile</span>
-              <span className="hidden sm:inline">{user?.name || user?.email?.split('@')[0] || 'Guest'}</span>
+              <span className="hidden max-w-[8rem] truncate sm:inline">{user?.name || user?.email?.split('@')[0] || 'Guest'}</span>
             </Link>
-
-            <button
-              onClick={goToServiceHub}
-              aria-label="Find resources in ResourceHub"
-              data-info="Opens ResourceHub to find services and tools for your goals."
-              className={`${ITEM} font-medium text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800`}
-            >
-              <ExternalLink className={ICON} aria-hidden="true" />
-              <span className="sm:hidden">Resources</span>
-              <span className="hidden sm:inline">{t('nav.findResources')}</span>
-            </button>
 
             {/* How this page works (components/PageGuide.tsx; Riipen Labs,
                 Group 23: "opens guidance specific to the page the user is
                 currently viewing"). The full tour is one button inside it. */}
             <button
-              onClick={() => window.dispatchEvent(new CustomEvent('autinerary:page-guide'))}
+              onClick={() => { setMenuOpen(false); window.dispatchEvent(new CustomEvent('autinerary:page-guide')) }}
               className={`${ITEM} text-slate-600 hover:text-slate-900 hover:bg-white/40`}
               title="How this page works"
             >
@@ -102,8 +110,6 @@ export default function Navigation() {
               <span className="sm:hidden">Guide</span>
               <span className="hidden sm:inline">{t('nav.howItWorks')}</span>
             </button>
-
-            <NotificationBell />
 
             {/* Family and Reels were here too, as icons only below 1024 pixels,
                 and pushed the bar to three rows on a phone (Riipen Labs, Group

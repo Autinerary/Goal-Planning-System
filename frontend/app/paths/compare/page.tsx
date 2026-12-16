@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, GitCompare, Trash2, Target, Trophy, Flag } from 'lucide-react'
+import { ArrowLeft, GitCompare, Trash2, Target, X } from 'lucide-react'
 import {
   loadSnapshots,
   deleteSnapshot,
@@ -11,6 +11,15 @@ import {
 } from '@/lib/pathSnapshots'
 import { listServerPaths, fetchServerPath } from '@/lib/serverPaths'
 import { useAuth } from '../../context/AuthContext'
+
+// Saved snapshots and server plans both use zero for missing progress. Unlike
+// a live count of completed steps, those zeros cannot support a comparison.
+const recorded = (value: number) => Number.isFinite(value) && value > 0 && value <= 100
+
+function averageProgress(path: PathSnapshot | null) {
+  if (!path?.data.races.length || !path.data.races.every(r => recorded(r.progress))) return null
+  return snapshotOverallProgress(path)
+}
 
 export default function ComparePathsPage() {
   const router = useRouter()
@@ -49,13 +58,13 @@ export default function ComparePathsPage() {
           const snap: PathSnapshot = {
             id: `server:${s.pathId}`,
             name: s.label + (s.isActive ? ' (active)' : ''),
-            createdAt: s.generatedAt || new Date().toISOString(),
+            createdAt: s.generatedAt || '',
             data: {
               ultimateDream: payload.userProfile?.ultimateDream,
               races: (payload.races || []).map((r: any) => ({
                 id: r.id,
                 name: r.name || r.goal,
-                progress: r.progress || 0,
+                progress: r.progress ?? 0,
                 category: r.category,
               })),
               milestones: payload.milestones || [],
@@ -80,6 +89,8 @@ export default function ComparePathsPage() {
 
   const left = snapshots.find((s) => s.id === leftId) || null
   const right = snapshots.find((s) => s.id === rightId) || null
+  const leftProgress = averageProgress(left)
+  const rightProgress = averageProgress(right)
 
   const handleDelete = (id: string) => {
     // Server paths are managed from the Path switcher, not deleted here — just
@@ -96,18 +107,15 @@ export default function ComparePathsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-cyan-50/40">
-      <header className="sticky z-40 border-b border-slate-200 px-4 py-2 surface-chrome" style={{ top: 'var(--nav-h, 0px)' }}>
-        <div className="flex items-center gap-3 max-w-4xl mx-auto">
-          <button onClick={() => router.back()} aria-label="Back" className="p-1 rounded-lg hover:bg-slate-100 text-slate-700"><ArrowLeft className="w-5 h-5" aria-hidden="true" /></button>
-          <h1 className="text-lg font-bold text-slate-900 flex items-center gap-2"><GitCompare className="w-5 h-5 text-purple-600" /> Compare Paths</h1>
-        </div>
+    <div className="plan-shell min-h-screen pb-10 pt-5 sm:pt-7">
+      <header className="flex items-center gap-3">
+        <button onClick={() => router.back()} aria-label="Back" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-300 bg-white hover:border-indigo-500"><ArrowLeft size={20} aria-hidden="true" /></button>
+        <h1 className="plan-title">Compare paths</h1>
       </header>
 
-      <div className="max-w-4xl mx-auto px-4 py-6">
-        <p className="text-sm text-slate-600 mb-6">
-          Save more than one path and compare them side by side to decide which direction fits you best.
-          Snapshots are kept on this device.
+      <div className="py-4">
+        <p className="mb-6 max-w-prose text-slate-700">
+          Choose two paths to compare goals and recorded progress. Snapshots are kept on this device.
         </p>
 
         {snapshots.length === 0 ? (
@@ -115,36 +123,35 @@ export default function ComparePathsPage() {
             <GitCompare className="w-12 h-12 mx-auto mb-4 text-slate-300" />
             <p className="text-slate-700 font-medium mb-1">No saved paths yet</p>
             <p className="text-sm text-slate-500 mb-4">
-              Go to your Path and tap <span className="font-semibold">Save snapshot</span> to keep a version here,
-              then generate a new path to compare against it.
+              On your path, choose <strong>More</strong>, then <strong>Save snapshot</strong> to keep a version here.
             </p>
-            <button onClick={() => router.push('/path')} className="inline-flex items-center gap-2 px-4 py-2 bg-cyan-700 hover:bg-cyan-800 text-white rounded-lg text-sm font-medium">
+            <button onClick={() => router.push('/path')} className="plan-action">
               Go to Path
             </button>
           </div>
         ) : (
           <>
             {/* Selectors */}
-            <div className="grid grid-cols-2 gap-3 mb-6">
+            <div className="mb-4 grid gap-4 sm:grid-cols-2">
               <PathSelect label="Path A" value={leftId} onChange={setLeftId} snapshots={snapshots} />
               <PathSelect label="Path B" value={rightId} onChange={setRightId} snapshots={snapshots} />
             </div>
 
             {/* Side-by-side */}
-            <div className="grid grid-cols-2 gap-3">
-              <SnapshotColumn snapshot={left} onDelete={handleDelete} accent="cyan" />
-              <SnapshotColumn snapshot={right} onDelete={handleDelete} accent="purple" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SnapshotColumn snapshot={left} overall={leftProgress} onDelete={handleDelete} />
+              <SnapshotColumn snapshot={right} overall={rightProgress} onDelete={handleDelete} />
             </div>
 
             {/* Quick verdict */}
-            {left && right && left.id !== right.id && (
-              <div className="mt-6 bg-white border border-slate-200 rounded-2xl p-4 text-sm text-slate-700">
-                <span className="font-semibold">At a glance: </span>
-                {snapshotOverallProgress(left) === snapshotOverallProgress(right)
-                  ? 'Both paths are at the same overall progress.'
-                  : `${snapshotOverallProgress(left) > snapshotOverallProgress(right) ? left.name : right.name} is further along overall.`}{' '}
+            {left && right && left.id !== right.id && leftProgress !== null && rightProgress !== null && (
+              <div className="mt-5 rounded-xl bg-indigo-50 p-4 text-indigo-950">
+                <strong>At a glance: </strong>
+                {leftProgress === rightProgress
+                  ? 'Both paths have the same average goal progress.'
+                  : `${leftProgress > rightProgress ? left.name : right.name} has higher average goal progress.`}{' '}
                 {left.data.races.length !== right.data.races.length &&
-                  `${left.data.races.length > right.data.races.length ? left.name : right.name} has more races.`}
+                  `${left.data.races.length > right.data.races.length ? left.name : right.name} has more goals.`}
               </div>
             )}
           </>
@@ -161,14 +168,14 @@ function PathSelect({ label, value, onChange, snapshots }: {
   snapshots: PathSnapshot[]
 }) {
   return (
-    <label className="block">
-      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{label}</span>
+    <label className="block min-w-0">
+      <span className="text-sm font-bold text-slate-700">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+        className="mt-1 min-h-[44px] w-full min-w-0 truncate rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800"
       >
-        <option value="">: none, </option>
+        <option value="">Choose a path</option>
         {snapshots.map((s) => (
           <option key={s.id} value={s.id}>{s.name}</option>
         ))}
@@ -177,10 +184,10 @@ function PathSelect({ label, value, onChange, snapshots }: {
   )
 }
 
-function SnapshotColumn({ snapshot, onDelete, accent }: {
+function SnapshotColumn({ snapshot, onDelete, overall }: {
   snapshot: PathSnapshot | null
   onDelete: (id: string) => void
-  accent: 'cyan' | 'purple'
+  overall: number | null
 }) {
   if (!snapshot) {
     return (
@@ -189,57 +196,54 @@ function SnapshotColumn({ snapshot, onDelete, accent }: {
       </div>
     )
   }
-  const overall = snapshotOverallProgress(snapshot)
-  const ring = accent === 'cyan' ? 'border-cyan-200' : 'border-purple-200'
-  const bar = accent === 'cyan' ? 'bg-cyan-500' : 'bg-purple-500'
-  const chip = accent === 'cyan' ? 'bg-cyan-50 text-cyan-700' : 'bg-purple-50 text-purple-700'
+  const server = snapshot.id.startsWith('server:')
+  const action = server ? 'Hide from comparison' : 'Delete snapshot'
+  const Icon = server ? X : Trash2
+  const created = Date.parse(snapshot.createdAt)
 
   return (
-    <div className={`bg-white border ${ring} rounded-2xl p-6 shadow-sm`}>
-      <div className="flex items-start justify-between gap-2 mb-3">
-        <div>
-          <h3 className="font-bold text-slate-800 leading-tight">{snapshot.name}</h3>
-          <p className="text-[0.6875rem] text-slate-600">{new Date(snapshot.createdAt).toLocaleDateString()}</p>
+    <section className="surface min-w-0 rounded-2xl p-5 sm:p-6">
+      <div className="mb-4 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold leading-tight">{snapshot.name}</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {server ? 'Saved path' : 'Snapshot on this device'}
+            {Number.isFinite(created) && ` · ${new Date(created).toLocaleDateString()}`}
+          </p>
         </div>
-        <button onClick={() => onDelete(snapshot.id)} className="p-1 text-slate-300 hover:text-rose-500" title="Delete snapshot">
-          <Trash2 className="w-4 h-4" />
+        <button type="button" onClick={() => onDelete(snapshot.id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-700 hover:bg-slate-100" title={action} aria-label={`${action}: ${snapshot.name}`}>
+          <Icon size={18} aria-hidden="true" />
         </button>
       </div>
 
       {snapshot.data.ultimateDream && (
-        <div className={`rounded-lg px-3 py-2 mb-3 text-xs ${chip}`}>
-          <Trophy className="w-3 h-3 inline mr-1" /> {snapshot.data.ultimateDream}
-        </div>
+        <p className="mb-4 rounded-lg bg-indigo-50 px-3 py-2 text-indigo-950">{snapshot.data.ultimateDream}</p>
       )}
 
-      {/* Overall progress */}
-      <div className="mb-3">
-        <div className="flex justify-between text-xs text-slate-500 mb-1">
-          <span>Overall progress</span>
-          <span className="font-semibold text-slate-700">{overall}%</span>
-        </div>
-        <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-          <div className={`h-full ${bar} rounded-full`} style={{ width: `${overall}%` }} />
-        </div>
-      </div>
-
-      {/* Races */}
-      <div className="space-y-2">
-        <div className="text-[0.6875rem] font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1">
-          <Flag className="w-3 h-3" /> {snapshot.data.races.length} race{snapshot.data.races.length === 1 ? '' : 's'}
-        </div>
-        {snapshot.data.races.slice(0, 6).map((r, i) => (
-          <div key={r.id || i} className="text-xs">
-            <div className="flex justify-between text-slate-600 mb-0.5">
-              <span className="flex items-center gap-1"><Target className="w-3 h-3 text-slate-400" /> {r.name}</span>
-              <span className="text-slate-600">{r.progress}%</span>
-            </div>
-            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-              <div className={`h-full ${bar} rounded-full`} style={{ width: `${r.progress}%` }} />
-            </div>
+      {overall !== null && (
+        <div className="mb-4">
+          <div className="mb-2 flex flex-wrap justify-between gap-x-2 text-sm font-bold">
+            <span>Average goal progress</span>
+            <span>{overall}%</span>
           </div>
+          <progress className="block h-2 w-full" value={overall} max={100} aria-label={`Average goal progress: ${snapshot.name}`} />
+        </div>
+      )}
+      <h3 className="flex items-center gap-2 font-bold">
+        <Target size={17} className="text-indigo-700" aria-hidden="true" /> Goals
+      </h3>
+      {snapshot.data.races.length === 0 && <p className="mt-2 text-slate-600">No goals listed.</p>}
+      <ul className="divide-y divide-slate-200">
+        {snapshot.data.races.map((r, i) => (
+          <li key={r.id || i} className="py-3">
+            <div className="flex items-baseline justify-between gap-3 text-slate-800">
+              <span>{r.name}</span>
+              {recorded(r.progress) && <strong className="shrink-0 text-sm tabular-nums">{r.progress}%</strong>}
+            </div>
+            {recorded(r.progress) && <progress className="mt-2 block h-2 w-full" value={r.progress} max={100} aria-label={r.name} />}
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </section>
   )
 }

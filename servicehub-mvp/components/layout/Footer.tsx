@@ -12,23 +12,23 @@ export default function Footer() {
   return (
     <>
     {/* Listening and a note for today, on every page (the planning note, October 2026, Goals 10 and 11). */}
-    <aside aria-label="Listen, and a note for today" className="border-t border-gray-200 bg-white px-4 py-3">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 sm:px-2 lg:px-4">
+    <aside aria-label="Listen, and a note for today" className="border-t border-gray-200 bg-white py-3">
+      <div className="hub-shell flex flex-wrap items-center justify-between gap-3">
         <PositiveNote />
         <ListenButton />
       </div>
     </aside>
-    <footer className="bg-gray-900 text-gray-300" role="contentinfo">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <footer className="bg-indigo-950 text-slate-200 [&_a:focus-visible]:outline-white [&_button:focus-visible]:outline-white" role="contentinfo">
+      <div className="hub-shell py-9">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* About */}
           <div className="col-span-1 md:col-span-2">
             <h3 className="text-white text-lg font-semibold mb-4">ResourceHub</h3>
-            <p className="text-sm mb-4">
-              Places, services and products for neurodivergent people and the people who support them, with ratings from
-              people who used them, shown by who rated.
+            <p className="mb-4 max-w-md leading-relaxed">
+              Places, services and products for neurodivergent people and the people who support them.
+              See how people with different experiences rated each resource.
             </p>
-            <p className="text-xs text-gray-400">
+            <p className="text-sm text-slate-300">
               © {currentYear} Autinerary Corp., Ontario, Canada. All rights reserved.
             </p>
           </div>
@@ -100,7 +100,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar: the rest of the policies, and the cookie settings (lib/consent.ts). */}
-        <div className="mt-8 pt-8 border-t border-gray-800">
+        <div className="mt-6 border-t border-white/25 pt-6">
           <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
             {[['/about', 'About and contact'], ['/cookies', 'Cookies'], ['/refunds', 'Refunds'], ['/delete-my-data', 'Delete my data'], ['/credits', 'Credits and licences']].map(([href, label]) => (
               <li key={href}>

@@ -1,8 +1,8 @@
 import { Fraunces } from 'next/font/google'
 
 /**
- * The display face: Fraunces, a soft old-style serif, for the few large lines that carry a page (the front page's
- * headline, "Cloud 9" on Races). Everything people read at length stays in Atkinson Hyperlegible (app/layout.tsx),
+ * The display face: Fraunces, a soft old-style serif, for the front page headline.
+ * Everything people read at length stays in Atkinson Hyperlegible (app/layout.tsx),
  * which was chosen for legibility. Self-hosted at build time by next/font, like the body face, and loaded only on
  * the pages that import this file.
  */

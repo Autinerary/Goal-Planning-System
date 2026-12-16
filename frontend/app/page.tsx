@@ -218,11 +218,10 @@ export default function HomePage() {
     <div className="min-h-screen text-slate-900">
       <FunnelPing event="landing_view" />
       <NewsletterPrompt />
-      {/* The first screen: the top bar, the headline, the one first step, and the
-          app's own stepping stones (components/LandingHero.tsx, December 2026). */}
+        {/* A worked example of a plan, not a claim about a participant. */}
       <LandingHero serviceHubUrl={SERVICE_HUB_URL} />
 
-      <SectionCarousel titles={[
+        <SectionCarousel anchors={['start', 'why', 'inside', 'how', 'audience', 'team', 'cost']} titles={[
         'Start here',
         'Why Autinerary',
         'A look inside',

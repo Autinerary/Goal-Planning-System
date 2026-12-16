@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, X, ArrowUp, ArrowDown } from 'lucide-react'
 
 // Sort keys we let the user combine. Order in the array = priority (first
@@ -45,6 +45,24 @@ interface SortMultiSelectProps {
 
 export default function SortMultiSelect({ value, onChange, allowCost = true, allowDistance = true }: SortMultiSelectProps) {
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const popup = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const dismiss = (event: PointerEvent) => {
+      if (!popup.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [open])
+
+  // Adding, removing or moving a criterion unmounts the focused button.
+  // Keep keyboard focus in the control so Escape and Tab still work.
+  const changeRules = (next: SortRule[]) => {
+    trigger.current?.focus({ preventScroll: true })
+    onChange(next)
+  }
 
   const usedKeys = new Set(value.map((r) => r.key))
   const availableKeys = (Object.keys(SORT_LABELS) as SortKey[]).filter(
@@ -55,11 +73,11 @@ export default function SortMultiSelect({ value, onChange, allowCost = true, all
     // Default direction: cost ascending (cheap first), everything else
     // descending (highest first).
     const direction: 'asc' | 'desc' = key === 'cost' ? 'asc' : 'desc'
-    onChange([...value, { key, direction }])
+    changeRules([...value, { key, direction }])
   }
 
   const removeRule = (idx: number) => {
-    onChange(value.filter((_, i) => i !== idx))
+    changeRules(value.filter((_, i) => i !== idx))
   }
 
   const toggleDirection = (idx: number) => {
@@ -74,7 +92,7 @@ export default function SortMultiSelect({ value, onChange, allowCost = true, all
     if (idx === 0) return
     const next = [...value]
     ;[next[idx - 1], next[idx]] = [next[idx], next[idx - 1]]
-    onChange(next)
+    changeRules(next)
   }
 
   const summary =
@@ -85,12 +103,19 @@ export default function SortMultiSelect({ value, onChange, allowCost = true, all
       : `Sort by: ${value.length} criteria`
 
   return (
-    <div className="relative">
+    <div ref={popup} className="relative min-w-0 max-sm:flex-1" onKeyDown={event => {
+      if (open && event.key === 'Escape') {
+        setOpen(false)
+        trigger.current?.focus()
+      }
+    }} onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+    }}>
       <button
+        ref={trigger}
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm font-medium text-gray-700 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent cursor-pointer min-w-[180px] text-left"
-        aria-haspopup="listbox"
+        className="relative w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-9 text-left text-sm font-bold text-slate-700 hover:border-indigo-500 sm:min-w-[11rem]"
         aria-expanded={open}
       >
         {summary}
@@ -103,12 +128,9 @@ export default function SortMultiSelect({ value, onChange, allowCost = true, all
       </button>
 
       {open && (
-        <>
-          {/* Click-away */}
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className="absolute right-0 mt-1 w-80 bg-white border border-gray-200 rounded-lg shadow-lg z-40 p-3">
-            <p className="text-xs text-gray-500 mb-2">
-              Add one or more sort rules. Priority is top → bottom.
+          <div className="absolute left-0 z-40 mt-2 max-h-[65dvh] w-80 max-w-[calc(100vw-2*var(--hub-gutter))] overflow-y-auto rounded-xl border border-slate-300 bg-white p-3 shadow-lg sm:left-auto sm:right-0">
+            <p className="mb-2 text-sm text-slate-600">
+              Sort by the first choice, then use the next one to break ties.
             </p>
 
             {/* Active rules */}
@@ -117,15 +139,15 @@ export default function SortMultiSelect({ value, onChange, allowCost = true, all
                 {value.map((rule, i) => (
                   <li
                     key={`${rule.key}-${i}`}
-                    className="flex items-center justify-between gap-2 px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="text-xs font-semibold text-gray-500 w-4">{i + 1}.</span>
-                      <span className="text-sm text-gray-800 truncate">
+                      <span className="text-sm text-slate-800">
                         {SORT_LABELS[rule.key]}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="ml-auto flex shrink-0 items-center gap-1 [&>button]:grid [&>button]:place-items-center">
                       {(rule.key === 'cost' || rule.key === 'rating' || rule.key === 'distance' || rule.key === 'reviews') && (
                         <button
                           type="button"
@@ -170,8 +192,8 @@ export default function SortMultiSelect({ value, onChange, allowCost = true, all
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-gray-400 italic mb-3">
-                Nothing selected — defaults to Relevance.
+              <p className="mb-3 text-sm font-bold text-slate-700">
+                Sorted by relevance.
               </p>
             )}
 
@@ -185,7 +207,7 @@ export default function SortMultiSelect({ value, onChange, allowCost = true, all
                       key={key}
                       type="button"
                       onClick={() => addRule(key)}
-                      className="text-xs px-3 py-1.5 bg-white border border-gray-300 rounded-full hover:border-blue-500 hover:text-blue-600"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:border-indigo-500 hover:text-indigo-800"
                     >
                       + {SORT_LABELS[key]}
                     </button>
@@ -194,7 +216,6 @@ export default function SortMultiSelect({ value, onChange, allowCost = true, all
               </div>
             )}
           </div>
-        </>
       )}
     </div>
   )

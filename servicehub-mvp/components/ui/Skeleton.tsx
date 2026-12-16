@@ -27,7 +27,7 @@ export default function Skeleton({ className = '', variant = 'text' }: SkeletonP
 
 export function ResourceCardSkeleton() {
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 animate-pulse">
+    <div className="hub-sheet p-5" aria-hidden="true">
       <div className="flex items-center justify-between mb-4">
         <div className="h-5 bg-gray-200 rounded w-24"></div>
       </div>

@@ -27,6 +27,7 @@ export default function SearchBar({
   const [showSuggestionsList, setShowSuggestionsList] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const searchRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const timeoutRef = useRef<NodeJS.Timeout>()
   // Suggestions are for someone typing. A search opened from a link
   // (/search?q=autism, as Start here's links are) used to open the list over
@@ -69,7 +70,7 @@ export default function SearchBar({
         }
         const sugs = await response.json()
         setSuggestions(sugs)
-        setShowSuggestionsList(sugs.length > 0)
+        setShowSuggestionsList(typed.current && sugs.length > 0)
       } catch (error) {
         console.error('Error fetching suggestions:', error)
         setSuggestions([])
@@ -110,6 +111,7 @@ export default function SearchBar({
     setLocalQuery('')
     onQueryChange('')
     setShowSuggestionsList(false)
+    inputRef.current?.focus()
   }
 
   const handleSuggestionClick = (suggestion: string) => {
@@ -128,49 +130,61 @@ export default function SearchBar({
   }
 
   return (
-    <div ref={searchRef} className="relative w-full">
-      <form onSubmit={handleSubmit} className="relative">
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-            <Search className="h-5 w-5 text-gray-400" aria-hidden="true" />
-          </div>
+    <div ref={searchRef} className="relative min-w-0 flex-1" onKeyDown={event => {
+      if (event.key === 'Escape' && showSuggestionsList) {
+        event.preventDefault()
+        typed.current = false
+        setShowSuggestionsList(false)
+        inputRef.current?.focus()
+      }
+    }} onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+        typed.current = false
+        setShowSuggestionsList(false)
+      }
+    }}>
+      <form role="search" onSubmit={handleSubmit} className="flex min-w-0 gap-2">
+        <div className="relative min-w-0 flex-1">
           <input
+            ref={inputRef}
             type="search"
             value={localQuery}
             onChange={handleChange}
             placeholder={placeholder}
-            className="block w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="hub-input block pr-12 [&::-webkit-search-cancel-button]:hidden"
             aria-label={label}
           />
           {localQuery && (
             <button
               type="button"
               onClick={handleClear}
-              className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
+              className="absolute inset-y-0 right-0 grid place-items-center rounded-lg text-slate-600 hover:text-slate-900"
               aria-label="Clear search"
             >
               <X className="h-5 w-5" />
             </button>
           )}
         </div>
+        <button type="submit" className="hub-action px-3 sm:px-5">
+          <Search size={18} aria-hidden="true" /><span className="max-[479px]:sr-only">Search</span>
+        </button>
       </form>
 
       {/* Suggestions Dropdown */}
       {showSuggestions && showSuggestionsList && (
-        <div className="absolute z-50 w-full mt-2 bg-white rounded-lg shadow-lg border border-gray-200 max-h-60 overflow-auto">
+        <div className="absolute z-40 mt-2 max-h-60 w-full overflow-auto rounded-xl border border-slate-300 bg-white p-1 shadow-lg">
           {isLoading ? (
             <div className="px-4 py-3 text-sm text-gray-500">Loading suggestions...</div>
           ) : suggestions.length > 0 ? (
-            <ul role="listbox" className="py-2">
+            <ul aria-label="Search suggestions">
               {suggestions.map((suggestion, index) => (
                 <li key={index}>
                   <button
                     type="button"
                     onClick={() => handleSuggestionClick(suggestion)}
-                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100"
-                    role="option"
+                    className="flex w-full items-center rounded-lg px-3 py-2 text-left text-slate-800 hover:bg-indigo-50 focus:bg-indigo-50 focus-visible:outline-offset-[-3px]"
                   >
-                    <Search className="inline w-4 h-4 mr-2 text-gray-400" aria-hidden="true" />
+                    <Search className="mr-2 h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
                     {suggestion}
                   </button>
                 </li>

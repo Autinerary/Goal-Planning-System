@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import axios from 'axios'
 import { BACKEND_TIMEOUT_MS, isTimeout } from '@/lib/backendTimeout'
-import { Sparkles, Send, BookOpen, Lightbulb, Target, Brain, Heart, Sun, Moon, Palette, StickyNote } from 'lucide-react'
+import { MessageSquare, PencilLine, Send, BookOpen, Lightbulb, Target, Brain, Heart, Sun, Moon, Palette, StickyNote } from 'lucide-react'
 import BackButton from '../components/BackButton'
 import QuickNoteToSelf from '../components/QuickNoteToSelf'
 import { playPageTurnSound } from '@/lib/taskSound'
@@ -88,26 +88,26 @@ function ReflectionContent() {
     // has to spot a single pronoun to tell them apart. One is about their
     // own approach, the other is feedback on the product; say so.
     { id: 'q3', text: 'What would you do differently next time?', icon: Brain, color: 'text-purple-500', bg: 'bg-purple-50', border: 'border-purple-200' },
-    { id: 'q4', text: 'What could Autinerary have done better?', icon: Sparkles, color: 'text-cyan-500', bg: 'bg-cyan-50', border: 'border-cyan-200' },
+    { id: 'q4', text: 'What could Autinerary have done better?', icon: MessageSquare, color: 'text-cyan-500', bg: 'bg-cyan-50', border: 'border-cyan-200' },
     { id: 'q5', text: 'Anything else on your mind?', icon: Heart, color: 'text-pink-500', bg: 'bg-pink-50', border: 'border-pink-200' },
   ]
 
   // Theme configurations
   const themeConfigs = {
     dark: {
-      bg: 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900',
-      card: 'surface-veil-dark',
+      bg: 'bg-slate-800',
+      card: 'surface',
       text: 'text-slate-900',
       textSecondary: 'text-slate-700',
     },
     light: {
-      bg: 'bg-gradient-to-br from-slate-50 via-white to-slate-100',
-      card: 'bg-white border-slate-200',
+      bg: 'bg-slate-50',
+      card: 'surface',
       text: 'text-slate-900',
       textSecondary: 'text-slate-600',
     },
     colorful: {
-      bg: 'bg-gradient-to-br from-pink-200 via-purple-200 to-cyan-200',
+      bg: 'bg-gradient-to-br from-pink-100 via-purple-100 to-cyan-100',
       card: 'surface',
       text: 'text-slate-900',
       textSecondary: 'text-slate-700',
@@ -188,42 +188,21 @@ function ReflectionContent() {
   }
 
   return (
-    <div className="min-h-screen p-4 md:p-8 relative overflow-hidden surface-veil">
+    <div className={`relative min-h-screen px-3 py-5 sm:p-7 ${currentTheme.bg}`}>
       <div className="max-w-4xl mx-auto mb-4 relative z-10 space-y-3">
         <AgentInsightsBanner agent="reflection_analysis" />
         <AgentInsightsBanner agent="adaptation" />
       </div>
-      <style>{`
-        @keyframes deskBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-        @keyframes penWrite{0%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}100%{transform:rotate(-5deg)}}
-        @keyframes lampGlow{0%,100%{opacity:0.4}50%{opacity:0.8}}
-      `}</style>
-
-      {/* Background decorations */}
-      {theme === 'dark' && (
-        <div className="fixed inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-cyan-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '4s' }} />
-          <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '5s', animationDelay: '1s' }} />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-pink-500/15 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '6s', animationDelay: '2s' }} />
-        </div>
-      )}
-      {theme === 'colorful' && (
-        <div className="fixed inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-10 left-10 w-64 h-64 bg-pink-300/30 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '4s' }} />
-          <div className="absolute bottom-10 right-10 w-80 h-80 bg-purple-300/30 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '5s', animationDelay: '1s' }} />
-          <div className="absolute top-1/2 right-1/4 w-72 h-72 bg-cyan-300/30 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '6s', animationDelay: '2s' }} />
-        </div>
-      )}
-      
       {/* Theme Switch Button */}
-      <div className="fixed top-6 right-6 z-50">
+      <div className="relative z-20 mx-auto mb-3 flex max-w-3xl justify-end">
         <div className="relative">
           <button
             onClick={() => setShowThemeMenu(!showThemeMenu)}
-            className="p-3 rounded-full border-2 border-white/30 hover:bg-white/30 transition-all shadow-lg surface-veil"
+            aria-expanded={showThemeMenu}
+            className="surface flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-sm font-bold text-slate-800 hover:border-indigo-500"
             title="Change theme"
           >
-            <Palette className="w-5 h-5 text-slate-700" />
+            <Palette size={17} aria-hidden="true" /> Journal theme
           </button>
           {showThemeMenu && (
             <div className="absolute top-14 right-0 rounded-xl p-2 min-w-[150px] surface">
@@ -260,65 +239,39 @@ function ReflectionContent() {
       </div>
 
       <div className="relative z-10">
-      <div className="max-w-2xl mx-auto">
+      <div className="mx-auto max-w-3xl [overflow-wrap:anywhere]">
         {/* ── Landing Screen: choose new entry or view history ── */}
         {mode === 'landing' ? (
-          <div className={`${currentTheme.card} rounded-2xl border-2 p-8 md:p-12 shadow-2xl`}>
+          <div className={`${currentTheme.card} rounded-2xl p-5 sm:p-8`}>
             <BackButton fallback="/path" className="mb-4" />
-            {/* Desk scene */}
-            <div className="text-center mb-8">
-              <div className="relative inline-block mb-4">
-                <div className="relative flex items-end justify-center gap-1">
-                  <div className="flex flex-col items-center mr-2">
-                    <div className="text-2xl" style={{ animation: 'lampGlow 3s ease-in-out infinite' }}>💡</div>
-                    <div className="w-0.5 h-4 bg-amber-600 rounded" />
-                  </div>
-                  <div style={{ animation: 'deskBob 3s ease-in-out infinite' }}>
-                    <div className="text-5xl">🐰</div>
-                  </div>
-                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-48 h-3 bg-amber-700 rounded-t-sm" />
-                  <div className="text-lg mb-1 mr-1">📚</div>
-                  <div style={{ animation: 'deskBob 3s ease-in-out infinite', animationDelay: '0.5s' }}>
-                    <div className="text-4xl">🐢</div>
-                  </div>
-                  <div className="text-lg mb-1 ml-1">☕</div>
-                </div>
-              </div>
-              <h1 className={`text-3xl font-bold ${currentTheme.text} mb-2`}>Journal</h1>
-              <p className={`${currentTheme.textSecondary} mt-1`}>What would you like to do?</p>
-            </div>
+            <h1 className="plan-title">Journal</h1>
+            <p className="mb-6 mt-2 text-slate-700">Write down what worked today or look back at earlier entries.</p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <button
                 onClick={() => setMode('write')}
-                className="flex flex-col items-center gap-3 p-6 bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-xl hover:shadow-lg hover:scale-[1.02] transition-all"
+                className="flex flex-col items-start gap-2 rounded-xl border border-indigo-700 bg-indigo-700 p-4 text-left text-white hover:bg-indigo-800"
               >
-                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-md">
-                  <Send className="w-6 h-6 text-white" />
-                </div>
-                <span className="font-bold text-slate-800 text-lg">New Entry</span>
-                <span className="text-sm text-slate-700">Write a new journal reflection</span>
+                <PencilLine size={22} aria-hidden="true" />
+                <span className="text-lg font-bold">New entry</span>
+                <span className="text-sm">Reflect with guided questions</span>
               </button>
 
               <Link
                 href="/reflection/history"
-                className="flex flex-col items-center gap-3 p-6 bg-gradient-to-br from-purple-50 to-cyan-50 border border-purple-200 rounded-xl hover:shadow-lg hover:scale-[1.02] transition-all"
+                className="flex flex-col items-start gap-2 rounded-xl border border-slate-300 p-4 text-indigo-800 hover:border-indigo-600"
               >
-                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-purple-400 to-cyan-500 flex items-center justify-center shadow-md">
-                  <BookOpen className="w-6 h-6 text-white" />
-                </div>
-                <span className="font-bold text-slate-800 text-lg">All Entries</span>
+                <BookOpen size={22} aria-hidden="true" />
+                <span className="text-lg font-bold">All entries</span>
                 <span className="text-sm text-slate-700">Read your past journal entries</span>
               </Link>
 
               <button
                 onClick={() => setMode('note')}
-                className="flex flex-col items-center gap-3 p-6 bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl hover:shadow-lg hover:scale-[1.02] transition-all"
+                className="flex flex-col items-start gap-2 rounded-xl border border-slate-300 p-4 text-left text-indigo-800 hover:border-indigo-600"
               >
-                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md">
-                  <StickyNote className="w-6 h-6 text-white" />
-                </div>
-                <span className="font-bold text-slate-800 text-lg">Quick Note to Self</span>
+                <StickyNote size={22} aria-hidden="true" />
+                <span className="text-lg font-bold">Quick note to self</span>
                 <span className="text-sm text-slate-700">A thought to keep for later</span>
               </button>
             </div>
@@ -330,7 +283,7 @@ function ReflectionContent() {
           </div>
         ) : mode === 'note' ? (
         /* ── Quick Note to Self ── */
-        <div className={`${currentTheme.card} rounded-2xl border-2 p-6 md:p-8 shadow-2xl`}>
+        <div className={`${currentTheme.card} rounded-2xl p-5 sm:p-8`}>
           <button
             type="button"
             onClick={() => setMode('landing')}
@@ -342,7 +295,7 @@ function ReflectionContent() {
         </div>
         ) : (
         /* ── Write Mode: the entry form ── */
-        <div className={`${currentTheme.card} rounded-2xl border-2 p-6 md:p-8 shadow-2xl`}>
+        <div className={`${currentTheme.card} rounded-2xl p-5 sm:p-8`}>
           {/* Back to landing */}
           <button
             type="button"
@@ -351,58 +304,9 @@ function ReflectionContent() {
           >
             ← Back to the Journal
           </button>
-          {/*
-            Desk scene. A tester reported the props looking scattered: coffee
-            hovering off the table, the pencil over the bunny's head, the
-            lamp beside the bunny rather than above it. All three had the
-            same cause.
-
-            The desk was a fixed w-48 bar, absolutely positioned and centred,
-            while the props were a content-width flex row — so the row was
-            wider than the desk and the outermost prop, the coffee, hung past
-            its edge. The pencil was absolutely positioned inside a bunny div
-            that was never `relative`, so it resolved against the whole row
-            and landed on the bunny's head instead of beside its paw. The
-            lamp sat in its own column to the left.
-
-            Now the desk is a sibling of the row inside an inline-block
-            wrapper, so `w-full` is exactly the row's width and every prop
-            stands on it. The bunny is its own positioning context, holding
-            its pencil and sitting under its lamp.
-          */}
-          <div className="text-center mb-8">
-            <div className="relative inline-block mb-4">
-              <div className="flex items-end justify-center gap-3 px-3">
-                {/* Bunny, with its lamp above and its pencil in hand */}
-                <div className="relative" style={{ animation: 'deskBob 3s ease-in-out infinite' }}>
-                  <div
-                    className="absolute -top-6 left-1/2 -translate-x-1/2 text-xl"
-                    style={{ animation: 'lampGlow 3s ease-in-out infinite' }}
-                  >
-                    💡
-                  </div>
-                  <div className="text-5xl leading-none">🐰</div>
-                  <div
-                    className="absolute bottom-1 -right-2 text-base"
-                    style={{ animation: 'penWrite 1.5s ease-in-out infinite' }}
-                  >
-                    ✏️
-                  </div>
-                </div>
-                {/* Books */}
-                <div className="text-lg leading-none">📚</div>
-                {/* Turtle reading */}
-                <div style={{ animation: 'deskBob 3s ease-in-out infinite', animationDelay: '0.5s' }}>
-                  <div className="text-4xl leading-none">🐢</div>
-                </div>
-                {/* Coffee */}
-                <div className="text-lg leading-none">☕</div>
-              </div>
-              {/* Desk surface — spans the row above it, so nothing floats. */}
-              <div className="h-2 w-full rounded-lg bg-amber-700" />
-            </div>
-            <h1 className={`text-3xl font-bold ${currentTheme.text} mb-2`}>Journal</h1>
-            <p className={`${currentTheme.textSecondary} mt-1`}>Take a moment to reflect on your journey</p>
+          <div className="mb-6">
+            <h1 className="plan-title">New journal entry</h1>
+            <p className={`${currentTheme.textSecondary} mt-2`}>Think about what went well and what you’d change next time.</p>
             {/*
               Removed: "Auto-journal captures your progress as you go".
 
@@ -424,7 +328,7 @@ function ReflectionContent() {
             if (!hasAny) return null
             return (
               <div className={`mb-6 p-4 rounded-xl border-2 ${theme === 'dark' ? 'bg-white/80 border-slate-300 text-slate-800' : 'bg-purple-50 border-purple-200 text-slate-700'}`}>
-                <div className="font-bold mb-2 flex items-center gap-2"><Sparkles className="w-4 h-4" /> Agent insights from past reflections</div>
+                <div className="mb-2 flex items-center gap-2 font-bold"><BookOpen size={17} aria-hidden="true" /> AI insights from past reflections</div>
                 {sentiment && <div className="text-sm mb-1">Sentiment: <span className="font-semibold capitalize">{sentiment}</span></div>}
                 {themes && themes.length > 0 && (
                   <div className="text-sm mb-2">
@@ -449,8 +353,8 @@ function ReflectionContent() {
               return (
                 <div key={q.id}>
                   <label htmlFor={`answer-${q.id}`} className={`flex items-center gap-2 ${currentTheme.text} font-medium mb-2`}>
-                    <Icon className={`w-5 h-5 ${q.color}`} aria-hidden="true" />
-                    Q: {q.text}
+                    <Icon className={`h-5 w-5 shrink-0 ${theme === 'colorful' ? q.color : 'text-indigo-700'}`} aria-hidden="true" />
+                    {q.text}
                   </label>
                   <textarea
                     id={`answer-${q.id}`}
@@ -459,7 +363,7 @@ function ReflectionContent() {
                       ...prev, 
                       [q.id]: e.target.value 
                     }))}
-                    className={`w-full ${theme === 'dark' ? 'bg-white/80 border-slate-300 text-slate-900 placeholder-slate-400' : `${q.bg} ${q.border} text-slate-700 placeholder-slate-400`} border-2 rounded-xl p-4 min-h-[100px] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-300 transition-all resize-none`}
+                    className={`min-h-[100px] w-full resize-y rounded-xl border p-4 text-slate-900 placeholder-slate-500 ${theme === 'colorful' ? `${q.bg} ${q.border}` : 'border-slate-300 bg-white'}`}
                     placeholder="Write your thoughts here..."
                   />
                 </div>
@@ -548,7 +452,7 @@ function ReflectionContent() {
             <button
               onClick={handleSubmit}
               disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-bold hover:shadow-lg hover:shadow-amber-200 transition-all disabled:opacity-50"
+              className="plan-action flex-1 disabled:opacity-50"
             >
               <Send className="w-5 h-5" />
               {loading ? 'Submitting...' : 'Submit'}

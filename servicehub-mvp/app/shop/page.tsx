@@ -5,7 +5,6 @@ import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
 import { listProducts, type ProductSort } from '@/lib/shop/queries'
 import { formatPrice, type Product } from '@/types/shop'
-import { imageOrPlaceholder } from '@/lib/images/placeholder'
 import { SHOP_GROUPS, SHOP_CATEGORIES, canonicalCategory, shopCategory, shopGroup } from '@/lib/shop/categories'
 import { qualitiesForGroup, qualitiesOf, SHARED_CORE, isQuality, qualityLabel } from '@/lib/shop/qualities'
 import { usersChoiceFor, type UsersChoice } from '@/lib/shop/usersChoice'
@@ -28,23 +27,20 @@ const SORTS: { id: ProductSort; label: string }[] = [
 
 function ProductCard({ product, choice }: { product: Product; choice: UsersChoice[] }) {
   const img = product.image_urls?.[0]
+  const { icon: Category, label } = shopCategory(product.category)
   const qualities = qualitiesOf(product.category, product.qualities || [])
   const shown = [...qualities.filter((q) => q.core && q.id !== 'sold_in_canada'), ...qualities.filter((q) => !q.core)].slice(0, 3)
   const tags = product.tags || []
   return (
-    <Link href={`/shop/${product.id}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-all hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-      <div className="aspect-[4/3] overflow-hidden bg-gray-50">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imageOrPlaceholder(img, product.name, shopCategory(product.category).label)}
-          alt=""
-          className="h-full w-full object-cover transition-transform group-hover:scale-105"
-          loading="lazy"
-        />
-      </div>
-      <div className="flex flex-1 flex-col p-3">
-        <div className="text-sm font-semibold text-gray-900 line-clamp-2">{product.name}</div>
-        {product.brand && <div className="text-xs text-gray-700">{product.brand}</div>}
+    <Link href={`/shop/${product.id}`} className="hub-sheet group flex h-full flex-col p-4 hover:border-indigo-500">
+      {img && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={img} alt="" className="mb-3 h-40 w-full rounded-lg object-contain" loading="lazy" />
+      )}
+      <div className="flex flex-1 flex-col">
+        <div className="mb-2 flex items-center gap-2 text-sm font-bold text-indigo-800"><Category size={18} aria-hidden="true" />{label}</div>
+        <h3 className="text-xl font-bold leading-tight text-slate-900 group-hover:underline">{product.name}</h3>
+        {product.brand && <div className="mt-1 text-sm text-slate-600">{product.brand}</div>}
         <div className="mt-1 flex flex-wrap gap-1">
           {tags.includes('community_choice_year') && <CommunityChoiceBadge month="of the year" />}
           {tags.includes('community_choice') && !tags.includes('community_choice_year') && <CommunityChoiceBadge />}
@@ -53,21 +49,21 @@ function ProductCard({ product, choice }: { product: Product; choice: UsersChoic
           ))}
         </div>
         {shown.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-1" aria-label="What it's like">
+          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1" aria-label="What it's like">
             {shown.map((q) => (
-              <li key={q.id} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-900">
-                <Check className="h-3 w-3" aria-hidden="true" />
+              <li key={q.id} className="inline-flex items-center gap-1.5 text-sm text-slate-700">
+                <Check className="h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
                 {q.label}
               </li>
             ))}
           </ul>
         )}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-          <span className="text-sm font-bold text-gray-900">{formatPrice(product.price, product.currency)}</span>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
+          <span className="font-bold text-indigo-900">{formatPrice(product.price, product.currency)}</span>
           {(product.rating_count ?? 0) > 0 && (
-            <span className="flex items-center gap-1 text-xs text-gray-700">
-              <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" aria-hidden="true" />
-              {product.rating_avg?.toFixed(1)} ({product.rating_count})
+            <span className="flex items-center gap-1 text-sm text-slate-700">
+              <Star className="h-4 w-4 fill-amber-300 text-amber-800" aria-hidden="true" />
+              {product.rating_avg?.toFixed(1)} ({product.rating_count}<span className="sr-only"> ratings</span>)
             </span>
           )}
         </div>
@@ -135,58 +131,57 @@ export default async function ShopPage({
       : [{ id: 'all', label: '', items: products }]
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main id="main-content" className="hub-shell flex-1 py-6 sm:py-8">
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
-              <ShoppingBag className="h-6 w-6 text-blue-700" aria-hidden="true" /> Shop
+            <h1 className="hub-title flex items-center gap-2">
+              <ShoppingBag className="h-6 w-6 text-indigo-700" aria-hidden="true" /> Shop
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-gray-800">
-              Products neurodivergent people and families recommend, with what each one is like. We checked each on its
-              maker&apos;s or seller&apos;s own pages.{' '}
+            <p className="mt-2 max-w-2xl text-slate-700">
+              Compare products recommended by neurodivergent people and families.{' '}
               {CHECKOUT_ON
                 ? 'Each says where to get it, and some you can buy here from the vendor who sells them.'
                 : 'ResourceHub doesn’t sell them: each says where to get it.'}
             </p>
           </div>
           {user && (
-            <Link href="/shop/new" className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+            <Link href="/shop/new" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-indigo-800 hover:border-indigo-500">
               <Plus className="h-4 w-4" aria-hidden="true" /> Suggest a product
             </Link>
           )}
         </div>
 
-        <form action="/shop" method="get" role="search" className="mb-6 flex flex-wrap gap-2">
+        <form action="/shop" method="get" role="search" className="hub-form mb-6 max-[399px]:grid-cols-1">
           {group && <input type="hidden" name="group" value={group} />}
           {category && <input type="hidden" name="category" value={category} />}
           {selected.length > 0 && <input type="hidden" name="qualities" value={selected.join(',')} />}
           <label className="sr-only" htmlFor="shop-q">
             Search the shop
           </label>
-          <input id="shop-q" name="q" defaultValue={query} placeholder="Search products, brands…" className="w-full max-w-md rounded-lg border border-gray-300 px-3 py-2 text-gray-900" />
+          <input id="shop-q" type="search" name="q" defaultValue={query} placeholder="Search products and brands" className="hub-input" />
           <label className="sr-only" htmlFor="shop-sort">
             Sort
           </label>
-          <select id="shop-sort" name="sort" defaultValue={sort} className="rounded-lg border border-gray-300 px-3 py-2 text-gray-900">
+          <select id="shop-sort" name="sort" defaultValue={sort} className="hub-input max-w-full">
             {SORTS.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
               </option>
             ))}
           </select>
-          <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+          <button type="submit" className="hub-action">
             <Search className="h-4 w-4" aria-hidden="true" /> Search
           </button>
         </form>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[16rem_1fr]">
-          <aside aria-label="Categories and qualities">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+          <aside aria-label="Categories and qualities" className="min-w-0">
             <FilterPanel where={where}>
               <div className="space-y-6">
                 <nav aria-label="Categories">
-                  <h2 className="mb-2 text-sm font-semibold text-gray-900">Categories</h2>
+                  <h2 className="mb-2 text-lg font-bold text-slate-900">Categories</h2>
                   <ul className="space-y-1">
                     <li>
                       <Link href={href({ group: undefined, category: undefined, qualities: undefined })} aria-current={!group ? 'page' : undefined} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${!group ? 'bg-blue-700 text-white' : 'text-gray-800 hover:bg-gray-100'}`}>
@@ -222,7 +217,7 @@ export default async function ShopPage({
                   <h2 id="qualities-heading" className="mb-1 text-sm font-semibold text-gray-900">
                     {groupInfo ? `What matters for ${groupInfo.label.toLowerCase()}` : 'What matters'}
                   </h2>
-                  <p className="mb-2 text-xs text-gray-700">Show only products that are all of these.</p>
+                  <p className="mb-2 text-sm text-slate-700">Show only products with all the qualities you select.</p>
                   <ul className="flex flex-wrap gap-1.5 lg:flex-col lg:items-start">
                     {filterQualities.map((q) => {
                       const on = selected.includes(q.id)

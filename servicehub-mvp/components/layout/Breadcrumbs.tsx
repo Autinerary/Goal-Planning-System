@@ -41,10 +41,10 @@ interface BreadcrumbsProps {
 export default function Breadcrumbs({ items }: BreadcrumbsProps) {
   return (
     <nav
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5"
+      className="hub-shell min-w-0 py-1"
       aria-label="Breadcrumb"
     >
-      <ol className="flex items-center gap-2 text-sm text-gray-600 overflow-x-auto whitespace-nowrap no-scrollbar">
+      <ol className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-sm text-slate-600 sm:gap-2">
         {items.map((item, index) => {
           const isLast = index === items.length - 1
           // The first crumb carries the house icon instead of being preceded
@@ -55,11 +55,13 @@ export default function Breadcrumbs({ items }: BreadcrumbsProps) {
 
           return (
             <Fragment key={item.href}>
-              <li className="flex items-center shrink-0 leading-none">
+              {/* On phones, keep the links in view. The heading below repeats the current page. */}
+              <li className={`flex items-center leading-none ${isHome ? 'shrink-0' : 'min-w-0'} ${isLast && index > 1 ? 'max-sm:sr-only' : ''}`}>
                 {isLast ? (
                   <span
-                    className="inline-flex items-center justify-center gap-1.5 text-gray-900 font-medium"
+                    className="block truncate py-1 font-medium text-slate-900"
                     aria-current="page"
+                    title={item.label}
                   >
                     {isFirst && <Home className="w-4 h-4 shrink-0" aria-hidden="true" />}
                     {!isHome && item.label}
@@ -72,18 +74,18 @@ export default function Breadcrumbs({ items }: BreadcrumbsProps) {
                     // minimum left it floating in a wide box with a gap before
                     // the arrow (the team's notes, October 2026: "gap here?").
                     // It keeps a 44px tap area, drawn around it instead.
-                    className={`inline-flex items-center justify-center gap-1.5 hover:text-gray-900 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded ${
-                      isHome ? "relative min-w-0 before:absolute before:-inset-x-3.5 before:inset-y-0 before:content-['']" : ''
+                    className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+                      isHome ? "relative before:absolute before:-inset-x-3.5 before:inset-y-0 before:content-['']" : ''
                     }`}
                   >
-                    {isFirst && <Home className="w-4 h-4 shrink-0 text-gray-400" aria-hidden="true" />}
-                    {!isHome && item.label}
+                    {isFirst && <Home className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                    {!isHome && <span className="truncate py-1" title={item.label}>{item.label}</span>}
                   </Link>
                 )}
               </li>
 
               {!isLast && (
-                <li className="flex items-center shrink-0" aria-hidden="true">
+                <li className={`flex shrink-0 items-center ${index > 0 && index === items.length - 2 ? 'max-sm:hidden' : ''}`} aria-hidden="true">
                   <ChevronRight className="w-4 h-4 shrink-0 text-gray-400" />
                 </li>
               )}

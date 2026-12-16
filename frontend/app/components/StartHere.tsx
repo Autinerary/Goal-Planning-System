@@ -325,11 +325,11 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
       aria-labelledby="start-heading"
       className={standalone ? 'px-4 py-8 md:py-12' : 'bg-white px-4 py-8 md:py-10'}
     >
-      <div className="mx-auto max-w-2xl">
-        <H id="start-heading" className="text-xl font-bold text-slate-900 md:text-2xl">
+      <div className="mx-auto max-w-3xl [overflow-wrap:anywhere]">
+        <H id="start-heading" className="plan-title">
           Find resources that fit your situation
         </H>
-        <p className="mt-1 text-sm text-slate-500">Two quick questions &mdash; no account needed.</p>
+        <p className="mt-2 text-slate-600">Two quick questions. No account needed.</p>
 
         {entry && step === 'role' && (
           <div className="mt-4 rounded-xl bg-indigo-50 px-4 py-3 text-sm text-slate-800">
@@ -358,13 +358,13 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
         )}
 
         {/* Horizontal step progress bar */}
-        <ol className="mt-5 flex items-center gap-0" aria-label="Your progress">
+        <ol className="mt-6 grid grid-cols-3 gap-2" aria-label="Your progress">
           {progress.map((p, i) => {
             const done = i < at
             const current = i === at
             return (
-              <li key={p.id} aria-current={current ? 'step' : undefined} className="flex flex-1 items-center">
-                <div className="flex flex-col items-center gap-1">
+              <li key={p.id} aria-current={current ? 'step' : undefined} className="flex min-w-0 items-start">
+                <div className="flex w-full flex-col items-center gap-2">
                   <span
                     className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors ${
                       done ? 'bg-emerald-600 text-white' : current ? 'bg-indigo-700 text-white ring-4 ring-indigo-100' : 'bg-slate-100 text-slate-500'
@@ -373,7 +373,7 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
                   >
                     {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
                   </span>
-                  <span className={`text-center text-xs leading-tight ${current ? 'font-semibold text-slate-900' : done ? 'text-slate-500' : 'text-slate-400'}`}>
+                  <span className={`text-center text-sm leading-tight ${current ? 'font-bold text-slate-900' : 'text-slate-600'}`}>
                     {done && p.value ? p.value : p.label}
                     {done && <span className="sr-only"> (done)</span>}
                   </span>
@@ -383,9 +383,6 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
                     </button>
                   )}
                 </div>
-                {i < progress.length - 1 && (
-                  <div className={`mx-2 h-px flex-1 ${i < at ? 'bg-emerald-400' : 'bg-slate-200'}`} aria-hidden="true" />
-                )}
               </li>
             )
           })}

@@ -1,97 +1,54 @@
 'use client'
 
-import { useState } from 'react'
-import React from 'react'
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
-export default function SectionCarousel({
-  titles,
-  children,
-}: {
+/** Keep one section at a time, but make each section discoverable by name.
+ * The hero and external links can jump to a section even if it isn't mounted. */
+export default function SectionCarousel({ titles, anchors, children }: {
   titles: string[]
-  children: React.ReactNode
+  anchors: string[]
+  children: ReactNode
 }) {
   const [index, setIndex] = useState(0)
-  const slides = React.Children.toArray(children)
-  const total = slides.length
+  const slides = Children.toArray(children)
+  const section = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const followLink = () => {
+      const next = anchors.indexOf(window.location.hash.slice(1))
+      if (next === -1) return
+      setIndex(next)
+      requestAnimationFrame(() => {
+        section.current?.focus({ preventScroll: true })
+        section.current?.scrollIntoView({ block: 'start' })
+      })
+    }
+    followLink()
+    window.addEventListener('hashchange', followLink)
+    return () => window.removeEventListener('hashchange', followLink)
+  }, [anchors])
 
   return (
-    <div className="border-t border-slate-200">
-      {/* Navigation bar */}
-      <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-4 py-3 shadow-sm">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
-          <button
-            onClick={() => setIndex((i) => Math.max(0, i - 1))}
-            disabled={index === 0}
-            aria-label="Previous section"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30"
-          >
-            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
-
-          <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-            <p className="truncate text-center text-base font-semibold text-slate-900">
-              {titles[index]}
-            </p>
-            {/* Dot indicators */}
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Sections">
-              {titles.map((t, i) => (
-                <button
-                  key={t}
-                  role="tab"
-                  aria-selected={i === index}
-                  onClick={() => setIndex(i)}
-                  aria-label={t}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === index
-                      ? 'w-4 bg-indigo-600'
-                      : 'w-1.5 bg-slate-300 hover:bg-slate-400'
-                  }`}
-                />
-              ))}
-            </div>
-            <p className="text-xs text-slate-500">
-              {index + 1} of {total}
-            </p>
-          </div>
-
-          <button
-            onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
-            disabled={index === total - 1}
-            aria-label="Next section"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30"
-          >
-            <ChevronRight className="h-5 w-5" aria-hidden="true" />
-          </button>
+    <div className="border-t border-slate-200 bg-white" ref={section} tabIndex={-1}>
+      <nav className="border-b border-slate-200" aria-label="Explore sections">
+        <div className="plan-tabs mx-auto hidden max-w-7xl flex-wrap justify-between px-8 lg:flex">
+          {titles.map((title, i) => (
+            <a key={title} href={`#${anchors[i]}`} aria-current={index === i ? 'location' : undefined}>{title}</a>
+          ))}
         </div>
-      </div>
-
-      {/* Slide content */}
-      <div key={index}>
-        {slides[index]}
-      </div>
-
-      {/* Bottom prev / next */}
-      <div className="border-t border-slate-200 bg-white px-4 py-4">
-        <div className="mx-auto flex max-w-5xl items-center justify-between">
-          <button
-            onClick={() => setIndex((i) => Math.max(0, i - 1))}
-            disabled={index === 0}
-            className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:invisible"
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            {index > 0 ? titles[index - 1] : ''}
-          </button>
-          <button
-            onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
-            disabled={index === total - 1}
-            className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:invisible"
-          >
-            {index < total - 1 ? titles[index + 1] : ''}
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
+        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3 lg:hidden">
+          <label htmlFor="home-section" className="text-sm font-bold text-slate-700">Explore</label>
+          <select id="home-section" className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 font-bold text-indigo-900"
+            value={anchors[index]} onChange={e => { window.location.hash = e.target.value }}>
+            {titles.map((title, i) => <option key={title} value={anchors[i]}>{title}</option>)}
+          </select>
         </div>
-      </div>
+      </nav>
+      <div key={index} id={index === 0 ? undefined : anchors[index]}>{slides[index]}</div>
+      <nav aria-label="More sections" className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 py-3 font-bold text-indigo-800">
+        {index > 0 && <a href={`#${anchors[index - 1]}`} className="inline-flex min-h-[44px] items-center gap-2 hover:underline"><ChevronLeft size={17} aria-hidden="true" />{titles[index - 1]}</a>}
+        {index < slides.length - 1 && <a href={`#${anchors[index + 1]}`} className="ml-auto inline-flex min-h-[44px] items-center gap-2 hover:underline">{titles[index + 1]}<ChevronRight size={17} aria-hidden="true" /></a>}
+      </nav>
     </div>
   )
 }

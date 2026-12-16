@@ -200,7 +200,7 @@ export default function NotificationBell({ userId }: NotificationBellProps) {
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-96 bg-white rounded-lg shadow-lg border border-gray-200 z-50 max-h-[calc(100vh-120px)] flex flex-col overflow-hidden">
+        <div className="absolute bottom-full right-0 z-50 mb-2 flex max-h-[calc(100dvh-12rem)] w-96 max-w-[calc(92vw-3.5rem)] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg xl:bottom-auto xl:mb-0 xl:mt-2 xl:max-h-[calc(100dvh-7rem)]">
           <div className="flex-1 overflow-y-auto p-4 min-h-0">
             <NotificationList
               notifications={notifications}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Compass, Brain, Users } from 'lucide-react'
+import { Compass, History, Users } from 'lucide-react'
 import ResourceCard from '@/components/resources/ResourceCard'
 import AgentExplanation from './AgentExplanation'
 import ConfidenceIndicator from './ConfidenceIndicator'
@@ -145,7 +145,7 @@ export default function RecommendationResult({
                 onClick={() => chooseView(v.id)}
                 aria-pressed={view === v.id}
                 className={`px-3 py-1.5 transition-colors ${
-                  view === v.id ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'
+                  view === v.id ? 'bg-indigo-50 font-bold text-indigo-900 ring-1 ring-inset ring-indigo-600' : 'bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 {v.label}
@@ -160,10 +160,8 @@ export default function RecommendationResult({
 
       {/* Cross-session memory banner — shown when the agent has seen this user before */}
       {memory && memory.runCount > 0 && (
-        <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-xl p-4 flex items-start gap-3">
-          <div className="flex-shrink-0 w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center">
-            <Brain className="w-4 h-4 text-white" aria-hidden="true" />
-          </div>
+        <div className="hub-sheet flex items-start gap-3 p-4">
+          <History size={20} className="shrink-0 text-indigo-700" aria-hidden="true" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-indigo-900">
               Building on your previous {memory.runCount} recommendation
@@ -208,9 +206,9 @@ export default function RecommendationResult({
 
       {/* Resources Grid (Full View) */}
       {view === 'full' && (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {resources.map((resource, index) => (
-          <div key={resource.id} className="space-y-3">
+          <div key={resource.id} className="min-w-0 space-y-2">
             {/* With a distance, the card shows it beside the city. */}
             <ResourceCard
               resource={resource}
@@ -227,7 +225,7 @@ export default function RecommendationResult({
               if (showsMatchPercent(resource)) {
                 return (
                   <div className="flex items-center justify-between">
-                    <div className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
+                    <div className="inline-flex items-center gap-1 px-2 py-1 text-sm font-bold text-indigo-800">
                       <Users className="w-3 h-3" aria-hidden="true" />
                       {resource.score}% match
                     </div>
@@ -238,7 +236,7 @@ export default function RecommendationResult({
               if (!reason) return null
               return (
                 <div className="flex items-center justify-between">
-                  <div className="inline-flex items-center px-2 py-1 text-xs font-medium bg-gray-100 text-gray-800 rounded-full">
+                  <div className="inline-flex items-center px-2 py-1 text-sm text-slate-700">
                     {reason}
                   </div>
                 </div>
@@ -263,16 +261,13 @@ export default function RecommendationResult({
               if (agentReason) reasons.push(agentReason)
               if (reasons.length === 0) return null
               return (
-                <div className="rounded-lg border border-blue-100 bg-blue-50/60 px-2.5 py-2">
-                  <div className="text-[0.625rem] font-bold uppercase tracking-wide text-blue-700 mb-1">
-                    Why this was recommended
+                <div className="border-l-2 border-indigo-300 px-3 py-1">
+                  <div className="mb-1 text-sm font-bold text-slate-800">
+                    Why this suggestion?
                   </div>
                   <ul className="space-y-0.5">
                     {reasons.map((r, i) => (
-                      <li key={i} className="text-[0.6875rem] text-blue-900 flex gap-1.5">
-                        <span className="text-blue-400 flex-shrink-0">•</span>
-                        <span>{r}</span>
-                      </li>
+                      <li key={i} className="text-sm text-slate-700">{r}</li>
                     ))}
                   </ul>
                 </div>

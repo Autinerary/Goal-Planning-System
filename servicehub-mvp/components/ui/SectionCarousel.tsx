@@ -1,97 +1,32 @@
 'use client'
 
-import { useState } from 'react'
-import React from 'react'
+import { Children, useId, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
-export default function SectionCarousel({
-  titles,
-  children,
-}: {
-  titles: string[]
-  children: React.ReactNode
-}) {
+/** Direct, labelled choices instead of tiny dots under a second sticky header. */
+export default function SectionCarousel({ titles, children }: { titles: string[]; children: ReactNode }) {
   const [index, setIndex] = useState(0)
-  const slides = React.Children.toArray(children)
-  const total = slides.length
-
+  const slides = Children.toArray(children)
+  const panel = useId()
   return (
-    <div>
-      {/* Sticky nav bar */}
-      <div className="sticky top-0 z-20 bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3 shadow-sm">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <button
-            onClick={() => setIndex((i) => Math.max(0, i - 1))}
-            disabled={index === 0}
-            aria-label="Previous section"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-30"
-          >
-            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
-
-          <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-            <p className="truncate text-center text-base font-semibold text-gray-900">
-              {titles[index]}
-            </p>
-            {/* Dot indicators */}
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Sections">
-              {titles.map((t, i) => (
-                <button
-                  key={t}
-                  role="tab"
-                  aria-selected={i === index}
-                  onClick={() => setIndex(i)}
-                  aria-label={t}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === index
-                      ? 'w-4 bg-blue-600'
-                      : 'w-1.5 bg-gray-300 hover:bg-gray-400'
-                  }`}
-                />
-              ))}
-            </div>
-            <p className="text-xs text-gray-500">
-              {index + 1} of {total}
-            </p>
+    <div className="border-y border-slate-200">
+      <div className="bg-white">
+        <div className="hub-shell flex items-center justify-between gap-3">
+          <div className="grid flex-1 grid-cols-3 sm:flex" role="group" aria-label="Browse resource lists">
+            {titles.map((title, i) => (
+              <button type="button" key={title} onClick={() => setIndex(i)} aria-controls={panel} aria-pressed={i === index}
+                className={`border-b-[3px] px-1 py-3 text-sm font-bold leading-tight hover:bg-indigo-50 focus-visible:outline-offset-[-3px] sm:px-5 sm:text-base ${index === i ? 'border-indigo-700 text-indigo-800' : 'border-transparent text-slate-600'}`}>
+                {title}
+              </button>
+            ))}
           </div>
-
-          <button
-            onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
-            disabled={index === total - 1}
-            aria-label="Next section"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-30"
-          >
-            <ChevronRight className="h-5 w-5" aria-hidden="true" />
-          </button>
+          <div className="hidden sm:flex">
+            <button type="button" aria-label="Previous section" className="grid place-items-center rounded-lg hover:bg-indigo-50 disabled:opacity-40" disabled={index === 0} onClick={() => setIndex(index - 1)}><ChevronLeft size={19} aria-hidden="true" /></button>
+            <button type="button" aria-label="Next section" className="grid place-items-center rounded-lg hover:bg-indigo-50 disabled:opacity-40" disabled={index === slides.length - 1} onClick={() => setIndex(index + 1)}><ChevronRight size={19} aria-hidden="true" /></button>
+          </div>
         </div>
       </div>
-
-      {/* Slide content */}
-      <div key={index}>
-        {slides[index]}
-      </div>
-
-      {/* Bottom prev / next */}
-      <div className="border-t border-gray-200 bg-white px-4 sm:px-6 lg:px-8 py-4">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <button
-            onClick={() => setIndex((i) => Math.max(0, i - 1))}
-            disabled={index === 0}
-            className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:invisible"
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            {index > 0 ? titles[index - 1] : ''}
-          </button>
-          <button
-            onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
-            disabled={index === total - 1}
-            className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:invisible"
-          >
-            {index < total - 1 ? titles[index + 1] : ''}
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+      <div id={panel} role="region" aria-label={titles[index]}>{slides[index]}</div>
     </div>
   )
 }

@@ -206,7 +206,7 @@ async function ResourceDetailContent({ resourceId }: { resourceId: string }) {
         ]}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="hub-shell pb-8 pt-3">
         <ResourceHeader resource={resource} userId={user?.id} />
         {/* Users' Choice and Community's Choice of the year (the products round, Goal 8: for every kind of item). */}
         {(choice.length > 0 || ((resource as any).tags || []).includes('community_choice_year')) && (
@@ -281,14 +281,15 @@ async function ResourceDetailContent({ resourceId }: { resourceId: string }) {
 
 export default async function ResourceDetailPage({ params }: PageProps) {
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <Suspense
           fallback={
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-              <div className="animate-pulse">
+            <div className="hub-shell py-6" role="status">
+              <span className="sr-only">Loading service…</span>
+              <div aria-hidden="true">
                 <div className="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
                 <div className="h-12 bg-gray-200 rounded w-full mb-6"></div>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

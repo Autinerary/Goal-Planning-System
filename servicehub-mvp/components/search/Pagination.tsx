@@ -61,7 +61,7 @@ export default function Pagination({
 
   return (
     <nav
-      className="flex items-center justify-center space-x-2"
+      className="flex flex-wrap items-center justify-center gap-2 [&_button]:grid [&_button]:place-items-center"
       aria-label="Pagination"
     >
       <button
@@ -73,7 +73,8 @@ export default function Pagination({
         <ChevronLeft className="w-5 h-5" />
       </button>
 
-      <div className="flex items-center space-x-1">
+      <span className="text-sm font-bold text-slate-700 sm:hidden">Page {currentPage} of {totalPages}</span>
+      <div className="hidden flex-wrap items-center justify-center gap-1 sm:flex">
         {pageNumbers.map((page, index) => {
           if (page === '...') {
             return (
@@ -92,7 +93,7 @@ export default function Pagination({
               onClick={() => onPageChange(pageNum)}
               className={`px-4 py-2 rounded-lg border ${
                 isCurrentPage
-                  ? 'bg-blue-600 text-white border-blue-600'
+                  ? 'bg-indigo-700 text-white border-indigo-700'
                   : 'border-gray-300 text-gray-700 hover:bg-gray-50'
               } focus:outline-none focus:ring-2 focus:ring-blue-500`}
               aria-label={`Page ${pageNum}`}

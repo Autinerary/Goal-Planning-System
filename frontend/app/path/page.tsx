@@ -6,13 +6,13 @@ import { withoutHiddenGoals } from '@/lib/hiddenGoals'
 import { fetchWithTimeout, isTimeout } from '@/lib/backendTimeout'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { TrendingUp, Target, Zap, Heart, Brain, Users, UserCheck, UserPlus, Lock, Loader2, ChevronRight, Settings, Map, RotateCcw, Quote, GitCompare, Save, Compass, Lightbulb, MapPin, Store } from 'lucide-react'
+import { TrendingUp, Target, Users, Lock, Loader2, ChevronDown, ChevronRight, Settings, Map, RotateCcw, Quote, GitCompare, Save, Compass, Lightbulb, MapPin, Store } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import LifeStatsCard from '../components/LifeStatsCard'
 import StreakBadge from '../components/StreakBadge'
 import FirstRunIntro from '../components/FirstRunIntro'
 import { useDisclosure } from '@/lib/disclosure'
-import { computeRaceProgress, fetchCompletedMilestoneIds, type ProgressMilestone } from '@/lib/raceProgress'
+import { computeOverallProgress, computeRaceProgress, fetchCompletedMilestoneIds, type ProgressMilestone } from '@/lib/raceProgress'
 import { saveSnapshot } from '@/lib/pathSnapshots'
 import { goHubHref } from '@/lib/serviceHub'
 import { listServerPaths, activateServerPath, type ServerPathSummary } from '@/lib/serverPaths'
@@ -42,7 +42,6 @@ import TodayFocus from '../components/TodayFocus'
 import { todayViewOn } from '@/lib/todayView'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-const SERVICE_HUB_URL = process.env.NEXT_PUBLIC_SERVICE_HUB_URL || 'http://localhost:3001'
 
 interface PathData {
   id: string
@@ -65,11 +64,10 @@ export default function PathView() {
   // The parent view (lib/parentView.ts): in Simplified View, a parent's Path is the family's Home: the next step
   // together, their children, the parent Quick Links and "Safe and private", with nothing game-like in the header.
   const parentLayout = isSimple && parentViewOn(prefs)
-  const parentFirstName = String(supabaseUser?.user_metadata?.full_name || supabaseUser?.user_metadata?.name || '').trim().split(/\s+/)[0]
+  const firstName = String(supabaseUser?.user_metadata?.full_name || supabaseUser?.user_metadata?.name || '').trim().split(/\s+/)[0]
   // Display (Riipen Labs, Group 26: "Personalize" as a toggle on the home page).
   const display = useDisplayToggle()
-  // Reshuffle the motivational message on every visit (new mount = new seed),
-  // so returning to the Path always surfaces a fresh line (Liam/pinwheel).
+  const [showPathOptions, setShowPathOptions] = useState(false)
 
   const [pathData, setPathData] = useState<PathData | null>(null)
   // The Today view (lib/todayView.ts): in Simplified View, one thing at a time, for someone planning for themselves
@@ -259,55 +257,31 @@ export default function PathView() {
     pathData?.schedule,
   )
 
-  const races = pathData?.races?.length
-    ? pathData.races.map((race: any, idx: number) => ({
-        id: race.id || `race_${idx + 1}`,
-        name: race.name || race.goal || `Goal ${idx + 1}`,
-        progress: race.progress || 0,
-        category: idx % 2 === 0 ? 'Career' : 'Education',
-        color: 'from-indigo-600 to-violet-600',
-      }))
-    : pathData?.userProfile?.goals?.map((goal: string, idx: number) => ({
-        id: `race_${idx + 1}`,
-        name: goal,
-        progress: 0,
-        category: idx % 2 === 0 ? 'Career' : 'Education',
-        color: 'from-indigo-600 to-violet-600',
-      })) || []
-
-  // ── Real progress ─────────────────────────────────────────────────
-  // Replace each race's progress with the % of its milestones the user has
-  // actually completed. Milestones come from the stored path payload; a race
-  // with no attributable milestones keeps its payload value.
-  const pathMilestones: ProgressMilestone[] =
-    (pathData?.milestones || pathData?.path?.milestones || []) as ProgressMilestone[]
-  races.forEach((r: any) => {
-    const p = computeRaceProgress(r, pathMilestones, completedMilestoneIds)
-    if (p !== null) r.progress = p
+  const pathMilestones: (ProgressMilestone & { name?: string; title?: string; nameSource?: string })[] =
+    pathData?.milestones || pathData?.path?.milestones || []
+  // A generated list position is neither a life area nor a milestone's race ID.
+  const goals: { id?: string; name?: string; goal?: string; category?: string; progress?: number }[] = pathData?.races?.length
+    ? pathData.races
+    : (pathData?.userProfile?.goals || []).map((name: string) => ({ name }))
+  const races = goals.map((goal, i) => {
+    const name = goal.name || goal.goal || `Goal ${i + 1}`
+    return {
+      id: goal.id || `race_${i + 1}`,
+      name,
+      category: goal.category,
+      savedProgress: goal.progress,
+      progress: computeRaceProgress({ id: goal.id, name }, pathMilestones, completedMilestoneIds),
+    }
   })
 
   // A clear "step one" (Riipen Labs, Group 3): the first step of the plan not
   // done yet, shown first.
-  const nextMilestone = pathMilestones.find((m) => !completedMilestoneIds.has(m.id)) as
-    | (ProgressMilestone & { name?: string; title?: string })
-    | undefined
+  const nextMilestone = pathMilestones.find((m) => !completedMilestoneIds.has(m.id))
   const doneSteps = pathMilestones.filter((m) => completedMilestoneIds.has(m.id)).length
-  // Every step named from a template: no model wrote this plan (No-AI mode, or none answered).
-  const planFromTemplates = pathMilestones.length > 0 && pathMilestones.every((m) => (m as { nameSource?: string }).nameSource === 'template')
-
-  const ultimateDream = pathData?.userProfile?.ultimateDream || 'Become a successful professional who thrives with my unique strengths'
-  const overallProgress = races.length > 0
-    ? Math.round(races.reduce((sum: number, r: any) => sum + r.progress, 0) / races.length)
-    : 0
-
-  // ── Motivational quote (Madhu) ──────────────────────────────────────
-  // Tuned to how far along the journey is, so the Path always opens with
-  // encouragement; one a day, from ten per stage (lib/quotes.ts).
-  const motivationalQuote = quoteOfTheDay(overallProgress)
-
-  // Group races by category
-  const careerRaces = races.filter((r: any) => r.category === 'Career')
-  const educationRaces = races.filter((r: any) => r.category === 'Education')
+  const planFromTemplates = pathMilestones.length > 0 && pathMilestones.every(m => m.nameSource === 'template')
+  const hasGeneratedSteps = pathMilestones.some(m => m.nameSource === 'generated')
+  const ultimateDream = pathData?.userProfile?.ultimateDream
+  const motivationalQuote = quoteOfTheDay(computeOverallProgress(pathMilestones, completedMilestoneIds) ?? 0)
 
   // Real connections from /api/connections (Supabase social_connections) —
   // the same source Pit Stop / Hare World manages. No sample people.
@@ -342,10 +316,10 @@ useEffect(() => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-cyan-50/30 p-4 md:p-8">
+    <div className="min-h-screen py-5 sm:py-7">
       {/* First-run intro (mic + narration + scripted steps); self-gates to once */}
       <FirstRunIntro />
-      <div className="max-w-6xl mx-auto">
+      <div className="plan-shell">
 
         {/* Snapshot saved toast */}
         {savedSnapshotName && (
@@ -389,7 +363,7 @@ useEffect(() => {
         {/* Error banner */}
         {loadError && (
           <div className="mb-4 bg-slate-50 border border-slate-200 text-slate-500 text-sm px-4 py-2 rounded-lg flex items-center gap-2">
-            <span className="text-slate-400">ℹ️</span> {loadError}
+            {loadError}
           </div>
         )}
 
@@ -397,29 +371,29 @@ useEffect(() => {
         <SupportNotesCard />
 
         {/* ── Header ── */}
-        <div className="flex flex-col items-start gap-4 mb-6 xl:flex-row xl:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 max-w-full items-center gap-3">
             {/* Only today's spirit animal — the pair view showed a weekly user
                 two unrelated days at once. */}
             {todaysAnimal && !parentLayout && !todayLayout && (
               <div
-                className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-100 to-pink-100 border-2 border-white shadow-md flex items-center justify-center text-2xl"
+                className="pref-gamify flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-xl"
                 title={`${todaysAnimal.label}: ${todaysAnimal.animal.type}`}
               >
                 {SPIRIT_ANIMAL_EMOJI[todaysAnimal.animal.type] || '🐾'}
               </div>
             )}
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 break-words">
-                {parentLayout ? 'Your family’s plan' : todayLayout ? 'Today' : <>{userName}&apos;s Path</>}
+              <h1 className="plan-title">
+                {parentLayout ? 'Your family’s plan' : todayLayout ? 'Today' : firstName ? `${firstName}’s path` : 'Your path'}
               </h1>
               <div className="flex flex-wrap items-center gap-2 mt-0.5">
                 {/* The Today view says its one line in the card below, and keeps no streak. */}
                 {!todayLayout && (
                   <p className="text-sm text-slate-600">
                     {parentLayout
-                      ? `${parentFirstName ? `Hi ${parentFirstName}. ` : ''}One small step at a time, together.`
-                      : 'Your journey snapshot'}
+                      ? `${firstName ? `Hi ${firstName}. ` : ''}One small step at a time, together.`
+                      : 'Your goals and next steps'}
                   </p>
                 )}
                 {!parentLayout && !todayLayout && <StreakBadge />}
@@ -430,12 +404,12 @@ useEffect(() => {
               </div>
             </div>
           </div>
-          <div className="flex max-w-full flex-wrap items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-1.5 [&>button]:min-h-[44px] [&>button]:bg-white max-sm:[&>button]:px-2 max-sm:[&>button>svg]:hidden">
             {/* Simple / Full view toggle (progressive disclosure override) */}
             <button
               data-tour="simplify"
               onClick={() => setOverride(isSimple ? 'full' : 'simple')}
-              className="flex items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:text-purple-700 border border-slate-300 rounded-lg hover:bg-white hover:border-purple-300 transition-all"
+              className="flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:border-indigo-500"
               title={parentLayout
                 ? 'You’re in the parent view. Show all of Autinerary’s features.'
                 : todayLayout
@@ -444,108 +418,61 @@ useEffect(() => {
                 ? 'You’re in Simple view. Show all features.'
                 : `You’re in ${level === 'full' ? 'Full' : 'Standard'} view. Switch to a simpler layout.`}
             >
-              <Map className="w-4 h-4 pref-icon-anim" />
+              <Map size={16} aria-hidden="true" />
               {parentLayout ? 'Show all features' : todayLayout ? 'Full view' : isSimple ? 'Show more' : 'Simplify'}
             </button>
             {/* How the app looks, in both views (Riipen Labs, Group 26). */}
             <DisplayButton open={display.open} onToggle={display.toggle} />
-            {/* Everything else waits for "Show more", so the first screen offers few
-                choices (Riipen Labs, Group 3: fewer actions at once, and no Reset
-                next to everything). */}
             {!isSimple && (
-              <>
-            <button
-              onClick={() => {
-                const snap = saveSnapshot(`${userName}'s Path, ${new Date().toLocaleDateString()}`, {
-                  ultimateDream,
-                  races: races.map((r: any) => ({ id: r.id, name: r.name, progress: r.progress, category: r.category })),
-                  milestones: pathMilestones.map((m: any) => ({ id: m.id, name: m.name })),
-                  goals: pathData?.userProfile?.goals || [],
-                })
-                setSavedSnapshotName(snap.name)
-                setTimeout(() => setSavedSnapshotName(null), 3000)
-              }}
-              className="flex items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:text-cyan-700 border border-slate-300 rounded-lg hover:bg-white hover:border-cyan-300 transition-all"
-              title="Save this path as a snapshot to compare later"
-            >
-              <Save className="w-4 h-4 pref-icon-anim" />
-              Save snapshot
-            </button>
-            <Link
-              href="/paths/compare"
-              className="flex items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:text-purple-700 border border-slate-300 rounded-lg hover:bg-white hover:border-purple-300 transition-all"
-            >
-              <GitCompare className="w-4 h-4 pref-icon-anim" />
-              Compare
-            </Link>
-            <button
-              onClick={() => setShowResetConfirm(true)}
-              className="flex items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:text-red-600 border border-slate-300 rounded-lg hover:bg-white hover:border-red-300 transition-all"
-            >
-              <RotateCcw className="w-4 h-4 pref-icon-anim" />
-              Reset
-            </button>
-            <button
-              onClick={() => router.push('/onboarding')}
-              className="flex items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:text-slate-800 border border-slate-300 rounded-lg hover:bg-white transition-all"
-              title="Edit your answers. Your progress and saved path are kept. Use Reset to start over."
-            >
-              <Settings className="w-4 h-4 pref-icon-anim" />
-              Re-do Onboarding
-            </button>
-              </>
+              <button
+                type="button"
+                aria-expanded={showPathOptions}
+                aria-controls="path-options"
+                onClick={() => setShowPathOptions(open => !open)}
+                className="flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:border-indigo-500 aria-expanded:border-indigo-700"
+              >
+                <span>More<span className="max-sm:sr-only"> options</span></span>
+                <ChevronDown size={16} className={showPathOptions ? 'rotate-180' : ''} aria-hidden="true" />
+              </button>
             )}
           </div>
         </div>
 
-        {display.open && <DisplayPanel onClose={display.close} />}
-
-        {/* ── Multi-path switcher — paid feature ── */}
-        {serverPaths.length > 1 && (
-          canManageMultiplePaths() ? (
-            <div className="mb-6 flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
-              <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
-                <GitCompare className="w-4 h-4 text-purple-500" /> Your paths
-              </span>
-              <select
-                value={pathData?.id || ''}
-                disabled={switchingPath}
-                onChange={(e) => handleSwitchPath(e.target.value)}
-                className="text-sm bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-400 disabled:opacity-50"
+        {!isSimple && (
+          <div id="path-options" hidden={!showPathOptions}>
+            <div className="surface mb-5 grid gap-1 rounded-xl p-2 text-sm text-slate-700 sm:grid-cols-2 lg:grid-cols-4 [&>*]:flex [&>*]:min-h-[44px] [&>*]:items-center [&>*]:gap-2 [&>*]:rounded-lg [&>*]:px-3 [&>*]:text-left">
+              <button
+                type="button"
+                onClick={() => {
+                  const snap = saveSnapshot(`${userName}'s Path, ${new Date().toLocaleDateString()}`, {
+                    ultimateDream,
+                    // The existing snapshot format uses zero for unknown progress too.
+                    races: races.map(r => ({ id: r.id, name: r.name, progress: r.progress ?? r.savedProgress ?? 0, category: r.category })),
+                    milestones: pathMilestones.map(m => ({ id: m.id, name: m.name })),
+                    goals: pathData?.userProfile?.goals || [],
+                  })
+                  setSavedSnapshotName(snap.name)
+                  setTimeout(() => setSavedSnapshotName(null), 3000)
+                }}
+                className="hover:bg-indigo-50"
+                title="Save this path on this device to compare later"
               >
-                {serverPaths.map((p) => (
-                  <option key={p.pathId} value={p.pathId}>
-                    {p.label}{p.isActive ? ' (active)' : ''}, {p.overallProgress}%
-                  </option>
-                ))}
-              </select>
-              {switchingPath && <Loader2 className="w-4 h-4 animate-spin text-slate-400" />}
-              <Link href="/paths/compare" className="text-xs font-medium text-purple-600 hover:text-purple-700 ml-auto inline-flex items-center gap-1">
-                Compare all <ChevronRight className="w-3 h-3" />
+                <Save size={16} aria-hidden="true" /> Save snapshot
+              </button>
+              <Link href="/paths/compare" className="hover:bg-indigo-50">
+                <GitCompare size={16} aria-hidden="true" /> Compare paths
               </Link>
+              <button type="button" onClick={() => router.push('/onboarding')} className="hover:bg-indigo-50" title="Your progress and saved path are kept.">
+                <Settings size={16} aria-hidden="true" /> Edit setup answers
+              </button>
+              <button type="button" onClick={() => setShowResetConfirm(true)} className="text-red-800 hover:bg-red-50">
+                <RotateCcw size={16} aria-hidden="true" /> Reset path
+              </button>
             </div>
-          ) : (
-            // Existing paths stay visible and the active one keeps working —
-            // locking someone out of data they already created would be worse
-            // than not shipping the gate.
-            <div className="mb-6 flex flex-wrap items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
-              <Lock className="w-4 h-4 text-amber-500 flex-shrink-0" />
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-800">
-                  You have {serverPaths.length} paths saved
-                </p>
-                <p className="text-xs text-slate-500">
-                  Running more than one path at a time is part of Multi-Path Management.
-                </p>
-              </div>
-              {/* This "Learn More" button did nothing (Riipen Labs, Group 31:
-                  "fix the small technical issues"). The paths can be compared. */}
-              <Link href="/paths/compare" className="ml-auto px-4 py-2 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-900 font-semibold rounded-lg hover:shadow-md transition-all text-xs whitespace-nowrap">
-                Compare your paths
-              </Link>
-            </div>
-          )
+          </div>
         )}
+
+        {display.open && <DisplayPanel onClose={display.close} />}
 
         {/* ── No plan yet (setup skipped, Riipen Labs, Group 33): its step one ── */}
         {!isLoadingPath && !pathData && <NoPlanYet variant="card" />}
@@ -557,27 +484,23 @@ useEffect(() => {
 
         {/* ── Your next step: the clear "step one" ── */}
         {pathMilestones.length > 0 && !todayLayout && (
-          <section aria-labelledby="next-step-heading" className="mb-6 rounded-2xl border border-cyan-200 bg-white p-5 shadow-sm">
-            <h2 id="next-step-heading" className="text-xs font-semibold uppercase tracking-wide text-cyan-800">
+          <section aria-labelledby="next-step-heading" className="surface mb-5 grid items-start gap-x-8 rounded-2xl p-5 sm:p-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="min-w-0">
+            <h2 id="next-step-heading" className="text-sm font-bold text-indigo-800">
               {nextMilestone ? (parentLayout ? 'Your next step together' : 'Your next step') : 'Every step done'}
             </h2>
             {nextMilestone ? (
               <>
-                <p className="mt-1 text-lg font-bold text-slate-900">{nextMilestone.name || nextMilestone.title || 'Your next milestone'}</p>
+                <p className="mt-1 text-xl font-bold leading-tight text-slate-900 sm:text-2xl">{nextMilestone.name || nextMilestone.title || 'Your next milestone'}</p>
                 <p className="mt-1 text-sm text-slate-700">
-                  {doneSteps === 0
-                    ? `${pathMilestones.length} small steps in your plan. This is the first.`
-                    : `${doneSteps} of ${pathMilestones.length} steps done.`}{' '}
+                  Open this step for instructions and tools.{' '}
                   {/* Riipen Labs, Group 19: "milestone" was never explained where it appears. */}
                   <Define term="milestone" ask />
                 </p>
-                {/* What the one button leads to (Riipen Labs, Group 7: "one clear
-                    first action" on the dashboard). */}
-                <p className="mt-1 text-sm text-slate-700">Open it to see what to do, and the tools that can help.</p>
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
                   <Link
                     href={`/milestones/${encodeURIComponent(nextMilestone.id)}`}
-                    className="inline-flex items-center gap-1 rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-800"
+                    className="plan-action"
                   >
                     Open this step <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
@@ -614,17 +537,56 @@ useEffect(() => {
                     functions"). */}
                 {/* A plan made in No-AI mode, or when no model answered, comes from the templates (the backend
                     marks each step: nameSource). Say which it was. */}
-                <p className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-600" data-plan-source>
-                  {planFromTemplates
-                    ? 'Your plan’s steps came from our templates for each life area, not from AI. '
-                    : 'Your plan’s steps were written with AI from your answers. '}
-                  <Link href="/help#ai" className="font-medium text-indigo-800 underline underline-offset-2">How Autinerary uses AI</Link>
-                </p>
+                {(planFromTemplates || hasGeneratedSteps) && (
+                  <p className="mt-4 border-t border-slate-200 pt-3 text-sm text-slate-600" data-plan-source>
+                    {planFromTemplates ? 'These steps came from templates, not AI. ' : 'AI helped write steps using your answers. '}
+                    <Link href="/help#ai" className="font-medium text-indigo-800 underline underline-offset-2">How Autinerary uses AI</Link>
+                  </p>
+                )}
               </>
             ) : (
               <p className="mt-1 text-sm text-slate-700">You have done every step in this plan. Well done.</p>
             )}
+            </div>
+            <div className="mt-4 min-w-0 rounded-xl bg-indigo-50 px-4 py-3 lg:mt-0 lg:p-6">
+              <p className="font-bold text-indigo-950">{doneSteps} of {pathMilestones.length} steps done</p>
+              <progress className="my-3 block h-2 w-full overflow-hidden rounded-full" aria-label="Plan progress" value={doneSteps} max={pathMilestones.length} />
+              <Link href="/races" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-indigo-800 hover:underline">View my route in Races <ChevronRight size={16} aria-hidden="true" /></Link>
+            </div>
           </section>
+        )}
+
+        {/* Saved paths remain accessible without displacing the next step on a phone. */}
+        {serverPaths.length > 1 && (
+          <div className="surface mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl px-4 py-3 text-sm text-slate-700">
+            {canManageMultiplePaths() ? (
+              <>
+                <label className="font-bold" htmlFor="active-path">Your paths</label>
+                <select
+                  id="active-path"
+                  value={pathData?.id || ''}
+                  disabled={switchingPath}
+                  onChange={(e) => handleSwitchPath(e.target.value)}
+                  className="min-h-[44px] min-w-0 max-w-full truncate rounded-lg border border-slate-300 bg-white px-3 py-2 text-base disabled:opacity-50"
+                >
+                  {serverPaths.map(p => (
+                    <option key={p.pathId} value={p.pathId}>
+                      {p.label}{p.isActive ? ' (active)' : ''}{p.overallProgress > 0 && p.overallProgress <= 100 ? ` · ${p.overallProgress}%` : ''}
+                    </option>
+                  ))}
+                </select>
+                {switchingPath && <Loader2 className="animate-spin" size={16} aria-label="Opening path" />}
+              </>
+            ) : (
+              <div className="flex min-w-0 items-start gap-2">
+                <Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <p><strong>{serverPaths.length} saved paths.</strong> Multi-Path Management lets you use more than one at a time.</p>
+              </div>
+            )}
+            <Link href="/paths/compare" className="inline-flex min-h-[44px] items-center gap-1 font-bold text-indigo-800 hover:underline sm:ml-auto">
+              Compare your paths <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
         )}
 
         {/* Suggested changes, each naming one step (Adaptation, STEP 73): off
@@ -637,16 +599,14 @@ useEffect(() => {
         {/* ── Quick Links, with All places under them (components/QuickLinks.tsx) ── */}
         {!todayLayout && <QuickLinks audience={prefs.audience} startPath={Boolean(prefs.startPath)} simple={isSimple} />}
 
-        {/* ── Motivational message (mood-aware; reshuffles each visit). The
+        {/* ── Optional daily message. The
              simple view leaves it out, with the dashboard below: Simplify
              changed only the top of the page (Riipen Labs, Group 31). Now
              the simple Path is your next step, four Quick Links and one card. ── */}
         {!isSimple && (
-        <div className="mb-6 bg-indigo-50 border border-indigo-200 rounded-2xl px-6 py-4 flex items-center gap-4 shadow-sm">
-          <div className="flex-shrink-0 w-11 h-11 rounded-full bg-white/70 flex items-center justify-center">
-            <Quote className="w-6 h-6 text-indigo-700" />
-          </div>
-          <p className="text-lg md:text-xl font-semibold text-indigo-950 leading-snug">{motivationalQuote}</p>
+        <div className="pref-gamify mb-5 flex items-start gap-3 border-l-2 border-indigo-400 px-4 py-1">
+          <Quote className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
+          <p className="max-w-3xl leading-snug text-slate-700">{motivationalQuote}</p>
         </div>
         )}
 
@@ -664,86 +624,36 @@ useEffect(() => {
 
         {/* ── 2x2 Dashboard Grid (full view; Races and ResourceHub are Quick Links) ── */}
         {!isSimple && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-
-          {/* ── Card 1: Races ── */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <h2 className="font-bold text-lg text-slate-800 mb-1 flex items-center gap-2">
-              <Target className="w-5 h-5 text-cyan-500" />
-              Races
+        <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+          <section className="surface min-w-0 rounded-2xl p-5 sm:p-6" aria-labelledby="path-goals">
+            <h2 id="path-goals" className="mb-3 flex items-center gap-2 text-lg font-bold">
+              <Target size={20} className="text-indigo-700" aria-hidden="true" /> Your goals
             </h2>
-            <p className="text-sm text-slate-600 mb-4">Your goals, broken into small steps.</p>
-
-            {/* Ultimate Dream & Overall */}
-            <div className="bg-gradient-to-r from-cyan-50 to-purple-50 rounded-xl p-4 mb-4 border border-slate-100">
-              <div className="flex justify-between items-start mb-2">
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Ultimate Dream</p>
-                  <p className="text-sm text-slate-800 font-medium mt-0.5 line-clamp-2">{ultimateDream}</p>
-                </div>
-              </div>
-              <div className="mt-3">
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-slate-500">Overall Progress</span>
-                  <span className="font-bold text-cyan-800">{overallProgress}%</span>
-                </div>
-                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-full transition-all" style={{ width: `${overallProgress}%` }} />
-                </div>
-              </div>
-            </div>
-
-            {/* Empty state — no demo races */}
-            {races.length === 0 && (
-              <div className="text-center py-6">
-                <p className="text-sm text-slate-500 mb-3">No races yet: your goals become races once your path is generated.</p>
-                <Link href="/onboarding" className="text-sm font-semibold text-cyan-800 underline underline-offset-2">Complete onboarding →</Link>
-              </div>
+            {ultimateDream && <p className="mb-3 rounded-lg bg-indigo-50 p-3 text-indigo-950">{ultimateDream}</p>}
+            {races.length === 0 ? (
+              <Link href="/onboarding" className="inline-flex min-h-[44px] items-center font-bold text-indigo-800 hover:underline">Set up your first goal</Link>
+            ) : (
+              <>
+                <ul className="divide-y divide-slate-200">
+                  {races.map(race => (
+                    <li key={race.id}>
+                      <Link href="/races" className="block min-h-[44px] py-3 text-slate-800 hover:text-indigo-800">
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span>{race.name}</span>
+                          {race.progress !== null && <strong className="shrink-0 text-sm tabular-nums">{race.progress}%</strong>}
+                        </span>
+                        {race.progress !== null && <progress className="mt-2 block h-2 w-full" aria-label={race.name} max={100} value={race.progress} />}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/races" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-indigo-800 hover:underline">
+                  See all steps in Races <ChevronRight size={16} aria-hidden="true" />
+                </Link>
+              </>
             )}
+          </section>
 
-            {/* Career Races */}
-            {careerRaces.length > 0 && (
-              <div className="mb-3">
-                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Career Race(s)</p>
-                {careerRaces.map((race: any) => (
-                  <Link key={race.id} href="/races" className="block mb-2">
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm text-slate-700">{race.name}</span>
-                      <span className="text-xs font-bold text-cyan-800">{race.progress}%</span>
-                    </div>
-                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                      <div className={`h-full bg-gradient-to-r ${race.color} rounded-full`} style={{ width: `${race.progress}%` }} />
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-
-            {/* Education Races */}
-            {educationRaces.length > 0 && (
-              <div className="mb-3">
-                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Education Race(s)</p>
-                {educationRaces.map((race: any) => (
-                  <Link key={race.id} href="/races" className="block mb-2">
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm text-slate-700">{race.name}</span>
-                      <span className="text-xs font-bold text-purple-600">{race.progress}%</span>
-                    </div>
-                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                      <div className={`h-full bg-gradient-to-r ${race.color} rounded-full`} style={{ width: `${race.progress}%` }} />
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-
-            <Link href="/races" className="flex items-center justify-center gap-1 text-sm text-cyan-800 hover:text-cyan-900 font-medium mt-2 py-2 rounded-lg hover:bg-cyan-50 transition-colors">
-              See all races&apos; progress <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          {!isSimple && (
-          <>
           {/* ── Card 2: Life Stats ── */}
           <div>
             <LifeStatsCard />
@@ -751,42 +661,31 @@ useEffect(() => {
               href="/stats"
               className="mt-3 flex items-center justify-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm"
             >
-              <TrendingUp className="w-4 h-4 text-emerald-500" />
-              Stats Breakdown
+              <TrendingUp className="h-4 w-4 text-indigo-700" aria-hidden="true" />
+              View your stats
             </Link>
           </div>
 
           {/* ── Card 3: Your People (Hare World) ── */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <h2 className="font-bold text-lg text-slate-800 mb-1 flex items-center gap-2">
-              <Users className="w-5 h-5 text-purple-500" />
-              Your People
+          <div className="surface min-w-0 rounded-2xl p-5 sm:p-6">
+            <h2 className="mb-2 flex items-center gap-2 text-lg font-bold">
+              <Users size={20} className="text-indigo-700" aria-hidden="true" />
+              Your people
             </h2>
-            <p className="text-xs text-slate-500 mb-4">
-              Role models, mentors &amp; friends you&apos;ve connected with. Manage them in Pit Stop.
-            </p>
-
-            {!hasAnyPeople && (
-              <div className="text-center py-6">
-                <p className="text-sm text-slate-500 mb-3">No connections yet. Find role models, mentors, and peers in Hare World.</p>
-                <Link href="/hare-world" className="text-sm font-semibold text-purple-600 underline underline-offset-2">
-                  Meet people →
-                </Link>
-              </div>
-            )}
+            <p className="mb-3 text-slate-700">{hasAnyPeople ? 'Manage your connections in Pit Stop.' : 'Find role models, mentors and peers in Hare World.'}</p>
 
             {([
-              { label: 'Role Models', list: roleModels, chip: 'bg-purple-50 border-purple-100', av: 'from-purple-400 to-pink-400' },
-              { label: 'Mentors', list: mentors, chip: 'bg-cyan-50 border-cyan-100', av: 'from-cyan-400 to-blue-400' },
-              { label: 'Friends / Family', list: friendsFam, chip: 'bg-pink-50 border-pink-100', av: 'from-pink-400 to-rose-400' },
+              { label: 'Role models', list: roleModels },
+              { label: 'Mentors', list: mentors },
+              { label: 'Friends and family', list: friendsFam },
             ] as const).map(group => group.list.length > 0 && (
               <div key={group.label} className="mb-4">
-                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">{group.label}</p>
+                <p className="mb-2 text-sm font-bold text-slate-700">{group.label}</p>
                 <div className="flex gap-3 flex-wrap">
                   {group.list.slice(0, 4).map((p: any) => {
                     const inner = (
                       <>
-                        <div className={`w-8 h-8 rounded-full bg-gradient-to-br ${group.av} flex items-center justify-center text-xs font-bold text-white`}>
+                        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-indigo-50 text-sm font-bold text-indigo-900">
                           {p.icon && p.icon !== '👤' ? p.icon : initialsOf(p.name)}
                         </div>
                         <div>
@@ -796,11 +695,11 @@ useEffect(() => {
                       </>
                     )
                     return p.target_user_id ? (
-                      <Link key={p.id} href={`/friend/${p.target_user_id}`} className={`flex items-center gap-2 rounded-lg px-3 py-2 border ${group.chip} hover:shadow-sm transition-all`}>
+                      <Link key={p.id} href={`/friend/${p.target_user_id}`} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 hover:border-indigo-500">
                         {inner}
                       </Link>
                     ) : (
-                      <div key={p.id} className={`flex items-center gap-2 rounded-lg px-3 py-2 border ${group.chip}`}>
+                      <div key={p.id} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2">
                         {inner}
                       </div>
                     )
@@ -809,40 +708,25 @@ useEffect(() => {
               </div>
             ))}
 
-            {hasAnyPeople && (
-              <Link href="/hare-world" className="flex items-center justify-center gap-1 text-sm text-purple-600 hover:text-purple-700 font-medium mt-2 py-2 rounded-lg hover:bg-purple-50 transition-colors">
-                See all people <ChevronRight className="w-4 h-4" />
-              </Link>
-            )}
+            <Link href="/hare-world" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-indigo-800 hover:underline">
+              {hasAnyPeople ? 'See all people' : 'Meet people'} <ChevronRight size={16} aria-hidden="true" />
+            </Link>
           </div>
 
-          </>
-          )}
-
           {/* ── Card 4: Your Resources ── */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <h2 className="font-bold text-lg text-slate-800 mb-4 flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-cyan-700" aria-hidden="true" />
-              Your Resources
+          <div className="surface rounded-2xl p-5 sm:p-6">
+            <h2 className="mb-2 flex items-center gap-2 text-lg font-bold">
+              <MapPin size={20} className="text-indigo-700" aria-hidden="true" />
+              Your resources
             </h2>
-
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-100 to-purple-100 flex items-center justify-center mb-4">
-                <MapPin className="w-8 h-8 text-cyan-700" aria-hidden="true" />
-              </div>
-              <p className="text-sm text-slate-700 mb-1 font-medium">Services and places for your goals</p>
-              <p className="text-xs text-slate-600 mb-4 max-w-[250px]">
-                Search places near you, rated by people with similar norms, and find the ones you saved. They open in ResourceHub.
-              </p>
-            </div>
-
+            <p className="mb-3 text-slate-700">Find services for school, work or daily life, read reviews and revisit places you saved.</p>
             <a
               href={goHubHref('/')}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-1 text-sm text-cyan-800 hover:text-cyan-900 font-medium py-2 rounded-lg hover:bg-cyan-50 transition-colors"
+              className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-indigo-800 hover:underline"
             >
-              Open ResourceHub <ChevronRight className="w-4 h-4" />
+              Open ResourceHub <span className="sr-only">in a new tab</span><ChevronRight size={16} aria-hidden="true" />
             </a>
           </div>
         </div>
@@ -851,13 +735,13 @@ useEffect(() => {
         {!isSimple && (
           <>
         {/* ── Life Path Models ── */}
-        <div id="life-path-models" className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-8 scroll-mt-6">
+        <div id="life-path-models" className="surface mb-5 rounded-2xl p-5 sm:p-6">
           <h2 className="font-bold text-lg text-slate-800 mb-4 flex items-center gap-2">
-            <Compass className="w-5 h-5 text-cyan-500" /> Life Path Models
+            <Compass size={20} className="text-indigo-700" aria-hidden="true" /> Life Path Models
           </h2>
 
           {chosenModel ? (
-            <div className="rounded-xl border border-cyan-200 bg-cyan-50/60 p-4">
+            <div className="rounded-xl bg-indigo-50 p-4">
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-cyan-700">
@@ -899,19 +783,14 @@ useEffect(() => {
           ) : (
             // Paths created before the model was recorded have nothing to name,
             // and guessing one after the fact would be fiction.
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-sm text-slate-600">
-                This path wasn&apos;t started from a Life Path Model. Or was created before we
-                started recording it. Browse the Path Market to follow one.
-              </p>
-            </div>
+            <p className="text-slate-700">Browse example paths and choose one to follow in the Path Market.</p>
           )}
 
           <Link
             href="/path-market"
-            className="mt-4 flex items-center justify-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm"
+            className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-indigo-800 hover:underline"
           >
-            <Store className="w-4 h-4 text-purple-700" aria-hidden="true" />
+            <Store size={16} aria-hidden="true" />
             Path Market
           </Link>
         </div>
@@ -926,22 +805,20 @@ useEffect(() => {
              "Learn More" button did nothing; Riipen Labs, Group 3.) The parent
              view shows the children themselves instead (ParentFamilyCard). ── */}
         {(!isSimple || prefs.audience === 'child' || prefs.audience === 'family') && !parentLayout && !todayLayout && (
-          <div className="bg-gradient-to-r from-slate-800 to-slate-900 rounded-2xl p-6 text-white shadow-lg">
+          <div className="surface rounded-2xl p-5 sm:p-6">
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-md">
-                  <Users className="w-6 h-6 text-white" aria-hidden="true" />
-                </div>
+                <Users size={20} className="shrink-0 text-indigo-700" aria-hidden="true" />
                 <div>
                   <h2 className="font-bold text-lg">Planning for someone else?</h2>
-                  <p className="text-sm text-slate-300">
-                    Parents and guardians can add a family member and manage their path, from the Family page.
+                  <p className="text-slate-700">
+                    Parents and guardians can add a family member and manage their path.
                   </p>
                 </div>
               </div>
               <Link
                 href="/family"
-                className="px-4 py-2.5 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-900 font-semibold rounded-xl hover:shadow-lg transition-all text-sm whitespace-nowrap"
+                className="inline-flex min-h-[44px] shrink-0 items-center text-sm font-bold text-indigo-800 hover:underline"
               >
                 Open Family
               </Link>

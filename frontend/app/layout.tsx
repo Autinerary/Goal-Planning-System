@@ -121,7 +121,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen animated-gradient">
+      <body className="min-h-screen">
         {/* The first thing a keyboard reaches: past the menus to the page (WCAG 2.4.1). */}
         <a
           href="#main-content"

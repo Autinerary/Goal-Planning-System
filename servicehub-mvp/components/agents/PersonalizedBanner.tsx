@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Sparkles, X } from 'lucide-react'
+import { Compass, X } from 'lucide-react'
 
 interface BarrierItem {
   id: string
@@ -39,15 +39,13 @@ export default function PersonalizedBanner() {
   const searchQuery = profile.barriers.map((b) => b.id).join(',')
 
   return (
-    <div className="bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 border border-purple-200 rounded-xl p-4 mb-6 flex items-start gap-3">
-      <div className="flex-shrink-0 w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center">
-        <Sparkles className="w-4 h-4 text-white" />
-      </div>
+    <div className="hub-sheet mb-6 flex items-start gap-3 p-4">
+      <Compass size={22} className="shrink-0 text-indigo-700" aria-hidden="true" />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-purple-900">
-          Personalised for your journey
+        <p className="font-bold text-slate-900">
+          Based on your profile
         </p>
-        <p className="text-sm text-purple-700 mt-0.5">
+        <p className="mt-1 text-slate-700">
           Showing resources relevant to{' '}
           <span className="font-medium">{categories.join(', ')}</span>
           {profile.goals?.length > 0 && (
@@ -56,14 +54,14 @@ export default function PersonalizedBanner() {
         </p>
         <Link
           href={`/search?barriers=${searchQuery}`}
-          className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-purple-600 hover:text-purple-800 underline"
+          className="mt-2 inline-flex items-center text-sm font-bold text-indigo-800 underline"
         >
-          Search all matching resources →
+          Search all matching resources
         </Link>
       </div>
       <button
         onClick={() => setDismissed(true)}
-        className="flex-shrink-0 text-purple-400 hover:text-purple-700 transition-colors"
+        className="grid shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
         aria-label="Dismiss"
       >
         <X className="w-4 h-4" />

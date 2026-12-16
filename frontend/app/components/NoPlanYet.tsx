@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Route } from 'lucide-react'
 import { goHubHref } from '@/lib/serviceHub'
 import { browserTimeZone } from '@/lib/reminderSchedule'
 import { dayKey } from '@/lib/disclosure'
@@ -60,18 +60,18 @@ export default function NoPlanYet({ what, variant = 'page' }: { what?: string; v
           the plan "does not explain what a path even does, and just has a
           button to create the path"; skipping "seems [to affect] the future
           path creation"; Group 19: "path" was never defined). */}
-      <p className="mt-1 text-sm text-slate-700">
-        {what ? `${what} once you make your plan. ` : ''}Making it takes two questions, about two minutes: who it is for, and one
-        goal. Then your goal becomes small, clear steps. Skipping setup lost nothing: answers you gave are kept on the device you used.{' '}
+      <p className="mt-2 leading-relaxed text-slate-700">
+        {what ? `${what} once you make your plan. ` : ''}Tell us who it’s for and one goal. We’ll break it into steps.
+        If you skipped setup, the answers you gave are still on this device.{' '}
         <Define term="path" ask />
       </p>
       <Link
         href="/onboarding"
-        className="mt-3 inline-flex items-center gap-1 rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-800"
+        className="plan-action mt-5"
       >
         Make my plan <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </Link>
-      <p className="mt-4 text-sm text-slate-700">
+      <p className="mt-5 border-t border-slate-200 pt-4 text-sm leading-relaxed text-slate-700">
         These work without a plan:{' '}
         <a href={goHubHref('/search')} className="font-medium text-indigo-800 underline underline-offset-2">find services</a>,{' '}
         <a href={goHubHref('/community')} className="font-medium text-indigo-800 underline underline-offset-2">questions and answers in Tidbits</a>,{' '}
@@ -82,9 +82,10 @@ export default function NoPlanYet({ what, variant = 'page' }: { what?: string; v
   )
   if (variant === 'card') return <NoPlanCard body={body} />
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
-      <section aria-labelledby="no-plan-heading" className="max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 id="no-plan-heading" className="text-xl font-bold text-slate-900">No plan yet</h1>
+    <div className="plan-shell py-8 sm:py-16">
+      <section aria-labelledby="no-plan-heading" className="surface mx-auto max-w-2xl rounded-2xl p-6 sm:p-9">
+        <Route aria-hidden="true" className="mb-4 text-indigo-700" size={30} />
+        <h1 id="no-plan-heading" className="plan-title">Start with one goal</h1>
         {body}
       </section>
     </div>
@@ -113,9 +114,8 @@ function NoPlanCard({ body }: { body: React.ReactNode }) {
     setNote((await act(action)) ? ok : 'That didn’t save just now. Please try again.')
   }
   return (
-    <section aria-labelledby="no-plan-heading" className="mb-6 rounded-2xl border border-cyan-200 bg-white p-5 shadow-sm">
-      <h2 id="no-plan-heading" className="text-xs font-semibold uppercase tracking-wide text-cyan-800">Your first step</h2>
-      <p className="mt-1 text-lg font-bold text-slate-900">Make your plan</p>
+    <section aria-labelledby="no-plan-heading" className="surface mb-6 rounded-2xl p-5 sm:p-6">
+      <h2 id="no-plan-heading" className="text-xl font-bold text-slate-900">Start with one goal</h2>
       {body}
       <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-200 pt-3 text-sm text-slate-800">
         <span>Not now?</span>

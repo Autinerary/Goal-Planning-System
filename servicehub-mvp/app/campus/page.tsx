@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { GraduationCap } from 'lucide-react'
+import { ChevronRight, GraduationCap } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { INSTITUTIONS, campusTown } from '@/lib/campus'
@@ -18,34 +18,36 @@ export default function CampusesPage() {
     { heading: 'Colleges', items: INSTITUTIONS.filter((i) => i.kind === 'college') },
   ]
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
-      <main className="flex-1">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main id="main-content" className="flex-1">
+        <div className="hub-shell py-6 sm:py-8">
           <div className="flex items-center gap-3 mb-2">
-            <GraduationCap className="w-8 h-8 text-blue-700" aria-hidden="true" />
-            <h1 className="text-3xl font-bold text-gray-900">Near a college or university</h1>
+            <GraduationCap className="h-7 w-7 shrink-0 text-indigo-700" aria-hidden="true" />
+            <h1 className="hub-title">Near a college or university</h1>
           </div>
           <p className="max-w-2xl text-gray-700">
-            Places near each campus in Ontario: study spots, cafés, counselling, doctors, swimming and job programs, for
-            students and the people who support them. Choose a school.
+            Choose an Ontario school to look for study spots, cafés, counselling, doctors, swimming or job programs near campus.
           </p>
           {groups.map((g) => (
             <section key={g.heading} aria-labelledby={`campus-${g.heading}`} className="mt-8">
               <h2 id={`campus-${g.heading}`} className="text-xl font-semibold text-gray-900">
                 {g.heading}
               </h2>
-              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {g.items.map((i) => (
                   <li key={i.slug}>
                     <Link
                       href={`/campus/${i.slug}`}
-                      className="block rounded-lg border border-gray-200 bg-white px-4 py-3 text-gray-900 hover:border-blue-300 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="hub-sheet flex h-full items-center justify-between gap-2 px-4 py-3 hover:border-indigo-500"
                     >
-                      <span className="block font-medium">{i.name}</span>
-                      <span className="block text-sm text-gray-600">
-                        {i.campuses.length === 1 ? campusTown(i.campuses[0]) || '1 campus' : `${i.campuses.length} campuses`}
+                      <span>
+                        <strong className="block leading-snug text-slate-900">{i.name}</strong>
+                        <span className="mt-1 block text-sm text-slate-600">
+                          {i.campuses.length === 1 ? campusTown(i.campuses[0]) || '1 campus' : `${i.campuses.length} campuses`}
+                        </span>
                       </span>
+                      <ChevronRight size={16} className="shrink-0 text-indigo-700" aria-hidden="true" />
                     </Link>
                   </li>
                 ))}

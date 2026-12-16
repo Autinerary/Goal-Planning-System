@@ -9,7 +9,7 @@ import type { TeamState } from '@/lib/team'
 import type { Understood } from '@/lib/search/understand'
 import type { FoundItem } from '@/app/api/search/found/route'
 
-const PLACE = ['Most matching', '2nd', '3rd']
+const PLACE = ['Closest match', 'Second match', 'Third match']
 const KIND: Record<FoundItem['kind'], string> = {
   review: 'A review',
   comment: 'A comment',
@@ -22,7 +22,7 @@ const KIND: Record<FoundItem['kind'], string> = {
 function Rank({ n, label }: { n: number; label: string }) {
   return (
     <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-900">
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-700 text-xs font-bold text-white" aria-hidden="true">
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-900" aria-hidden="true">
         {n}
       </span>
       {label}
@@ -108,21 +108,22 @@ export default function FoundSummary({
 
   if (top.length === 0) return null
   return (
-    <section aria-labelledby="found-heading" className="mb-6 rounded-xl border border-gray-200 bg-gray-50 p-5">
-      <h2 id="found-heading" className="text-2xl font-bold text-gray-900">
-        Here&apos;s what we found!
-      </h2>
+    <section aria-labelledby="found-heading" className="mb-6 border-b border-slate-300 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <h2 id="found-heading" className="text-xl font-bold text-slate-900">Matches for your search</h2>
+        <a href="#all-results" className="inline-flex items-center text-sm font-bold text-indigo-800 underline">Skip to all results</a>
+      </div>
 
-      <div className="mt-5">
+      <div className="mt-1">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
-            <Users className="h-5 w-5 text-blue-800" aria-hidden="true" /> Meet and sign on with these services today!
+            <Users className="h-5 w-5 shrink-0 text-indigo-800" aria-hidden="true" /> Services to compare
           </h3>
           <Link href="/my-resources" className="text-sm font-medium text-blue-800 underline">
             Go to Build a Team
           </Link>
         </div>
-        <ol className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <ol className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {top.map((s, i) => (
             <li key={s.id} className="flex flex-col">
               <Rank n={i + 1} label={PLACE[i]} />
@@ -147,7 +148,7 @@ export default function FoundSummary({
 
       <div className="mt-6">
         <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
-          <MessageSquare className="h-5 w-5 text-blue-800" aria-hidden="true" /> Check out community members&apos; experiences and advice for these services!
+          <MessageSquare className="h-5 w-5 shrink-0 text-indigo-800" aria-hidden="true" /> Community experiences and advice
         </h3>
         {found === null ? (
           <p className="mt-2 text-sm text-gray-700">Looking…</p>
@@ -160,7 +161,7 @@ export default function FoundSummary({
             .
           </p>
         ) : (
-          <ol className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <ol className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {found.experiences.map((item, i) => (
               <li key={item.href} className="flex flex-col">
                 <Rank n={i + 1} label={i === 0 ? 'Most relevant' : PLACE[i]} />
@@ -173,7 +174,7 @@ export default function FoundSummary({
 
       <div className="mt-6">
         <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
-          <BookOpen className="h-5 w-5 text-blue-800" aria-hidden="true" /> Read and learn about related information!
+          <BookOpen className="h-5 w-5 shrink-0 text-indigo-800" aria-hidden="true" /> Related reading
         </h3>
         {found === null ? (
           <p className="mt-2 text-sm text-gray-700">Looking…</p>
@@ -186,7 +187,7 @@ export default function FoundSummary({
             .
           </p>
         ) : (
-          <ol className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <ol className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {found.info.map((item, i) => (
               <li key={item.href} className="flex flex-col">
                 <Rank n={i + 1} label={i === 0 ? 'Most relevant' : PLACE[i]} />
@@ -198,7 +199,7 @@ export default function FoundSummary({
       </div>
 
       <details className="mt-6 rounded-lg border border-gray-200 bg-white p-4">
-        <summary className="cursor-pointer text-lg font-semibold text-gray-900">How we picked these</summary>
+        <summary className="min-h-[44px] cursor-pointer py-2 font-bold text-slate-900">How we picked these</summary>
         <ul className="mt-3 list-disc space-y-1.5 pl-6 text-sm text-gray-800">
           <li>
             <span className="font-medium">Services:</span> the words you typed (in a service&apos;s name counts most, then its
@@ -209,7 +210,7 @@ export default function FoundSummary({
             Then ratings from people who have used them; a tie goes to the one with more ratings.
           </li>
           <li>
-            <span className="font-medium">Experiences and advice:</span> the reviews of these three that people found most
+            <span className="font-medium">Experiences and advice:</span> the reviews of these services that people found most
             helpful, then Tidbits that talk about them, then other reviews and comments.
           </li>
           <li>

@@ -35,7 +35,9 @@ assert.equal(orderForAnswers(items, { soon: 'today', age: 'adult' })[0].id, 'the
 
 // Every answer can be sent as an event, and the funnel report counts it.
 const funnel = readFileSync(new URL('./funnel.ts', import.meta.url), 'utf8')
-const pattern = new RegExp(funnel.match(/START_REFINE_STEP = \/(.+)\/\n/)[1])
+const declaration = funnel.match(/START_REFINE_STEP = \/(.+)\/\r?\n/)
+assert.ok(declaration, 'The Start Here event pattern must be defined in the funnel')
+const pattern = new RegExp(declaration[1])
 const report = readFileSync(new URL('../../backend/scripts/onboarding_funnel.py', import.meta.url), 'utf8')
 for (const q of REFINE_QUESTIONS) {
   for (const o of q.options) {

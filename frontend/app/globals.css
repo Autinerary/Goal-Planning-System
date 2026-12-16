@@ -84,7 +84,7 @@ html[data-font-scale="xlarge"] { font-size: 20px; }
    (characters, emoji avatars) are turned back again, so they look as they
    are. The filter is on <html>, which does not break fixed positioning. */
 html[data-dark-mode="on"] {
-  filter: invert(1) hue-rotate(180deg) contrast(0.92);
+  --display-dark: invert(1) hue-rotate(180deg) contrast(0.92);
   background: #fff;
 }
 html[data-dark-mode="on"] img,
@@ -105,7 +105,7 @@ html[data-dark-mode="on"] .keep-colors .keep-colors {
    a button keeps its own colours: recolouring every link turned white text
    on indigo, like the plan tabs, into dark blue on indigo (Riipen Labs,
    Group 32). Grey text and pale borders get darker instead. */
-html[data-high-contrast="on"] body { filter: contrast(1.15); }
+html[data-high-contrast="on"] { --display-contrast: 1.15; }
 /* Colour strength, from softest to brightest (the team's planning note,
    October 2026: "dull or brighten the colors"). Softer was Soft colours
    (Riipen Labs, Group 16: "bright, vibrant icons which may not be friendly
@@ -113,15 +113,15 @@ html[data-high-contrast="on"] body { filter: contrast(1.15); }
    included; text stays as dark as it was, because saturate() keeps each
    colour's lightness. On <html>, like dark mode, so fixed parts (the tour's
    card, dialogs) stay where they are; with dark mode, both filters in one. */
-html[data-color-strength="softest"] { filter: saturate(0.25); }
-html[data-color-strength="soft"] { filter: saturate(0.5); }
-html[data-color-strength="bright"] { filter: saturate(1.3); }
-html[data-color-strength="brightest"] { filter: saturate(1.6); }
-html[data-dark-mode="on"][data-color-strength="softest"] { filter: invert(1) hue-rotate(180deg) contrast(0.92) saturate(0.25); }
-html[data-dark-mode="on"][data-color-strength="soft"] { filter: invert(1) hue-rotate(180deg) contrast(0.92) saturate(0.5); }
-html[data-dark-mode="on"][data-color-strength="bright"] { filter: invert(1) hue-rotate(180deg) contrast(0.92) saturate(1.3); }
-html[data-dark-mode="on"][data-color-strength="brightest"] { filter: invert(1) hue-rotate(180deg) contrast(0.92) saturate(1.6); }
-html[data-high-contrast="on"] a:not([class*="bg-"]):not([class*="text-white"]) { color: #0b3d91; }
+html[data-color-strength="softest"] { --display-saturation: .25; }
+html[data-color-strength="soft"] { --display-saturation: .5; }
+html[data-color-strength="bright"] { --display-saturation: 1.3; }
+html[data-color-strength="brightest"] { --display-saturation: 1.6; }
+/* Keep all three effects on the root, not on a fixed popup's containing block. */
+html:is([data-high-contrast="on"], [data-dark-mode="on"], [data-color-strength^="soft"], [data-color-strength^="bright"]) {
+  filter: contrast(var(--display-contrast, 1)) var(--display-dark, brightness(1)) saturate(var(--display-saturation, 1));
+}
+html[data-high-contrast="on"] a:not([class*="bg-"]):not([class*="text-white"]):not(.plan-action, .race-page a) { color: #0b3d91; }
 html[data-high-contrast="on"] :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-gray-400, .text-gray-500, .text-gray-600) { color: #1e293b; }
 html[data-high-contrast="on"] :is(.border-slate-100, .border-slate-200, .border-gray-100, .border-gray-200, .border-white\/40, .border-white\/50) { border-color: #64748b; }
 
@@ -177,7 +177,7 @@ html[data-underline-links="on"] a { text-decoration: underline; }
   :is(button, [role="button"]):not([class*="underline"]):not(.tap-dense *) {
     min-width: 44px;
   }
-  :is(button, a, summary)[class*="underline"]:not(.tap-dense *) {
+  :is(button, a, summary).underline:not(.tap-dense *) {
     padding-block: 0.75rem;
     margin-block: -0.75rem;
   }
@@ -320,15 +320,17 @@ html[data-view-energy="3"] .anim-bell--alert { animation: bell-ring 0.9s ease-in
   animation: spin 1s linear infinite;
 }
 
-/* Button hover effects */
-button:hover:not(:disabled) {
-  transition: background-color 0.2s ease;
+/* Never lower the contrast of a link (or the whole card it wraps) on hover. */
+:where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid rgb(var(--c-blue-700));
+  outline-offset: 3px;
 }
 
-/* Link hover */
-a:hover {
-  opacity: 0.8;
+:where(a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-top: calc(var(--nav-h, 0px) + 1rem);
 }
+
+:where(h1, h2, h3, h4) { text-wrap: pretty; overflow-wrap: anywhere; }
 
 /* Table styling */
 table {
@@ -437,25 +439,23 @@ table {
 @layer components {
   .surface {
     background-color: #ffffff;
-    border: 1px solid rgb(226 232 240);      /* slate-200 hairline */
-    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+    border: 1px solid var(--rule);
+    box-shadow: 0 2px 4px rgb(19 47 35 / 0.025);
   }
 
   .surface-raised {
     background-color: #ffffff;
-    border: 1px solid rgb(226 232 240);
-    box-shadow: 0 4px 6px -1px rgb(15 23 42 / 0.08), 0 10px 24px -6px rgb(15 23 42 / 0.12);
+    border: 1px solid var(--rule);
+    box-shadow: 0 8px 24px rgb(19 47 35 / 0.07);
   }
 
   .surface-veil {
-    background-color: rgb(255 255 255 / 0.55);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgb(255 255 255 / 0.6);
+    background-color: rgb(255 255 255 / 0.84);
+    border: 1px solid var(--rule);
   }
 
   .surface-chrome {
-    background-color: rgb(255 255 255 / 0.85);
+    background-color: rgb(255 255 255 / 0.96);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-color: rgb(226 232 240);
@@ -478,28 +478,56 @@ table {
   }
 }
 
-/* ── Animated gradient background ──────────────────────────────────
- * Applied to <body> so every page gets the shifting gradient as its
- * base. Individual page wrappers (calendar, milestones) inherit it;
- * white cards sit on top as normal.
- * ----------------------------------------------------------------- */
-@keyframes gradientShift {
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+/* Quiet paper on the default theme. Other palettes and the optional sky
+   layer keep their own imagery; no screen needs a moving wallpaper. */
+:root { --rule: #d7e0dd; --gutter: clamp(.75rem, 3.5vw, 3rem); }
+html:not([data-dyslexia-font="on"]) .landing-heading { font-family: var(--font-display), Georgia, serif; }
+html:not([data-theme]) body, html[data-theme="earthy"] body {
+  background: #f6f8f5;
+  background: color-mix(in srgb, var(--page-bg) 32%, white);
 }
-/* On the default colour theme only (earthy: lib/preferences.ts themeOf; before the preferences load, the head script
-   sets data-theme only for a theme someone chose). A colour theme someone picked keeps its own sky (themes.css): on
-   it the class does nothing and the page shows the theme's background, as before. */
-html:not([data-theme]) .animated-gradient,
-html[data-theme="earthy"] .animated-gradient {
-  background: linear-gradient(-45deg, #eef2ff, #ede9fe, #f5f3ff, #ecfeff, #cffafe, #f0f9ff, #ede9fe);
-  background-size: 400% 400%;
-  animation: gradientShift 18s ease infinite;
+.plan-shell { width: 100%; max-width: 90rem; margin-inline: auto; padding-inline: var(--gutter); overflow-wrap: anywhere; }
+.plan-title { font-size: clamp(1.5rem, 2.5vw, 1.875rem); line-height: 1.2; font-weight: bold; letter-spacing: -.025em; color: var(--page-fg); }
+.plan-action { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .5rem; border-radius: .6rem; padding: .625rem 1rem; font-weight: 700; background: rgb(var(--c-indigo-700)); color: white; }
+.plan-action:hover { background: rgb(var(--c-indigo-800)); }
+/* Fit the navigation to the available text width. The accessibility settings
+  change rem sizes without changing the viewport's media breakpoints. */
+.plan-bar { container: plan-bar / inline-size; }
+.plan-tabs a {
+  display: flex; min-width: 0; min-height: 44px; align-items: center; justify-content: center; gap: .42rem;
+  padding: .5rem .85rem; border-bottom: 3px solid transparent; color: #455561;
+  font-size: .9375rem; font-weight: 700; line-height: 1.2; text-align: center;
 }
-/* Freeze the gradient for users who prefer reduced motion. */
-html:not([data-theme])[data-reduce-motion="on"] .animated-gradient,
-html[data-theme="earthy"][data-reduce-motion="on"] .animated-gradient {
-  animation: none;
-  background: #eef2ff;
+.plan-tabs a:hover { background: rgb(var(--c-indigo-50)); }
+.plan-tabs a[aria-current] { border-color: rgb(var(--c-indigo-700)); color: rgb(var(--c-indigo-800)); }
+.plan-tabs a:focus-visible { outline-offset: -3px; }
+.plan-tabs svg { flex-shrink: 0; }
+@container plan-bar (width < 48em) {
+  .plan-tabs a { padding: .5rem .125rem; font-size: .8125rem; }
+  .plan-tabs[data-places] a { flex-direction: column; }
+  .plan-tabs:not([data-places]) svg { display: none; }
+  .plan-tabs[data-count="6"] { grid-template-columns: 1fr .82fr 1.23fr; }
+}
+@container plan-bar (width < 22em) {
+  .plan-tabs:is([data-places], [data-count="4"]) { grid-template-columns: 1fr 1fr; }
+  .plan-tabs[data-places] a { flex-direction: row; }
+}
+@container plan-bar (width < 18em) {
+  .plan-brand img { display: none; }
+  .plan-nav-main { column-gap: 0; }
+  .plan-nav-main > button { padding-inline: 0; }
+}
+@container plan-bar (width < 72em) {
+  .app-tools {
+    display: none; position: absolute; right: var(--gutter); top: calc(100% + .25rem);
+    width: min(24rem, 100% - 2 * var(--gutter)); max-height: calc(100dvh - var(--nav-h, 4rem) - 1rem);
+    overflow-y: auto; padding: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .375rem;
+    background: white; border-radius: .875rem; border: 1px solid var(--rule); box-shadow: 0 8px 30px #152c2521;
+  }
+  .app-tools[data-open="true"] { display: grid; }
+  .app-tools > :is(button, a), .app-tools > div > button { width: 100%; min-height: 48px; }
+}
+@container plan-bar (width >= 72em) {
+  .app-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
+  .app-tools-toggle { display: none; }
 }

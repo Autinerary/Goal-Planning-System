@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 274" fill="none">
+  <title>A campus, a park and an office connected by a path</title>
+  <defs>
+    <clipPath id="land"><path d="M15 119C10 62 89 19 165 17c75-2 86 35 160 24 66-10 106 35 105 93-1 72-89 129-180 127-68-1-75-22-141-16C43 250 3 206 15 119Z"/></clipPath>
+    <pattern id="windows" x="0" y="0" width="13" height="16" patternUnits="userSpaceOnUse">
+      <path fill="#224d49" d="M0 0h7v10H0z"/><path fill="#86b4af" d="M2 0h5v8H2z"/>
+    </pattern>
+    <g id="tree">
+      <ellipse cx="4" cy="0" rx="14" ry="4" fill="#42765a" opacity=".34"/>
+      <path d="M-3-10C-27-15-10-52 0-52s27 37 3 42Z" fill="#367861"/>
+      <path d="M0-52c10 0 27 37 3 42H0Z" fill="#185143"/>
+      <path d="M0-23V0" stroke="#203f38" stroke-width="3"/>
+    </g>
+    <g id="maple">
+      <ellipse cx="6" rx="18" ry="5" fill="#42765a" opacity=".34"/>
+      <path d="M-16-14C-29-24-13-51 0-51s29 27 16 37C8-8-8-8-16-14Z" fill="#d87745"/>
+      <path d="M0-35V0m0-17-9-9m9 3 7-7" stroke="#683f28" stroke-width="2.4"/>
+    </g>
+    <g id="pine">
+      <path d="M0-25V1" stroke="#29503d" stroke-width="3"/>
+      <path d="M0-64-13-30h7L-19-9h38L6-30h7Z" fill="#17584b"/>
+      <path d="M0-64v55h19L6-30h7Z" fill="#103f3a"/>
+    </g>
+  </defs>
+  <g clip-path="url(#land)">
+    <path fill="#d1e4c0" d="M0 0h440v274H0z"/>
+    <path d="M-28 200c92 45 198-12 264-67 49-40 140-77 212-58" stroke="#adc993" stroke-width="49"/>
+    <path d="M171-18c21 48 78 49 75 102-6 71-93 69-85 149 4 33 10 43 19 66" stroke="#93c8ce" stroke-width="42"/>
+    <path d="M181 0c25 35 65 40 62 83-5 69-96 73-84 165" stroke="#d0e6e3" stroke-width="1.7" stroke-dasharray="23 14 8 9"/>
+    <path d="M-17 101c126 56 217-56 250-43 68 19 114 97 213 62M82-7l40 161m207-114-58 253M-8 177l193 57 248-37M-8 229l165-78 210 120" stroke="#faf6df" stroke-width="12"/>
+    <path d="m180 160 45 25m-81 40 43 13m39-186 43 21" stroke="#996b3a" stroke-width="17"/>
+    <path d="m180 160 45 25m-81 40 43 13m39-186 43 21" stroke="#f0c781" stroke-width="12"/>
+    <path d="M170 200c55-42 75 48 117-7s28-55 62-52" stroke="#fff9e7" stroke-width="8"/>
+  </g>
+  <use href="#pine" x="56" y="109"/><use href="#tree" x="84" y="95"/>
+  <use href="#tree" x="215" y="93"/><use href="#maple" x="174" y="66"/>
+  <use href="#maple" x="278" y="128"/><use href="#tree" x="264" y="142"/>
+  <use href="#pine" x="398" y="137"/><use href="#pine" x="366" y="113"/>
+  <path d="M236 229c45-3 35-35 74-41" stroke="#568c6e" stroke-width="2" stroke-linecap="round"/>
+  <path d="m106 142 49 14q52 8 77 37 35 31 61-7t55-48" stroke="#124f42" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 8"/>
+  <ellipse cx="127" cy="136" rx="80" ry="11" fill="#315940" opacity=".23"/>
+  <path d="M57 90h138v46H57z" fill="#fbcc8f"/>
+  <path d="M65 96h122v29H65z" fill="url(#windows)"/>
+  <path d="M50 91h150l-9-17H61Z" fill="#26574b"/>
+  <path d="M87 83h68v55H87z" fill="#cc6d48"/>
+  <path d="M155 84h11v53h-11z" fill="#934934"/>
+  <path d="m80 84 41-25 43 25Z" fill="#fff1ce"/>
+  <path d="m76 84 45-28 47 28m-47-27V33" stroke="#163e3c" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="m123 34 22 6-22 6Z" fill="#bf5632"/>
+  <circle cx="122" cy="74" r="5" fill="#255347"/>
+  <path d="M95 90h52v21H95z" fill="url(#windows)"/>
+  <path d="M106 110h32v26h-32z" fill="#224d49"/>
+  <path d="M101 109h41m-20 2v24m-23 1h46" stroke="#ffedc5" stroke-width="4"/>
+  <ellipse cx="341" cy="139" rx="50" ry="8" fill="#315940" opacity=".25"/>
+  <path fill="#3c8075" d="M298 53h58v86h-58Z"/><path fill="#225851" d="M356 53h15v86h-15Z"/>
+  <path fill="#b2d8d2" d="M304 65h46v9h-46zm0 15h46v9h-46zm0 15h46v9h-46zm0 15h46v9h-46z"/>
+  <path d="M296 55h77v-6h-77zM316 139v-17h21v17z" fill="#183f39"/>
+  <path d="M339 103h51v36h-51Z" fill="#ffe3b2"/><path d="M336 100h56v6h-56z" fill="#d5653a"/>
+  <path d="M348 111h36v18h-36Z" fill="url(#windows)"/>
+  <use href="#tree" x="44" y="155"/><use href="#maple" x="78" y="147"/>
+  <use href="#tree" x="184" y="144"/><use href="#pine" x="110" y="227"/>
+  <use href="#tree" x="81" y="239"/><use href="#maple" x="49" y="213"/>
+  <use href="#tree" x="377" y="195"/><use href="#maple" x="346" y="200"/>
+  <use href="#tree" x="316" y="234"/><use href="#pine" x="340" y="246"/>
+  <ellipse cx="248" cy="210" rx="22" ry="5" fill="#315940" opacity=".27"/>
+  <path d="M248 210c-4-7-29-31-29-51a29 29 0 0 1 58 0c0 20-25 44-29 51Z" fill="#efae43" stroke="#664724" stroke-width="3"/>
+  <circle cx="248" cy="159" r="11" fill="#fff9e7" stroke="#664724" stroke-width="3"/>
+</svg>

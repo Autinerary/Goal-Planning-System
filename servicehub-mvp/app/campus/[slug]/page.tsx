@@ -19,23 +19,23 @@ export default function CampusPage({ params }: { params: { slug: string } }) {
   const inst = institution(params.slug)
   if (!inst) notFound()
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
-      <main className="flex-1">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main id="main-content" className="flex-1">
+        <div className="hub-shell max-w-6xl py-5">
           <Link href="/campus" className="mb-4 inline-flex items-center gap-2 text-sm text-gray-700 hover:text-gray-900 underline">
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             All colleges and universities
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900">Near {inst.name}</h1>
+          <h1 className="hub-title">Near {inst.name}</h1>
           <p className="mt-2 max-w-2xl text-gray-700">
-            Nearest first from each campus. Places are rated by people with similar norms as more of them are rated.
+            Choose what you need at your campus. Nearby places appear first.
           </p>
-          <div className="mt-6 space-y-6">
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
             {inst.campuses.map((c) => (
-              <section key={`${c.lat},${c.lng}`} aria-labelledby={`c-${c.lat}`} className="rounded-lg border border-gray-200 bg-white p-5">
-                <h2 id={`c-${c.lat}`} className="flex items-center gap-2 text-lg font-semibold text-gray-900">
-                  <MapPin className="w-5 h-5 text-blue-700" aria-hidden="true" />
+              <section key={`${c.lat},${c.lng}`} aria-labelledby={`c-${c.lat}`} className="hub-sheet p-4 only:col-span-full sm:p-5">
+                <h2 id={`c-${c.lat}`} className="flex flex-wrap items-center gap-2 text-xl font-bold text-slate-900">
+                  <MapPin className="h-5 w-5 text-indigo-700" aria-hidden="true" />
                   {c.name}
                   {campusTown(c) && <span className="text-sm font-normal text-gray-600">{campusTown(c)}</span>}
                 </h2>
@@ -44,7 +44,7 @@ export default function CampusPage({ params }: { params: { slug: string } }) {
                     <li key={k.q}>
                       <Link
                         href={nearCampusHref(c, k.q)}
-                        className="inline-flex min-h-[44px] items-center rounded-full border border-blue-200 bg-blue-50 px-4 text-sm font-medium text-blue-900 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="inline-flex items-center rounded-lg border border-slate-200 px-3 text-sm font-bold text-indigo-800 hover:bg-indigo-50"
                       >
                         {k.label}
                         <span className="sr-only"> near {c.name}</span>

@@ -6,8 +6,10 @@
 @import 'leaflet/dist/leaflet.css';
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f8f5;
+  --foreground: #1f2e25;
+  --hub-rule: #d7e0dd;
+  --hub-gutter: clamp(.75rem, 3.5vw, 3rem);
 
   /*
    * This app has no dark theme. Every surface is a literal light Tailwind
@@ -36,7 +38,63 @@
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body, Verdana), Geneva, system-ui, sans-serif;
+}
+
+:where(h1, h2, h3, h4) { overflow-wrap: anywhere; text-wrap: pretty; }
+:where(a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-top: 5.5rem; }
+html:not([data-dyslexia-font="on"]) .hub-heading { font-family: var(--font-display, Georgia), Georgia, serif; }
+
+@layer components {
+  .hub-shell { width: 100%; max-width: 90rem; margin-inline: auto; padding-inline: var(--hub-gutter); overflow-wrap: anywhere; }
+  .hub-title { font-size: clamp(1.5rem, 2.5vw, 1.875rem); font-weight: 700; line-height: 1.2; letter-spacing: -.025em; }
+  .hub-sheet { min-width: 0; border: 1px solid var(--hub-rule); border-radius: 1rem; background: white; box-shadow: 0 2px 4px #132f2306; }
+  .hub-action { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .625rem 1rem; font-weight: 700; color: white; background: rgb(var(--c-indigo-700)); border-radius: .6rem; }
+  .hub-action:hover:not(:disabled) { background: rgb(var(--c-indigo-800)); }
+  .hub-input { min-width: 0; width: 100%; min-height: 48px; border: 1px solid #99aea8; border-radius: .6rem; background: white; padding: .6875rem .875rem; color: #162f26; }
+  .hub-input::placeholder { color: #52635f; }
+  .hub-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+  .hub-form input[type="search"] { grid-column: 1 / -1; }
+  @media (min-width: 40rem) {
+    .hub-form { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .hub-form input[type="search"] { grid-column: auto; }
+  }
+  .hub-topbar { container: hub-bar / inline-size; }
+  .hub-nav-link { display: flex; align-items: center; gap: .5rem; padding: .6rem; font-size: .875rem; font-weight: 700; line-height: 1.3; color: #465560; }
+  .hub-nav-link:hover { background: rgb(var(--c-indigo-50)); }
+  .hub-nav-link[aria-current] { color: rgb(var(--c-indigo-800)); background: rgb(var(--c-indigo-50)); }
+  .hub-rail .hub-nav-link { min-height: 44px; white-space: nowrap; border-bottom: 3px solid transparent; padding: .65rem .45rem; }
+  .hub-rail .hub-nav-link[aria-current] { border-bottom-color: currentColor; background: transparent; }
+  .hub-rail .hub-nav-link:focus-visible { outline-offset: -3px; }
+  .hub-drawer .hub-nav-link { padding: .7rem .875rem; border-radius: .625rem; font-size: 1rem; gap: .75rem; }
+  .hub-drawer .hub-nav-link svg { flex-shrink: 0; color: rgb(var(--c-indigo-700)); }
+  .hub-drawer::backdrop { background: #12282475; }
+  .hub-account > a { display: inline-flex; align-items: center; font-weight: 700; }
+}
+
+/* Leave room for the account and view controls, including at 125% text size. */
+@container hub-bar (width < 32em) {
+  .hub-wordmark { display: none; }
+}
+@container hub-bar (width < 18em) {
+  .hub-account { gap: .125rem; }
+  .hub-topbar .hub-account > a { padding-inline: .125rem; }
+}
+@container hub-bar (width < 80em) {
+  .hub-recommend span { display: none; }
+  .hub-rail .hub-nav-link { padding-inline: .375rem; }
+}
+@media (min-width: 1280px) {
+  @container hub-bar (width < 73em) {
+    .hub-wordmark, [data-plan-link] span { display: none; }
+    [data-plan-link] { min-width: 44px; }
+  }
+}
+
+@media (max-width: 29.99rem) {
+  .hub-account > a { padding-inline: .375rem; }
+  .hub-account > button { padding-inline: .25rem; }
+  .hub-topbar { gap: .125rem; }
 }
 
 @layer utilities {
@@ -54,9 +112,8 @@ body {
 
 /* Accessibility: Focus indicators */
 *:focus-visible {
-  outline: 2px solid rgb(var(--c-blue-600));
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline: 3px solid rgb(var(--c-blue-700));
+  outline-offset: 3px;
 }
 
 /* Accessibility: High contrast mode */
@@ -120,6 +177,12 @@ input[type="radio"] {
   min-height: 44px;
   min-width: 44px;
 }
+
+/* The label is the touch target. A 44px checkbox breaks nested filter lists. */
+.hub-filters > [data-filter-section] { padding-block: .5rem 1rem; }
+.hub-filters label:has(input:is([type="checkbox"], [type="radio"])) { display: flex; min-height: 44px; align-items: center; }
+.hub-filters label input:is([type="checkbox"], [type="radio"]) { min-width: 1.125rem; min-height: 1.125rem; flex-shrink: 0; accent-color: rgb(var(--c-indigo-700)); }
+.hub-filters :is(select, input[type="number"]) { max-width: 100%; min-width: 0; min-height: 44px; }
 
 /* Skip link for keyboard navigation */
 /* Fully above the page until focused: at -40px its bottom edge showed as a
@@ -247,7 +310,7 @@ html[data-font-scale="xlarge"] { font-size: 20px; }
 /* Dark mode: the page as its negative with the hues turned back; photos,
    maps and video turned back again. */
 html[data-dark-mode="on"] {
-  filter: invert(1) hue-rotate(180deg) contrast(0.92);
+  --display-dark: invert(1) hue-rotate(180deg) contrast(0.92);
   background: #fff;
 }
 html[data-dark-mode="on"] img,
@@ -268,19 +331,20 @@ html[data-dark-mode="on"] .keep-colors .keep-colors {
    Riipen Labs, Groups 8 and 16). Pictures included; saturate() keeps each
    colour's lightness, so text stays as dark. On <html>, so fixed parts stay
    where they are; with dark mode, both filters in one. */
-html[data-color-strength="softest"] { filter: saturate(0.25); }
-html[data-color-strength="soft"] { filter: saturate(0.5); }
-html[data-color-strength="bright"] { filter: saturate(1.3); }
-html[data-color-strength="brightest"] { filter: saturate(1.6); }
-html[data-dark-mode="on"][data-color-strength="softest"] { filter: invert(1) hue-rotate(180deg) contrast(0.92) saturate(0.25); }
-html[data-dark-mode="on"][data-color-strength="soft"] { filter: invert(1) hue-rotate(180deg) contrast(0.92) saturate(0.5); }
-html[data-dark-mode="on"][data-color-strength="bright"] { filter: invert(1) hue-rotate(180deg) contrast(0.92) saturate(1.3); }
-html[data-dark-mode="on"][data-color-strength="brightest"] { filter: invert(1) hue-rotate(180deg) contrast(0.92) saturate(1.6); }
+html[data-color-strength="softest"] { --display-saturation: .25; }
+html[data-color-strength="soft"] { --display-saturation: .5; }
+html[data-color-strength="bright"] { --display-saturation: 1.3; }
+html[data-color-strength="brightest"] { --display-saturation: 1.6; }
+html[data-high-contrast="on"] { --display-contrast: 1.15; }
+/* A filter on body makes fixed drawers as tall as the whole document. */
+html:is([data-high-contrast="on"], [data-dark-mode="on"], [data-color-strength^="soft"], [data-color-strength^="bright"]) {
+  filter: contrast(var(--display-contrast, 1)) var(--display-dark, brightness(1)) saturate(var(--display-saturation, 1));
+}
 
 /* High contrast: darker grey text and borders, plain links dark blue; a link
    drawn as a button keeps its own colours. */
-html[data-high-contrast="on"] body { filter: contrast(1.15); }
-html[data-high-contrast="on"] a:not([class*="bg-"]):not([class*="text-white"]) { color: #0b3d91; }
+html[data-high-contrast="on"] a:not([class*="bg-"]):not([class*="text-white"]):not(.hub-action, footer a) { color: #0b3d91; }
+html[data-high-contrast="on"] .hub-sheet { border-color: #52615f; }
 html[data-high-contrast="on"] :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-gray-400, .text-gray-500, .text-gray-600) { color: #1e293b; }
 html[data-high-contrast="on"] :is(.border-slate-100, .border-slate-200, .border-gray-100, .border-gray-200) { border-color: #64748b; }
 
@@ -313,7 +377,7 @@ html[data-underline-links="on"] a { text-decoration: underline; }
   :is(button, [role="button"]):not([class*="underline"]):not(.tap-dense *) {
     min-width: 44px;
   }
-  :is(button, a, summary)[class*="underline"]:not(.tap-dense *) {
+  :is(button, a, summary).underline:not(.tap-dense *) {
     padding-block: 0.75rem;
     margin-block: -0.75rem;
   }
@@ -335,29 +399,8 @@ html[data-underline-links="on"] a { text-decoration: underline; }
 }
 html[data-reduce-motion="on"] .animate-treat { animation: none !important; opacity: 1 !important; }
 
-/* Special Tags that shine (the team's notes, October 2026: "Autinerary's Own
-   ... make it shiny!"; the Trending tiers "bronze shiny", "silver", "gold",
-   "platinum"; lib/filters/taxonomy.ts). A band of light crosses the badge
-   every few seconds. With Reduce motion on it stays still. */
-.shine { position: relative; overflow: hidden; isolation: isolate; }
-.shine::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.6) 50%, transparent 70%);
-  transform: translateX(-120%);
-  animation: shine-sweep 3.2s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes shine-sweep {
-  0%, 55% { transform: translateX(-120%); }
-  85%, 100% { transform: translateX(120%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .shine::after { animation: none; display: none; }
-}
-html[data-reduce-motion="on"] .shine::after { animation: none; display: none; }
+/* Special tags keep their names and tiers, without a moving highlight. */
+.shine { font-weight: 700; }
 
 /* Map controls at the touch size above keep one whole icon, centred (the 3D
    view's attribution button showed its "i" twice on phones). */
@@ -377,7 +420,3 @@ html[data-reduce-motion="on"] .shine::after { animation: none; display: none; }
 html[data-view='parent'] .parent-hide { display: none !important; }
 html:not([data-view='parent']) .parent-only { display: none !important; }
 html:not([data-view='all']) .all-only { display: none !important; }
-/* The top bar's row of links scrolls within itself if something extra still doesn't fit (components/layout/
-   Navbar.tsx), without a scrollbar over the links. */
-.nav-row { scrollbar-width: none; }
-.nav-row::-webkit-scrollbar { display: none; }

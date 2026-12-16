@@ -1,5 +1,6 @@
 import CookieConsent from '@/components/layout/CookieConsent'
 import type { Metadata } from "next";
+import { Atkinson_Hyperlegible } from 'next/font/google'
 import "./globals.css";
 import "./themes.css";
 import { AuthProvider } from "@/lib/auth/AuthContext";
@@ -13,6 +14,15 @@ import ViewSync from '@/components/layout/ViewSync'
 import UserWay from '@/components/layout/UserWay'
 import InfoModeProvider from '@/components/layout/InfoModeProvider'
 import AssistantWidget from '@/components/layout/AssistantWidget'
+
+const bodyFont = Atkinson_Hyperlegible({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-body',
+  display: 'swap',
+  fallback: ['Verdana', 'Geneva', 'system-ui', 'sans-serif'],
+})
 
 export const metadata: Metadata = {
   title: "ResourceHub",
@@ -36,7 +46,7 @@ export default function RootLayout({
   return (
     // suppressHydrationWarning: the script below sets <html>'s accessibility
     // attributes before React loads.
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={bodyFont.variable} suppressHydrationWarning>
       <head>
         {/* The app's accessibility settings (lib/a11y.ts), before the first
             paint, so dark mode doesn't flash white or text jump in size. */}

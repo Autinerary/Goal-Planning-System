@@ -702,18 +702,12 @@ function CalendarContent() {
     // A Sunny Day or a Grey Day chosen for today colours the Calendar too.
     <div
       data-today-theme={todayTheme || 'none'}
-      className={`min-h-screen p-4 sm:p-8 relative overflow-hidden ${
-        todayTheme === 'sunny' ? 'bg-gradient-to-b from-amber-100 via-yellow-50 to-sky-100' : todayTheme === 'grey' ? 'bg-gradient-to-b from-slate-200 via-slate-100 to-slate-200' : 'animated-gradient'
+      className={`relative min-h-screen pb-10 pt-5 sm:pt-7 ${
+        todayTheme === 'sunny' ? 'bg-gradient-to-b from-amber-100 via-yellow-50 to-sky-100' : todayTheme === 'grey' ? 'bg-gradient-to-b from-slate-200 via-slate-100 to-slate-200' : ''
       }`}
     >
-      <style>{`@keyframes turtlePeek{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}} @keyframes scrollUnfurl{from{max-height:0;opacity:0}to{max-height:2000px;opacity:1}} .turtle-peek{animation:turtlePeek 3s ease-in-out infinite}`}</style>
-      {/* Blurred orb decorations — matches the journal page aesthetic */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="absolute top-10 left-10 w-72 h-72 bg-pink-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '4s' }} />
-        <div className="absolute bottom-10 right-10 w-96 h-96 bg-purple-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '5s', animationDelay: '1s' }} />
-        <div className="absolute top-1/2 right-1/4 w-72 h-72 bg-cyan-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '6s', animationDelay: '2s' }} />
-      </div>
-      <div className="relative z-10">
+      <style>{`@keyframes turtlePeek{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}} @keyframes scrollUnfurl{from{max-height:0;opacity:0}to{max-height:2000px;opacity:1}} .turtle-peek{animation:turtlePeek 1s ease-in-out}`}</style>
+      <div className="plan-shell relative z-10">
         {showPhotoImport && (
           <PhotoScheduleImport
             onClose={() => setShowPhotoImport(false)}
@@ -954,25 +948,18 @@ function CalendarContent() {
       )}
         {/* Header */}
         <div className="mb-6">
-          <button onClick={() => router.back()} className="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 font-medium mb-4 group">
+          <button onClick={() => router.back()} className="group mb-2 inline-flex min-h-[44px] items-center gap-1.5 font-medium text-slate-600 hover:text-slate-900">
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
             Back
           </button>
           <AgentInsightsBanner agent="calendar_optimization" />
-          <div className="mt-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+          <div>
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2">
-                  <Calendar className="w-6 h-6 text-indigo-600" aria-hidden="true" />
-                  Your Calendar
-                </h1>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-800">
-                    🏁 {payload?.races?.[0]?.name || payload?.userProfile?.goals?.[0] || 'Your first race'}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-xs font-semibold text-indigo-800">
-                    📍 {currentMilestoneName}
-                  </span>
+              <div className="min-w-0 sm:flex-1">
+                <h1 className="plan-title">Your calendar</h1>
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-slate-700">
+                  <span><b>Goal:</b> {payload?.races?.[0]?.name || payload?.userProfile?.goals?.[0] || 'Your first race'}</span>
+                  {currentMilestoneName && <span><b>Milestone:</b> {currentMilestoneName}</span>}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -981,14 +968,14 @@ function CalendarContent() {
                   onClick={() => setShowCustomize(true)}
                   aria-label="Customize animals and themes"
                   title="Customize animals and themes"
-                  className="shrink-0 rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:border-indigo-500"
                 >
                   <Settings2 className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowAddTask(true)}
-                  className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 active:bg-indigo-800 transition-colors"
+                  className="plan-action"
                 >
                   + Add task
                 </button>
@@ -1000,7 +987,7 @@ function CalendarContent() {
         {/* How are you feeling today? */}
         <div className="mb-5 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
           <p className="mb-3 text-sm font-semibold text-slate-700">How are you feeling today?</p>
-          <div className="grid grid-cols-3 gap-3" role="group" aria-label="Energy today" data-tour="calendar-energy">
+          <div className="grid grid-cols-1 gap-2 min-[440px]:grid-cols-3 sm:gap-3" role="group" aria-label="Energy today" data-tour="calendar-energy">
             <button
               type="button"
               aria-pressed={scenario === 'worst'}

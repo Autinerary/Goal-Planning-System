@@ -12,10 +12,19 @@ import { APP_URL } from '@/lib/appSignIn'
 export default function FeedbackLink({ className = '', children = 'Send feedback' }: { className?: string; children?: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLSpanElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!open) return
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== 'Escape') return
+        // Close these choices before dismissing the mobile navigation dialog.
+        if (box.current?.contains(e.target as Node)) {
+          e.preventDefault()
+          trigger.current?.focus()
+        }
+      } else if (box.current?.contains(e.target as Node)) return
+      setOpen(false)
     }
     document.addEventListener('mousedown', close)
     document.addEventListener('keydown', close)
@@ -28,12 +37,12 @@ export default function FeedbackLink({ className = '', children = 'Send feedback
   // From Tidbits, labelled [Tidbits] (the Tidbits round's planning note, Goal 8: "same as Services & Products").
   const about = typeof window !== 'undefined' && window.location.pathname.startsWith('/community') ? 'tidbits' : 'resourcehub'
   return (
-    <span ref={box} className="relative inline-block">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="true" className={className}>
+    <span ref={box} className="relative block w-full">
+      <button type="button" ref={trigger} onClick={() => setOpen((o) => !o)} aria-expanded={open} className={className}>
         {children}
       </button>
       {open && (
-        <span className="absolute bottom-full left-0 z-50 mb-1 w-72 rounded-xl border border-gray-200 bg-white p-2 text-left shadow-lg">
+        <span className="z-50 my-1 block w-72 max-w-full rounded-xl border border-slate-200 bg-white p-2 text-left sm:absolute sm:bottom-full sm:left-0 sm:shadow-lg">
           <span className="block px-2 pb-1 pt-1 text-xs font-semibold text-gray-700">An email to the team, about…</span>
           {FEEDBACK_KINDS.map((k) => (
             <a key={k.id} href={feedbackMailto(page, { kind: k.id, about })} onClick={() => setOpen(false)} className="block rounded-lg px-2 py-1.5 text-sm text-gray-900 hover:bg-gray-100">

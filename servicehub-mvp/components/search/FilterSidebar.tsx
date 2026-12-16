@@ -8,7 +8,6 @@ import {
   SPECIAL_TAGS,
   SOURCE_TYPE_GROUPS,
   TRENDING_FILTERS,
-  TRENDING_TIERS,
   THERAPY_TYPES,
   THERAPY_SUBTYPES,
 } from '@/lib/filters/taxonomy'
@@ -79,8 +78,8 @@ interface FilterSidebarProps {
   onServiceAgeChange?: (next: string | undefined) => void
 }
 
-const BOX = 'h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded'
-const ROW = 'flex items-center cursor-pointer hover:bg-gray-50 p-2 rounded'
+const BOX = 'h-5 w-5 shrink-0 rounded border-slate-400 accent-indigo-700'
+const ROW = 'flex min-h-[44px] min-w-0 cursor-pointer items-center rounded-lg px-2 py-1 hover:bg-indigo-50'
 
 // The categories Activities covers: it finds them, and every other listing
 // that offers the activity, so they aren't listed twice.
@@ -190,15 +189,14 @@ function TherapyChoices({
   )
 }
 
-/** A Special Tag as it looks on the cards (its gradient, metal and shine), pressed or not. */
-function SpecialChip({ label, className, active, onClick }: { label: string; className: string; active: boolean; onClick: () => void }) {
+function SpecialChip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-shadow ${className} ${
-        active ? 'ring-2 ring-blue-700 ring-offset-2' : 'opacity-90 hover:opacity-100'
+      className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-sm font-bold ${
+        active ? 'border-indigo-700 bg-indigo-50 text-indigo-900' : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-600'
       }`}
     >
       {active && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -314,7 +312,7 @@ export default function FilterSidebar({
   const trendingActive = TRENDING_FILTERS.filter((t) => selectedSpecialTags.includes(t.id)).length
 
   return (
-    <div className="space-y-6">
+    <div className="hub-filters divide-y divide-slate-200 [overflow-wrap:anywhere]">
       {/* Resource Type — services/places AND shop categories (Odosa: "add the
           filters from Shop to the Resource Type filter list"), Activities
           and Commentaries (the team's notes, October 2026). Grouped rather
@@ -487,30 +485,24 @@ export default function FilterSidebar({
         />
       )}
 
-      {/* Special Tags (Odosa), each as it looks on the cards: "Autinerary's
-          Own" in its gradient, shining; Surprising Finds; Trending by how
-          long the interest has lasted, in bronze, silver, gold and platinum;
-          Rare and Highly requested. */}
+        {/* Trending labels describe the time period, not a medal colour. */}
       {onSpecialTagToggle && (
         <FilterSection title="Special Tags" active={selectedSpecialTags.length}>
           <div className="flex flex-wrap gap-2">
             {SPECIAL_TAGS.filter((t) => t.id === 'first_party' || t.id === 'surprising_find').map((tag) => (
-              <SpecialChip key={tag.id} label={tag.label} className={tag.className} active={selectedSpecialTags.includes(tag.id)} onClick={() => onSpecialTagToggle(tag.id)} />
+              <SpecialChip key={tag.id} label={tag.label} active={selectedSpecialTags.includes(tag.id)} onClick={() => onSpecialTagToggle(tag.id)} />
             ))}
           </div>
           <FilterGroup label="Trending" active={trendingActive} defaultOpen>
             <div className="flex flex-wrap gap-2 px-1 pt-1">
-              {TRENDING_FILTERS.map((t) => {
-                const tier = TRENDING_TIERS.find((x) => x.id === t.tier)!
-                return (
-                  <SpecialChip key={t.id} label={t.label} className={`shine ${tier.className}`} active={selectedSpecialTags.includes(t.id)} onClick={() => onSpecialTagToggle(t.id)} />
-                )
-              })}
+              {TRENDING_FILTERS.map(t => (
+                <SpecialChip key={t.id} label={t.label} active={selectedSpecialTags.includes(t.id)} onClick={() => onSpecialTagToggle(t.id)} />
+              ))}
             </div>
           </FilterGroup>
           <div className="mt-3 flex flex-wrap gap-2">
             {SPECIAL_TAGS.filter((t) => t.id === 'rare' || t.id === 'highly_requested').map((tag) => (
-              <SpecialChip key={tag.id} label={tag.label} className={tag.className} active={selectedSpecialTags.includes(tag.id)} onClick={() => onSpecialTagToggle(tag.id)} />
+              <SpecialChip key={tag.id} label={tag.label} active={selectedSpecialTags.includes(tag.id)} onClick={() => onSpecialTagToggle(tag.id)} />
             ))}
           </div>
         </FilterSection>

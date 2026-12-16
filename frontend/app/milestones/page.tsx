@@ -4,10 +4,10 @@ import NoPlanYet from '../components/NoPlanYet'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useEffect, Suspense } from 'react'
-import { X, Sparkles, Calendar, Wrench, ChevronDown, Loader2, Users, MessageCircle, ClipboardList, Flag } from 'lucide-react'
+import { X, BookOpen, Calendar, Wrench, ChevronDown, Loader2, Users, MessageCircle, Flag } from 'lucide-react'
 import { useAgentPath } from '../context/AgentPathContext'
 import { goHubHref } from '@/lib/serviceHub'
-import { computeRaceProgress, fetchCompletedMilestoneIds, type ProgressMilestone } from '@/lib/raceProgress'
+import { computeRaceProgress, fetchCompletedMilestoneIds } from '@/lib/raceProgress'
 import AgentInsightsBanner from '../components/AgentInsightsBanner'
 import MilestoneTools, { HubButton } from '../components/MilestoneTools'
 import TopMistakes from '../components/TopMistakes'
@@ -72,28 +72,18 @@ function MilestoneView() {
     currentMilestone ? [{ id: currentMilestone.id, name: currentName }] : [],
   )
 
-  // Real races derived from agent payload (fallback to mock).
-  const agentRaces = payload?.races?.length
+  // Only show a goal's progress when it belongs to this milestone. A missing
+  // race ID must not turn into a match with the first race in the list.
+  const races: { id?: string; name: string }[] = payload?.races?.length
     ? payload.races.map((r: any, idx: number) => ({
-        id: r.id || `race_${idx + 1}`,
+        id: r.id,
         name: r.name || r.goal || `Goal ${idx + 1}`,
-        progress: typeof r.progress === 'number' ? r.progress : 0,
       }))
-    : (payload?.userProfile?.goals as string[] | undefined)?.map((g: string, idx: number) => ({
-        id: `race_${idx + 1}`,
-        name: g,
-        progress: 0,
-      })) || []
-  // Override with real progress: % of each race's milestones completed.
-  const _pathMilestones: ProgressMilestone[] =
-    (payload?.milestones || pathPlanning?.milestones || []) as ProgressMilestone[]
-  agentRaces.forEach((r: any) => {
-    const p = computeRaceProgress(r, _pathMilestones, completedMilestoneIds)
-    if (p !== null) r.progress = p
-  })
-  const races = agentRaces
-  const raceIndex = Math.max(0, races.findIndex((r: any) => r.id === currentMilestone?.raceId || r.name === currentMilestone?.goal))
-  const race = races[raceIndex] || races[0]
+    : (payload?.userProfile?.goals || []).map((name: string) => ({ name }))
+  const byId = races.findIndex(r => r.id && r.id === currentMilestone?.raceId)
+  const goal = currentMilestone?.goal?.trim().toLowerCase()
+  const raceIndex = byId >= 0 ? byId : races.findIndex(r => goal && r.name.trim().toLowerCase() === goal)
+  const race = races[raceIndex]
 
   // Real barriers from the user profile (challenges and barrier types).
   const profileBarriers: string[] = [
@@ -112,89 +102,73 @@ function MilestoneView() {
   // No demo data: show honest loading / empty states instead.
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-gradient-to-b from-amber-50 to-amber-100">
-        <Loader2 className="w-8 h-8 animate-spin text-amber-500" />
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3" role="status">
+        <Loader2 className="h-7 w-7 animate-spin text-indigo-700" aria-hidden="true" />
         <p className="text-sm text-slate-500">Loading your milestone…</p>
       </div>
     )
   }
-  if (races.length === 0) {
+  if (!currentMilestone && races.length === 0) {
     return <NoPlanYet what="Every small step of your plan is listed here" />
   }
 
-  const progressPct = race?.progress ?? 0
+  const progressPct = race && completedLoaded
+    ? computeRaceProgress(race, payload?.milestones?.length ? payload.milestones : planMilestoneList, completedMilestoneIds)
+    : null
 
   return (
-    <div className="min-h-screen animated-gradient relative overflow-hidden">
+    <div className="relative min-h-screen">
       <style>{`@keyframes unlockPop{0%{transform:scale(1)}30%{transform:scale(1.3)}60%{transform:scale(0.9)}100%{transform:scale(1)}}`}</style>
-      {/* Blurred orb decorations — matches the journal page aesthetic */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="absolute top-10 left-10 w-72 h-72 bg-pink-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '4s' }} />
-        <div className="absolute bottom-10 right-10 w-96 h-96 bg-purple-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '5s', animationDelay: '1s' }} />
-        <div className="absolute top-1/2 right-1/4 w-72 h-72 bg-cyan-300/20 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '6s', animationDelay: '2s' }} />
-      </div>
-      <div className="relative z-10 max-w-4xl mx-auto px-4 pt-4 pb-10 space-y-4">
+      <div className="plan-shell relative z-10 space-y-4 pb-10 pt-5 sm:pt-7">
 
         {/* Agent insights */}
         <AgentInsightsBanner agent="path_planning" />
         <AgentInsightsBanner agent="pattern_recognition" />
 
         {/* Header card */}
-        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+        <div>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
-                <Flag className="w-5 h-5 text-indigo-600 shrink-0" aria-hidden="true" />
-                Milestones
-              </h1>
-              <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-200 px-3 py-0.5 text-xs font-semibold text-amber-800">
-                  🏁 {race?.name || 'Your race'}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-0.5 text-xs font-semibold text-indigo-800">
-                  Race {raceIndex + 1}
-                </span>
-              </div>
+              <h1 className="plan-title">Milestones</h1>
+              {(race || currentMilestone?.goal) && (
+                <p className="mt-2 flex items-start gap-2 text-slate-700">
+                  <Flag className="mt-1 h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
+                  <span>{race ? `Race ${raceIndex + 1} · ${race.name}` : currentMilestone.goal}</span>
+                </p>
+              )}
             </div>
-            <button onClick={() => router.back()} aria-label="Back" className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-colors shrink-0">
+            <button onClick={() => router.back()} aria-label="Back" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:border-indigo-500">
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Progress bar */}
-          <div className="mt-4">
-            <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-600">
-              <span>{progressPct}% complete</span>
-              <span className="text-slate-600">🏁 Finish</span>
+          {typeof progressPct === 'number' && Number.isFinite(progressPct) && (
+            <div className="mt-3 flex items-center gap-3 text-sm font-bold text-slate-700">
+              <progress aria-label="Race progress" max={100} value={progressPct} className="h-2 min-w-0 flex-1 overflow-hidden rounded-full" />
+              {progressPct}% complete
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-indigo-500 transition-all duration-700"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Current milestone + selector */}
-        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-          <div className="flex items-start justify-between gap-3">
+        <div className="surface grid items-center gap-5 rounded-2xl p-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] sm:p-6">
+          <div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <p className="text-sm font-bold text-indigo-800">
                 {currentMilestone && !completedMilestoneIds.has(currentMilestone.id) ? 'Current milestone' : 'Milestone'}
               </p>
-              <h2 className="mt-0.5 text-lg font-bold text-slate-900 leading-snug">{currentName || 'Your current milestone'}</h2>
+              <h2 className="mt-1 text-xl font-bold leading-snug text-slate-900 sm:text-2xl">{currentName || 'Your current milestone'}</h2>
               <p className="mt-1 text-sm text-slate-600">Use the tools below to move this milestone forward.</p>
             </div>
-            <ClipboardList className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
           </div>
           {planMilestoneList.length > 1 && (
-            <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+            <label className="grid min-w-0 gap-2 text-sm text-slate-700">
               <span className="font-medium">Switch milestone:</span>
               <select
                 value={currentMilestone?.id || ''}
                 onChange={(e) => router.replace(`/milestones?m=${encodeURIComponent(e.target.value)}`)}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                className="min-h-[44px] w-full min-w-0 max-w-full truncate rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-800"
               >
                 {planMilestoneList.map((m: any, i: number) => (
                   <option key={m.id} value={m.id}>{`${i + 1}. ${m.name || m.title}${completedMilestoneIds.has(m.id) ? ' (done)' : ''}`}</option>
@@ -214,8 +188,8 @@ function MilestoneView() {
               rel="noopener noreferrer"
               className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 hover:border-emerald-300 hover:bg-emerald-50 transition-colors"
             >
-              <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-              Make a Tidbit
+              <MessageCircle className="h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
+              Ask a question in Tidbits
             </a>
             <Link
               href="/hare-world"
@@ -309,7 +283,7 @@ function MilestoneView() {
             href="/reflection?contextType=milestone"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 transition-colors"
           >
-            <Sparkles className="w-4 h-4 text-indigo-500" /> Journal
+            <BookOpen className="h-4 w-4 text-indigo-700" aria-hidden="true" /> Journal
           </Link>
           <Link
             href="/calendar"

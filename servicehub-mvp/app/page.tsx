@@ -20,7 +20,7 @@ import {
 } from '@/lib/resources/recommendations'
 import { isSelfListing, SELF_LISTING_SLACK } from '@/lib/resources/selfListing'
 import DiscoveryCard from '@/components/agents/DiscoveryCard'
-import CategoryFilterButton from '@/components/search/CategoryFilterButton'
+import DiscoveryIntro from '@/components/home/DiscoveryIntro'
 import SectionCarousel from '@/components/ui/SectionCarousel'
 import SetLocationPrompt from '@/components/resources/SetLocationPrompt'
 import PersonalizedBanner from '@/components/agents/PersonalizedBanner'
@@ -34,7 +34,7 @@ import {
   Search,
   TrendingUp,
   Clock,
-  Sparkles,
+  Users,
   AlertTriangle,
   MapPin,
   DollarSign,
@@ -88,7 +88,7 @@ async function RecommendedSection() {
         <section className="mb-12" aria-labelledby="recommended-heading">
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
             <div className="flex items-center gap-3 mb-2">
-              <Sparkles className="w-6 h-6 text-blue-600" aria-hidden="true" />
+              <Search className="h-5 w-5 text-indigo-700" aria-hidden="true" />
               <h2 id="recommended-heading" className="text-2xl font-bold text-gray-900">
                 Places matched to you
               </h2>
@@ -286,7 +286,7 @@ async function RecommendedSection() {
       <section className="mb-12" aria-labelledby="recommended-heading">
         <div className="bg-red-50 border border-red-200 rounded-lg p-6">
           <div className="flex items-center gap-3 mb-2">
-            <Sparkles className="w-6 h-6 text-red-600" aria-hidden="true" />
+            <AlertTriangle className="h-5 w-5 text-red-700" aria-hidden="true" />
             <h2 id="recommended-heading" className="text-2xl font-bold text-gray-900">
               Places to explore
             </h2>
@@ -460,7 +460,7 @@ async function CheapestSection() {
   const cheapest = await getCheapestResources(12)
 
   if (cheapest.length === 0) {
-    return null
+    return <p>No low-cost listings to show right now. <Link href="/search" className="font-bold text-indigo-800 underline">Browse all services</Link></p>
   }
 
   return (
@@ -468,7 +468,7 @@ async function CheapestSection() {
       <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <h2 id="cheapest-heading" className="text-xl font-bold text-gray-900">
-            Cheapest resources
+            Lowest prices
           </h2>
           <p className="mt-1 text-sm text-gray-500">
             Services and products at the lowest price — free first.
@@ -483,7 +483,7 @@ async function CheapestSection() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {cheapest.map((resource: any) => (
           <ResourceCard
             key={resource.id}
@@ -567,7 +567,7 @@ async function QualityListsSection() {
   const mostUseful = await getMostUsefulResources(12)
 
   if (mostUseful.length === 0) {
-    return null
+    return <p>No reviewed places to show right now. <Link href="/search" className="font-bold text-indigo-800 underline">Browse all services</Link></p>
   }
 
   return (
@@ -575,7 +575,7 @@ async function QualityListsSection() {
       <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <h2 id="quality-lists-heading" className="text-xl font-bold text-gray-900">
-            Quality lists
+            Helpful reviews
           </h2>
           <p className="mt-1 text-sm text-gray-500">
             Places with the most helpful reviews from the community.
@@ -606,6 +606,9 @@ async function QualityListsSection() {
 
 async function RecentlyAddedSection() {
   const recentlyAdded = await getResources({ status: 'approved', limit: 9 })
+  if (!recentlyAdded.length) {
+    return <p>No recent listings to show right now. <Link href="/search" className="font-bold text-indigo-800 underline">Browse all services</Link></p>
+  }
 
   // Get ratings for each resource
   const resourcesWithRatings = await Promise.all(
@@ -676,7 +679,7 @@ async function ClustersProfilesSection() {
       <section className="mb-12" aria-labelledby="clusters-heading">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center">
-            <Sparkles className="w-6 h-6 text-purple-600 mr-2" aria-hidden="true" />
+            <Users className="mr-2 h-5 w-5 text-indigo-700" aria-hidden="true" />
             <h2 id="clusters-heading" className="text-2xl font-bold text-gray-900">
               Clusters & Profiles
             </h2>
@@ -718,7 +721,7 @@ export default async function Home() {
   const view = user ? cleanView(cookies().get(VIEW_COOKIE)?.value) : null
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-violet-50 via-white to-slate-50 flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
 
       <main id="main-content" className="flex-1" role="main">
@@ -734,91 +737,18 @@ export default async function Home() {
             </ViewSwitch>
           </div>
         )}
-        {/* Hero Section */}
-        <section className="bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-700 text-white py-16 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="text-center mb-10">
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 tracking-tight">
-                Welcome{user ? `, ${userName}` : ''}
-              </h1>
-              <p className="text-lg sm:text-xl text-white/90 mb-8 max-w-2xl mx-auto leading-relaxed">
-                Find places, services and products, with ratings from people who used them,{' '}
-                <span className="font-semibold">shown by who rated</span>
-              </p>
-            </div>
+        <DiscoveryIntro name={user ? userName : undefined} shortWaits={shortWaits} />
 
-            {/* Search Bar: say it the way you would (the team's planning
-                note, October 2026: "Everything in 3 clicks MAXIMUM -
-                especially with AI searchbar"). Enter reads it (ai=1, lib/
-                search/understand.ts); the results say what was understood. */}
-            <div className="max-w-2xl mx-auto mb-8">
-              <form action="/search" method="get" className="flex flex-col sm:flex-row gap-2 sm:gap-0">
-                <label htmlFor="hero-search" className="sr-only">
-                  Search: say what you need
-                </label>
-                <input type="hidden" name="ai" value="1" />
-                <input
-                  id="hero-search"
-                  type="search"
-                  name="q"
-                  placeholder="Say what you need, e.g. a quiet pool for my son near Kitchener"
-                  className="flex-1 px-4 py-3 rounded-lg sm:rounded-r-none text-gray-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                />
-                <button
-                  type="submit"
-                  className="bg-blue-700 hover:bg-blue-800 px-6 py-3 rounded-lg sm:rounded-none font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 flex items-center justify-center"
-                  aria-label="Search"
-                >
-                  <Search className="w-5 h-5 mr-2" aria-hidden="true" />
-                  <span>Search</span>
-                </button>
-                <CategoryFilterButton />
-              </form>
-              <p className="mt-2 text-center text-sm text-white/90">
-                Type it the way you would say it. You will see what we understood, and can change it.{' '}
-                <Link href="/campus" className="font-medium text-white underline">
-                  Students: places near your campus
-                </Link>
-              </p>
-            </div>
-
-            {/* Help that's hard to find */}
-            <div className="max-w-4xl mx-auto mt-8">
-              <p className="text-center text-white mb-5 text-sm font-medium uppercase tracking-wide">
-                Help that&rsquo;s hard to find
-              </p>
-              <div className="flex flex-wrap justify-center gap-3">
-                {[
-                  { label: 'Support for parents', href: '/search?tags=parent_support' },
-                  { label: 'Help paying for services', href: '/search?tags=funding' },
-                  ...(shortWaits > 0 ? [{ label: 'Short waits', href: '/search?wait=short' }] : []),
-                  { label: 'Free services', href: '/search?cost=free' },
-                ].map((h) => (
-                  <Link
-                    key={h.href}
-                    href={h.href}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-white/10 backdrop-blur-sm hover:bg-white/20 border border-white/20 rounded-lg text-sm font-medium text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50"
-                  >
-                    {h.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-          </div>
-        </section>
-
-        {/* 5 / 7 / 9 — Cheapest · Quality Lists · Recently Added in a carousel */}
-        <SectionCarousel titles={['Cheapest resources', 'Quality lists', 'Recently added']}>
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <SectionCarousel titles={['Lowest prices', 'Helpful reviews', 'Recently added']}>
+          <div className="hub-shell py-6 sm:py-8">
             <Suspense
               fallback={
                 <section aria-labelledby="cheapest-heading">
                   <div className="flex items-center mb-6">
                     <DollarSign className="w-6 h-6 text-green-600 mr-2" aria-hidden="true" />
-                    <h2 id="cheapest-heading" className="text-2xl font-bold text-gray-900">Cheapest Resources</h2>
+                    <h2 id="cheapest-heading" className="text-xl font-bold text-gray-900">Lowest prices</h2>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {[...Array(4)].map((_, i) => <ResourceCardSkeleton key={i} />)}
                   </div>
                 </section>
@@ -828,13 +758,13 @@ export default async function Home() {
             </Suspense>
           </div>
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="hub-shell py-6 sm:py-8">
             <Suspense
               fallback={
                 <section aria-labelledby="quality-lists-heading">
                   <div className="flex items-center mb-6">
                     <TrendingUp className="w-6 h-6 text-purple-600 mr-2" aria-hidden="true" />
-                    <h2 id="quality-lists-heading" className="text-2xl font-bold text-gray-900">Quality Lists</h2>
+                    <h2 id="quality-lists-heading" className="text-xl font-bold text-gray-900">Helpful reviews</h2>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {[...Array(6)].map((_, i) => <ResourceCardSkeleton key={i} />)}
@@ -846,13 +776,13 @@ export default async function Home() {
             </Suspense>
           </div>
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="hub-shell py-6 sm:py-8">
             <Suspense
               fallback={
                 <section aria-labelledby="recently-added-heading">
                   <div className="flex items-center mb-6">
                     <Clock className="w-6 h-6 text-green-600 mr-2" aria-hidden="true" />
-                    <h2 id="recently-added-heading" className="text-2xl font-bold text-gray-900">Recently Added</h2>
+                    <h2 id="recently-added-heading" className="text-xl font-bold text-gray-900">Recently added</h2>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     {[...Array(6)].map((_, i) => <ResourceCardSkeleton key={i} />)}
@@ -866,7 +796,7 @@ export default async function Home() {
         </SectionCarousel>
 
         {/* Content Sections - Organized per Architecture */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="hub-shell py-6 sm:py-8">
           <PersonalizedBanner />
           {/* Matched to the person's topic and what they hope to find, and
               "Welcome back" when it is time to ask for more (Group 8). */}
@@ -998,7 +928,7 @@ export default async function Home() {
             fallback={
               <section className="mb-12" aria-labelledby="clusters-heading">
                 <div className="flex items-center mb-6">
-                  <Sparkles className="w-6 h-6 text-purple-600 mr-2" aria-hidden="true" />
+                  <Users className="mr-2 h-5 w-5 text-indigo-700" aria-hidden="true" />
                   <h2 id="clusters-heading" className="text-2xl font-bold text-gray-900">
                     Clusters & Profiles
                   </h2>

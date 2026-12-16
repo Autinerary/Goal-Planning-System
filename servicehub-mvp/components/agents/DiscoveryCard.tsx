@@ -1,6 +1,6 @@
 'use client'
 
-import { Sparkles, TrendingUp, AlertCircle, Calendar } from 'lucide-react'
+import { Compass, TrendingUp, Calendar } from 'lucide-react'
 import Link from 'next/link'
 import type { DiscoveredPattern } from '@/lib/agents/pattern-agent/types'
 
@@ -21,46 +21,22 @@ export default function DiscoveryCard({
 
   return (
     <div
-      className={`rounded-lg border border-l-[5px] p-4 transition-all ${
-        highlight || isRecent
-          ? 'border-violet-300 border-l-violet-500 bg-violet-50 shadow-sm'
-          : 'border-gray-200 border-l-violet-400 bg-white hover:border-gray-300 hover:shadow-sm'
-      }`}
+      className={`hub-sheet p-4 ${highlight || isRecent ? 'border-indigo-300' : ''}`}
     >
       {/* Header */}
-      <div className="flex items-start justify-between mb-3">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles
-            className={`w-5 h-5 ${
-              highlight || isRecent ? 'text-blue-600' : 'text-gray-400'
-            }`}
-            aria-hidden="true"
-          />
+          <Compass size={20} className="shrink-0 text-indigo-700" aria-hidden="true" />
           <div>
-            <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <div className="font-bold text-slate-800">
               {getTypeLabel(pattern.type)}
             </div>
-            {isRecent && (
-              <div className="inline-flex items-center gap-1 px-2 py-0.5 mt-1 text-xs font-medium text-blue-700 bg-blue-100 rounded-full">
-                <AlertCircle className="w-3 h-3" aria-hidden="true" />
-                New Discovery
-              </div>
-            )}
+            {isRecent && <span className="text-sm text-indigo-800">New this week</span>}
           </div>
         </div>
 
         {/* Confidence Badge */}
-        <div
-          className={`px-2 py-1 text-xs font-semibold rounded-full ${
-            pattern.confidence >= 80
-              ? 'bg-green-100 text-green-800'
-              : pattern.confidence >= 60
-              ? 'bg-blue-100 text-blue-800'
-              : 'bg-gray-100 text-gray-800'
-          }`}
-        >
-          {pattern.confidence}% confidence
-        </div>
+        {Number.isFinite(pattern.confidence) && <span className="text-sm text-slate-600">Estimated confidence: {pattern.confidence}%</span>}
       </div>
 
       {/* Insight */}

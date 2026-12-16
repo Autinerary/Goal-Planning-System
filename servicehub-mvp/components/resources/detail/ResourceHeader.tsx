@@ -134,18 +134,18 @@ export default function ResourceHeader({ resource, userId }: ResourceHeaderProps
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div className="hub-sheet p-4 sm:p-6">
       {/* Category Badge */}
-      <div className="mb-4">
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+      <div className="mb-2">
+        <span className="text-sm font-bold capitalize text-indigo-800">
           {resource.category}
         </span>
       </div>
 
       {/* Title and Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
-        <div className="flex-1">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">{resource.name}</h1>
+      <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0 flex-1">
+          <h1 className="hub-title mb-2">{resource.name}</h1>
 
           {/* Location */}
           <div className="flex items-center text-gray-600">
@@ -158,10 +158,10 @@ export default function ResourceHeader({ resource, userId }: ResourceHeaderProps
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap lg:max-w-[48%] lg:justify-end">
           <button
             onClick={handleRateClick}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-indigo-800 hover:border-indigo-500"
             aria-label={userId ? 'Rate this resource' : 'Sign in to rate this resource'}
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
@@ -171,7 +171,7 @@ export default function ResourceHeader({ resource, userId }: ResourceHeaderProps
           <div className="relative">
             <button
               onClick={handleShare}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-bold text-slate-700 hover:border-indigo-500 sm:px-4"
               aria-label="Share resource"
             >
               <Share2 className="w-4 h-4" />
@@ -187,7 +187,7 @@ export default function ResourceHeader({ resource, userId }: ResourceHeaderProps
           {onTeam ? (
             <Link
               href="/my-resources"
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-indigo-50 px-2 py-2 text-sm font-bold text-indigo-800 hover:bg-indigo-100"
             >
               <Bookmark className="w-4 h-4 fill-current" aria-hidden="true" />
               On your team
@@ -196,10 +196,10 @@ export default function ResourceHeader({ resource, userId }: ResourceHeaderProps
             <button
               onClick={handleSave}
               disabled={isSaving}
-              className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-bold sm:px-4 ${
                 isSaved
-                  ? 'text-white bg-blue-600 hover:bg-blue-700'
-                  : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50'
+                  ? 'text-indigo-900 bg-indigo-50 border border-indigo-600 hover:bg-indigo-100'
+                  : 'text-slate-700 bg-white border border-slate-300 hover:border-indigo-500'
               } ${isSaving ? 'opacity-50 cursor-not-allowed' : ''}`}
               aria-label={isSaved ? 'Remove from saved' : 'Save resource'}
             >
@@ -213,7 +213,7 @@ export default function ResourceHeader({ resource, userId }: ResourceHeaderProps
           {SIGNUP_ON && (signupService || requestService || lookUpService) && (
             <a
               href={signupHref((signupService || requestService || lookUpService)!, resource.id)}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-700 hover:bg-indigo-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="hub-action col-span-2 text-sm"
               data-signup-link
             >
               <UserPlus className="w-4 h-4" aria-hidden="true" />
@@ -224,7 +224,7 @@ export default function ResourceHeader({ resource, userId }: ResourceHeaderProps
       </div>
 
       {/* Add to the team from here too, in one click (lib/team.ts). */}
-      <div className="-mx-6 mb-4 max-w-xl">
+      <div className="-mx-4 mb-4 max-w-xl sm:-mx-6">
         <TeamAction
           resource={resource}
           initial={teamState}
@@ -245,7 +245,7 @@ export default function ResourceHeader({ resource, userId }: ResourceHeaderProps
 
       {/* Rating and Badges */}
       <div className="flex items-center gap-4 flex-wrap">
-        {resource.ratingCount > 0 && (
+        {resource.ratingCount > 0 && Number.isFinite(resource.averageRating) && resource.averageRating > 0 && (
           <div className="flex items-center gap-4">
             <div className="flex items-center">
               <Star className="w-5 h-5 text-yellow-400 fill-current" aria-hidden="true" />

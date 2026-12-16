@@ -16,7 +16,7 @@ import EmptyState from '@/components/feedback/EmptyState'
 import ErrorState from '@/components/feedback/ErrorState'
 import { useDialogFocus } from '@/components/ui/useDialogFocus'
 import { findCondition, decodeCondition } from '@/lib/search/conditions'
-import { Search, Filter, X, MapPin } from 'lucide-react'
+import { SlidersHorizontal, X, MapPin } from 'lucide-react'
 import type { SearchResult } from '@/lib/supabase/queries'
 import AddTopicPrompt from '@/components/prompts/AddTopicPrompt'
 import UnderstoodBanner from '@/components/search/UnderstoodBanner'
@@ -32,7 +32,9 @@ import SponsoredCard from '@/components/search/SponsoredCard'
 import TidbitCommentaries from '@/components/search/TidbitCommentaries'
 import type { TidbitCommentary } from '@/lib/search/tidbitCommentaries'
 import { ACTIVITIES } from '@/lib/search/keywordFilters'
-import { SPECIAL_TAGS, SOURCE_TYPES, THERAPY_SUBTYPES, THERAPY_TYPES, TRENDING_FILTERS } from '@/lib/filters/taxonomy'
+import { LIFE_AREAS } from '@/lib/search/lifeAreas'
+import { tagLabel, SERVICE_AGES } from '@/lib/filters/tags'
+import { AGE_RANGES, CONNECTION_TYPES, SPECIAL_TAGS, SOURCE_TYPES, THERAPY_SUBTYPES, THERAPY_TYPES, TRENDING_FILTERS } from '@/lib/filters/taxonomy'
 
 /** Where "near" is, as the search API reports it (Riipen Labs, Group 8). */
 interface NearInfo {
@@ -197,6 +199,18 @@ function SearchResults() {
   const filtersPanel = useRef<HTMLElement>(null)
   const closeFilters = useCallback(() => setShowFilters(false), [])
   useDialogFocus(showFilters, filtersPanel, closeFilters)
+
+  useEffect(() => {
+    if (!showFilters) return
+    const desktop = window.matchMedia('(min-width: 1024px)')
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    desktop.addEventListener('change', closeFilters)
+    return () => {
+      document.body.style.overflow = overflow
+      desktop.removeEventListener('change', closeFilters)
+    }
+  }, [closeFilters, showFilters])
 
   // Fetch search results. Only the newest search may change the page: when
   // the filters changed quickly, a slower answer to an earlier search could
@@ -554,49 +568,46 @@ function SearchResults() {
     })
   }, [updateSearchParams])
 
-  // How many filters are on, for the phone's "Filters" button: every one
-  // hasActiveFilters counts (it showed 0 with a tag, a cost or a wait on).
-  const activeFilterCount =
-    categories.length +
-    barriers.length +
-    conditions.length +
-    lifeAreas.length +
-    (ratingStars.length > 0 ? 1 : 0) +
-    (minRating !== undefined ? 1 : 0) +
-    (minPrice !== undefined || maxPrice !== undefined ? 1 : 0) +
-    (maxDistance !== undefined ? 1 : 0) +
-    connectionTypes.length +
-    ageRanges.length +
-    specialTags.length +
-    sourceTypes.length +
-    activities.length +
-    therapy.length +
-    tags.length +
-    (costType !== undefined ? 1 : 0) +
-    (online ? 1 : 0) +
-    (shortWait ? 1 : 0) +
-    (serviceAge !== undefined ? 1 : 0)
-  const hasActiveFilters =
-    categories.length > 0 ||
-    barriers.length > 0 ||
-    conditions.length > 0 ||
-    lifeAreas.length > 0 ||
-    ratingStars.length > 0 ||
-    minRating !== undefined ||
-    minPrice !== undefined ||
-    maxPrice !== undefined ||
-    maxDistance !== undefined ||
-    connectionTypes.length > 0 ||
-    ageRanges.length > 0 ||
-    specialTags.length > 0 ||
-    sourceTypes.length > 0 ||
-    activities.length > 0 ||
-    therapy.length > 0 ||
-    tags.length > 0 ||
-    costType !== undefined ||
-    online ||
-    shortWait ||
-    serviceAge !== undefined
+  // The phone count and removable controls reflect the same filters, including
+  // those opened directly from the home page or a shared URL.
+  const filters = [
+    ...categories.map(id => ({ key: `category-${id}`, label: id, off: () => handleCategoryToggle(id) })),
+    ...lifeAreas.map(id => ({ key: `area-${id}`, label: LIFE_AREAS.find(a => a.id === id)?.label || id, off: () => handleLifeAreaToggle(id) })),
+    ...tags.map(id => ({ key: `tag-${id}`, label: tagLabel(id), off: () => handleTagToggle(id) })),
+    ...barriers.map(id => ({ key: `norm-${id}`, label: findNorm(id)?.label || id, off: () => handleBarrierToggle(id) })),
+    ...conditions.map(token => {
+      const { id, sub } = decodeCondition(token)
+      const option = findCondition(id)
+      const subOption = option?.subOptions?.find(s => s.id === sub)
+      const label = option && subOption ? `${option.label}: ${subOption.label}` : option?.label || token
+      return { key: `cond-${token}`, label, off: () => handleConditionsChange(conditions.filter(t => t !== token)) }
+    }),
+    ...activities.map(id => ({ key: `act-${id}`, label: ACTIVITIES.find(a => a.id === id)?.label || id, off: () => handleActivityToggle(id) })),
+    ...therapy.map(id => ({
+      key: `th-${id}`, label: `Therapy: ${THERAPY_TYPES.find(t => t.id === id)?.label || Object.values(THERAPY_SUBTYPES).flat().find(t => t.id === id)?.label || id}`,
+      off: () => handleTherapyToggle(id),
+    })),
+    ...specialTags.map(id => {
+      const period = TRENDING_FILTERS.find(t => t.id === id)
+      const label = SPECIAL_TAGS.find(t => t.id === id)?.label || (period ? `Trending ${period.label.toLowerCase()}` : id)
+      return { key: `sp-${id}`, label, off: () => handleSpecialTagToggle(id) }
+    }),
+    ...sourceTypes.map(id => ({ key: `src-${id}`, label: `Source: ${SOURCE_TYPES.find(t => t.id === id)?.label || id}`, off: () => handleSourceTypeToggle(id) })),
+    ...ageRanges.map(id => ({ key: `age-${id}`, label: AGE_RANGES.find(a => a.id === id)?.label || id, off: () => handleAgeRangeToggle(id) })),
+    ...connectionTypes.map(id => ({ key: `connection-${id}`, label: CONNECTION_TYPES.find(c => c.id === id)?.label || id, off: () => handleConnectionTypeToggle(id) })),
+  ]
+  if (costType) filters.push({ key: 'cost', label: costType === 'free' ? 'Free' : 'Paid', off: () => handleCostTypeChange(undefined) })
+  if (online) filters.push({ key: 'online', label: 'Online', off: () => handleOnlineChange(false) })
+  if (shortWait) filters.push({ key: 'wait', label: 'Short wait', off: () => handleShortWaitChange(false) })
+  if (serviceAge) filters.push({ key: 'age', label: SERVICE_AGES.find(a => a.id === serviceAge)?.label || serviceAge, off: () => handleServiceAgeChange(undefined) })
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    const label = minPrice === undefined ? `Up to $${maxPrice}` : maxPrice === undefined ? `From $${minPrice}` : `$${minPrice} – $${maxPrice}`
+    filters.push({ key: 'price', label, off: () => handlePriceChange({ min: undefined, max: undefined }) })
+  }
+  if (ratingStars.length) filters.push({ key: 'stars', label: `${Math.min(...ratingStars)}+ stars`, off: () => handleRatingStarsChange([]) })
+  if (minRating !== undefined) filters.push({ key: 'rating', label: `Rating: ${minRating}+ stars`, off: () => handleMinRatingChange(undefined) })
+  if (maxDistance !== undefined) filters.push({ key: 'distance', label: `Within ${maxDistance} km`, off: () => handleMaxDistanceChange(undefined) })
+  const hasActiveFilters = filters.length > 0
 
   // A search for one topic that is not on the profile: offer to add it
   // (Riipen Labs, Group 8). From a condition filter, or the words searched.
@@ -624,33 +635,40 @@ function SearchResults() {
     specialTags.some((t) => t === 'rare' || t === 'highly_requested' || t.startsWith('trending_'))
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main className="flex-1">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          {/* Search Header */}
-          <div className="mb-6">
+      <main id="main-content" className="flex-1">
+        <div className="hub-shell py-5 sm:py-7">
+          <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 lg:w-72">
+              <h1 className="hub-title">Find services</h1>
+              <button type="button" onClick={() => setShowFilters(true)} aria-haspopup="dialog" aria-expanded={showFilters}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-indigo-800 lg:hidden">
+                <SlidersHorizontal size={16} aria-hidden="true" /> Filters
+                {hasActiveFilters && <span>{filters.length}<span className="sr-only"> on</span></span>}
+              </button>
+            </div>
             <SearchBar
               query={query}
               onQueryChange={handleQueryChange}
               onSubmit={handleQuerySubmit}
-              placeholder="Say what you need, e.g. a quiet pool for my son near Kitchener"
-              label="Search: say what you need"
+              placeholder="What do you need?"
+              label="Search for services and products"
             />
           </div>
 
           <div className="flex flex-col lg:flex-row gap-6">
             {/* Filter Sidebar (Desktop) */}
-            <aside className="hidden lg:block lg:w-64">
+            <aside className="hidden shrink-0 lg:block lg:w-72">
               {/* Odosa: the filter list must scroll on its OWN. It was sticky but
                   unbounded, so a list taller than the viewport could only be
                   reached by scrolling past every result first — with 1000 results
                   the bottom filters were effectively unreachable. Capping the
                   height to the viewport and scrolling inside fixes that; the
                   inner sections keep their own scrollbars. */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto overscroll-contain">
-                <h2 className="text-lg font-semibold text-gray-900 mb-4">Filters</h2>
+              <div className="hub-sheet sticky top-[5.5rem] max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain p-4">
+                <h2 className="flex items-center gap-2 border-b border-slate-200 pb-3 text-lg font-bold text-slate-900"><SlidersHorizontal size={18} aria-hidden="true" /> Filters</h2>
 
                 <FilterSidebar
                   categories={categories}
@@ -701,7 +719,17 @@ function SearchResults() {
             </aside>
 
             {/* Main Content */}
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
+              {hasActiveFilters && (
+                <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Applied filters">
+                  {filters.map(({ key, label, off }) => (
+                    <button type="button" key={key} onClick={off} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-left text-sm font-bold text-indigo-900 hover:bg-indigo-100">
+                      {label}<X size={15} className="shrink-0" aria-hidden="true" /><span className="sr-only"> (remove)</span>
+                    </button>
+                  ))}
+                  {filters.length > 1 && <button type="button" onClick={clearFilters} className="px-2 text-sm font-bold text-indigo-800 hover:underline">Clear all filters</button>}
+                </div>
+              )}
               {!error && !loading && understood && (
                 <UnderstoodBanner
                   understood={understood}
@@ -717,7 +745,7 @@ function SearchResults() {
               {page === 1 && !loading && !error && (searchParams.get('q') || categories.length > 0) && (
                 <SponsoredCard q={searchParams.get('q') || ''} category={categories[0] || understood?.intents[0]?.id || ''} province={understood?.place?.province || ''} />
               )}
-              {/* After Enter: "Here's what we found!" (Goal 7), above the full list. */}
+              {/* People who just want the full list can jump past the summary. */}
               {ai && page === 1 && !loading && !error && results.some((r: any) => r.kind !== 'product') && (
                 <FoundSummary
                   services={results.filter((r: any) => r.kind !== 'product')}
@@ -731,162 +759,30 @@ function SearchResults() {
               )}
               <CommunityChoiceBanner />
               {/* Toolbar */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    {/* Named by what it shows ("Filters", and how many are on), so
-                        a voice command for the words on screen works. */}
-                    <button
-                      onClick={() => setShowFilters(true)}
-                      className="lg:hidden flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <Filter className="w-4 h-4" aria-hidden="true" />
-                      Filters
-                      {hasActiveFilters && (
-                        <span className="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full">
-                          {activeFilterCount}
-                          <span className="sr-only"> on</span>
+              <div id="all-results" tabIndex={-1} className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="text-slate-700 sm:flex-1" role="status">
+                  {loading ? 'Searching…' : !error && (total > 0 ? (
+                    <>
+                      <strong>Showing {(page - 1) * RESULT_COUNT_PER_PAGE + 1}–{Math.min(page * RESULT_COUNT_PER_PAGE, total)} of {total}</strong>
+                      {/* A Shop category can legitimately return products only. */}
+                      {productCount > 0 && (
+                        <span className="block text-sm text-slate-600">
+                          {total > productCount && `${total - productCount} ${total - productCount === 1 ? 'service' : 'services'}, `}
+                          {productCount} shop {productCount === 1 ? 'item' : 'items'}
                         </span>
                       )}
-                    </button>
-
-                    <div className="text-sm text-gray-600">
-                      {loading ? (
-                        'Searching...'
-                      ) : (
-                        <>
-                          {total > 0 ? (
-                            <>
-                              Showing {(page - 1) * RESULT_COUNT_PER_PAGE + 1}-
-                              {Math.min(page * RESULT_COUNT_PER_PAGE, total)} of {total} results
-                              {/* Say what the mix is. Selecting a Shop category
-                                  returns only products — no resource has the
-                                  category "books" — and a bare count made that
-                                  look like the service search had failed. */}
-                              {productCount > 0 && (
-                                <span className="text-gray-500">
-                                  {' '}
-                                  ({total - productCount === 0
-                                    ? `all ${productCount === 1 ? 'a shop item' : 'shop items'}`
-                                    : `${total - productCount} ${total - productCount === 1 ? 'service' : 'services'}, ${productCount} shop ${productCount === 1 ? 'item' : 'items'}`})
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            'No results found'
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Wraps on the narrowest phones: at 320 px it was 5 px too wide, so the page scrolled sideways. */}
-                  <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-                    <SortMultiSelect
-                      value={sortRules}
-                      onChange={handleSortChange}
-                      allowCost={costType === 'paid'}
-                      allowDistance={Boolean(nearInfo?.place)}
-                    />
-                    <ViewToggle value={viewMode} onChange={setViewMode} />
-                  </div>
+                    </>
+                  ) : 'No results found')}
                 </div>
-
-                {/* Active Filter Chips */}
-                {hasActiveFilters && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {categories.map((category) => (
-                      <button
-                        key={category}
-                        onClick={() => handleCategoryToggle(category)}
-                        className="inline-flex items-center gap-2 px-3 py-1 text-sm bg-blue-100 text-blue-800 rounded-full hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        {category}
-                        <X className="w-3 h-3" />
-                      </button>
-                    ))}
-                    {conditions.map((token) => {
-                      const { id, sub } = decodeCondition(token)
-                      const option = findCondition(id)
-                      const subOption = option?.subOptions?.find((s) => s.id === sub)
-                      const label = option
-                        ? subOption
-                          ? `${option.label}: ${subOption.label}`
-                          : option.label
-                        : token
-                      return (
-                        <button
-                          key={`cond-${token}`}
-                          onClick={() => handleConditionsChange(conditions.filter((t) => t !== token))}
-                          className="inline-flex items-center gap-2 px-3 py-1 text-sm bg-blue-100 text-blue-800 rounded-full hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          {label}
-                          <X className="w-3 h-3" />
-                        </button>
-                      )
-                    })}
-                    {[
-                      ...activities.map((id) => ({ key: `act-${id}`, label: ACTIVITIES.find((a) => a.id === id)?.label || id, off: () => handleActivityToggle(id) })),
-                      ...therapy.map((id) => ({
-                        key: `th-${id}`,
-                        label: `Therapy: ${THERAPY_TYPES.find((t) => t.id === id)?.label || Object.values(THERAPY_SUBTYPES).flat().find((t) => t.id === id)?.label || id}`,
-                        off: () => handleTherapyToggle(id),
-                      })),
-                      ...specialTags.map((id) => ({
-                        key: `sp-${id}`,
-                        label: SPECIAL_TAGS.find((t) => t.id === id)?.label || (TRENDING_FILTERS.find((t) => t.id === id) ? `Trending ${TRENDING_FILTERS.find((t) => t.id === id)!.label.toLowerCase()}` : id),
-                        off: () => handleSpecialTagToggle(id),
-                      })),
-                      ...sourceTypes.map((id) => ({ key: `src-${id}`, label: `Source: ${SOURCE_TYPES.find((t) => t.id === id)?.label || id}`, off: () => handleSourceTypeToggle(id) })),
-                    ].map((chip) => (
-                      <button
-                        key={chip.key}
-                        onClick={chip.off}
-                        className="inline-flex items-center gap-2 px-3 py-1 text-sm bg-blue-100 text-blue-800 rounded-full hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        {chip.label}
-                        <X className="w-3 h-3" aria-hidden="true" />
-                        <span className="sr-only">(remove)</span>
-                      </button>
-                    ))}
-                    {(minPrice !== undefined || maxPrice !== undefined) && (
-                      <button
-                        onClick={() => handlePriceChange({ min: undefined, max: undefined })}
-                        className="inline-flex items-center gap-2 px-3 py-1 text-sm bg-blue-100 text-blue-800 rounded-full hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        Cost: ${minPrice ?? 0} – ${maxPrice ?? '∞'}
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                    {ratingStars.length > 0 && (
-                      <button
-                        onClick={() => handleRatingStarsChange([])}
-                        className="inline-flex items-center gap-2 px-3 py-1 text-sm bg-blue-100 text-blue-800 rounded-full hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        {Math.min(...ratingStars)}+ stars
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                    {minRating && (
-                      <button
-                        onClick={() => handleMinRatingChange(undefined)}
-                        className="inline-flex items-center gap-2 px-3 py-1 text-sm bg-blue-100 text-blue-800 rounded-full hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        Rating: {minRating}+ stars
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                    {maxDistance && (
-                      <button
-                        onClick={() => handleMaxDistanceChange(undefined)}
-                        className="inline-flex items-center gap-2 px-3 py-1 text-sm bg-blue-100 text-blue-800 rounded-full hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        Within {maxDistance} km
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                )}
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <SortMultiSelect
+                    value={sortRules}
+                    onChange={handleSortChange}
+                    allowCost={costType === 'paid'}
+                    allowDistance={Boolean(nearInfo?.place)}
+                  />
+                  <ViewToggle value={viewMode} onChange={setViewMode} />
+                </div>
               </div>
 
               {/* Where results are measured from (Riipen Labs, Group 8) */}
@@ -938,7 +834,7 @@ function SearchResults() {
 
               {/* Error State */}
               {error && !loading && (
-                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div className="hub-sheet p-2 sm:p-5">
                   <ErrorState
                     title={error.type === 'network' ? 'Connection Error' : 'Error Loading Results'}
                     message={error.message}
@@ -961,7 +857,7 @@ function SearchResults() {
                 <div
                   className={
                     viewMode === 'grid'
-                      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                      ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3'
                       : 'space-y-4'
                   }
                 >
@@ -979,14 +875,14 @@ function SearchResults() {
                     .map((group) => (
                       <section key={group.key} aria-label={group.heading || undefined}>
                         {group.heading && (
-                          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-600">
+                          <h2 className="mb-3 text-xl font-bold text-slate-800">
                             {group.heading}
                           </h2>
                         )}
                         <div
                           className={
                             viewMode === 'grid'
-                              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8'
+                              ? 'mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3'
                               : 'space-y-4 mb-8'
                           }
                         >
@@ -1026,8 +922,8 @@ function SearchResults() {
                     onPageChange={handlePageChange}
                   />
                 </>
-              ) : !error && tidbits.length > 0 ? null : (
-                <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12">
+              ) : error || tidbits.length > 0 ? null : (
+                <div className="hub-sheet p-2 sm:p-5">
                   <EmptyState
                     type="search"
                     message={
@@ -1050,7 +946,7 @@ function SearchResults() {
         {showFilters && (
           <>
             <div
-              className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+              className="fixed inset-0 z-[60] bg-slate-950/40 lg:hidden"
               onClick={() => setShowFilters(false)}
             />
             {/* Escape closes it, focus moves in and stays in, and goes back to Filters after (useDialogFocus). */}
@@ -1060,14 +956,17 @@ function SearchResults() {
               aria-modal="true"
               aria-labelledby="mobile-filters-heading"
               tabIndex={-1}
-              className="fixed inset-y-0 left-0 w-64 bg-white shadow-xl z-50 lg:hidden overflow-y-auto outline-none"
+              className="fixed left-0 top-0 z-[61] h-dvh w-96 max-w-[94vw] overflow-y-auto overscroll-contain bg-white shadow-xl outline-none lg:hidden"
             >
-              <div className="p-4">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 id="mobile-filters-heading" className="text-lg font-semibold text-gray-900">Filters</h2>
+              <div className="px-3 pb-4 sm:px-4">
+                <div className="sticky top-0 z-10 flex items-center justify-between gap-1 border-b border-slate-200 bg-white py-2">
+                  <h2 id="mobile-filters-heading" className="shrink-0 text-lg font-bold text-slate-900">Filters</h2>
+                  <button type="button" className="hub-action ml-auto px-2 text-sm" onClick={closeFilters} aria-label="View results">
+                    <span className="min-[380px]:hidden">Results</span><span className="hidden min-[380px]:inline">View results</span>
+                  </button>
                   <button
-                    onClick={() => setShowFilters(false)}
-                    className="text-gray-500 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
+                    onClick={closeFilters}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-700 hover:bg-slate-100"
                     aria-label="Close filters"
                   >
                     <X className="w-5 h-5" />
@@ -1134,11 +1033,12 @@ export default function SearchPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-gray-50 flex flex-col">
+        <div className="flex min-h-screen flex-col">
           <Navbar />
-          <main className="flex-1">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <main id="main-content" className="flex-1">
+            <div className="hub-shell py-6">
+              <p className="mb-4" role="status">Loading services…</p>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {[...Array(6)].map((_, i) => (
                   <ResourceCardSkeleton key={i} />
                 ))}

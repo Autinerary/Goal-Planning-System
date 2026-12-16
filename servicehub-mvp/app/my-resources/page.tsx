@@ -69,10 +69,10 @@ export default function MyResourcesPage() {
 
   if (loading || !userId) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col">
+      <div className="flex min-h-screen flex-col">
         <Navbar />
-        <main className="flex-1 flex items-center justify-center">
-          <div className="animate-pulse text-gray-600">Loading...</div>
+        <main id="main-content" className="flex flex-1 items-center justify-center">
+          <div role="status" className="text-slate-700">Loading your resources…</div>
         </main>
         <Footer />
       </div>
@@ -91,11 +91,10 @@ export default function MyResourcesPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main className="flex-1">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main id="main-content" className="flex-1">
           <Breadcrumbs
             items={[
               { label: 'Home', href: '/' },
@@ -103,18 +102,17 @@ export default function MyResourcesPage() {
             ]}
           />
 
-          <div className="mt-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div className="hub-shell pb-8">
+          <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">My Resources</h1>
-              <p className="text-gray-600">
-                Your <span className="font-medium text-gray-900">Wishlist</span> (want to use),{' '}
-                <span className="font-medium text-gray-900">My Resources</span> (currently using), and{' '}
-                <span className="font-medium text-gray-900">Completed</span> (rate with proof).
+              <h1 className="hub-title mb-2">My Resources</h1>
+              <p className="max-w-2xl text-slate-700">
+                Keep a wishlist, manage your support team and review services you’ve used.
               </p>
             </div>
             <Link
               href="/search"
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm whitespace-nowrap"
+              className="hub-action shrink-0"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               Add a resource
@@ -125,19 +123,19 @@ export default function MyResourcesPage() {
           <MoreLikeThesePrompt />
 
           {/* Tabs */}
-          <div className="mt-8 border-b border-gray-200">
+          <div className="hub-sheet mt-6 px-2">
             {/* Named on a phone too, wrapping onto a second line if needed:
                 they were icons alone there (Riipen Labs, Group 33). */}
-            <nav className="-mb-px flex flex-wrap gap-x-4 sm:gap-x-8" aria-label="Tabs">
+            <nav className="grid grid-cols-2 gap-x-2 min-[480px]:grid-cols-3 md:flex md:flex-wrap" aria-label="My resources">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={`${
                     activeTab === tab.id
-                      ? 'border-blue-500 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-t min-w-[44px] min-h-[44px]`}
+                        ? 'border-indigo-700 text-indigo-800'
+                        : 'border-transparent text-slate-600 hover:bg-slate-50'
+                      } flex items-center gap-1.5 border-b-[3px] px-1 py-3 text-left text-sm font-bold focus-visible:outline-offset-[-3px] sm:px-3 md:text-base [&>svg]:shrink-0`}
                   aria-current={activeTab === tab.id ? 'page' : undefined}
                 >
                   {tab.icon}
@@ -159,7 +157,7 @@ export default function MyResourcesPage() {
                     aria-pressed={kind === k.id}
                     onClick={() => setKind(k.id)}
                     className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold ${
-                      kind === k.id ? 'bg-blue-700 text-white' : 'border border-gray-300 bg-white text-gray-800 hover:bg-gray-50'
+                      kind === k.id ? 'border border-indigo-600 bg-indigo-50 text-indigo-900' : 'border border-gray-300 bg-white text-gray-800 hover:bg-gray-50'
                     }`}
                   >
                     {k.icon}

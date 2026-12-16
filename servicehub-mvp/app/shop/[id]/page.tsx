@@ -12,11 +12,10 @@ import DiagnosticsMatchBanner from '@/components/resources/detail/DiagnosticsMat
 import { buildProductBreakdown, matchForProfile } from '@/lib/shop/breakdown'
 import { buildProductPatterns } from '@/lib/shop/patterns'
 import PatternInsight from '@/components/agents/PatternInsight'
-import { Sparkles } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getProduct, getProductReviews } from '@/lib/shop/queries'
 import { formatPrice } from '@/types/shop'
-import { imageOrPlaceholder } from '@/lib/images/placeholder'
 import NominateButton from '@/components/communityChoice/NominateButton'
 import KeepButton from '@/components/myResources/KeepButton'
 import CommunityChoiceBadge from '@/components/communityChoice/CommunityChoiceBadge'
@@ -97,22 +96,23 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
   const sensory = SENSORY_LABELS.filter((s) => product.sensory_details?.[s.key])
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main id="main-content" className="hub-shell max-w-7xl flex-1 pb-8 pt-3">
         <Link href="/shop" className="inline-flex items-center gap-1.5 text-sm text-gray-800 hover:text-gray-900 mb-4">
           <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to Shop
         </Link>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className={`grid gap-6 ${product.image_urls[0] ? 'lg:grid-cols-2' : 'max-w-3xl'}`}>
           {/* Images */}
-          <div>
-            <div className="aspect-square rounded-2xl bg-white border border-gray-200 overflow-hidden">
+          {product.image_urls[0] && (
+          <div className="min-w-0">
+            <div className="hub-sheet h-[min(60vw,26rem)] p-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={imageOrPlaceholder(product.image_urls[0], product.name, shopCategory(product.category).label)}
+                src={product.image_urls[0]}
                 alt=""
-                className="w-full h-full object-cover"
+                className="h-full w-full object-contain"
               />
             </div>
             {product.image_urls.length > 1 && (
@@ -124,16 +124,17 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
               </div>
             )}
           </div>
+          )}
 
           {/* Info + purchase panel */}
-          <div>
+          <div className="min-w-0">
             <div className="text-sm text-gray-700">
               <Link href={`/shop?category=${encodeURIComponent(cat.id)}`} className="underline underline-offset-2 hover:text-gray-900">
                 {cat.label}
               </Link>
               {product.brand ? ` · ${product.brand}` : product.seller ? ` · ${product.seller}` : ''}
             </div>
-            <h1 className="mt-1 text-2xl font-bold text-gray-900">{product.name}</h1>
+            <h1 className="hub-title mt-2">{product.name}</h1>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {tags.includes('community_choice_year') && <CommunityChoiceBadge size="md" month="of the year" />}
               {choice.map((c) => (
@@ -307,10 +308,10 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
             weightedRating={breakdown.weightedRating}
           />
 
-          <section className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <section className="hub-sheet p-4 sm:p-6">
             <div className="flex items-center gap-2 mb-4">
-              <Sparkles className="w-5 h-5 text-blue-600" aria-hidden="true" />
-              <h3 className="text-lg font-semibold text-gray-900">Pattern Insights</h3>
+              <MessageSquare className="h-5 w-5 text-indigo-700" aria-hidden="true" />
+              <h3 className="text-lg font-bold text-slate-900">Patterns in reviews</h3>
             </div>
             {patterns.length > 0 ? (
               <div className="space-y-3">

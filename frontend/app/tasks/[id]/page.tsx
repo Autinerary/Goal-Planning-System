@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, Suspense } from 'react'
 import { useRouter, useParams, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { BookOpen, Check, Lightbulb, Lock, Music, Pause, Play, PauseCircle, Unlock, Upload } from 'lucide-react'
+import { BookOpen, Check, Lightbulb, Music, Pause, Play, PauseCircle, Upload } from 'lucide-react'
 import TaskCompanions from '../../components/TaskCompanions'
 import StreakCelebration from '../../components/StreakCelebration'
 import MotivationWheel from '../../components/MotivationWheel'
@@ -27,17 +27,7 @@ import TaskResources from '../../components/TaskResources'
 import { toolsFromRecs } from '@/lib/milestoneTools'
 
 /*
-  TASK VIEW (Screen 5), redesigned (the team's notes, October 2026: "The
-  screen overall needs a re-design"):
-  ┌──────────────────────────────────────────────────────────────┐
-  │ ← Back   Task: <name>   part of <milestone> · ~20 min  [Companion ◯] │
-  ├───────────────────┬────────────────────────┬──────────────────┤
-  │ Tricks & hacks    │ Motivation Wheel        │ From past you    │
-  │ for this task     │ (one spin, at the start)│ Today's other    │
-  │                   │ [ I've done it ✓ ]      │ tasks            │
-  │                   │ [ Stop for now ]        │                  │
-  │                   │ Music · Journal         │                  │
-  └───────────────────┴────────────────────────┴──────────────────┘
+  Task actions first, followed by optional motivation, tips and today's other tasks.
   • "Today's trick/hack" showed the day's tasks; it now shows the tricks
     written for this task (helperTricks), then its milestone's tips.
   • One companion (your spirit animal), off unless you turn it on.
@@ -261,7 +251,7 @@ function TaskViewContent() {
   }, [])
 
   return (
-    <div className="min-h-screen text-slate-800 p-4 md:p-8 relative surface-veil">
+    <div className="plan-shell relative min-h-screen pb-10 pt-5 text-slate-800 sm:pt-7">
       {companionOn && (
         <TaskCompanions energized={isDoneDancing} animal={todaysAnimal?.animal || null} taskName={taskName} onTurnOff={() => updatePreferences({ taskCompanion: false })} />
       )}
@@ -286,8 +276,8 @@ function TaskViewContent() {
             <BackButton fallback="/calendar" />
             <CompanionSwitch on={companionOn} onChange={(on) => updatePreferences({ taskCompanion: on })} />
           </div>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-700">Task</p>
-          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{taskName}</h1>
+          <p className="mb-1 mt-4 text-sm font-bold text-indigo-800">Task</p>
+          <h1 className="plan-title">{taskName}</h1>
           <p className="mt-1 text-sm text-slate-800">
             {milestone ? (
               <>
@@ -307,74 +297,72 @@ function TaskViewContent() {
           </p>
         </header>
 
-        <div className="grid gap-4 md:grid-cols-3">
-          {/* Tricks & hacks for this task */}
-          <section aria-labelledby="tricks-heading" className="rounded-2xl p-4 surface">
-            <h2 id="tricks-heading" className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-900">
-              <Lightbulb className="h-4 w-4 text-amber-600" aria-hidden="true" /> Tricks &amp; hacks
-            </h2>
-            <p className="mt-1 text-xs text-slate-700">{tricksSource}</p>
-            <ul className="mt-3 space-y-2">
-              {tricks.slice(0, 5).map((t: string, i: number) => (
-                <li key={i} className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-slate-900">
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </section>
-
+        <div className="grid items-start gap-4 lg:grid-cols-3">
           {/* Start, do, finish */}
-          <section aria-label="Do the task" className="space-y-4">
-            <MotivationWheel taskId={taskId} types={prefs.motivation?.types} />
+          <section aria-label="Do the task" className="min-w-0 space-y-4">
             <div className="space-y-2 rounded-2xl p-4 text-center surface">
               <button
                 type="button"
                 onClick={handleDone}
                 disabled={isDone || marking}
-                className={`w-full rounded-2xl px-6 py-4 text-xl font-bold shadow-lg transition-all ${isDone ? 'bg-emerald-600 text-white' : 'bg-indigo-700 text-white hover:bg-indigo-800'}`}
+                className="plan-action w-full disabled:opacity-80"
               >
-                {isDone ? '✓ Done!' : 'I’ve done it'}
+                <Check size={18} aria-hidden="true" /> {isDone ? 'Done' : 'I’ve done it'}
               </button>
               {doneError && <p role="alert" className="text-sm text-red-700">{doneError}</p>}
               {!isDone && social && (
                 <button
                   type="button"
                   onClick={() => setStopping(true)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-slate-50"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 font-bold text-slate-800 hover:bg-slate-50"
                 >
                   <PauseCircle className="h-5 w-5" aria-hidden="true" /> Stop for now
                 </button>
               )}
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                <button type="button" onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50">
-                  <Upload className="h-3 w-3" aria-hidden="true" /> Music
+              <div className="flex flex-wrap items-center justify-center gap-2 text-sm font-bold text-indigo-800 [&>*]:inline-flex [&>*]:min-h-[44px] [&>*]:items-center [&>*]:gap-1 [&>*]:px-2">
+                <button type="button" onClick={() => fileInputRef.current?.click()} className="hover:underline">
+                  <Upload size={16} aria-hidden="true" /> Music
                 </button>
                 {musicFile && (
-                  <button type="button" onClick={togglePlay} className="inline-flex items-center gap-1 rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-800">
+                  <button type="button" onClick={togglePlay} className="hover:underline">
                     {isPlaying ? <Pause className="h-3 w-3" aria-hidden="true" /> : <Play className="h-3 w-3" aria-hidden="true" />}
                     {isPlaying ? 'Pause' : 'Play'}
                   </button>
                 )}
                 <Link
                   href={`/reflection?contextType=task&contextId=${encodeURIComponent(taskId)}&mode=write`}
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100"
+                  className="hover:underline"
                 >
-                  <BookOpen className="h-3 w-3" aria-hidden="true" /> Journal
+                  <BookOpen size={16} aria-hidden="true" /> Journal
                 </Link>
               </div>
               {musicFile && (
-                <p className="text-[0.6875rem] text-slate-700">
+                <p className="text-sm text-slate-700">
                   <Music className="inline h-3 w-3" aria-hidden="true" /> Your music plays while you work.
                 </p>
               )}
             </div>
+            <details className="pref-gamify surface rounded-2xl px-4 py-1 open:pb-4">
+              <summary className="min-h-[44px] cursor-pointer py-2.5 font-bold">Motivation wheel</summary>
+              <MotivationWheel taskId={taskId} types={prefs.motivation?.types} />
+            </details>
+          </section>
+
+          <section aria-labelledby="tricks-heading" className="surface min-w-0 rounded-2xl p-4">
+            <h2 id="tricks-heading" className="flex items-center gap-2 text-lg font-bold">
+              <Lightbulb className="h-5 w-5 shrink-0 text-indigo-700" aria-hidden="true" /> Tips for this task
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">{tricksSource}</p>
+            <ul className="mt-3 list-disc space-y-2 pl-5 marker:text-indigo-700">
+              {tricks.slice(0, 5).map((tip, i) => <li key={i}>{tip}</li>)}
+            </ul>
           </section>
 
           {/* Notes from past you, and the rest of today */}
           <div className="space-y-4">
             <PastYouNotes />
             <section aria-labelledby="today-heading" className="rounded-2xl p-4 surface">
-              <h2 id="today-heading" className="text-sm font-bold uppercase tracking-wide text-slate-900">
+              <h2 id="today-heading" className="text-lg font-bold text-slate-900">
                 Today&apos;s other tasks
               </h2>
               {todaysTasks.length === 0 ? (
@@ -394,12 +382,12 @@ function TaskViewContent() {
                           type="button"
                           onClick={() => toggleTask(task.id)}
                           aria-pressed={done}
-                          className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-all ${
-                            done ? 'border-green-300 bg-green-50 text-green-900 line-through' : 'border-slate-200 bg-white text-slate-900 hover:border-slate-300'
+                          className={`flex min-h-[44px] w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm ${
+                            done ? 'border-indigo-300 bg-indigo-50 text-indigo-900 line-through' : 'border-slate-200 text-slate-900 hover:border-indigo-500'
                           }`}
                         >
-                          {done ? <Unlock className="h-4 w-4 flex-shrink-0 text-green-700" aria-hidden="true" /> : <Lock className="h-4 w-4 flex-shrink-0 text-slate-500" aria-hidden="true" />}
-                          <span className="flex-1 truncate">{task.name}</span>
+                          <span className="grid h-5 w-5 shrink-0 place-items-center rounded border border-current" aria-hidden="true">{done && <Check size={15} />}</span>
+                          <span className="min-w-0 flex-1">{task.name}</span>
                         </button>
                       </li>
                     )

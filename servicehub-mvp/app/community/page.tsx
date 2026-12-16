@@ -7,7 +7,7 @@ import { contentNoteLabel } from '@/lib/community/contentNotes'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Search,
-  Sparkles,
+  MessagesSquare,
   Clock,
   TrendingUp,
   MessageCircleQuestion,
@@ -289,27 +289,26 @@ function FeedInner() {
   // so it was a dead end. Same chrome and same sidebar layout as search, so
   // the two read as one product rather than two apps.
   return (
-    <div className="min-h-screen bg-gradient-to-b from-violet-50 via-white to-slate-50 flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Tidbits', href: '/community' }]} />
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Social header banner */}
-        <div className="rounded-2xl bg-gradient-to-r from-violet-100 via-purple-50 to-indigo-100 border border-violet-200 px-6 py-5 mb-6">
+      <main id="main-content" className="hub-shell flex-1 pb-8 pt-3">
+        <div className="mb-6 border-b border-slate-200 pb-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <Sparkles className="w-6 h-6 text-violet-600" aria-hidden="true" />
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Tidbits</h1>
+                <MessagesSquare className="h-6 w-6 text-indigo-700" aria-hidden="true" />
+                <h1 className="hub-title">Tidbits</h1>
               </div>
-              <p className="text-sm text-gray-700 max-w-2xl">
-                Short, useful posts from people who&apos;ve been there, and questions for the community. Pseudonymous, or anonymous if you like.
+              <p className="mt-2 max-w-2xl text-slate-700">
+                Ask a question or read about what worked for others. Post under a pseudonym or anonymously.
               </p>
               {/* Visible safety signals (Riipen Labs, Group 15: "clear moderation
                   policy, content warnings, and an easy report path, especially
                   for first-time posters"). */}
               <p className="mt-1 text-sm text-gray-600">
                 Moderated by the Autinerary team. Report anything from the post itself.{' '}
-                <Link href="/community/guidelines" className="font-medium text-violet-800 underline underline-offset-2">Community guidelines</Link>
+                <Link href="/community/guidelines" className="font-bold text-indigo-800 underline underline-offset-2">Community guidelines</Link>
               </p>
               {/* Riipen Labs, Group 34: the community features "lack transparency";
                   explain how each one works and why it is there. Each line is what
@@ -318,7 +317,7 @@ function FeedInner() {
                   threshold badges, reports to the /admin/community queue, and
                   author delete. Update this when any of those change. */}
               <details className="mt-2 max-w-2xl text-sm text-gray-700">
-                <summary className="cursor-pointer font-medium text-violet-700 hover:underline">
+                <summary className="min-h-[44px] cursor-pointer py-3 font-bold text-indigo-800 hover:underline">
                   How Tidbits works
                 </summary>
                 <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -339,23 +338,23 @@ function FeedInner() {
             <div className="flex flex-col items-stretch gap-2 sm:items-end">
               <div className="flex flex-wrap gap-2">
                 {tidbitsOpen && (
-                  <Link href="/community/write" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 shadow-sm">
+                  <Link href="/community/write" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 font-bold text-indigo-800 hover:border-indigo-500">
                     <PenLine className="w-4 h-4" aria-hidden="true" />
                     Write a Tidbit
                   </Link>
                 )}
                 <Link
                   href={withOriginContext('/community/new')}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold shadow-sm ${tidbitsOpen ? 'border border-violet-300 bg-white text-violet-800 hover:bg-violet-50' : 'bg-violet-600 text-white hover:bg-violet-700'}`}
+                  className="hub-action"
                 >
                   <Plus className="w-4 h-4" />
                   Ask a question
                 </Link>
               </div>
               {tidbitsOpen && (
-                <div className="flex gap-4 text-sm">
-                  <Link href="/community/mine" className="inline-flex items-center font-medium text-violet-800 underline underline-offset-2">My Tidbits</Link>
-                  <Link href="/community/groups" className="inline-flex items-center gap-1 font-medium text-violet-800 underline underline-offset-2">
+                <div className="flex flex-wrap gap-x-4 text-sm">
+                  <Link href="/community/mine" className="inline-flex items-center font-bold text-indigo-800 underline underline-offset-2">My Tidbits</Link>
+                  <Link href="/community/groups" className="inline-flex items-center gap-1 font-bold text-indigo-800 underline underline-offset-2">
                     <Users className="h-4 w-4" aria-hidden="true" /> Groups
                   </Link>
                 </div>
@@ -364,21 +363,21 @@ function FeedInner() {
           </div>
         </div>
 
-        <div className="flex gap-8">
+        <div className="flex gap-6">
           {/* Filters — same taxonomy as ResourceHub search, minus everything
               that only applies to a place you visit (cost, distance, rating,
               resource type). A post has no price and no address. */}
-          <aside className="hidden lg:block lg:w-64 shrink-0">
+          <aside className="hidden shrink-0 lg:block lg:w-72">
             {/* Same self-scrolling behaviour as the search sidebar. */}
-            <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto overscroll-contain bg-white rounded-2xl shadow-sm border border-violet-100 p-4">
+            <div className="hub-sheet hub-filters sticky top-[5.5rem] max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain p-4">
               {filterPanel}
             </div>
           </aside>
 
           <div className="flex-1 min-w-0">
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+        <div className="relative min-w-0 flex-1">
+          <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-600" aria-hidden="true" />
           <input
             type="search"
             value={q}
@@ -386,7 +385,8 @@ function FeedInner() {
             onBlur={() => setQuery({ q })}
             onKeyDown={(e) => e.key === 'Enter' && setQuery({ q })}
             placeholder="Search posts…"
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            aria-label="Search posts"
+            className="hub-input pl-11"
           />
         </div>
         <button
@@ -411,7 +411,7 @@ function FeedInner() {
               type="button"
               aria-pressed={kind === k.id}
               onClick={() => setQuery({ kind: k.id })}
-              className={`rounded-full border px-3 py-1 text-sm ${kind === k.id ? 'border-blue-700 bg-blue-700 font-semibold text-white' : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'}`}
+              className={`rounded-lg border px-3 py-1 text-sm ${kind === k.id ? 'border-indigo-700 bg-indigo-50 font-bold text-indigo-900' : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'}`}
             >
               {k.label}
             </button>
@@ -419,7 +419,7 @@ function FeedInner() {
         </div>
       )}
       {tidbitsOpen && kind !== 'question' && (
-        <div className="mb-4 grid gap-2 rounded-xl border border-gray-200 bg-white p-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div className="hub-sheet hub-filters mb-4 grid gap-3 p-3 text-sm sm:grid-cols-2 xl:grid-cols-4 [&_label]:min-w-0 [&_select]:mt-2">
           <label className="text-gray-900">
             <span className="block text-xs font-semibold text-gray-700">Length</span>
             <select value={length} onChange={(e) => setQuery({ length: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5">
@@ -455,10 +455,11 @@ function FeedInner() {
             key={id}
             type="button"
             onClick={() => setQuery({ sort: id })}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-all ${
+            aria-pressed={sort === id}
+            className={`inline-flex items-center gap-1.5 border-b-[3px] px-3 py-1.5 text-sm font-bold ${
               sort === id
-                ? 'bg-violet-600 text-white shadow-sm'
-                : 'border border-gray-200 bg-white text-gray-600 hover:border-violet-300 hover:text-violet-700 hover:bg-violet-50'
+                ? 'border-indigo-700 text-indigo-800'
+                : 'border-transparent text-slate-600 hover:bg-indigo-50'
             }`}
           >
             <Icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -518,7 +519,7 @@ function FeedInner() {
       )}
 
       {chefsPick && (
-        <Link href={withOriginContext(`/community/post/${chefsPick.id}`)} className="mb-5 flex items-start gap-4 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 p-5 hover:shadow-md transition-all">
+        <Link href={withOriginContext(`/community/post/${chefsPick.id}`)} className="hub-sheet mb-5 flex items-start gap-3 p-4 hover:border-indigo-500">
           <div className="shrink-0 text-3xl" aria-hidden="true">🏆</div>
           <div className="min-w-0 flex-1">
             <p className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
@@ -561,7 +562,7 @@ function FeedInner() {
                 </div>
 
                 {/* Title */}
-                <h2 className="text-base font-bold text-gray-900 leading-snug mb-1">{p.title}</h2>
+                <h2 className="mb-1 text-lg font-bold leading-snug text-slate-900">{p.title}</h2>
 
                 {/* Content previews */}
                 {/* A content note (lib/community/contentNotes.ts): the note,
@@ -573,20 +574,17 @@ function FeedInner() {
                 )}
                 {!p.content_note && p.is_solved && p.solved_key_insight && (
                   <p className="text-sm text-emerald-700 mb-1 line-clamp-2">
-                    <Sparkles className="inline w-3.5 h-3.5 mr-1" aria-hidden="true" />
-                    <span className="font-medium">Solved insight:</span> {p.solved_key_insight}
+                    <span className="font-bold">What helped:</span> {p.solved_key_insight}
                   </p>
                 )}
                 {!p.content_note && p.unlocking_moment && (
-                  <p className="text-sm text-amber-800 mb-1 line-clamp-2 italic">
-                    <Sparkles className="inline w-3.5 h-3.5 mr-1 text-amber-500" aria-hidden="true" />
-                    "{p.unlocking_moment}"
+                  <p className="mb-1 line-clamp-2 text-sm italic text-slate-700">
+                    “{p.unlocking_moment}”
                   </p>
                 )}
                 {!p.content_note && p.what_didnt_work && (
-                  <p className="text-sm text-rose-800 mb-1 line-clamp-2 italic">
-                    <Sparkles className="inline w-3.5 h-3.5 mr-1 text-rose-500" aria-hidden="true" />
-                    {"Didn't work: \""}{p.what_didnt_work}{"\" "}
+                  <p className="mb-1 line-clamp-2 text-sm text-slate-700">
+                    <span className="font-bold">What didn’t work:</span> “{p.what_didnt_work}”
                   </p>
                 )}
                 {p.excerpt && <p className="text-sm text-gray-600 line-clamp-2 mb-2">{p.excerpt}</p>}

@@ -39,7 +39,7 @@ export function FilterSection({
             onClick={() => setOpen(!open)}
             aria-expanded={open}
             aria-controls={id}
-            className="flex w-full items-center justify-between gap-2 rounded text-left text-sm font-semibold text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="flex w-full items-center justify-between gap-2 rounded text-left text-base font-bold text-slate-900 hover:text-indigo-800"
           >
             <span>
               {title}
@@ -53,7 +53,7 @@ export function FilterSection({
         {action}
       </div>
       <div id={id} hidden={!open}>
-        {hint && <div className="mb-2 text-xs text-gray-600">{hint}</div>}
+        {hint && <div className="mb-2 text-sm text-slate-600">{hint}</div>}
         {children}
       </div>
     </div>
@@ -81,12 +81,12 @@ export function FilterGroup({
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={id}
-        className="flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs font-semibold uppercase tracking-wide text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="flex w-full items-center justify-between gap-2 rounded-lg bg-slate-50 px-2 py-1 text-left text-sm font-bold text-slate-700 hover:bg-indigo-50"
       >
         <span>
           {label}
           {active > 0 && (
-            <span className="ml-2 inline-flex items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[0.625rem] font-semibold normal-case text-white">{active}</span>
+            <span className="ml-2 inline-flex items-center justify-center rounded-md bg-indigo-100 px-1.5 py-0.5 text-sm font-bold text-indigo-900">{active}</span>
           )}
         </span>
         {open ? <ChevronUp className="h-3.5 w-3.5 shrink-0 text-gray-500" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" aria-hidden="true" />}

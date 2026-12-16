@@ -10,11 +10,11 @@ import { Trophy } from 'lucide-react'
 export default function CommunityChoiceBadge({ month, size = 'sm' }: { month?: string; size?: 'sm' | 'md' }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 font-bold text-amber-950 shadow-sm ring-1 ring-amber-500 ${
-        size === 'md' ? 'px-3 py-1 text-sm' : 'px-2.5 py-0.5 text-xs'
+      className={`inline-flex items-center gap-1.5 rounded-md bg-amber-50 font-bold text-amber-950 ${
+        size === 'md' ? 'px-3 py-1 text-base' : 'px-2 py-0.5 text-sm'
       }`}
     >
-      <Trophy className={size === 'md' ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden="true" />
+      <Trophy className="h-4 w-4 shrink-0" aria-hidden="true" />
       Community&apos;s Choice
       {month ? <span className="font-semibold">· {month}</span> : null}
     </span>

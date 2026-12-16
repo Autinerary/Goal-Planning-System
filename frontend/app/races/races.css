@@ -1,0 +1,241 @@
+/* The route and its controls share the user's palette. Night is also a
+   local choice on Races, independent of the site-wide colour inversion. */
+.race-page, .race-board[data-day="day"] {
+  --race-paper: #fff;
+  --race-ink: var(--page-fg);
+  --race-soft: #52615f;
+  --race-rule: #d7e0dd;
+  --race-fill: rgb(var(--c-indigo-50));
+  --race-active: rgb(var(--c-indigo-700));
+  --race-note: #a02c23;
+  --race-tip: #14623d;
+}
+.race-page[data-night="true"], .race-board[data-day="night"] {
+  --race-paper: #192630;
+  --race-ink: #f6f9fb;
+  --race-soft: #c0ced5;
+  --race-rule: #435460;
+  --race-fill: #273c46;
+  --race-active: rgb(var(--c-indigo-200));
+  --race-note: #ffc4bf;
+  --race-tip: #a7efce;
+}
+.race-page[data-night="true"] { background: #101922; }
+.race-page, .race-board { color: var(--race-ink); overflow-wrap: anywhere; }
+.race-wrap { max-width: 90rem; margin-inline: auto; padding: 0 var(--gutter) 3rem; }
+.race-header {
+  container: race-heading / inline-size;
+  position: relative;
+  z-index: 35;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .625rem .25rem;
+  padding-block: .875rem;
+}
+.race-switch { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+.race-tools { position: relative; display: flex; justify-self: end; }
+.race-icon, .race-menu button, .race-action, .race-link, .race-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: .45rem;
+  border-radius: .55rem;
+  font-weight: 700;
+}
+.race-icon { min-width: 44px; padding-inline: .4rem; font-size: .875rem; }
+.race-icon:hover, .race-icon[aria-expanded="true"], .race-menu button:hover { background: var(--race-fill); color: var(--race-active); }
+.race-menu {
+  position: absolute;
+  top: calc(100% + .25rem);
+  right: 0;
+  width: min(15rem, 88vw);
+  padding: .375rem;
+  border: 1px solid var(--race-rule);
+  border-radius: .75rem;
+  background: var(--race-paper);
+  box-shadow: 0 8px 24px #18273420;
+}
+.race-menu button { width: 100%; justify-content: flex-start; padding-inline: .75rem; text-align: left; }
+.race-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, auto);
+  gap: .125rem;
+  padding: .1875rem;
+  border-radius: .75rem;
+  border: 1px solid var(--race-rule);
+  background: var(--race-paper);
+}
+.race-tabs button {
+  min-width: 0;
+  color: var(--race-soft);
+  font-size: .875rem;
+  line-height: 1.2;
+  padding: .375rem clamp(.25rem, 1.25vw, 1.125rem);
+}
+.race-tabs button:hover { background: var(--race-fill); color: var(--race-ink); }
+.race-tabs button[aria-pressed="true"] { background: var(--race-active); color: var(--race-paper); }
+.race-select { min-height: 44px; background: var(--race-paper); border-radius: .5rem; padding: .375rem; border: 1px solid var(--race-rule); }
+.race-link { text-align: left; font-weight: 700; text-underline-offset: .2em; }
+.race-link:hover { text-decoration: underline; }
+.race-action { padding: .625rem .875rem; line-height: 1.25; font-size: .9375rem; }
+.race-muted { color: var(--race-soft); }
+.race-sheet, .race-focus {
+  min-width: 0;
+  border: 1px solid var(--race-rule);
+  background: var(--race-paper);
+  border-radius: 1rem;
+  box-shadow: 0 2px 4px #132f2305;
+}
+
+/* No viewport arithmetic or overlay. The active step comes first in the
+   document, then the route, then the supporting goal information. */
+.race-board {
+  --inset: clamp(1rem, 2.1vw, 1.75rem);
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'focus' 'route' 'goals';
+  gap: clamp(.875rem, 1.6vw, 1.5rem);
+}
+.race-focus {
+  grid-area: focus;
+  position: relative;
+  scroll-margin-top: calc(var(--nav-h, 0px) + 1rem);
+  background: rgb(var(--c-indigo-900));
+  color: white;
+  border-color: transparent;
+  padding: var(--inset) var(--inset) .75rem;
+}
+.race-board[data-day="night"] .race-focus { background: rgb(var(--c-indigo-950)); border-color: var(--race-rule); }
+.race-focus :is(a, button):focus-visible { outline: 3px solid #ffe1a1; outline-offset: 3px; }
+.race-focus h2 { text-wrap: pretty; }
+.race-route { grid-area: route; }
+.race-route-head { padding: 1.25rem var(--inset) 1rem; border-bottom: 1px solid var(--race-rule); }
+.race-progress { display: block; width: 100%; height: .4375rem; appearance: none; border-radius: 1rem; background: var(--race-rule); color: var(--race-active); }
+.race-progress::-webkit-progress-bar { background: var(--race-rule); border-radius: 1rem; }
+.race-progress::-webkit-progress-value { border-radius: 1rem; background: var(--race-active); }
+.race-progress::-moz-progress-bar { border-radius: 1rem; background: var(--race-active); }
+.race-stops { padding: 0 calc(var(--inset) - .625rem) .875rem; }
+.race-area { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .5rem; padding: 1rem .625rem .5rem; font-size: .875rem; color: var(--race-active); }
+.race-stop {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  gap: .875rem;
+  width: 100%;
+  border-radius: .7rem;
+  padding: .75rem .625rem;
+  text-align: left;
+  position: relative;
+  scroll-margin-top: calc(var(--nav-h, 0px) + 1rem);
+}
+.race-stop::before { content: ''; position: absolute; inset: 0 auto 0 1.75rem; border-left: 2px solid var(--race-rule); transform: translateX(-1px); }
+.race-area + .race-stop::before { top: 50%; }
+.race-stops li:last-child .race-stop::before, .race-stops li:has(+ li .race-area) .race-stop::before { bottom: 50%; }
+.race-stop:hover:not(:disabled), .race-stop[aria-pressed="true"] { background: var(--race-fill); }
+.race-stop[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--race-active); }
+.race-stop[aria-pressed="true"] > svg, .race-stop[aria-current] .race-muted { color: var(--race-active); }
+.race-stop:disabled { color: var(--race-soft); cursor: not-allowed; }
+.race-marker {
+  position: relative;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: .875rem;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  border-radius: 50%;
+  border: 2px solid var(--race-rule);
+  background: var(--race-paper);
+}
+.race-marker [data-you] { position: absolute; border-radius: 50%; background: var(--race-paper); }
+.race-stop[data-state="done"] .race-marker { border-color: var(--race-active); background: var(--race-active); color: var(--race-paper); }
+.race-stop[data-state="current"] .race-marker { color: var(--race-active); border-color: var(--race-active); box-shadow: 0 0 0 4px rgb(var(--c-indigo-500) / .14); }
+.race-page [data-step-notes="avoid"] { color: var(--race-note); }
+.race-page [data-step-notes="tip"] { color: var(--race-tip); }
+.race-later { border-top: 1px solid var(--race-rule); padding: 1rem var(--inset) .5rem; }
+.race-goals { grid-area: goals; padding: .75rem var(--inset); }
+.race-goals ul { margin-block: .5rem 1.25rem; }
+.race-dream { display: flex; gap: .75rem; align-items: center; border-block: 1px solid var(--race-rule); padding-block: 1rem; }
+.race-dream:hover strong { text-decoration: underline; }
+.race-trail { container-type: inline-size; }
+.trail-stop { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); width: 100%; text-align: left; border-radius: .75rem; }
+.trail-curve { position: relative; display: grid; align-items: center; color: var(--race-active); }
+.trail-curve .race-marker { left: 34%; transform: translateX(-50%); border-color: currentColor; }
+.race-trail li:nth-child(even) .race-marker { left: 66%; }
+.trail-label { margin: .375rem; border-radius: .75rem; padding: .625rem; border: 1px solid var(--race-rule); }
+.trail-label > span:last-child { color: var(--race-active); }
+.trail-stop:hover:not(:disabled) .trail-label, .trail-stop[aria-current] .trail-label { background: var(--race-fill); border-color: var(--race-active); }
+.trail-stop[aria-current] .race-marker { color: var(--race-paper); background: var(--race-active); border-color: var(--race-active); }
+.trail-stop:disabled .trail-curve, .trail-stop:disabled .trail-label > span:last-child { color: var(--race-soft); }
+@container (min-width: 32rem) {
+  .trail-stop { grid-template-columns: minmax(0, 1fr) 20% minmax(0, 1fr); }
+  .trail-curve { grid-area: 1 / 2; }
+  .trail-label { grid-area: 1 / 1; }
+  .race-trail li:nth-child(even) .trail-label { grid-column: 3; }
+}
+.race-checklist [data-steps-box] { scroll-padding-block: 1rem; }
+.race-checklist button { min-height: 44px; }
+.race-entry {
+  position: relative;
+  margin-bottom: .5rem;
+  padding: .625rem;
+  border: 1px solid var(--race-rule);
+  border-radius: .625rem;
+}
+.race-entry[data-current-step] { background: var(--race-fill); border-color: var(--race-active); }
+.race-entry[data-current-step] strong { color: var(--race-active); }
+.race-entry::before {
+  content: '';
+  position: absolute;
+  top: 1rem;
+  left: -1rem;
+  width: .75rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--race-rule);
+  background: var(--race-paper);
+  border-radius: 50%;
+}
+.race-entry[data-current-step]::before { border-color: var(--race-active); background: var(--race-active); }
+.race-slide-left { --slide: -.25rem; }
+.race-slide-right { --slide: .25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="on"]) .race-page [data-race-view]:not([data-race-view="stones"]) { animation: race-enter .16s ease-out; }
+}
+@keyframes race-enter { from { transform: translateX(var(--slide)); opacity: .6; } }
+@media (min-width: 52rem) {
+  .race-board {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-areas: 'route focus' 'route goals';
+    grid-template-rows: auto 1fr;
+  }
+}
+@media (min-width: 68rem) {
+  .race-header { grid-template-columns: minmax(8rem, 1fr) auto minmax(18rem, 1fr); gap: 1rem; padding-block: 1.5rem; }
+  .race-switch { grid-column: 2; grid-row: 1; }
+  .race-icon { padding-inline: .625rem; }
+}
+@media (max-width: 47.99rem) {
+  .race-tabs:is([data-count="4"], [data-count="5"]) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .race-tabs[data-count="5"] button:last-child { grid-column: span 2; }
+}
+@media (max-width: 24rem) {
+  .race-header { column-gap: 0; }
+  .race-stop { gap: .5rem; }
+  .race-focus .race-action { flex: 1 1 auto; padding-inline: .5rem; }
+  .race-focus > svg { width: 5rem; height: auto; }
+}
+@container race-heading (width < 20em) {
+  .race-switch .race-tabs { grid-template-columns: 1.3fr 1fr .9fr; }
+  .race-switch .race-tabs button { text-wrap: balance; }
+}
+@container race-heading (width < 17em) {
+  .plan-title { font-size: 1.2rem; }
+}
+@media (forced-colors: active) {
+  .race-stop[aria-pressed="true"], .race-tabs button[aria-pressed="true"] { outline: 2px solid Highlight; }
+}

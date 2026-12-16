@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Search, Handshake, ShoppingBag, Sparkles, CheckCircle2, Star, MapPin } from 'lucide-react'
+import { Search, Handshake, ShoppingBag, MessagesSquare, CheckCircle2, Star, MapPin } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import Breadcrumbs from '@/components/layout/Breadcrumbs'
@@ -25,21 +25,20 @@ const SECTIONS: {
   label: string
   blurb: string
   icon: typeof Handshake
-  accent: string
   browseHref: string
   browseLabel: string
 }[] = [
   {
     kind: 'service', label: 'Services', blurb: 'Places and people you can go to',
-    icon: Handshake, accent: 'text-blue-600', browseHref: '/search', browseLabel: 'Browse all services',
+    icon: Handshake, browseHref: '/search', browseLabel: 'Browse all services',
   },
   {
     kind: 'product', label: 'Shop Items', blurb: 'Things you can buy',
-    icon: ShoppingBag, accent: 'text-purple-600', browseHref: '/shop', browseLabel: 'Browse the shop',
+    icon: ShoppingBag, browseHref: '/shop', browseLabel: 'Browse the shop',
   },
   {
     kind: 'post', label: 'Tidbits', blurb: 'What people have written about this',
-    icon: Sparkles, accent: 'text-emerald-600', browseHref: '/community', browseLabel: 'Browse Tidbits',
+    icon: MessagesSquare, browseHref: '/community', browseLabel: 'Browse Tidbits',
   },
 ]
 
@@ -63,9 +62,9 @@ function buildHref(opts: {
 }
 
 const chip = (active: boolean) =>
-  `px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+  `inline-flex items-center rounded-lg border px-3 py-1.5 text-sm font-bold ${
     active
-      ? 'bg-blue-600 text-white border-blue-600'
+      ? 'bg-indigo-50 text-indigo-900 border-indigo-700'
       : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
   }`
 
@@ -74,23 +73,23 @@ function ResultRow({ r }: { r: UniversalResult }) {
     <li>
       <Link
         href={r.href}
-        className="block rounded-xl border border-gray-200 bg-white p-4 hover:border-blue-300 hover:shadow-sm transition"
+        className="hub-sheet group block p-4 hover:border-indigo-500"
       >
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-base font-semibold text-gray-900">{r.title}</h3>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h3 className="text-lg font-bold leading-snug text-slate-900 group-hover:underline">{r.title}</h3>
           {r.kind === 'post' && r.isSolved && (
             <span className="inline-flex items-center gap-1 shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-600 text-white">
               <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Solved
             </span>
           )}
           {r.kind === 'product' && r.price != null && (
-            <span className="shrink-0 text-sm font-bold text-purple-700">{formatPrice(r.price)}</span>
+            <span className="font-bold text-indigo-800">{formatPrice(r.price)}</span>
           )}
         </div>
         {r.description && (
           <p className="text-sm text-gray-600 mt-1 line-clamp-2">{r.description}</p>
         )}
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-500">
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-600">
           {r.category && <span className="capitalize">{r.category.replace(/[-_]/g, ' ')}</span>}
           {r.location && (
             <span className="inline-flex items-center gap-1">
@@ -137,27 +136,24 @@ export default async function SearchAllPage({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Search', href: '/search-all' }]} />
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-          <Search className="w-6 h-6 text-blue-600" aria-hidden="true" /> Search everything
-        </h1>
-        <p className="text-sm text-gray-600 mt-1">
-          Services, shop items and Tidbits posts — all in one place.
+      <main id="main-content" className="hub-shell max-w-6xl flex-1 pb-8 pt-3">
+        <h1 className="hub-title">Search ResourceHub</h1>
+        <p className="mt-2 text-slate-700">
+          Find services, products and posts from the Tidbits community.
         </p>
 
-        <form action="/search-all" method="GET" className="mt-4 flex gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" aria-hidden="true" />
+        <form action="/search-all" method="GET" role="search" className="mt-4 flex gap-2">
+          <div className="min-w-0 flex-1">
             <input
               type="search"
               name="q"
               defaultValue={q}
-              placeholder="Search services, shop items and posts…"
+              placeholder="What do you need?"
               aria-label="Search everything"
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="hub-input"
             />
           </div>
           {/* Carry the current filters through a new query so searching again
@@ -167,9 +163,9 @@ export default async function SearchAllPage({
           {sort !== 'relevance' && <input type="hidden" name="sort" value={sort} />}
           <button
             type="submit"
-            className="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
+            className="hub-action px-3 sm:px-5"
           >
-            Search
+            <Search size={18} aria-hidden="true" /><span className="max-[479px]:sr-only">Search</span>
           </button>
         </form>
 
@@ -284,7 +280,7 @@ export default async function SearchAllPage({
                 <section key={section.kind}>
                   <div className="flex items-baseline justify-between gap-3 mb-3">
                     <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                      <Icon className={`w-5 h-5 ${section.accent}`} aria-hidden="true" />
+                      <Icon className="h-5 w-5 text-indigo-700" aria-hidden="true" />
                       {section.label}
                       <span className="text-sm font-normal text-gray-500">({rows.length})</span>
                     </h2>

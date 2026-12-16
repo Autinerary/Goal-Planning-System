@@ -89,7 +89,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white rounded-2xl shadow-2xl border border-slate-200 z-[60] overflow-hidden">
+        <div className="fixed right-3 top-[var(--nav-h)] z-[60] mt-1 max-h-[calc(100dvh-var(--nav-h)-1rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:right-0 sm:top-full">
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
             <span className="font-bold text-slate-800 text-sm">Notifications</span>
             {list.length > 0 && (
@@ -105,7 +105,7 @@ export default function NotificationBell() {
               onClick={enableBrowser}
               className="w-full text-left px-4 py-2.5 bg-cyan-50 hover:bg-cyan-100 text-cyan-800 text-xs border-b border-cyan-100 transition-colors"
             >
-              🔔 Turn on browser notifications so reminders reach you on this device.
+              Turn on browser notifications so reminders reach you on this device.
             </button>
           )}
           {perm === 'denied' && (

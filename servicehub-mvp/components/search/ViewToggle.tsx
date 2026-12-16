@@ -9,15 +9,15 @@ interface ViewToggleProps {
 
 export default function ViewToggle({ value, onChange }: ViewToggleProps) {
   return (
-    <div className="flex items-center bg-gray-100 rounded-lg p-1">
+    <div role="group" aria-label="Result layout" className="flex items-center rounded-lg border border-slate-300 bg-white">
       <button
         type="button"
         onClick={() => onChange('grid')}
-        className={`p-2 rounded ${
+        className={`grid place-items-center rounded-lg ${
           value === 'grid'
-            ? 'bg-white text-blue-600 shadow-sm'
+            ? 'bg-indigo-100 text-indigo-900 ring-1 ring-inset ring-indigo-600'
             : 'text-gray-600 hover:text-gray-900'
-        } focus:outline-none focus:ring-2 focus:ring-blue-500`}
+        }`}
         aria-label="Grid view"
         aria-pressed={value === 'grid'}
       >
@@ -26,11 +26,11 @@ export default function ViewToggle({ value, onChange }: ViewToggleProps) {
       <button
         type="button"
         onClick={() => onChange('list')}
-        className={`p-2 rounded ${
+        className={`grid place-items-center rounded-lg ${
           value === 'list'
-            ? 'bg-white text-blue-600 shadow-sm'
+            ? 'bg-indigo-100 text-indigo-900 ring-1 ring-inset ring-indigo-600'
             : 'text-gray-600 hover:text-gray-900'
-        } focus:outline-none focus:ring-2 focus:ring-blue-500`}
+        }`}
         aria-label="List view"
         aria-pressed={value === 'list'}
       >
