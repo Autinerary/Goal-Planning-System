@@ -1,6 +1,6 @@
 'use client'
 
-import { Phone, Mail, Globe, MapPin, Navigation } from 'lucide-react'
+import { Phone, Mail, Globe, MapPin, Navigation, PersonStanding, ExternalLink } from 'lucide-react'
 import type { ResourceDetail } from '@/lib/supabase/queries'
 import ResourceBadgesLoader from '../ResourceBadgesLoader'
 import RelatedTidbits from '../RelatedTidbits'
@@ -12,6 +12,9 @@ import ListingImage from '../ListingImage'
 import type { ListingPhotos } from '@/lib/images/listing'
 import { SERVICE_TAGS, tagLabel } from '@/lib/filters/tags'
 import { safeHref } from '@/components/ui/safeUrl'
+import { googleMapsHref, isPrivatePlace, streetViewHref } from '@/lib/maps/google-links'
+
+const LINK_BUTTON = 'inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-800 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors'
 
 interface ResourceContentProps {
   resource: ResourceDetail & ListingPhotos
@@ -25,6 +28,9 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
   const hasContact = contactInfo && (contactInfo.phone || contactInfo.email || contactInfo.website)
   const websiteHref = safeHref(contactInfo?.website)
   const sourceHref = safeHref((resource as any).source_url)
+  // Google's own pictures of the place, opened on Google: copying them into a listing breaks its terms.
+  const streetView = isPrivatePlace(resource.category) ? null : streetViewHref(location?.lat, location?.lng)
+  const onGoogleMaps = googleMapsHref(resource.name, location)
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-8">
@@ -69,7 +75,7 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
           {(location.lat && location.lng) ? (
             <>
               <ServiceMap lat={location.lat} lng={location.lng} name={resource.name} />
-              <div className="mt-4">
+              <div className="mt-4 flex flex-wrap gap-2">
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${location.lat},${location.lng}`}
                   target="_blank"
@@ -78,13 +84,39 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
                 >
                   <Navigation className="w-4 h-4" aria-hidden="true" />
                   Get Directions
+                  <span className="sr-only"> (opens Google Maps in a new tab)</span>
                 </a>
+                {streetView && (
+                  <a href={streetView} target="_blank" rel="noopener noreferrer" className={LINK_BUTTON}>
+                    <PersonStanding className="w-4 h-4" aria-hidden="true" />
+                    Street View
+                    <span className="sr-only"> (opens Google Maps in a new tab)</span>
+                  </a>
+                )}
+                {onGoogleMaps && (
+                  <a href={onGoogleMaps} target="_blank" rel="noopener noreferrer" className={LINK_BUTTON}>
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                    See it on Google Maps
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                )}
               </div>
             </>
           ) : (
-            <div className="h-64 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500">
-              Map not available (coordinates missing)
-            </div>
+            <>
+              <div className="h-64 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500">
+                Map not available (coordinates missing)
+              </div>
+              {onGoogleMaps && (
+                <div className="mt-4">
+                  <a href={onGoogleMaps} target="_blank" rel="noopener noreferrer" className={LINK_BUTTON}>
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                    See it on Google Maps
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </div>
+              )}
+            </>
           )}
         </section>
       )}
