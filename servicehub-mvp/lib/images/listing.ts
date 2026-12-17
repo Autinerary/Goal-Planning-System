@@ -14,6 +14,46 @@ export function photoChoices({ image_url, image_urls }: ListingPhotos): string[]
   return Array.from(new Set(urls.flatMap(u => typeof u === 'string' && u.trim() ? [u.trim()] : [])))
 }
 
+/** Where a photo came from, read from its address. Open Food Facts and its sister databases license every photo
+ * the same way (CC BY-SA, credited to the project), and Open Library asks for a courtesy link, so their credit is
+ * worked out here: products have no credit column. A Wikimedia Commons photo's author and licence differ by file,
+ * so its credit is stored with the listing (image_attribution); only its page is worked out here. */
+export interface PhotoSource {
+  /** The credit to print when the listing stores none. */
+  credit?: string
+  /** The page that carries the photo's licence. */
+  href?: string
+}
+
+const OPEN_FACTS: Record<string, string> = { food: 'Open Food Facts', beauty: 'Open Beauty Facts', products: 'Open Products Facts' }
+
+export function photoSource(url?: string | null): PhotoSource | null {
+  let address: URL
+  try {
+    address = new URL((url || '').trim())
+  } catch {
+    return null
+  }
+  const facts = /^images\.open(food|beauty|products)facts\.org$/.exec(address.hostname)
+  if (facts) {
+    // /images/products/006/810/005/8611/front_en.36.400.jpg is barcode 0068100058611; short codes are one folder.
+    const folders = /^\/images\/products\/((?:\d+\/)+)[^/]+$/.exec(address.pathname)
+    const site = `https://world.open${facts[1]}facts.org`
+    return { credit: `${OPEN_FACTS[facts[1]]}, CC BY-SA`, href: folders ? `${site}/product/${folders[1].replace(/\//g, '')}` : site }
+  }
+  if (address.hostname === 'covers.openlibrary.org') return { credit: 'Cover from Open Library', href: 'https://openlibrary.org' }
+  if (address.hostname === 'upload.wikimedia.org' || address.hostname === 'thumb.wikimedia.org') {
+    // /wikipedia/commons/thumb/c/c4/Name.jpg/960px-Name.jpg, or the original at /wikipedia/commons/c/c4/Name.jpg
+    const file = /^\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/]+)/.exec(address.pathname)
+    return file ? { href: `https://commons.wikimedia.org/wiki/File:${file[1]}` } : null
+  }
+  return null
+}
+
+/** A brand's or an organisation's logo is stored with a credit that starts "Logo:". It names who the listing is,
+ * not what the place looks like, so it is shown whole and labelled. */
+export const isLogo = (attribution?: string | null) => /^logo:/i.test((attribution || '').trim())
+
 export type Picture = 'books' | 'school' | 'work' | 'family' | 'park' | 'care' | 'talk' | 'home' | 'food'
   | 'wallet' | 'rest' | 'notes' | 'sound' | 'device' | 'shop' | 'map'
 
