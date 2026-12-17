@@ -25,9 +25,18 @@ export default function Skeleton({ className = '', variant = 'text' }: SkeletonP
   )
 }
 
+export function HomeListSkeleton() {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading resources">
+      {[0, 1, 2].map(i => <ResourceCardSkeleton key={i} />)}
+    </div>
+  )
+}
+
 export function ResourceCardSkeleton() {
   return (
-    <div className="hub-sheet p-5" aria-hidden="true">
+    <div className="hub-sheet p-4" aria-hidden="true">
+      <div className="listing-cover -mx-4 -mt-4 mb-4 rounded-t-2xl bg-slate-200" />
       <div className="flex items-center justify-between mb-4">
         <div className="h-5 bg-gray-200 rounded w-24"></div>
       </div>

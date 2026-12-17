@@ -9,6 +9,7 @@ import { SHOP_GROUPS, SHOP_CATEGORIES, canonicalCategory, shopCategory, shopGrou
 import { qualitiesForGroup, qualitiesOf, SHARED_CORE, isQuality, qualityLabel } from '@/lib/shop/qualities'
 import { usersChoiceFor, type UsersChoice } from '@/lib/shop/usersChoice'
 import CommunityChoiceBadge from '@/components/communityChoice/CommunityChoiceBadge'
+import ListingImage from '@/components/resources/ListingImage'
 import UsersChoiceBadge from '@/components/shop/UsersChoiceBadge'
 import FilterPanel from '@/components/shop/FilterPanel'
 import { CHECKOUT_ON } from '@/lib/shop/selling'
@@ -26,18 +27,14 @@ const SORTS: { id: ProductSort; label: string }[] = [
 ]
 
 function ProductCard({ product, choice }: { product: Product; choice: UsersChoice[] }) {
-  const img = product.image_urls?.[0]
   const { icon: Category, label } = shopCategory(product.category)
   const qualities = qualitiesOf(product.category, product.qualities || [])
   const shown = [...qualities.filter((q) => q.core && q.id !== 'sold_in_canada'), ...qualities.filter((q) => !q.core)].slice(0, 3)
   const tags = product.tags || []
   return (
-    <Link href={`/shop/${product.id}`} className="hub-sheet group flex h-full flex-col p-4 hover:border-indigo-500">
-      {img && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={img} alt="" className="mb-3 h-40 w-full rounded-lg object-contain" loading="lazy" />
-      )}
-      <div className="flex flex-1 flex-col">
+    <Link href={`/shop/${product.id}`} className="hub-sheet group flex h-full flex-col hover:border-indigo-500">
+      <ListingImage category={product.category} product image_urls={product.image_urls} />
+      <div className="flex flex-1 flex-col p-4">
         <div className="mb-2 flex items-center gap-2 text-sm font-bold text-indigo-800"><Category size={18} aria-hidden="true" />{label}</div>
         <h3 className="text-xl font-bold leading-tight text-slate-900 group-hover:underline">{product.name}</h3>
         {product.brand && <div className="mt-1 text-sm text-slate-600">{product.brand}</div>}

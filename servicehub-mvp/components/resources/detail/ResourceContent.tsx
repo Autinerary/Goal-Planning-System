@@ -8,11 +8,13 @@ import ServiceMap from './ServiceMap'
 import ContactActions from './ContactActions'
 import type { Location, ContactInfo } from '@/types/database'
 import { costLabel } from '../ResourceCard'
+import ListingImage from '../ListingImage'
+import type { ListingPhotos } from '@/lib/images/listing'
 import { SERVICE_TAGS, tagLabel } from '@/lib/filters/tags'
 import { safeHref } from '@/components/ui/safeUrl'
 
 interface ResourceContentProps {
-  resource: ResourceDetail
+  resource: ResourceDetail & ListingPhotos
 }
 
 export default function ResourceContent({ resource }: ResourceContentProps) {
@@ -26,6 +28,8 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-8">
+      <ListingImage className="rounded-xl" detail alt={resource.name} category={resource.category} image_url={resource.image_url}
+        image_attribution={resource.image_attribution} image_is_generic={resource.image_is_generic} />
       <ResourceBadgesLoader resourceId={resource.id} surprisingFind={Array.isArray((resource as any).tags) && (resource as any).tags.includes('surprising_find')} />
 
       {/* Description */}
@@ -151,18 +155,6 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
               </div>
             )}
           </div>
-        </section>
-      )}
-
-      {/* Image */}
-      {resource.image_url && (
-        <section>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={resource.image_url}
-            alt={resource.name}
-            className="w-full h-auto rounded-lg object-cover"
-          />
         </section>
       )}
 

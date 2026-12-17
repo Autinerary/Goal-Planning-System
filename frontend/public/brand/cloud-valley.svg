@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 560" width="880" height="560" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#8acfe9"/><stop offset=".48" stop-color="#e2f7ff"/><stop offset="1" stop-color="#94c4ed"/>
+    </linearGradient>
+    <!-- A common cloud edge joins consecutive valleys on narrow, tall maps. -->
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#edf8ff"/><stop offset=".054" stop-color="#edf8ff" stop-opacity="0"/>
+      <stop offset=".928" stop-color="#edf8ff" stop-opacity="0"/><stop offset="1" stop-color="#edf8ff"/>
+    </linearGradient>
+    <linearGradient id="land" x1=".1" y1="0" x2=".78" y2="1">
+      <stop stop-color="#ffe2c8"/><stop offset=".44" stop-color="#fae1ea"/><stop offset="1" stop-color="#dbd3f6"/>
+    </linearGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2=".2" y2="1">
+      <stop stop-color="#937a93"/><stop offset="1" stop-color="#756898"/>
+    </linearGradient>
+    <linearGradient id="fall" x2="0" y2="1">
+      <stop stop-color="#58bcd7"/><stop offset=".55" stop-color="#b2eff6"/><stop offset="1" stop-color="#c9eaff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2=".8">
+      <stop stop-color="#f2ffea"/><stop offset=".52" stop-color="#72e8e5"/><stop offset="1" stop-color="#498bce"/>
+    </linearGradient>
+    <pattern id="dust" width="130" height="90" patternUnits="userSpaceOnUse">
+      <path d="M13 70l8-1m67-42h3m-11 4h2" stroke="#c188a7" stroke-width="3" stroke-linecap="round" opacity=".14"/>
+      <path d="M39 18h4m45 58h7" stroke="white" opacity=".6" stroke-linecap="round" stroke-width="3"/>
+      <circle cx="116" cy="55" r="1.8" fill="white" opacity=".72"/>
+    </pattern>
+    <g id="tree">
+      <ellipse rx="15" ry="4.5" fill="#4d6477" opacity=".18"/>
+      <path d="M0 0v-23" stroke="#6d4e57" stroke-linecap="round" stroke-width="4"/>
+      <path d="M-15-12l9-15h-6L0-55l12 28H6l9 15q-13 6-30 0Z" fill="#508785"/>
+      <path d="M-15-12l9-15h-6L0-55v47Z" fill="#84c8a8"/>
+      <path d="M-6-27l6-8 6 8M-10-17l6-7" stroke="#f9ffce" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+    <g id="gem">
+      <ellipse cy="4" rx="22" ry="8" fill="#715fa2" opacity=".18"/>
+      <path d="M0 3l-12-9-1-21L0-44l11 17-1 22Z" fill="url(#glass)" stroke="#fff9d6" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M0 2l-3-25L0-43l10 17Z" fill="#33bdcc"/><path d="M-12-26l9 3 3-20Z" fill="white"/>
+      <path d="M-2 6l-14-2-7-20 14 5Zm6-2 9-18 11-6-4 17Z" fill="url(#glass)" stroke="#fff8d7" stroke-width="2"/>
+    </g>
+    <path id="puff" d="M0 0q-4-18 18-18c-1-31 51-42 62-8 19-13 37 0 36 14q21-2 24 12Z" fill="#fffdf7"/>
+    <path id="star" d="M0-13C1-4 3-1 10 0 3 1 1 4 0 13-1 4-3 1-10 0-3-1-1-4 0-13Z" fill="#fffef0"/>
+    <g id="flowers">
+      <path d="M0 2l-5-9m5 9 7-13M2 3l9-4" stroke="#699a88" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="-5" cy="-9" r="4" fill="#f2a352"/><circle cx="8" cy="-12" r="5" fill="#ffbd64"/><circle cx="10" cy="-1" r="3" fill="#fff1ba"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H880V560H0z"/>
+  <circle cx="690" cy="31" r="63" fill="#ffefaf"/><circle cx="690" cy="31" r="74" stroke="#fff6ce" stroke-width="3" opacity=".6"/>
+  <use href="#puff" transform="translate(38 82) scale(1.6)"/><use href="#puff" transform="translate(559 63) scale(1.3)"/>
+  <path d="M0 92L83 41l30 25 69-56 125 85L400 9l95 82 76-65 64 41 144-56 101 51v90H0Z" fill="#adbde6"/>
+  <path d="M131 51l51-41 61 42-47-12-12 14-16-18ZM527 63l44-37 32 21-37-6-12 16-4-8Z" fill="#fffaee"/>
+  <use href="#puff" transform="translate(-70 117) scale(1.7)"/><use href="#puff" transform="translate(667 103) scale(2)"/>
+  <path d="M-20 174L170 68l35 7L317 4l230-19 90 84 100 48 99 77 64 96-28 91-185 124-74 55H206L74 315-16 295Z" fill="url(#rock)"/>
+  <path d="M93 312l49 3 35 41 13 117-33-26-28-67ZM740 387l45-26-16 84-23 18ZM191 347l114 36-50 152-54-41Z" fill="#ad8e9c"/>
+  <path d="M115 325l27-7 11 74-18-18Zm617 66-16 97-40 11-2-96Z" fill="#5e547f"/>
+  <path d="M-20 137Q103 128 203 63Q252 27 353-5H560l95 74 79 31 37 98 109 49v95l-85 37-43 15-66 17-52 70-74 94H191l54-88 22-102-74-46-79-24-41-46-93-27Z" fill="url(#land)" stroke="#fff6db" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M0 137Q103 128 203 63Q252 27 353-5H560l95 74 79 31 37 98 109 49v95l-85 37-43 15-66 17-52 70-74 94H191l54-88 22-102-74-46-79-24-41-46L0 242Z" fill="url(#dust)"/>
+  <path d="M197 81q118-34 157-73m412 319q-79 35-119 30M171 286q120 21 122 82m-25 153q42-41 41-68" stroke="#fff" stroke-width="13" stroke-linecap="round" opacity=".28"/>
+  <!-- A meltwater pool and a waterfall at the lip of the cloud. -->
+  <path d="M-8 162q64 28 113-24t115-26q35 20-3 42l-53 14q-46 15-49 56l-24 49L0 249Z" fill="#ffe9b0"/>
+  <path d="M-5 172q74 28 125-27t93-22q15 12-37 26-64 12-76 71l-18 42-87-19Z" fill="#6dcfdf" stroke="#fffcdf" stroke-width="4"/>
+  <path d="M27 205q72 17 116-63M158 138l23-7m-131 97h24" stroke="white" stroke-opacity=".74" stroke-width="4" stroke-linecap="round"/>
+  <path d="M1 241l72 9q-8 114 46 181H-10Z" fill="url(#fall)"/>
+  <path d="M9 244v56m37-43q0 43 17 89m-9-58v-29" stroke="#eaffff" stroke-width="5" stroke-linecap="round"/>
+  <use href="#tree" transform="translate(213 108) scale(.9)"/><use href="#tree" transform="translate(185 109) scale(.64)"/>
+  <use href="#flowers" transform="translate(141 239)"/><use href="#flowers" transform="translate(631 425) scale(1.1)"/>
+  <!-- Observatory on a small floating island. -->
+  <path d="M651 151l12-43 66-28 123 17 27 41-42 59-70 23-82-17Z" fill="#837696"/>
+  <path d="M651 145l56 10 4 47-26 1Zm94 21 30-2-7 56-18-4Zm66-10 61-17-36 58-34 11Z" fill="#b193a0"/>
+  <path d="M650 126l30-37 113-10 82 26 4 35-111 30-113-16Z" fill="#ffedbc" stroke="#fffbe4" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse cx="752" cy="123" rx="59" ry="17" fill="#dbbc98"/>
+  <path d="M714 80v38q37 22 73-2V79Z" fill="#fffdf0"/><path d="M768 88l19-7v36l-19 8Z" fill="#eec49f"/>
+  <path d="M711 85a39 39 0 0 1 78 0q-39 15-78 0" fill="#6172ba"/>
+  <path d="M717 72a38 38 0 0 1 36-26q-23 11-23 33Z" fill="#96aceb"/>
+  <path d="M711 85q39 14 78 0M750 47V20" stroke="#4c5488" stroke-width="5" stroke-linecap="round"/>
+  <path d="M752 17q14 10 32 5l-4 17q-12 6-28-5Z" fill="#ec795e"/>
+  <path d="M740 127v-16a9 9 0 0 1 18 0v16Z" fill="#675487"/><circle cx="724" cy="104" r="6" fill="#62b9cd"/>
+  <use href="#tree" transform="translate(815 135) scale(1.35)"/><use href="#tree" transform="translate(841 138) scale(.83)"/>
+  <use href="#gem" transform="translate(692 139) scale(.88)"/><use href="#star" transform="translate(668 100)"/>
+  <path d="M774 291l74-24 38 30-18 64-68 6Z" fill="#ac91ae"/>
+  <path d="M764 286l40-31 71 1 17 41-94 18Z" fill="#fff2d3" stroke="#fffbed" stroke-width="6" stroke-linejoin="round"/>
+  <use href="#gem" transform="translate(826 289) scale(1.35)"/><use href="#star" transform="translate(847 233)"/>
+  <use href="#tree" transform="translate(699 390) scale(1.18)"/><use href="#tree" transform="translate(731 384) scale(.82)"/>
+  <!-- The lower island and its path of sunlit stones. -->
+  <use href="#puff" transform="translate(-46 423) scale(1.4)"/>
+  <path d="M-20 440l115-20 112 63-45 96H-20Z" fill="url(#rock)"/>
+  <path d="M-10 417l87-28 89 29 42 59-82 31-136-20Z" fill="#fff0c4" stroke="#ffffef" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M-8 428l80-30 63 21-13 17-70 24-60-9Z" fill="#afd8ad"/>
+  <use href="#tree" transform="translate(35 440) scale(1.5)"/><use href="#tree" transform="translate(74 419) scale(.85)"/>
+  <use href="#gem" transform="translate(125 456) scale(1.65)"/><use href="#flowers" transform="translate(64 470)"/>
+  <path d="M170 453l12 8-10 9m-15-15 12 8-10 9" stroke="#35afb8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <use href="#star" transform="translate(88 374)"/><use href="#star" transform="translate(145 396) scale(.7)"/>
+  <use href="#star" transform="translate(296 205) scale(.74)"/><use href="#star" transform="translate(655 247) scale(.9)"/>
+  <use href="#star" transform="translate(344 474) scale(.68)"/><use href="#star" transform="translate(528 99) scale(.72)"/>
+  <use href="#puff" transform="translate(691 493) scale(1.95)" opacity=".7"/>
+  <path d="M0 555q43-61 102-21 52-45 97 4 41-14 59 22H0Zm531 5q19-43 64-32 23-43 65-25 24-56 102-23 69-71 118-22v102Z" fill="#fffdf9"/>
+  <path d="M597 560q37-39 68-22 47-32 98-6 60-48 117-13v41Z" fill="#e4edf8"/>
+  <path fill="url(#mist)" d="M0 0H880V560H0z"/>
+</svg>

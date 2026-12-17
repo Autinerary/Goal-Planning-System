@@ -113,6 +113,7 @@ async function rowsOf({ data, error }: { data: any[] | null; error: { message?: 
       price: p.price,
       // Share the resource card's image field.
       image_url: Array.isArray(p.image_urls) && p.image_urls.length > 0 ? p.image_urls[0] : null,
+      image_urls: Array.isArray(p.image_urls) ? p.image_urls : [],
       location: null,
       contact_info: null,
       status: 'approved',

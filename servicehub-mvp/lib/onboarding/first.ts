@@ -29,6 +29,9 @@ export interface MatchedPlace {
   averageRating: number
   ratingCount: number
   imageUrl: string | null
+  imageUrls?: string[]
+  imageAttribution?: string | null
+  imageIsGeneric?: boolean
   reason: MatchReason
   /** The need it answers (lib/onboarding/setup.ts). */
   needId?: string
@@ -77,7 +80,10 @@ export async function matchedPlaces(opts: {
         distance: typeof r.distance === 'number' ? r.distance : undefined,
         averageRating: Number(r.averageRating) || 0,
         ratingCount: Number(r.ratingCount) || 0,
-        imageUrl: (kind === 'product' ? r.image_urls?.[0] : r.image_url) || null,
+        imageUrl: r.image_url || (kind === 'product' ? r.image_urls?.[0] : null) || null,
+        imageUrls: kind === 'product' && Array.isArray(r.image_urls) ? r.image_urls : undefined,
+        imageAttribution: r.image_attribution || null,
+        imageIsGeneric: r.image_is_generic === true,
         reason,
         needId,
       })

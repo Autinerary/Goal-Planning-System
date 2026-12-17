@@ -2,19 +2,12 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { Target, Wrench, Users, BookOpen, Map, Compass, Store, Home, HelpCircle, ChevronDown, ExternalLink, ListChecks, MessagesSquare, type LucideIcon } from 'lucide-react'
+import { ChevronDown, ExternalLink } from 'lucide-react'
 import { goHubHref } from '@/lib/serviceHub'
-import { placesFor, type PlaceKey } from '@/lib/places'
+import { placesFor } from '@/lib/places'
 import { audienceById } from '@/lib/audiences'
 import AllPlaces from './PathMenus'
-
-// Large icons on a tint (Riipen Labs, Group 31: "large icons that convey the
-// context and information", "large icons with little text"). They were the
-// size of the text beside them.
-const ICONS: Record<PlaceKey, LucideIcon> = {
-  races: Target, pitstop: Wrench, hareworld: Users, journal: BookOpen, tidbits: MessagesSquare,
-  resourcehub: Map, pathmarket: Store, starter: Compass, family: Home, help: HelpCircle, kits: ListChecks,
-}
+import PathArt, { pathPaper } from './brand/PathArt'
 
 /**
  * Quick Links: the one way to the app's places from the Path, near the top
@@ -37,42 +30,42 @@ export default function QuickLinks({ audience, startPath, simple }: { audience?:
   const shown = simple ? places.slice(0, 4) : places
   const who = audienceById(audience) || audienceById('self')
   return (
-    <section aria-labelledby="quick-links-heading" className="mb-6">
-      <h2 id="quick-links-heading" className="mb-2 text-xl font-bold">Quick links</h2>
-      {who && (
-        <p className="-mt-1 mb-3 text-sm text-slate-700">
-          In the order that suits {who.orderFor}.{' '}
-          <Link href="/profile/settings#here-for" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
-            Change who you&apos;re here for
-          </Link>
-        </p>
-      )}
-      {/* One column on phones under 480 px: two columns there left about 80 px
-          for a name, and "ResourceHub" with its new-tab mark spilled out of
-          its tile on phones up to about 450 px wide (December 2026). */}
-      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+    <section aria-labelledby="quick-links-heading" className="path-links mb-6" data-simple={simple || undefined}>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="quick-links-heading" className="text-xl font-bold">Quick links</h2>
+        {who && (
+          <p className="text-sm text-slate-700">
+            Planning for: {who.label} ·{' '}
+            <Link href="/profile/settings#here-for" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
+              Change<span className="sr-only"> who you’re here for</span>
+            </Link>
+          </p>
+        )}
+      </div>
+      <div className="path-tiles grid gap-2 sm:gap-3">
         {shown.map((place) => {
-          const Icon = ICONS[place.key]
           const body = (
             <>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-800" aria-hidden="true">
-                <Icon className="h-6 w-6" />
-              </span>
+              <PathArt place={place.key} className="path-icon" />
               <span className="min-w-0">
-                <span className="flex flex-wrap items-center gap-x-1 font-bold text-slate-900">
+                <span className="block font-bold text-slate-900 group-hover:underline">
                   {place.name}
-                  {place.hub && <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />}
+                  {place.hub && <ExternalLink className="ml-1 inline h-3.5 w-3.5 text-slate-700" aria-hidden="true" />}
                 </span>
-                <span className="block text-sm text-slate-600">{place.what}</span>
+                <span className="mt-1 block text-sm text-slate-700">{place.what}</span>
                 {place.hub && <span className="sr-only"> (opens ResourceHub in a new tab)</span>}
               </span>
             </>
           )
-          const cls = 'surface flex min-w-0 items-center gap-3 rounded-xl p-3 hover:border-indigo-500 sm:p-4'
+          const tile = {
+            className: 'path-tile group flex min-w-0 items-center gap-2 rounded-2xl border border-slate-900/10 p-3 leading-tight hover:border-indigo-600',
+            style: { backgroundColor: pathPaper[place.key] },
+            'data-info': place.info,
+          }
           return place.hub ? (
-            <a key={place.key} href={goHubHref(place.href)} target="_blank" rel="noopener noreferrer" className={cls} data-info={place.info}>{body}</a>
+            <a key={place.key} href={goHubHref(place.href)} target="_blank" rel="noopener noreferrer" {...tile}>{body}</a>
           ) : (
-            <Link key={place.key} href={place.href} className={cls} data-info={place.info}>{body}</Link>
+            <Link key={place.key} href={place.href} {...tile}>{body}</Link>
           )
         })}
       </div>
@@ -88,7 +81,7 @@ export default function QuickLinks({ audience, startPath, simple }: { audience?:
           {all ? 'Fewer places' : 'All places'}
         </button>
         <p className="text-sm text-slate-700">
-          New words? <Link href="/help" className="font-medium text-indigo-800 underline underline-offset-2">See what things are called</Link>
+          <Link href="/help" className="font-medium text-indigo-800 underline underline-offset-2">What the names mean</Link>
         </p>
       </div>
       {all && <AllPlaces id="all-places" />}

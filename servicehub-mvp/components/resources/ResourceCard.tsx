@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 import { ChevronRight, Globe, MapPin, Star } from 'lucide-react'
 import type { Resource } from '@/types/database'
 import { tagLabel } from '@/lib/filters/tags'
@@ -9,20 +9,21 @@ import { SPECIAL_TAGS, TRENDING_TIERS } from '@/lib/filters/taxonomy'
 import CommunityChoiceBadge from '@/components/communityChoice/CommunityChoiceBadge'
 import BarrierBadge from './BarrierBadge'
 import { iconForCategory } from './CategoryIcon'
+import ListingImage from './ListingImage'
+import type { ListingPhotos } from '@/lib/images/listing'
 
 /** Search and the shop can supply additional details beyond the base row. */
-type Listing = Resource & {
+type Listing = Resource & ListingPhotos & {
   kind?: string
   delivery?: string | null
   cost_type?: string | null
   currency?: string | null
-  image_urls?: string[] | null
   tags?: string[] | null
   is_first_party?: boolean
 }
 
 interface ResourceCardProps {
-  resource: Resource
+  resource: Listing
   averageRating?: number
   ratingCount?: number
   distance?: number
@@ -83,8 +84,6 @@ export default function ResourceCard({
   variant = 'grid', footer, mine = [], locationShared, trendingTier,
 }: ResourceCardProps) {
   const listing: Listing = resource
-  const [failedPhoto, setFailedPhoto] = useState('')
-  const photo = listing.image_url?.trim() || listing.image_urls?.[0]?.trim()
   const product = listing.kind === 'product'
   const online = listing.delivery === 'online'
   const Icon = iconForCategory(listing.category, online)
@@ -107,15 +106,12 @@ export default function ResourceCard({
   const hasCount = typeof ratingCount === 'number' && Number.isFinite(ratingCount) && ratingCount > 0
 
   return (
-    <article className="hub-sheet flex min-w-0 flex-col hover:border-indigo-400 focus-within:border-indigo-600 [overflow-wrap:anywhere]">
+    <article className="hub-sheet listing-card flex min-w-0 flex-col hover:border-indigo-400 focus-within:border-indigo-600 [overflow-wrap:anywhere]">
       <Link href={product ? `/shop/${listing.id}` : `/resources/${listing.id}`}
-        className={`group flex min-w-0 flex-1 gap-4 rounded-2xl p-4 sm:p-5 ${list ? 'flex-col sm:flex-row' : 'flex-col'}`}>
-        {photo && photo !== failedPhoto && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" loading="lazy" onError={() => setFailedPhoto(photo)}
-            className={`h-36 w-full shrink-0 rounded-lg object-cover ${list ? 'sm:w-40' : ''}`} />
-        )}
-        <div className="min-w-0 flex-1">
+        className={`group flex min-w-0 flex-1 flex-col rounded-2xl ${list ? 'listing-row' : ''}`}>
+        <ListingImage category={listing.category} product={product} image_url={listing.image_url} image_urls={listing.image_urls}
+          image_is_generic={listing.image_is_generic} image_attribution={listing.image_attribution} />
+        <div className="min-w-0 flex-1 p-4">
           <div className="flex items-center gap-2 text-sm font-bold text-indigo-800">
             <Icon size={19} className="shrink-0" aria-hidden="true" />
             <span className="capitalize">{product && 'Shop · '}{listing.category}</span>
@@ -139,7 +135,7 @@ export default function ResourceCard({
               {hasCount && <span>{ratingCount} {ratingCount === 1 ? 'review' : 'reviews'}</span>}
             </div>
           )}
-          {listing.description && <p className="mt-3 line-clamp-3 max-w-prose text-slate-600">{listing.description}</p>}
+          {listing.description && <p className="mt-2 line-clamp-2 max-w-prose text-slate-600">{listing.description}</p>}
           <Details listing={listing} mine={mine} tier={trendingTier} />
           {showBadges && barriers.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2" role="list" aria-label="Norms this resource helps with">

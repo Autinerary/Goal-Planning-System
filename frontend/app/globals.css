@@ -506,13 +506,15 @@ html:not([data-theme]) body, html[data-theme="earthy"] body {
   .plan-tabs a { padding: .5rem .125rem; font-size: .8125rem; }
   .plan-tabs[data-places] a { flex-direction: column; }
   .plan-tabs:not([data-places]) svg { display: none; }
+  .plan-tabs[data-count="4"] { grid-template-columns: repeat(4, auto); }
   .plan-tabs[data-count="6"] { grid-template-columns: 1fr .82fr 1.23fr; }
 }
 @container plan-bar (width < 22em) {
-  .plan-tabs:is([data-places], [data-count="4"]) { grid-template-columns: 1fr 1fr; }
+  .plan-tabs[data-places] { grid-template-columns: .9fr 1.1fr; }
   .plan-tabs[data-places] a { flex-direction: row; }
 }
 @container plan-bar (width < 18em) {
+  .plan-tabs[data-count="4"] { grid-template-columns: 1fr 1fr; }
   .plan-brand img { display: none; }
   .plan-nav-main { column-gap: 0; }
   .plan-nav-main > button { padding-inline: 0; }

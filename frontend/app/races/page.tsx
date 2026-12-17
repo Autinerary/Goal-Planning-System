@@ -2,7 +2,7 @@
 
 import NoPlanYet from '../components/NoPlanYet'
 import LifeAreasNote, { useLifeAreasRevealed } from '../components/LifeAreasNote'
-import { lifeAreaView, visibleMilestones } from '@/lib/lifeAreas'
+import { areaOf, lifeAreaView, visibleMilestones } from '@/lib/lifeAreas'
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -13,7 +13,6 @@ import { useAuth } from '../context/AuthContext'
 import { computeRaceProgress } from '@/lib/raceProgress'
 import { goHubHref } from '@/lib/serviceHub'
 import { usePreferences } from '../context/usePreferences'
-import MilestoneTrail from '../components/MilestoneTrail'
 import DefaultAvatar from '../components/DefaultAvatar'
 import UserAvatar from '../components/UserAvatar'
 import AnyOrderPond from './AnyOrderPond'
@@ -23,10 +22,10 @@ import HelpOthersPrompt, { helpPromptOff } from './HelpOthersPrompt'
 import MomentCapture from '../components/MomentCapture'
 import { socialAvailable } from '@/lib/moments'
 import { PeopleOnGoal } from '../hare-world/SameGoals'
-import { raceRoads as buildRaceRoads } from '@/lib/raceRoads'
+import { raceRoads, routeSteps, separateLanes } from '@/lib/raceRoads'
+import { layoutStones } from '@/lib/steppingStones'
 import CharacterCar from './CharacterCar'
 import SteppingStones from './SteppingStones'
-import { planMilestones } from '@/lib/activePath'
 import { playCarBeep } from '@/lib/taskSound'
 import { useMilestoneGuidance } from '@/lib/useMilestoneGuidance'
 import { guidanceFor, guidanceSource } from '@/lib/guidanceData'
@@ -72,6 +71,11 @@ function RacesContent() {
   // On the track they drive a car, which beeps when a step is done (Liam,
   // October 2026); `honk` counts the steps done here.
   const [honk, setHonk] = useState(0)
+  function celebrateStep() {
+    if (document.documentElement.dataset.viewEnergy === '0') return
+    setHonk(h => h + 1)
+    playCarBeep()
+  }
   const driver = myCharacter ? <UserAvatar {...myCharacter} size={30} /> : <DefaultAvatar size={30} />
   const trailCharacter = <CharacterCar character={driver} honk={honk} />
   // After a milestone is done: two ways to help someone else (HelpOthersPrompt).
@@ -114,9 +118,9 @@ function RacesContent() {
   const [suggestionText, setSuggestionText] = useState('')
   const [sentSuggestions, setSentSuggestions] = useState<{ to: string; text: string }[]>([])
   // Hide/Show stats is remembered in this browser; it used to reset every visit.
-  const [gamifiedMode, setGamifiedModeState] = useState(true)
+  const [gamifiedMode, setGamifiedModeState] = useState(false)
   useEffect(() => {
-    try { if (localStorage.getItem(STATS_SHOWN_KEY) === '0') setGamifiedModeState(false) } catch {}
+    try { if (localStorage.getItem(STATS_SHOWN_KEY) === '1') setGamifiedModeState(true) } catch {}
   }, [])
   const setGamifiedMode = (shown: boolean) => {
     setGamifiedModeState(shown)
@@ -126,8 +130,6 @@ function RacesContent() {
   const [activeDimension, setActiveDimension] = useState('education')
   const [activeDimRace, setActiveDimRace] = useState<string | null>(null)
   const [dimViewMode, setDimViewMode] = useState<'individual' | 'combined'>('individual')
-  // Track View, Separate: which race is shown (one race at a time).
-  const [separateRaceId, setSeparateRaceId] = useState<string | null>(null)
   // "Choose your next path" prompts the user has dismissed (by completed step id).
   const [dismissedBranches, setDismissedBranches] = useState<Set<string>>(new Set())
   // Stepping stones first (SteppingStones.tsx): the plan as one route, the view the
@@ -150,9 +152,7 @@ function RacesContent() {
     setLayoutModeState(v)
     try { localStorage.setItem(RACES_VIEW_KEY, v) } catch {}
   }
-  // 'trail' is the level-map view — the whole path as a set of zones you
-  // move through, rather than the five-stop road. Default, because seeing
-  // progress spatially is the point of the race framing in the first place.
+  // Trail Map previews all visible areas. As One and Separate keep locks.
   const [trackShape, setTrackShape] = useState<'trail' | 'pads' | 'one' | 'separate'>('trail')
   // Your generated Dream Self portrait, if you have one. The header showed a
   // generic stick figure even after you had made a portrait of the person you
@@ -208,6 +208,10 @@ function RacesContent() {
   useEffect(() => {
     if (!isSignedIn) return
     let cancelled = false
+    // Read before the local mirror effect runs. A first visit with saved
+    // steps is not a new achievement.
+    let seen = -1
+    try { seen = Number(localStorage.getItem(DONE_SEEN_KEY) ?? -1) } catch {}
     ;(async () => {
       try {
         const res = await fetch('/api/me/progress', { cache: 'no-store', credentials: 'include' })
@@ -223,8 +227,7 @@ function RacesContent() {
         setCompletedMilestoneIds(completed)
         setHeartedGoals(hearted)
         try {
-          const seen = Number(localStorage.getItem(DONE_SEEN_KEY) ?? -1)
-          if (seen >= 0 && completed.size > seen) { setHonk((h) => h + 1); playCarBeep() }
+          if (seen >= 0 && completed.size > seen) celebrateStep()
           localStorage.setItem(DONE_SEEN_KEY, String(completed.size))
         } catch {}
       } catch {
@@ -315,43 +318,39 @@ function RacesContent() {
   // is the game, two windows after every step would stop it each time.
   const toggleMilestoneComplete = async (id: string, name?: string, prompts: 'ask' | 'offer' = 'ask') => {
     const wasCompleted = completedMilestoneIds.has(id)
-    if (!wasCompleted) {
-      // Beep beep, and the car bounces (CharacterCar).
-      playCarBeep()
-      setHonk((h) => h + 1)
-      // Then "Capture this moment" (Hare World Social), and after it, unless
-      // they asked not to: help someone at the same step.
-      // (Capturing needs STEP 87; until then, straight to helping.)
-      if (prompts === 'ask') {
-        if (name && isSignedIn) socialAvailable().then((on) => (on ? setCaptureFor({ id, name }) : !helpPromptOff() && setHelpFor({ id, name })))
-        else if (name && !helpPromptOff()) setHelpFor({ id, name })
+    setMilestoneDone(id, !wasCompleted)
+    if (isSignedIn) {
+      let saved = false
+      try {
+        const res = wasCompleted
+          ? await fetch(`/api/me/progress?milestone_id=${encodeURIComponent(id)}&kind=completed`, { method: 'DELETE', credentials: 'include' })
+          : await fetch('/api/me/progress', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify({ milestone_id: id, kind: 'completed' }),
+            })
+        saved = res.ok
+      } catch {
+        saved = false
+      }
+      if (!saved) {
+        setMilestoneDone(id, wasCompleted)
+        toast.error(wasCompleted
+          ? 'That step couldn’t be unticked just now. Please try again.'
+          : 'That tick didn’t save, so it’s been taken back. Please try again.')
+        return false
       }
     }
-    setMilestoneDone(id, !wasCompleted)
-    if (!isSignedIn) return
-    let saved = false
-    try {
-      const res = wasCompleted
-        ? await fetch(`/api/me/progress?milestone_id=${encodeURIComponent(id)}&kind=completed`, { method: 'DELETE', credentials: 'include' })
-        : await fetch('/api/me/progress', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ milestone_id: id, kind: 'completed' }),
-          })
-      saved = res.ok
-    } catch {
-      saved = false
-    }
-    if (saved) return
-    setMilestoneDone(id, wasCompleted)
+    // The tick is optimistic; the celebration and sharing offer are not.
     if (!wasCompleted) {
-      setCaptureFor((c) => (c?.id === id ? null : c))
-      setHelpFor((h) => (h?.id === id ? null : h))
+      celebrateStep()
+      if (prompts === 'ask' && name) {
+        if (isSignedIn) socialAvailable().then(on => on ? setCaptureFor({ id, name }) : !helpPromptOff() && setHelpFor({ id, name }))
+        else if (!helpPromptOff()) setHelpFor({ id, name })
+      }
     }
-    toast.error(wasCompleted
-      ? 'That step couldn’t be unticked just now. Please try again.'
-      : 'That tick didn’t save, so it’s been taken back. Please try again.')
+    return true
   }
 
   /* ═══ REAL CONNECTIONS for the compare picker (no mock people) ═══ */
@@ -393,10 +392,13 @@ function RacesContent() {
   // One life area first (Riipen Labs, Group 20; lib/lifeAreas.ts): until the
   // first milestone is done, the track and lists show the area the plan
   // starts in, and say which come next. Nothing is removed from the plan.
-  const allAgentMilestones: any[] = (pathPlanning?.milestones || payload?.milestones || []) as any[]
+  const allAgentMilestones = routeSteps(
+    pathPlanning?.milestones?.length ? pathPlanning.milestones : payload?.milestones,
+    isSignedIn ? payload?.races : undefined,
+  )
   const [areasRevealed, revealAreas] = useLifeAreasRevealed()
   const areaView = lifeAreaView(allAgentMilestones, completedMilestoneIds, areasRevealed)
-  const agentMilestoneList: any[] = visibleMilestones(allAgentMilestones, areaView)
+  const agentMilestoneList = visibleMilestones(allAgentMilestones, areaView)
   const savedRaces: { id?: string; name?: string; goal?: string; milestone?: string; currentMilestone?: string }[] = payload?.races || []
   const raceSources = userGoalNames.length
     ? userGoalNames.map(goal => {
@@ -417,7 +419,7 @@ function RacesContent() {
   // loses it, so going back or reloading doesn't open it again. With no plan
   // yet, the page offers to make one (NoPlanYet), which replaces nothing.
   const wantsToAddGoal = searchParams.get('goals') === 'add'
-  const hasRaces = rawRaces.length > 0
+  const hasRaces = rawRaces.length > 0 || allAgentMilestones.length > 0
   useEffect(() => {
     if (!wantsToAddGoal || loading || !hasRaces) return
     addGoal()
@@ -433,8 +435,6 @@ function RacesContent() {
     (tools[bucket] || []).slice(0, 3).flatMap(tool => tool.name ? [tool.name] : [])
   )
 
-  // We intentionally render ALL milestones so every dimension's roadmap
-  // (Education, Workplace, Relationships, Health) is visible on the track.
   const _dimLabel = (d?: string): string => {
     switch ((d || '').toLowerCase()) {
       case 'education':     return 'Education'
@@ -442,11 +442,12 @@ function RacesContent() {
       case 'career':        return 'Workplace'
       case 'relationships': return 'Relationships'
       case 'health':        return 'Health & Lifestyle'
+      case 'barrier':       return 'Norms'
       default:              return ''
     }
   }
   const milestones = agentMilestoneList.map((m, idx) => ({
-    id: m.id || `m${idx}`,
+    id: m.id,
     name: m.name || m.title || `Milestone ${idx + 1}`,
     dist: idx === 0 ? 'Current' : `${idx} of ${agentMilestoneList.length}`,
     status: (idx === 0 ? 'active' : idx < Math.ceil(agentMilestoneList.length / 2) ? 'upcoming' : 'far') as 'active' | 'upcoming' | 'far',
@@ -455,13 +456,6 @@ function RacesContent() {
     goal: m.goal || '',
     raceId: m.raceId || '',
   }))
-
-  // The stepping stones' steps. Older plans keep their steps inside their races only (lib/activePath.ts,
-  // planMilestones, reads both places): those are shown too, so the page's first view isn't empty for the accounts
-  // that have been here longest. Only read those nested steps for a signed-in user.
-  const stoneSteps = milestones.length || !isSignedIn || !payload
-    ? milestones
-    : planMilestones(payload as Record<string, any>).map((m) => ({ id: m.id, name: m.name, dimension: m.dimension || '', dimensionLabel: _dimLabel(m.dimension), goal: m.goal || '' }))
 
   // The biggest dream (the Dream Self page asks it; setup's answer is kept
   // with the plan too): at the top of the race, above every area's goal.
@@ -510,15 +504,7 @@ function RacesContent() {
 
   const previousSteps = milestones.filter(m => completedMilestoneIds.has(m.id))
 
-  // ── Real goal wiring ──────────────────────────────────────────────
-  // Each agent milestone carries { dimension, goal }. A single goal is
-  // supported across all four life dimensions, so the "Goal" shown under
-  // a dimension = the distinct real goal(s) whose milestones live in that
-  // dimension. Fall back to the user's onboarding goals, then to a
-  // per-dimension placeholder.
-  const _normDim = (d: string) => { const k = (d || '').toLowerCase(); return k === 'career' ? 'workplace' : k }
-  // Shared dimension metadata — single source of truth for the checklist
-  // tabs and the "Separate" parallel-tracks view.
+  // Checklist tabs include Norms; map lanes only use actual milestones.
   const dimMeta = [
     { key: 'education', label: 'Education' },
     { key: 'workplace', label: 'Workplace' },
@@ -569,7 +555,6 @@ function RacesContent() {
   const light = day !== Boolean(prefs.accessibility?.darkMode)
   const txt = day ? 'text-slate-800' : 'text-white'
   const sub = day ? 'text-slate-600' : 'text-indigo-200'
-  const pill = day ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-600'
 
   // View gating: List shows the streamlined top + checklist. Track can be a
   // single continuous road ("one") or parallel dimension tracks ("separate").
@@ -582,30 +567,18 @@ function RacesContent() {
   // track instead, so the two modes actually differ below the shared top.
   const showChecklist = layoutMode === 'list'
 
-  // ── Race-track stops (Odosa) ────────────────────────────────────────
-  // Five dots on the path. The "active" milestone is the one that carries
-  // "You are here", and it also decides which grid row the Pit Stop and
-  // Current Goals panels sit in, so they flank the path beside it.
-  const firstUnfinishedIndex = milestones.findIndex((milestone: any) => !completedMilestoneIds.has(milestone.id))
-  const trackStart = Math.max(0, Math.min((firstUnfinishedIndex < 0 ? milestones.length - 1 : firstUnfinishedIndex) - 2, milestones.length - 5))
-  const trackStops = milestones.slice(trackStart, trackStart + 5)
-  // Where you actually are: the first stop you have NOT finished. This used to
-  // read the backend `status` flag, which is always index 0, and "done" was
-  // derived from array position rather than from what you had ticked off — so
-  // a completed stop further along still rendered as pending.
-  const _firstUnfinishedStop = trackStops.findIndex((m: any) => !completedMilestoneIds.has(m.id))
-  const currentStopIdx = _firstUnfinishedStop === -1 ? Math.max(trackStops.length - 1, 0) : _firstUnfinishedStop
-  // The optional track shows a window of steps. The default route uses the full plan.
-  const stepsAhead = Math.max(0, milestones.length - (trackStart + trackStops.length))
-
-  // Track View, Separate: one race at a time (the team, 20 October 2026:
-  // "separate shows combined", the parallel lanes showed every area at once).
-  // A race is one of your goals; its road runs through each area it has steps
-  // in. Areas not open yet (one life area first) count as steps to come.
-  // Grouped by the goal each step was made for (lib/raceRoads.ts), so it
-  // can't come up empty while there are steps.
-  const raceRoads = buildRaceRoads<any>(allAgentMilestones.length ? allAgentMilestones : (milestones as any[]), milestones as any[], { goals: userGoalNames, races: (payload?.races || []) as any[] })
-  const shownRace = raceRoads.find((r) => r.id === separateRaceId) || raceRoads.find((r) => r.steps.length > 0) || raceRoads[0] || null
+  // Number and unlock once, before the route is paged or split into lanes.
+  const layout = layoutStones(milestones.map(m => ({
+    id: m.id, name: m.name, goal: m.goal, area: areaOf(m) || 'other', label: m.dimensionLabel || 'Your plan',
+  })), completedMilestoneIds, areaView.hidden)
+  const lanes = showSeparateTrack ? separateLanes(
+    raceRoads(allAgentMilestones, layout.stones, { goals: userGoalNames, races: savedRaces }), areaView.hidden,
+  ) : []
+  const mapProps = {
+    layout, clouded: areaView.hidden, onReveal: revealAreas, day: light, notes: stepNotes, onAddGoal: addGoal,
+    onOpen: (id: string) => router.push(`/milestones/${encodeURIComponent(id)}`),
+    onToggle: (id: string, name: string) => toggleMilestoneComplete(id, name, 'offer'),
+  }
 
   /* Storefront navigation row — Toolbox · ResourceHub · Hare World · Tidbits */
   const StorefrontRow = () => {
@@ -636,7 +609,7 @@ function RacesContent() {
       </div>
     )
   }
-  if (rawRaces.length === 0) {
+  if (!hasRaces) {
     return <NoPlanYet what="Each goal becomes a race here, made of small steps," />
   }
 
@@ -696,10 +669,7 @@ function RacesContent() {
           </div>
         </header>
 
-        {layoutMode !== 'stones' && <LifeAreasNote view={areaView} onReveal={revealAreas} className="mb-4" />}
-        {!myCharacter && layoutMode === 'track' && milestones.length > 0 && (
-          <Link href="/ideal-self" className="race-link text-sm">Design your track character</Link>
-        )}
+        {(showChecklist || showPads) && <LifeAreasNote view={areaView} onReveal={revealAreas} className="mb-4" />}
 
         {/* ═══ COMPARISON — real connections only. Picking a person opens their
             real shared view (/friend/[id]); no fabricated races or stats. ═══ */}
@@ -781,64 +751,19 @@ function RacesContent() {
           {layoutMode === 'stones' && (
             <div className="w-full" data-race-view="stones">
               <SteppingStones
-                steps={stoneSteps}
-                completedIds={completedMilestoneIds}
-                clouded={areaView.all ? [] : areaView.hidden}
-                onReveal={revealAreas}
-                day={light}
+                {...mapProps} kind="stones"
                 character={myCharacter ? <UserAvatar {...myCharacter} size={36} /> : undefined}
                 dreamSelf={prefs.dreamAppearance ? <UserAvatar {...prefs.dreamAppearance} size={42} /> : undefined}
                 dreamText={ultimateDream}
-                notes={stepNotes}
-                onOpen={(id) => router.push(`/milestones/${id}`)}
-                onToggle={(id, name) => { void toggleMilestoneComplete(id, name, 'offer') }}
                 onCapture={canCapture ? (id, name) => setCaptureFor({ id, name, offered: true }) : undefined}
                 onHelp={helpPromptOff() ? undefined : (id, name) => setHelpFor({ id, name })}
-                onAddGoal={addGoal}
                 races={rawRaces.map(r => ({
                   name: r.name,
-                  progress: computeRaceProgress(r, allAgentMilestones.length ? allAgentMilestones : stoneSteps, completedMilestoneIds),
+                  progress: computeRaceProgress(r, allAgentMilestones, completedMilestoneIds),
                 }))}
               />
             </div>
           )}
-
-          {/* ═══ YOUR GOALS, DREAMS & OBSTACLES ═══
-              Surfaced at the top so users can see their choices ARE being
-              considered (Odosa), and changed right here without setting up
-              again (the team's notes, October 2026; GoalsEditor). */}
-          {(userGoalNames.length > 0 || ((payload?.userProfile?.dreams || []) as string[]).length > 0 || goalsOpen) && (
-            <div className={`w-full scroll-mt-[calc(var(--nav-h,0px)+1rem)] ${layoutMode === 'stones' ? 'mt-4' : 'mb-3'}`} ref={goalsPanelRef}>
-              {/* Folded: what the races were made from is background, and
-                  Races was crowded with it (Riipen Labs, Group 32). */}
-              <details className="race-sheet group px-4 py-1 open:pb-4" open={goalsOpen} onToggle={(e) => setGoalsOpen(e.currentTarget.open)}>
-                <summary className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-bold">
-                  <Target size={18} className="shrink-0" aria-hidden="true" />
-                  Edit goals, dreams &amp; obstacles
-                  <ChevronDown className="ml-auto shrink-0 group-open:rotate-180" size={18} aria-hidden="true" />
-                </summary>
-                <GoalsEditor
-                  day={day}
-                  goals={userGoalNames}
-                  areas={goalArea}
-                  dreams={(payload?.userProfile?.dreams || []) as string[]}
-                  obstacles={(payload?.userProfile?.currentChallenges || []) as string[]}
-                  ultimateDream={ultimateDream}
-                  progressFor={(goal) => computeRaceProgress(rawRaces.find(r => r.name === goal) || { name: goal }, milestones, completedMilestoneIds)}
-                  goalsWithoutSteps={goalsWithoutSteps}
-                  sharedFor={sharedGoal}
-                  onSaved={refresh}
-                  onUltimateDream={(text) => { updatePrefs({ biggestDream: text }) }}
-                  note={goalsNote}
-                  setNote={setGoalsNote}
-                  startAdding={addGoalAsked}
-                  onStartedAdding={() => setAddGoalAsked(false)}
-                />
-              </details>
-            </div>
-          )}
-
-          {isSignedIn && <GoalsTogether day={day} collabs={collabs} />}
 
           {/* Everything below changes with the view: it slides in from the
               side of the tab chosen (Liam: "a transition animation to make
@@ -850,7 +775,7 @@ function RacesContent() {
               is saved per browser, so the combined view was hard to find
               (20 October 2026). */}
           {layoutMode === 'track' && (
-            <div className="w-full sm:w-auto">
+            <div className={`w-full sm:w-auto ${showSeparateTrack ? 'mb-2' : ''}`}>
               <GameTabs
                 label="Track shape"
                 value={trackShape}
@@ -864,50 +789,23 @@ function RacesContent() {
               />
             </div>
           )}
-          {/* What the chosen shape shows, so As One and Separate can't be mistaken. */}
-          {layoutMode === 'track' && (
-            <p className={`mt-2 text-center text-sm ${sub}`} aria-live="polite" data-track-shape-caption>
+          {/* Separate names its lanes in the route heading instead of saying it twice. */}
+          {layoutMode === 'track' && !showSeparateTrack && (
+            <p className={`my-2 text-center text-sm ${sub}`} aria-live="polite" data-track-shape-caption>
               {trackShape === 'trail'
-                ? 'Your next steps, area by area.'
+                ? 'Choose a number to preview a step.'
                 : trackShape === 'pads'
                 ? 'Every step, to do in any order.'
-                : trackShape === 'one'
-                ? 'All your races together, on one road.'
-                : 'One race at a time: choose a race.'}
+                : 'All your races together, on one road.'}
             </p>
           )}
 
-          {layoutMode === 'track' && milestones.length > 0 && (() => {
-            const done = milestones.filter((m: any) => completedMilestoneIds.has(m.id)).length
-            const pct = Math.round((done / milestones.length) * 100)
-            return (
-              <div className="w-full pt-4" data-track-progress>
-                <div className="race-sheet p-4">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 text-sm font-bold">
-                    <span>All visible steps</span>
-                    <span>{done}/{milestones.length} · {pct}%</span>
-                  </div>
-                  <progress className="race-progress" aria-label="Visible steps done" value={pct} max={100} />
-                  {rawRaces.length > 1 && (
-                    <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {rawRaces.map(r => {
-                        const progress = computeRaceProgress(r, milestones, completedMilestoneIds)
-                        return (
-                        <li key={r.key}>
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <span className="flex flex-wrap items-center gap-1.5">{r.name}{sharedGoal(r.name) && <SharedBadge collab={sharedGoal(r.name)!} small />}{isSignedIn && <PeopleOnGoal goal={r.name} />}</span>
-                            {progress !== null && <span>{progress}%</span>}
-                          </div>
-                          {progress !== null && <progress className="race-progress mt-1" aria-label={r.name} value={progress} max={100} />}
-                        </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            )
-          })()}
+          {showPads && milestones.length > 0 && (
+            <div className="race-sheet w-full p-4 text-sm font-bold" data-track-progress>
+              {layout.doneCount} of {milestones.length} visible steps done
+              <progress className="race-progress mt-2" aria-label="Visible steps done" value={layout.doneCount} max={milestones.length} />
+            </div>
+          )}
 
           {/* ═══════════════════════════════════════════════════
               CHECKLIST VIEW — One dimension at a time
@@ -1010,7 +908,7 @@ function RacesContent() {
                                       <span className="race-muted">Step {i + 1}</span>
                                       {isHere && <strong>Next step</strong>}
                                     </div>
-                                    <Link href={`/milestones/${step.id}`} prefetch={false} className={`block font-bold leading-snug underline-offset-2 hover:underline ${isCompleted ? 'race-muted line-through' : ''}`}>{step.name}</Link>
+                                    <Link href={`/milestones/${encodeURIComponent(step.id)}`} prefetch={false} className={`block font-bold leading-snug underline-offset-2 hover:underline ${isCompleted ? 'race-muted line-through' : ''}`}>{step.name}</Link>
                                     {note && (
                                       <ul className="mt-1 space-y-0.5 text-sm" data-step-notes={note.tone}>
                                         {note.items.slice(0, 3).map((item) => <li key={item}>{note.tone === 'avoid' ? '✕' : '✓'} {item}</li>)}
@@ -1245,7 +1143,7 @@ function RacesContent() {
                                       plan, so those don't open a step. */}
                                   {activeDim.key === 'barrier' ? step.name : (
                                     <Link
-                                      href={`/milestones/${step.id}`}
+                                        href={`/milestones/${encodeURIComponent(step.id)}`}
                                       prefetch={false}
                                       className="underline-offset-2 hover:underline focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-sky-500"
                                     >
@@ -1314,49 +1212,12 @@ function RacesContent() {
             )
           })()}
 
-          {/* Trail Map keeps all visible stops open for preview. */}
-          {showTrail && (
-            <div className="w-full pt-4">
-              {milestones.length === 0 ? (
-                <div className={`max-w-md mx-auto text-center rounded-2xl border-2 border-dashed p-6 ${day ? 'border-slate-300 bg-white/60' : 'border-indigo-700 bg-indigo-950/40'}`}>
-                  <Map className="mx-auto mb-2" aria-hidden="true" />
-                  <div className={`text-sm font-bold ${txt}`}>No trail yet</div>
-                  <p className={`text-xs mt-1 ${sub}`}>Finish onboarding and your milestones become the map.</p>
-                </div>
-              ) : (
-                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                <MilestoneTrail
-                  milestones={trackStops as any}
-                  completedIds={completedMilestoneIds}
-                  startIndex={trackStart}
-                  previewAll
-                  bottomUp
-                  notes={stepNotes}
-                  ahead={stepsAhead}
-                  character={trailCharacter}
-                  // Open THAT milestone, not the list. Every node used to
-                  // push to /milestones, so all 144 of them led to the same
-                  // screen — which is why they looked identical.
-                  onSelect={m => router.push(`/milestones/${m.id}`)}
-                />
-                <aside className="race-sheet p-5">
-                  <h3 className="mb-2 text-lg font-bold">Current milestone</h3>
-                  <p>{_firstUnfinishedStop === -1 ? 'All milestones on this track completed' : trackStops[currentStopIdx]?.name}</p>
-                  <Link href="/calendar" className="race-link text-sm">Calendar</Link>
-                  <h3 className="mt-3 font-bold">Pit Stop</h3>
-                  <div className="flex flex-wrap gap-x-4 text-sm"><Link className="race-link" href={goHubHref('/')}>ResourceHub</Link><Link className="race-link" href="/hare-world">Hare World</Link><Link className="race-link" href={goHubHref('/community')}>Tidbits</Link></div>
-                </aside>
-                </div>
-              )}
-            </div>
-          )}
-
           {showPads && (
             milestones.length === 0 ? (
               <p className={`py-8 text-center text-sm ${sub}`}>Finish setup and your milestones appear here.</p>
             ) : (
               <AnyOrderPond
-                milestones={milestones as any}
+                milestones={milestones}
                 completedIds={completedMilestoneIds}
                 onToggle={(id: string) => toggleMilestoneComplete(id, milestones.find((m: any) => m.id === id)?.name)}
                 character={myCharacter ? <UserAvatar {...myCharacter} size={32} /> : <DefaultAvatar size={32} />}
@@ -1364,155 +1225,68 @@ function RacesContent() {
             )
           )}
 
-          {showSeparateTrack && (
-            <div className="w-full px-2 pt-4 pb-2" data-separate-races>
-              {!shownRace ? (
-                <div className={`max-w-md mx-auto text-center rounded-2xl border-2 border-dashed p-6 ${day ? 'border-slate-300 bg-white/60' : 'border-indigo-700 bg-indigo-950/40'}`}>
+          {layoutMode === 'track' && trackShape !== 'pads' && (
+            <div className="w-full">
+              {milestones.length === 0 ? (
+                <div className="race-sheet mx-auto max-w-md p-6 text-center">
                   <Flag className="mx-auto mb-2" aria-hidden="true" />
-                  <div className={`text-sm font-bold ${txt}`}>No races yet</div>
-                  <p className={`text-xs mt-1 ${sub}`}>Finish onboarding and each of your goals becomes a race.</p>
+                  <p className="font-bold">No steps yet</p>
+                  <Link className="race-link" href="/onboarding">Finish setup to build my path →</Link>
                 </div>
               ) : (
-                <>
-                  {/* One button per race; the road below is that race only. */}
-                  <div role="group" aria-label="Your races" className="mb-3 flex flex-wrap justify-center gap-2">
-                    {raceRoads.map((r) => {
-                      const done = r.steps.filter((m: any) => completedMilestoneIds.has(m.id)).length
-                      const chosen = r.id === shownRace.id
-                      return (
-                        <button
-                          key={r.id}
-                          type="button"
-                          aria-pressed={chosen}
-                          onClick={() => setSeparateRaceId(r.id)}
-                          className={`max-w-full rounded-full border-2 px-4 py-2 text-sm font-bold transition-all ${
-                            chosen
-                              ? 'border-amber-600 bg-amber-100 text-amber-950 shadow'
-                              : day ? 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50' : 'border-indigo-600 bg-indigo-950 text-indigo-100 hover:bg-indigo-900'
-                          }`}
-                        >
-                          <span className="break-words">{r.name}</span>{' '}
-                          <span className="font-medium tabular-nums">{done}/{r.steps.length + r.later}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                  {raceRoads.length === 1 && (
-                    <p className={`mb-3 text-center text-xs ${sub}`}>
-                      You have one race. Add another goal in “Your Goals, Dreams &amp; Obstacles” above, and each will have its own road here.
-                    </p>
+                <SteppingStones {...mapProps} key={trackShape} kind={trackShape} lanes={lanes} character={trailCharacter}>
+                  {showTrail && (
+                    <aside className="race-sheet race-goals text-sm">
+                      <h3 className="text-lg font-bold">Pit Stop</h3>
+                      <div className="flex flex-wrap gap-x-4">
+                        <Link href="/calendar" className="race-link">Calendar</Link>
+                        <Link href={goHubHref('/')} className="race-link">ResourceHub</Link>
+                        <Link href="/hare-world" className="race-link">Hare World</Link>
+                        <Link href={goHubHref('/community')} className="race-link">Tidbits</Link>
+                      </div>
+                    </aside>
                   )}
-                  {shownRace.steps.length === 0 ? (
-                    <div className={`max-w-md mx-auto text-center rounded-2xl border-2 border-dashed p-6 ${day ? 'border-slate-300 bg-white/70' : 'border-indigo-700 bg-indigo-950/40'}`} data-race-later>
-                      <p className={`text-sm font-bold ${txt}`}>“{shownRace.name}” starts in an area that opens after your first step.</p>
-                      <button type="button" onClick={revealAreas} className="mt-3 rounded-xl bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800">
-                        Show all areas now
-                      </button>
-                    </div>
-                  ) : (
-                  <div className="w-full">
-                    <MilestoneTrail
-                      milestones={shownRace.steps.map((m: any) => ({
-                        id: m.id,
-                        name: m.name,
-                        status: m.status,
-                        dimension: m.dimension,
-                        dimensionLabel: m.dimensionLabel,
-                      }))}
-                      completedIds={completedMilestoneIds}
-                      bottomUp
-                      notes={stepNotes}
-                      ahead={shownRace.later}
-                      character={trailCharacter}
-                      onSelect={(m: any) => router.push(`/milestones/${m.id}`)}
-                    />
-                  </div>
+                  {showContinuousTrack && (
+                    <aside className="race-sheet race-goals text-sm">
+                      <h3 className="mb-2 text-lg font-bold">Suggested tools</h3>
+                      {shopItems.length === 0 && <p className="race-muted">No suggested tools yet.</p>}
+                      <ul className="space-y-2">
+                        {shopItems.slice(0, expandShop ? shopItems.length : 3).map((name, i) => <li key={i}>{name}</li>)}
+                      </ul>
+                      {shopItems.length > 3 && <button type="button" className="race-link mr-3" aria-expanded={expandShop} onClick={() => setExpandShop(!expandShop)}>Show {expandShop ? 'fewer' : 'more'}</button>}
+                      <a href={goHubHref('/')} target="_blank" rel="noopener noreferrer" className="race-link">Browse ResourceHub</a>
+                    </aside>
                   )}
-                </>
+                </SteppingStones>
               )}
-
-              <StorefrontRow />
             </div>
           )}
 
-          {/* ═══════════════════════════════
-              CURRENT PLACE — character on road (Track View · "As One")
-             ═══════════════════════════════ */}
-          {showContinuousTrack && (<>
-          <StorefrontRow />
-          <div className="w-full">
-
-            {/* No generated path yet. This space used to be filled with mock
-                milestones, which hid the fact that onboarding hadn't produced
-                anything. Say it plainly and point at the fix instead. */}
-            {trackStops.length === 0 && (
-              <div className="flex justify-center px-2">
-                <div className={`max-w-sm w-full text-center rounded-2xl border-2 border-dashed p-6 ${day ? 'border-slate-300 bg-white/60' : 'border-indigo-700 bg-indigo-950/40'}`}>
-                  <Flag className="mx-auto mb-2" aria-hidden="true" />
-                  <div className={`text-sm font-bold ${txt}`}>Your track hasn&apos;t been built yet</div>
-                  <p className={`text-xs mt-1 ${sub}`}>
-                    Finish setup to see your milestones here.
-                  </p>
-                  <button
-                    onClick={() => router.push('/onboarding')}
-                    className="race-action mt-4 bg-indigo-700 text-white hover:bg-indigo-800"
-                  >
-                    Build my path →
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {trackStops.length > 0 && (
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <div className="min-w-0 lg:row-span-2">
-                <MilestoneTrail
-                  milestones={trackStops.map((m: any) => ({
-                    id: m.id,
-                    name: m.name,
-                    status: m.status,
-                    dimension: m.dimension,
-                    dimensionLabel: m.dimensionLabel,
-                  }))}
-                  completedIds={completedMilestoneIds}
-                  startIndex={trackStart}
-                  bottomUp
-                  notes={stepNotes}
-                  ahead={stepsAhead}
-                  character={trailCharacter}
-                  onSelect={(m: any) => router.push(`/milestones/${m.id}`)}
-                />
-              </div>
-
-              <aside className="race-sheet space-y-3 p-5 text-sm">
-                <h3 className="text-lg font-bold">Current goals</h3>
-                {rawRaces.slice(0, 3).map(r => {
-                  const progress = computeRaceProgress(r, milestones, completedMilestoneIds)
-                  return <div key={r.key}>
-                    <strong>{r.name}</strong>
-                    {progress !== null && <progress className="race-progress my-1" aria-label={r.name} value={progress} max={100} />}
-                    <p className="race-muted">{[progress !== null && `${progress}%`, r.milestone].filter(Boolean).join(' · ')}</p>
-                  </div>
+          {(showSeparateTrack || showContinuousTrack) && <StorefrontRow />}
+          {layoutMode === 'track' && (rawRaces.length > 1 || showContinuousTrack) && (
+            <details className="race-sheet mt-3 w-full px-4 py-1 text-sm open:pb-4">
+              <summary className="cursor-pointer py-3 font-bold">Progress by goal</summary>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {rawRaces.map(r => {
+                  const progress = computeRaceProgress(r, allAgentMilestones, completedMilestoneIds)
+                  return (
+                    <li key={r.key}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex flex-wrap items-center gap-1.5">{r.name}{sharedGoal(r.name) && <SharedBadge collab={sharedGoal(r.name)!} small />}{isSignedIn && <PeopleOnGoal goal={r.name} />}</span>
+                        {progress !== null && <span>{progress}%</span>}
+                      </div>
+                      {progress !== null && <progress className="race-progress mt-1" aria-label={r.name} value={progress} max={100} />}
+                      {r.milestone && <p className="race-muted mt-2">{r.milestone}</p>}
+                    </li>
+                  )
                 })}
-                <button type="button" onClick={addGoal} className="race-link">Add another goal</button>
-                {userBarrierLabels.length > 0 && <p className="race-muted">{userBarrierLabels.slice(0, 5).join(' · ')}</p>}
-              </aside>
-              <aside className="race-sheet p-5 text-sm">
-                <h3 className="mb-2 text-lg font-bold">Suggested tools</h3>
-                {shopItems.length === 0 && <p className="race-muted">No suggested tools yet.</p>}
-                <ul className="space-y-2">
-                  {shopItems.slice(0, expandShop ? shopItems.length : 3).map((name, i) => <li key={i}>{name}</li>)}
-                </ul>
-                {shopItems.length > 3 && <button type="button" className="race-link mr-3" aria-expanded={expandShop} onClick={() => setExpandShop(!expandShop)}>Show {expandShop ? 'fewer' : 'more'}</button>}
-                <a href={goHubHref('/')} target="_blank" rel="noopener noreferrer" className="race-link">Browse ResourceHub</a>
-              </aside>
+              </ul>
+              <button type="button" onClick={addGoal} className="race-link">Add another goal</button>
+              {showContinuousTrack && userBarrierLabels.length > 0 && <p className="race-muted">{userBarrierLabels.slice(0, 5).join(' · ')}</p>}
+            </details>
+          )}
 
-            </div>
-            )}
-          </div>
-
-
-
+          {showContinuousTrack && (<>
           {/* Previous steps */}
           {previousSteps.length > 0 && <button type="button" aria-expanded={showPreviousSteps} onClick={() => setShowPreviousSteps(!showPreviousSteps)} className="race-link mt-3 text-sm">
             {showPreviousSteps ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -1530,6 +1304,37 @@ function RacesContent() {
           )}
           </>)}
           </div>
+
+          {/* Keep editing, sharing and stats available after the active road. */}
+          {(userGoalNames.length > 0 || ((payload?.userProfile?.dreams || []) as string[]).length > 0 || goalsOpen) && (
+            <div className="mt-4 w-full scroll-mt-[calc(var(--nav-h,0px)+1rem)]" ref={goalsPanelRef}>
+              <details className="race-sheet group px-4 py-1 open:pb-4" open={goalsOpen} onToggle={(e) => setGoalsOpen(e.currentTarget.open)}>
+                <summary className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-bold">
+                  <Target size={18} className="shrink-0" aria-hidden="true" />
+                  Edit goals, dreams &amp; obstacles
+                  <ChevronDown className="ml-auto shrink-0 group-open:rotate-180" size={18} aria-hidden="true" />
+                </summary>
+                <GoalsEditor
+                  day={day}
+                  goals={userGoalNames}
+                  areas={goalArea}
+                  dreams={(payload?.userProfile?.dreams || []) as string[]}
+                  obstacles={(payload?.userProfile?.currentChallenges || []) as string[]}
+                  ultimateDream={ultimateDream}
+                  progressFor={(goal) => computeRaceProgress(rawRaces.find(r => r.name === goal) || { name: goal }, allAgentMilestones, completedMilestoneIds)}
+                  goalsWithoutSteps={goalsWithoutSteps}
+                  sharedFor={sharedGoal}
+                  onSaved={refresh}
+                  onUltimateDream={(text) => { updatePrefs({ biggestDream: text }) }}
+                  note={goalsNote}
+                  setNote={setGoalsNote}
+                  startAdding={addGoalAsked}
+                  onStartedAdding={() => setAddGoalAsked(false)}
+                />
+              </details>
+            </div>
+          )}
+          {isSignedIn && <GoalsTogether day={day} collabs={collabs} />}
         </div>
 
         <section className="race-sheet mt-4 px-4 py-1" aria-label="Your stats">
@@ -1556,7 +1361,7 @@ function RacesContent() {
           {layoutMode !== 'stones' && (
             <Link href="/ideal-self" className="race-link" data-dream-self>
               {prefs.dreamAppearance && <UserAvatar {...prefs.dreamAppearance} size={36} />}
-              Dream Self{ultimateDream && ` · ${ultimateDream}`}
+              {!myCharacter && layoutMode === 'track' ? 'Design your track character' : 'Dream Self'}{ultimateDream && ` · ${ultimateDream}`}
             </Link>
           )}
           <Link className="race-link" href="/reflection?contextType=race"><BookOpen size={17} aria-hidden="true" /> Journal / Reflection</Link>

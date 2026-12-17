@@ -1,25 +1,23 @@
 import Link from 'next/link'
-import { Search, ClipboardCheck, GraduationCap, Stethoscope, Wallet, HeartHandshake, Coffee, BookOpen, MessagesSquare, ArrowRight } from 'lucide-react'
+import { Search, BookOpen, MessagesSquare, ArrowRight } from 'lucide-react'
+import FieldGuide, { paper } from '@/components/ui/FieldGuide'
+import type { Picture } from '@/lib/images/listing'
 import ForYou from '@/components/home/ForYou'
 import SafePrivate from '@/components/home/SafePrivate'
 import ViewSwitch from '@/components/layout/ViewSwitch'
 import { PARENT_MORE, PARENT_NEEDS } from '@/lib/parentView'
 import { APP_URL } from '@/lib/appSignIn'
 
-const NEED_ICONS: Record<string, typeof Search> = {
-  assessment: ClipboardCheck,
-  school: GraduationCap,
-  therapy: Stethoscope,
-  funding: Wallet,
-  parents: HeartHandshake,
-  respite: Coffee,
+const NEED_ART: Record<string, Picture> = {
+  assessment: 'notes', school: 'school', therapy: 'care',
+  funding: 'wallet', parents: 'talk', respite: 'rest',
 }
 
 /**
  * ResourceHub's home page in the parent view (lib/parentView.ts): one search,
  * six things parents come for, places matched to what they told setup, the
  * starter kits and other parents, and how we keep a family's information.
- * Everything else on the usual home page (the carousels, the rating lists,
+ * Everything else on the usual home page (the complete directory, the rating lists,
  * the shop) is one button away: "Show all of ResourceHub".
  *
  * The team, December 2026: a "Simplified View (mainly for Parents)" here as
@@ -29,16 +27,16 @@ export default function ParentHome({ userName, shortWaits }: { userName: string;
   const more = [...PARENT_MORE, ...(shortWaits > 0 ? [{ label: 'Short waits', href: '/search?wait=short' }] : [])]
   return (
     <div data-parent-home className="[overflow-wrap:anywhere]">
-      <section className="border-b border-slate-200 bg-white py-7 sm:py-10" aria-labelledby="parent-home-heading">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <p className="font-bold text-indigo-800">Welcome, {userName}</p>
-          <h1 id="parent-home-heading" className="mt-2 text-3xl font-bold tracking-tight text-indigo-950 sm:text-4xl">
-            Find help for your family
-          </h1>
-          <p className="mt-3 text-lg text-gray-700">
-            Search for a service in your own words or choose a place to start below.
-          </p>
-          <form action="/search" method="get" role="search" className="mt-5 flex max-w-3xl flex-col gap-2 sm:flex-row">
+      <div className="discovery">
+        <div className="mx-auto max-w-5xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
+          <header className="mb-4 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="font-bold text-indigo-800">Welcome, {userName}</p>
+              <h1 id="parent-home-heading" className="hub-heading mt-1 text-[clamp(1.875rem,4.4vw,3.25rem)] leading-[1.08] tracking-tight text-indigo-950">Find help for your family</h1>
+            </div>
+            <FieldGuide picture="family" className="keep-colors w-[22%] max-w-36 shrink-0" />
+          </header>
+          <form action="/search" method="get" role="search" className="flex gap-2">
             <label htmlFor="parent-search" className="sr-only">
               Search: say what you need
             </label>
@@ -47,62 +45,49 @@ export default function ParentHome({ userName, shortWaits }: { userName: string;
               id="parent-search"
               type="search"
               name="q"
-              placeholder="Try “quiet pool in Kitchener”"
-              className="hub-input sm:flex-1"
+              placeholder="Quiet pool in Kitchener"
+              className="hub-input flex-1"
             />
             <button
               type="submit"
-              className="hub-action"
+              className="hub-action max-sm:px-3"
             >
-              <Search size={18} aria-hidden="true" />
+              <Search size={18} aria-hidden="true" className="hidden sm:inline" />
               Search
             </button>
           </form>
+          <section aria-labelledby="parent-needs-heading" className="mt-5">
+            <h2 id="parent-needs-heading" className="text-lg font-bold text-indigo-950">Where would you like to start?</h2>
+            <ul className="mt-3 grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
+              {PARENT_NEEDS.map((need) => {
+                const picture = NEED_ART[need.id] || 'map'
+                return (
+                  <li key={need.id}>
+                    <Link href={need.href} className="guide-tile h-full hover:underline" style={{ backgroundColor: paper[picture] }}>
+                      <FieldGuide picture={picture} className="guide-icon keep-colors" />
+                      <strong>{need.label}</strong>
+                      <span className="sr-only">: {need.hint}</span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+            <nav className="mt-2 flex flex-wrap gap-x-5 text-sm" aria-label="More family support">
+              {more.map((m) => (
+                <Link key={m.href} href={m.href} className="inline-flex items-center font-bold text-indigo-800 underline underline-offset-4">{m.label}</Link>
+              ))}
+            </nav>
+          </section>
         </div>
-      </section>
+      </div>
 
-      <div className="mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
-        <section aria-labelledby="parent-needs-heading">
-          <h2 id="parent-needs-heading" className="text-xl font-bold text-gray-900">
-            What do you need first?
-          </h2>
-          <ul className="mt-4 grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 lg:grid-cols-3">
-            {PARENT_NEEDS.map((need) => {
-              const Icon = NEED_ICONS[need.id] || Search
-              return (
-                <li key={need.id}>
-                  <Link
-                    href={need.href}
-                    className="hub-sheet flex h-full items-center gap-3 p-4 hover:border-indigo-500"
-                  >
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-50" aria-hidden="true">
-                      <Icon className="h-6 w-6 text-indigo-700" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-semibold text-gray-900">{need.label}</span>
-                      <span className="block text-sm text-gray-700">{need.hint}</span>
-                    </span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-700">
-            <span>Also:</span>
-            {more.map((m) => (
-              <Link key={m.href} href={m.href} className="font-medium text-blue-800 underline underline-offset-2">
-                {m.label}
-              </Link>
-            ))}
-          </p>
-        </section>
-
+      <div className="mx-auto max-w-5xl space-y-6 px-3 py-6 sm:px-6 lg:px-8">
         {/* Places matched to the topic and needs from setup (components/home/ForYou). */}
         <ForYou />
 
         <section aria-labelledby="parent-more-heading">
           <h2 id="parent-more-heading" className="text-xl font-bold text-gray-900">
-            Guides, and other parents
+            Guides and other parents
           </h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <a
@@ -112,7 +97,7 @@ export default function ParentHome({ userName, shortWaits }: { userName: string;
               <BookOpen className="mt-0.5 h-6 w-6 shrink-0 text-blue-700" aria-hidden="true" />
               <span>
                 <span className="block font-semibold text-gray-900">Starter kits for Ontario</span>
-                <span className="block text-sm text-gray-700">Getting an autism assessment and support at school, step by step.</span>
+                <span className="block text-sm text-gray-700">Autism assessments and school support.</span>
               </span>
             </a>
             <Link
@@ -122,7 +107,7 @@ export default function ParentHome({ userName, shortWaits }: { userName: string;
               <MessagesSquare className="mt-0.5 h-6 w-6 shrink-0 text-blue-700" aria-hidden="true" />
               <span>
                 <span className="block font-semibold text-gray-900">Ask other parents</span>
-                <span className="block text-sm text-gray-700">Tidbits: questions and answers from people who have been there.</span>
+                <span className="block text-sm text-gray-700">Visit Tidbits for community Q&amp;A.</span>
               </span>
             </Link>
           </div>
@@ -130,17 +115,12 @@ export default function ParentHome({ userName, shortWaits }: { userName: string;
 
         <SafePrivate />
 
-        <section aria-labelledby="parent-all-heading" className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
-          <h2 id="parent-all-heading" className="text-lg font-bold text-gray-900">
-            Looking for something else?
-          </h2>
-          <p className="mt-1 text-sm text-gray-700">
-            This is the parent view. ResourceHub also has a shop, rating lists, art by the community and more.
-          </p>
+        <section aria-label="Parent view" className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-gray-700">Parent view · Switch back any time.</p>
           <ViewSwitch
             to="all"
             info="Shows everything in ResourceHub. You can come back to the parent view from the top bar."
-            className="mt-4 inline-flex min-h-[2.75rem] items-center gap-2 rounded-lg border-2 border-blue-700 bg-white px-4 font-semibold text-blue-800 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+            className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-lg border border-indigo-700 bg-white px-4 font-semibold text-indigo-800 hover:bg-indigo-50 disabled:opacity-60"
           >
             Show all of ResourceHub
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

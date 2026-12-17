@@ -1,10 +1,13 @@
 import { Suspense } from 'react'
 import { cookies } from 'next/headers'
+import { Fraunces } from 'next/font/google'
 import { createClient } from '@/lib/supabase/server'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import ResourceCard from '@/components/resources/ResourceCard'
-import { ResourceCardSkeleton } from '@/components/ui/Skeleton'
+import { HomeListSkeleton } from '@/components/ui/Skeleton'
+import PreviewGrid from '@/components/ui/PreviewGrid'
+import { homeLists, type HomeList } from '@/lib/homeLists'
 import RecommendationResult from '@/components/agents/RecommendationResult'
 import { orchestrator } from '@/lib/agents/orchestrator'
 import { getUserBarriers, getProfile, getResources, getRatingsByResource, getResourceCategories, countShortWaits } from '@/lib/supabase/queries'
@@ -32,16 +35,21 @@ import type { Location } from '@/types/database'
 import Link from 'next/link'
 import {
   Search,
-  TrendingUp,
-  Clock,
   Users,
   AlertTriangle,
   MapPin,
-  DollarSign,
   Star,
   ChevronRight,
 } from 'lucide-react'
 
+const displayFont = Fraunces({
+  subsets: ['latin'], display: 'swap', variable: '--font-display',
+  axes: ['opsz', 'SOFT'], fallback: ['Georgia', 'Times New Roman', 'serif'],
+})
+
+function EmptyCollection({ message }: { message: string }) {
+  return <p className="py-4">{message} <Link href="/search" className="font-bold text-indigo-800 underline">Browse all services</Link></p>
+}
 
 async function RecommendedSection() {
   const supabase = createClient()
@@ -58,17 +66,14 @@ async function RecommendedSection() {
         // Popular, not matched to anyone: no match score or confidence.
         return (
           <section className="mb-12" aria-labelledby="recommended-heading">
-            {/* Not recommended to anyone: popular (Riipen Labs, Groups 22 and 24). */}
+            {/* The loader can return newest listings without any reviews. */}
             <RecommendationResult
               resources={popularResources}
-              title="Popular in ResourceHub"
-              subtitle="Popular in the community. Sign in to see places matched to you."
-              explanations={['Showing popular community resources. Sign in for personalized recommendations.']}
-              confidence={0}
+              title="Places to explore"
+              subtitle="Sign in to see places matched to you."
               showConfidence={false}
               showExplanations={false}
-              synthesisExplanation="These are popular resources from our community. Sign in to get personalized recommendations based on your norms."
-              showSynthesis={true}
+              showSynthesis={false}
             />
           </section>
         )
@@ -76,7 +81,7 @@ async function RecommendedSection() {
     } catch (error) {
       console.error('Error loading popular resources:', error)
     }
-    return null
+    return <EmptyCollection message="No suggestions to show right now." />
   }
 
   try {
@@ -143,7 +148,7 @@ async function RecommendedSection() {
     // Fallback: If agent returns no recommendations, use simple recommendation algorithm
     let finalResources: any[] = []
     let finalExplanations: string[] = []
-    let finalConfidence = 0
+    let finalConfidence: number | undefined
     let finalSynthesisExplanation: string | undefined = undefined
     let finalAgentContributions: any[] | undefined = undefined
     let finalMemory: { runCount: number; lastTopResources: string[] } | null = null
@@ -167,41 +172,32 @@ async function RecommendedSection() {
     // say only what is true (Riipen Labs, Group 8: "personalization claims
     // match what the product can actually deliver").
     let fromAgent = false
-    // What the heading and the line under it say. Without coordinates nothing
-    // can be near the person, so the section does not call itself their
-    // recommendations: it says plainly what the places are, and each card
-    // shows its city (Riipen Labs, Groups 22 and 24: "three matches at 40%,
-    // in the wrong cities"). Each kind of list below sets its own words.
-    let subtitle: string | undefined
-    // With a location, the heading says what the list is too: it fell back to
-    // "Recommended by AI Agent" (Riipen Labs, Group 18: name things for what
-    // people get, and say AI once where it works; found going back over
-    // Groups 8 to 11).
-    let coordsTitle = 'Places near you'
-    let plainTitle = 'Highly rated places'
-    let plainSubtitle = 'Rated highly by people with similar norms. They can be in any city.'
+    // Fallback lists can include unrated listings and are not location-filtered.
+    let title = 'Places to explore'
+    let subtitle = 'These can be in any city.'
     if (recommendationOutput?.resources && recommendationOutput.resources.length > 0) {
       fromAgent = true
-      // Use agent results - ensure scores are percentages (0-100)
+      // A missing match or confidence is not a percentage. Never infer it
+      // from a star rating or substitute an arbitrary minimum.
       finalResources = recommendationOutput.resources.map((resource: any) => ({
         ...resource,
-        score: typeof resource.score === 'number' && resource.score <= 100 
-          ? resource.score 
-          : Math.min(100, Math.max(70, (resource.score || resource.averageRating || 4) * 20)), // Convert 0-5 scale to 70-100%
+        score: Number.isFinite(resource.score) && resource.score >= 0 && resource.score <= 100 ? resource.score : undefined,
       }))
       finalExplanations = recommendationOutput.explanations || []
-      finalConfidence = synthesis?.confidence || recommendationOutput.confidence || 0
+      const confidence = synthesis?.confidence ?? recommendationOutput.confidence
+      if (Number.isFinite(confidence) && confidence >= 0 && confidence <= 100) finalConfidence = confidence
       finalSynthesisExplanation = synthesis?.explanation || orchestrationResult?.explanation
       finalAgentContributions = synthesis?.agentContributions
       finalMemory = recommendationOutput.memory || null
       // Matched only when ratings from people with similar norms are behind
       // it. The cold start ('ratings') goes by distance and community rating.
       if (recommendationOutput.basis === 'ratings') {
-        subtitle = 'Chosen by distance and community rating. None are matched to your norms yet.'
-        plainSubtitle = 'Rated highly by people on ResourceHub. They can be in any city.'
+        subtitle = hasCoords ? 'Sorted with AI by distance and available ratings.' : 'Sorted with AI using available ratings. These can be in any city.'
+      } else if (recommendationOutput.basis === 'similar_people') {
+        if (hasCoords) title = 'Places matched to you'
+        subtitle = `AI suggestions based on ratings from people with similar needs. ${hasCoords ? 'Nearby places come first.' : 'These can be in any city.'}`
       } else {
-        coordsTitle = 'Places matched to you'
-        subtitle = 'Chosen with AI from your norms, and from people who share them. Places near you come first.'
+        subtitle = 'AI suggestions from ResourceHub.'
       }
     } else {
       // Fallback: places rated by people who share these norms, then what is
@@ -212,6 +208,7 @@ async function RecommendedSection() {
 
         if (fallbackResources && fallbackResources.length > 0) {
           finalResources = fallbackResources
+          subtitle = 'Rated highly by people with similar needs. These can be in any city.'
           finalExplanations = finalResources.map((resource: any) => {
             const parts: string[] = [
               `Based on those who matched your Diagnostics profile (${barrierTypesList})`,
@@ -231,22 +228,14 @@ async function RecommendedSection() {
           const popularResources = await getPopularResources(8)
           if (popularResources && popularResources.length > 0) {
             finalResources = popularResources
-            finalExplanations = finalResources.map((resource: any) =>
-              resource.averageRating >= 4
-                ? `Popular in the community • ${resource.averageRating.toFixed(1)}★`
-                : 'Popular in the community'
-            )
-            finalSynthesisExplanation = `Nothing has been rated for your norms (${barrierTypesList}) yet, so these are popular in the community. Rating a place you know helps people like you.`
-            plainTitle = 'Popular places'
-            plainSubtitle = 'Popular in the community. They can be in any city.'
+            finalSynthesisExplanation = 'These are general listings, not matches to your profile.'
           } else {
             // Not Autinerary's own listing (lib/resources/selfListing.ts).
             const anyResources = await getResources({ status: 'approved', limit: 8 + SELF_LISTING_SLACK })
             finalResources = (anyResources || []).filter((r) => !isSelfListing(r)).slice(0, 8)
             finalExplanations = finalResources.map(() => 'From ResourceHub')
             finalSynthesisExplanation = `Nothing has been rated for your norms (${barrierTypesList}) yet. These are places in ResourceHub to start with.`
-            plainTitle = 'Places in ResourceHub'
-            plainSubtitle = 'Places to start with. They can be in any city.'
+            title = 'Places in ResourceHub'
           }
         }
       } catch (fallbackError) {
@@ -264,11 +253,11 @@ async function RecommendedSection() {
             the line under it say what the places are. */}
         <RecommendationResult
           resources={finalResources}
-          title={hasCoords ? coordsTitle : plainTitle}
-          subtitle={hasCoords ? subtitle : plainSubtitle}
+          title={title}
+          subtitle={subtitle}
           explanations={finalExplanations}
           confidence={finalConfidence}
-          showConfidence={fromAgent && hasCoords}
+          showConfidence={fromAgent && hasCoords && finalConfidence !== undefined}
           showExplanations={true}
           synthesisExplanation={
             hasCoords || !fromAgent ? finalSynthesisExplanation || orchestrationResult?.explanation : undefined
@@ -294,9 +283,6 @@ async function RecommendedSection() {
           <p className="text-sm text-red-600">
             Unable to load recommendations at this time. Please try again later.
           </p>
-          <p className="text-xs text-red-500 mt-2">
-            Error: {error instanceof Error ? error.message : 'Unknown error'}
-          </p>
         </div>
       </section>
     )
@@ -307,10 +293,10 @@ async function HighestRatingsSection() {
   // Only services that have ratings (getPopularResources falls back to the newest listings when nothing is rated at
   // all, which belongs under "Recommended", not under "Highest Ratings"). Ratings of test and made-up accounts are left
   // out (STEP 99), so for now few services have enough; with none, no heading over nothing.
-  const popular = (await getPopularResources(12)).filter((resource: any) => (resource.ratingCount || 0) > 0)
+  const popular = (await getPopularResources(4)).filter((resource: any) => (resource.ratingCount || 0) > 0)
 
   if (popular.length === 0) {
-    return null
+    return <EmptyCollection message="There aren’t enough reviews for this list yet." />
   }
 
   return (
@@ -351,10 +337,6 @@ async function HighestRatingsByCategorySection() {
   const allCategories = await getResourceCategories()
   const topCategories = allCategories.slice(0, 3) // Show top 3 categories
 
-  if (topCategories.length === 0) {
-    return null
-  }
-
   // Only categories with services rated by enough people (STEP 99 left out test and made-up accounts' ratings); with
   // none, no heading over nothing.
   const lists = (
@@ -362,7 +344,7 @@ async function HighestRatingsByCategorySection() {
   ).filter((list) => list.resources.length > 0)
 
   if (lists.length === 0) {
-    return null
+    return <EmptyCollection message="There aren’t enough reviews to compare categories yet." />
   }
 
   return (
@@ -376,30 +358,19 @@ async function HighestRatingsByCategorySection() {
         </div>
       </div>
 
-      <div className="space-y-8">
-        {lists.map(({ category, resources }) => (
-          <HighestRatingsByCategoryItem key={category} category={category} resources={resources} />
+      <div className="space-y-3">
+        {lists.map(({ category, resources }, i) => (
+          <details key={category} open={i === 0}>
+            <summary className="cursor-pointer py-3 text-lg font-bold capitalize text-indigo-900">{category}</summary>
+            <PreviewGrid more={`More in ${category}`}>
+              {resources.map((resource: any) => (
+                <ResourceCard key={resource.id} resource={resource} averageRating={resource.averageRating} ratingCount={resource.ratingCount} />
+              ))}
+            </PreviewGrid>
+          </details>
         ))}
       </div>
     </section>
-  )
-}
-
-function HighestRatingsByCategoryItem({ category, resources }: { category: string; resources: any[] }) {
-  return (
-    <div>
-      <h3 className="text-lg font-semibold text-gray-800 mb-4 capitalize">{category}</h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {resources.map((resource: any) => (
-          <ResourceCard
-            key={resource.id}
-            resource={resource}
-            averageRating={resource.averageRating || 0}
-            ratingCount={resource.ratingCount || 0}
-          />
-        ))}
-      </div>
-    </div>
   )
 }
 
@@ -407,7 +378,7 @@ async function AvoidancesSection() {
   const avoidances = await getAvoidancesResources(12)
 
   if (avoidances.length === 0) {
-    return null
+    return <EmptyCollection message="There are no listings to show here right now." />
   }
 
   return (
@@ -427,9 +398,9 @@ async function AvoidancesSection() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <PreviewGrid more="More community concerns">
         {avoidances.map((resource: any) => (
-          <div key={resource.id} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div key={resource.id} className="min-w-0">
             <ResourceCard
               resource={resource}
               averageRating={resource.averageRating || 0}
@@ -451,27 +422,27 @@ async function AvoidancesSection() {
             )}
           </div>
         ))}
-      </div>
+      </PreviewGrid>
     </section>
   )
 }
 
 async function CheapestSection() {
-  const cheapest = await getCheapestResources(12)
+  const cheapest = await getCheapestResources(3)
 
   if (cheapest.length === 0) {
-    return <p>No low-cost listings to show right now. <Link href="/search" className="font-bold text-indigo-800 underline">Browse all services</Link></p>
+    return <EmptyCollection message="No paid listings to show right now." />
   }
 
   return (
     <section id="cheapest" aria-labelledby="cheapest-heading">
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="cheapest-heading" className="text-xl font-bold text-gray-900">
+          <h2 id="cheapest-heading" className="sr-only">
             Lowest prices
           </h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Services and products at the lowest price — free first.
+          <p className="text-sm text-slate-700">
+            Paid listings, lowest price first.
           </p>
         </div>
         <Link
@@ -483,7 +454,7 @@ async function CheapestSection() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cheapest.map((resource: any) => (
           <ResourceCard
             key={resource.id}
@@ -511,16 +482,14 @@ async function LocationCollectionsSection() {
   const profile = await getProfile(user.id)
   const userLocation = (profile?.location as Location) || undefined
 
-  // Coordinates are what make "near" work; the prompt to set a location is
-  // above, in Recommended.
   if (!userLocation?.lat || !userLocation?.lng) {
-    return null
+    return <><SetLocationPrompt /><EmptyCollection message="A location is needed for nearby results." /></>
   }
 
   const locationResources = await getLocationResources(userLocation, 6)
 
   if (locationResources.length === 0) {
-    return null
+    return <EmptyCollection message="No nearby collections to show right now." />
   }
   const placeName = [userLocation.city, userLocation.province].filter(Boolean).join(', ')
 
@@ -541,11 +510,11 @@ async function LocationCollectionsSection() {
         </Link>
       </div>
 
-      <div className="space-y-8">
-        {locationResources.map(({ category, resources }) => (
-          <div key={category}>
-            <h3 className="text-lg font-semibold text-gray-800 mb-4 capitalize">{category}</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="space-y-3">
+        {locationResources.map(({ category, resources }, i) => (
+          <details key={category} open={i === 0}>
+            <summary className="cursor-pointer py-3 text-lg font-bold capitalize text-indigo-900">{category}</summary>
+            <PreviewGrid more={`More in ${category}`}>
               {resources.map((resource: any) => (
                 <ResourceCard
                   key={resource.id}
@@ -555,8 +524,8 @@ async function LocationCollectionsSection() {
                   distance={resource.distance}
                 />
               ))}
-            </div>
-          </div>
+            </PreviewGrid>
+          </details>
         ))}
       </div>
     </section>
@@ -564,21 +533,22 @@ async function LocationCollectionsSection() {
 }
 
 async function QualityListsSection() {
-  const mostUseful = await getMostUsefulResources(12)
+  // The query can fall back to new, unreviewed listings.
+  const mostUseful = (await getMostUsefulResources(3)).filter(r => 'helpfulCount' in r && Number(r.helpfulCount) > 0)
 
   if (mostUseful.length === 0) {
-    return <p>No reviewed places to show right now. <Link href="/search" className="font-bold text-indigo-800 underline">Browse all services</Link></p>
+    return <EmptyCollection message="No reviews have been marked helpful yet." />
   }
 
   return (
     <section id="quality-lists" aria-labelledby="quality-lists-heading">
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="quality-lists-heading" className="text-xl font-bold text-gray-900">
+          <h2 id="quality-lists-heading" className="sr-only">
             Helpful reviews
           </h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Places with the most helpful reviews from the community.
+          <p className="text-sm text-slate-700">
+            Reviews readers found helpful.
           </p>
         </div>
         <Link
@@ -605,9 +575,9 @@ async function QualityListsSection() {
 }
 
 async function RecentlyAddedSection() {
-  const recentlyAdded = await getResources({ status: 'approved', limit: 9 })
+  const recentlyAdded = await getResources({ status: 'approved', limit: 3 })
   if (!recentlyAdded.length) {
-    return <p>No recent listings to show right now. <Link href="/search" className="font-bold text-indigo-800 underline">Browse all services</Link></p>
+    return <EmptyCollection message="No recent listings to show right now." />
   }
 
   // Get ratings for each resource
@@ -628,13 +598,13 @@ async function RecentlyAddedSection() {
 
   return (
     <section id="recently-added" aria-labelledby="recently-added-heading">
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="recently-added-heading" className="text-xl font-bold text-gray-900">
+          <h2 id="recently-added-heading" className="sr-only">
             Recently added
           </h2>
-          <p className="mt-1 text-sm text-gray-500">
-            New places and services just listed on ResourceHub.
+          <p className="text-sm text-slate-700">
+            New places and services.
           </p>
         </div>
         <Link
@@ -672,7 +642,7 @@ async function ClustersProfilesSection() {
       .limit(6)
 
     if (!cachedPatterns || cachedPatterns.length === 0) {
-      return null
+      return <EmptyCollection message="No community patterns to show yet." />
     }
 
     return (
@@ -692,20 +662,37 @@ async function ClustersProfilesSection() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <PreviewGrid more="More community patterns">
           {cachedPatterns.map((pattern) => (
             <DiscoveryCard key={pattern.id} pattern={pattern} />
           ))}
-        </div>
+        </PreviewGrid>
       </section>
     )
   } catch (error) {
     console.error('Error loading patterns:', error)
-    return null
+    return <EmptyCollection message="Community patterns couldn’t load." />
   }
 }
 
-export default async function Home() {
+/** Keep optional feeds out of the initial page, including their queries and
+ * loading placeholders. Do not run the recommendation agents just to hide them. */
+function SelectedCollection({ id }: { id: HomeList['id'] }) {
+  switch (id) {
+    case 'matches': return <><ForYou /><PersonalizedBanner /></>
+    case 'recent': return <RecentlyAddedSection />
+    case 'prices': return <CheapestSection />
+    case 'helpful': return <QualityListsSection />
+    case 'explore': return <RecommendedSection />
+    case 'ratings': return <HighestRatingsSection />
+    case 'categories': return <HighestRatingsByCategorySection />
+    case 'concerns': return <AvoidancesSection />
+    case 'nearby': return <LocationCollectionsSection />
+    case 'patterns': return <ClustersProfilesSection />
+  }
+}
+
+export default async function Home({ searchParams }: { searchParams?: { collection?: string | string[] } }) {
   const supabase = createClient()
   const {
     data: { user },
@@ -719,12 +706,13 @@ export default async function Home() {
   // The parent view (lib/parentView.ts): a shorter home page for a parent, from the cookie that signing in sets.
   // "all" is a parent who chose to see everything: the usual page, with the way back.
   const view = user ? cleanView(cookies().get(VIEW_COOKIE)?.value) : null
+  const lists = homeLists(Boolean(user), searchParams?.collection)
 
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main id="main-content" className="flex-1" role="main">
+      <main id="main-content" className={`${displayFont.variable} flex-1`} role="main">
         {view === 'parent' ? (
           <ParentHome userName={userName} shortWaits={shortWaits} />
         ) : (
@@ -739,210 +727,13 @@ export default async function Home() {
         )}
         <DiscoveryIntro name={user ? userName : undefined} shortWaits={shortWaits} />
 
-        <SectionCarousel titles={['Lowest prices', 'Helpful reviews', 'Recently added']}>
-          <div className="hub-shell py-6 sm:py-8">
-            <Suspense
-              fallback={
-                <section aria-labelledby="cheapest-heading">
-                  <div className="flex items-center mb-6">
-                    <DollarSign className="w-6 h-6 text-green-600 mr-2" aria-hidden="true" />
-                    <h2 id="cheapest-heading" className="text-xl font-bold text-gray-900">Lowest prices</h2>
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {[...Array(4)].map((_, i) => <ResourceCardSkeleton key={i} />)}
-                  </div>
-                </section>
-              }
-            >
-              <CheapestSection />
+        <div className="hub-shell pb-8 pt-2">
+          <SectionCarousel {...lists} />
+          <section className="pt-3" aria-label={lists.active.title} data-collection={lists.active.id}>
+            <Suspense key={lists.active.id} fallback={<HomeListSkeleton />}>
+              <SelectedCollection id={lists.active.id} />
             </Suspense>
-          </div>
-
-          <div className="hub-shell py-6 sm:py-8">
-            <Suspense
-              fallback={
-                <section aria-labelledby="quality-lists-heading">
-                  <div className="flex items-center mb-6">
-                    <TrendingUp className="w-6 h-6 text-purple-600 mr-2" aria-hidden="true" />
-                    <h2 id="quality-lists-heading" className="text-xl font-bold text-gray-900">Helpful reviews</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {[...Array(6)].map((_, i) => <ResourceCardSkeleton key={i} />)}
-                  </div>
-                </section>
-              }
-            >
-              <QualityListsSection />
-            </Suspense>
-          </div>
-
-          <div className="hub-shell py-6 sm:py-8">
-            <Suspense
-              fallback={
-                <section aria-labelledby="recently-added-heading">
-                  <div className="flex items-center mb-6">
-                    <Clock className="w-6 h-6 text-green-600 mr-2" aria-hidden="true" />
-                    <h2 id="recently-added-heading" className="text-xl font-bold text-gray-900">Recently added</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {[...Array(6)].map((_, i) => <ResourceCardSkeleton key={i} />)}
-                  </div>
-                </section>
-              }
-            >
-              <RecentlyAddedSection />
-            </Suspense>
-          </div>
-        </SectionCarousel>
-
-        {/* Content Sections - Organized per Architecture */}
-        <div className="hub-shell py-6 sm:py-8">
-          <PersonalizedBanner />
-          {/* Matched to the person's topic and what they hope to find, and
-              "Welcome back" when it is time to ask for more (Group 8). */}
-          <ForYou />
-          {/* 1. Recommended for You - AI/Agent-based (works without login) */}
-          <Suspense
-            fallback={
-              <section className="mb-12" aria-labelledby="recommended-heading">
-                <div className="flex items-center mb-6">
-                  {/* Neutral while loading: what follows may be popular,
-                      highly rated or matched (Riipen Labs, Groups 22 and 24). */}
-                  <h2 id="recommended-heading" className="text-2xl font-bold text-gray-900">
-                    Places to explore
-                  </h2>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {[...Array(4)].map((_, i) => (
-                    <ResourceCardSkeleton key={i} />
-                  ))}
-                </div>
-              </section>
-            }
-          >
-            <RecommendedSection />
-          </Suspense>
-
-          {/* 2. Highest Ratings */}
-          <Suspense
-            fallback={
-              <section className="mb-12" aria-labelledby="highest-ratings-heading">
-                <div className="flex items-center mb-6">
-                  <Star className="w-6 h-6 text-yellow-600 mr-2" aria-hidden="true" />
-                  <h2 id="highest-ratings-heading" className="text-2xl font-bold text-gray-900">
-                    Highest Ratings
-                  </h2>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {[...Array(4)].map((_, i) => (
-                    <ResourceCardSkeleton key={i} />
-                  ))}
-                </div>
-              </section>
-            }
-          >
-            <HighestRatingsSection />
-          </Suspense>
-
-          {/* 3. Highest Ratings by Category */}
-          <Suspense
-            fallback={
-              <section className="mb-12" aria-labelledby="highest-by-category-heading">
-                <div className="flex items-center mb-6">
-                  <Star className="w-6 h-6 text-yellow-600 mr-2" aria-hidden="true" />
-                  <h2 id="highest-by-category-heading" className="text-2xl font-bold text-gray-900">
-                    Highest Ratings by Category
-                  </h2>
-                </div>
-                <div className="space-y-8">
-                  {[...Array(3)].map((_, i) => (
-                    <div key={i}>
-                      <div className="h-6 w-32 bg-gray-200 rounded mb-4 animate-pulse"></div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {[...Array(3)].map((_, j) => (
-                          <ResourceCardSkeleton key={j} />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            }
-          >
-            <HighestRatingsByCategorySection />
-          </Suspense>
-
-          {/* 4. Avoidances */}
-          <Suspense
-            fallback={
-              <section className="mb-12" aria-labelledby="avoidances-heading">
-                <div className="flex items-center mb-6">
-                  <AlertTriangle className="w-6 h-6 text-red-600 mr-2" aria-hidden="true" />
-                  <h2 id="avoidances-heading" className="text-2xl font-bold text-gray-900">
-                    Resources to Avoid
-                  </h2>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {[...Array(3)].map((_, i) => (
-                    <ResourceCardSkeleton key={i} />
-                  ))}
-                </div>
-              </section>
-            }
-          >
-            <AvoidancesSection />
-          </Suspense>
-
-          {/* 6. In Your Location */}
-          {user && (
-            <Suspense
-              fallback={
-                <section className="mb-12" aria-labelledby="location-collections-heading">
-                  <div className="flex items-center mb-6">
-                    <MapPin className="w-6 h-6 text-blue-600 mr-2" aria-hidden="true" />
-                    <h2 id="location-collections-heading" className="text-2xl font-bold text-gray-900">
-                      In Your Location
-                    </h2>
-                  </div>
-                  <div className="space-y-8">
-                    {[...Array(2)].map((_, i) => (
-                      <div key={i}>
-                        <div className="h-6 w-32 bg-gray-200 rounded mb-4 animate-pulse"></div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                          {[...Array(3)].map((_, j) => (
-                            <ResourceCardSkeleton key={j} />
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              }
-            >
-              <LocationCollectionsSection />
-            </Suspense>
-          )}
-
-          {/* 8. Clusters/Profiles */}
-          <Suspense
-            fallback={
-              <section className="mb-12" aria-labelledby="clusters-heading">
-                <div className="flex items-center mb-6">
-                  <Users className="mr-2 h-5 w-5 text-indigo-700" aria-hidden="true" />
-                  <h2 id="clusters-heading" className="text-2xl font-bold text-gray-900">
-                    Clusters & Profiles
-                  </h2>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {[...Array(3)].map((_, i) => (
-                    <div key={i} className="h-32 bg-gray-200 rounded-lg animate-pulse"></div>
-                  ))}
-                </div>
-              </section>
-            }
-          >
-            <ClustersProfilesSection />
-          </Suspense>
+          </section>
         </div>
         </>
         )}

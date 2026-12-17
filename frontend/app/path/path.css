@@ -1,0 +1,114 @@
+/* Keep the next action ahead of tools and progress at every text size. */
+[data-path-view]:not([data-path-view="full"]) { background-color: color-mix(in srgb, #fff9ea 60%, transparent); }
+:is([data-path-view="simple"], [data-path-view="parent"]) > .plan-shell { max-width: 70rem; }
+[data-path-view="today"] > .plan-shell { max-width: 56rem; }
+[data-path-view] > .plan-shell { container: path / inline-size; }
+.path-next {
+  display: grid;
+  align-items: center;
+  gap: 1.25rem;
+  padding: clamp(1rem, 2.6vw, 2rem);
+}
+.path-step-name { font-size: clamp(1.375rem, 2.3vw, 2rem); line-height: 1.18; font-weight: 700; text-wrap: pretty; }
+html:not([data-dyslexia-font="on"]) [data-path-view]:not([data-path-view="full"]) .path-step-name {
+  font-family: var(--font-display, Georgia), Georgia, serif;
+  font-weight: 550;
+  letter-spacing: -.02em;
+  font-size: clamp(1.625rem, 3vw, 2.5rem);
+}
+.path-postcard { display: flex; align-items: stretch; min-width: 0; }
+.path-vista {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36%;
+  min-height: 6rem;
+  background: #e2d8f6 url('/brand/cloud-valley.svg') center 55% / cover no-repeat;
+  border-radius: .75rem;
+}
+.postcard-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 2.625rem;
+  min-height: 2.625rem;
+  padding: .25rem;
+  border: 3px solid white;
+  background: #6544a6;
+  color: white;
+  box-shadow: 0 .25rem 0 #412b75, 0 .4rem .5rem #48376830;
+  border-radius: 50%;
+  font-size: 1.125rem;
+  font-weight: bold;
+}
+@container path (width >= 42em) {
+  .path-next { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 2rem; }
+  .path-postcard { flex-direction: column; }
+  .path-vista { width: 100%; aspect-ratio: 2.05; max-height: 14rem; }
+  .postcard-marker { font-size: 1.375rem; min-width: 3.375rem; min-height: 3.375rem; }
+}
+@container path (width < 19em) {
+  .path-postcard { flex-direction: column; }
+  .path-vista { width: 100%; }
+}
+
+/* Stack art above words when a horizontal tile would squeeze long labels. */
+.path-links { container: shortcuts / inline-size; }
+.path-tiles { grid-template-columns: minmax(0, 1fr); }
+.path-icon { width: 3.5rem; }
+.path-tile { text-wrap: pretty; }
+@container shortcuts (width >= 20em) {
+  .path-tiles { grid-template-columns: 1fr 1fr; }
+}
+@container shortcuts (20em <= width < 31em) or (48em <= width < 61em) {
+  .path-tile { flex-direction: column; justify-content: flex-start; text-align: center; padding-inline: .5rem; }
+}
+@container shortcuts (width >= 48em) {
+  .path-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .path-links[data-simple] .path-icon { width: 4.375rem; }
+  .path-tile { padding-block: 1rem; }
+}
+
+.today-focus { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.today-energy-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  min-width: 0;
+  padding: .625rem .125rem;
+  line-height: 1.25;
+  text-align: center;
+  font-size: .875rem;
+  font-weight: bold;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 1rem;
+  color: #22354a;
+  background-color: #dff1e7;
+}
+.today-energy-choice[data-energy="worst"] { background-color: #ece6fa; }
+.today-energy-choice[data-energy="best"] { background-color: #ffebcc; }
+.today-energy-choice:hover { border-color: #687b89; }
+.today-energy-choice:has(:checked) { border-color: currentColor; }
+.today-energy-choice:has(:focus-visible) { outline: 3px solid rgb(var(--c-indigo-700)); outline-offset: 2px; }
+.today-focus [data-today-next] { border-color: rgb(var(--c-indigo-200)); }
+.today-focus [data-today-week] { background: #ebf6ef; }
+@container path (width < 36em) {
+  /* Allow “Balanced” to take more than a third at large text sizes. */
+  .today-choices [role="radiogroup"] { grid-template-columns: 1fr minmax(max-content, 1fr) 1fr; }
+}
+@container path (width >= 36em) {
+  .today-focus { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .today-choices, [data-today-intro], [data-today-next], [data-today-help]:not([data-today-week] + *) { grid-column: 1 / -1; }
+  .today-energy-choice { flex-direction: row; gap: .625rem; font-size: 1rem; padding: .75rem; }
+  .today-focus [data-today-next] { padding: 1.75rem; }
+}
+@media (forced-colors: active) {
+  .path-vista { display: none; }
+  .path-tile, .today-energy-choice { border: 1px solid ButtonText; }
+  .today-energy-choice:has(:checked) { border: 3px solid Highlight; }
+  .today-energy-choice:has(:focus-visible) { outline-color: Highlight; }
+}

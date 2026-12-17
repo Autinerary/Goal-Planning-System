@@ -16,5 +16,5 @@ import type { RecommendationBasis } from './types'
 export const MIN_MATCH_PERCENT = 50
 
 export function showsMatchPercent(r: { basis?: RecommendationBasis; score?: number }): boolean {
-  return r.basis === 'similar_people' && typeof r.score === 'number' && r.score >= MIN_MATCH_PERCENT
+  return r.basis === 'similar_people' && typeof r.score === 'number' && r.score >= MIN_MATCH_PERCENT && r.score <= 100
 }

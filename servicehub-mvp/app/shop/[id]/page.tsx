@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Star, Check } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
+import ListingImage from '@/components/resources/ListingImage'
 import Footer from '@/components/layout/Footer'
 import ClaimListing from '@/components/resources/detail/ClaimListing'
 import ProductPurchasePanel from '@/components/shop/ProductPurchasePanel'
@@ -103,28 +104,10 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
           <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to Shop
         </Link>
 
-        <div className={`grid gap-6 ${product.image_urls[0] ? 'lg:grid-cols-2' : 'max-w-3xl'}`}>
-          {/* Images */}
-          {product.image_urls[0] && (
+        <div className="grid gap-6 lg:grid-cols-2">
           <div className="min-w-0">
-            <div className="hub-sheet h-[min(60vw,26rem)] p-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={product.image_urls[0]}
-                alt=""
-                className="h-full w-full object-contain"
-              />
-            </div>
-            {product.image_urls.length > 1 && (
-              <div className="mt-3 flex gap-2 overflow-x-auto">
-                {product.image_urls.slice(1).map((u, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={u} alt="" className="w-16 h-16 rounded-lg object-cover border border-gray-200 flex-shrink-0" />
-                ))}
-              </div>
-            )}
+            <ListingImage className="hub-sheet" product detail alt={product.name} image_urls={product.image_urls} category={product.category} />
           </div>
-          )}
 
           {/* Info + purchase panel */}
           <div className="min-w-0">

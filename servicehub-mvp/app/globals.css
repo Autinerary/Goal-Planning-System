@@ -45,6 +45,85 @@ body {
 :where(a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-top: 5.5rem; }
 html:not([data-dyslexia-font="on"]) .hub-heading { font-family: var(--font-display, Georgia), Georgia, serif; }
 
+/* A single search surface. Keep the picture on phones too; it shares the
+   headline row when there is room and never covers the filter popover. */
+.discovery { container: discovery / inline-size; background: #fff9ea; border-bottom: 1px solid var(--hub-rule); }
+.discovery-hero {
+  display: grid;
+  grid-template: 'heading' 'picture' 'search' / minmax(0, 1fr);
+  align-items: center;
+  gap: .5rem 1rem;
+}
+.discovery-heading { grid-area: heading; min-width: 0; }
+.discovery-heading h1 { max-width: 18ch; font-size: clamp(2.125rem, 4.4vw, 4.5rem); line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+.discovery-heading p:last-child { max-width: 50ch; }
+.discovery-map { grid-area: picture; justify-self: center; max-height: 9rem; width: 100%; object-fit: contain; }
+.discovery-search { grid-area: search; min-width: 0; }
+.discovery-paths { margin-top: .625rem; }
+.guide-tile {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  flex-direction: column;
+  padding: .625rem .5rem;
+  text-align: center;
+  line-height: 1.25;
+  text-wrap: balance;
+  color: #203540;
+  border-radius: 1.125rem;
+  border: 1px solid #34443921;
+}
+.guide-tile:hover { border-color: currentColor; }
+.guide-icon { width: 3.75rem; flex-shrink: 0; }
+.guide-detail, .guide-arrow { display: none; }
+[data-parent-home] .guide-icon { width: clamp(4rem, 9vw, 6rem); }
+[data-parent-home] .guide-tile { gap: .5rem; padding: .875rem .625rem; }
+@media (min-width: 48em) {
+  [data-parent-home] .guide-tile { padding: 1rem; gap: .75rem; }
+}
+@media (min-width: 38em) {
+  .discovery-hero { grid-template: 'heading picture' 'search search' / 1.1fr 1fr; row-gap: 1rem; }
+  .discovery-map { max-height: 17rem; }
+}
+@container discovery (width < 18.5em) {
+  .discovery-paths, [data-parent-home] .discovery ul { grid-template-columns: minmax(0, 1fr); }
+  .guide-tile { flex-direction: row; justify-content: start; gap: .75rem; text-align: left; }
+}
+/* Size the icon row and the optional arrow against the user's text size. */
+@container discovery (width >= 62em) {
+  .guide-tile { padding: .875rem; flex-direction: row; gap: .75rem; text-align: left; justify-content: start; }
+  .guide-icon { width: clamp(3.75rem, 5vw, 5.25rem); }
+  .guide-detail { display: block; margin-top: .25rem; }
+}
+@container discovery (width >= 75em) {
+  .guide-arrow { display: block; flex-shrink: 0; margin-left: auto; }
+}
+@media (min-width: 60em) {
+  .discovery-hero { grid-template: 'heading picture' 'search picture' / minmax(0, 1.05fr) minmax(0, 1fr); }
+  .discovery-heading { align-self: end; }
+  .discovery-search { align-self: start; }
+  .discovery-map { max-height: none; }
+  .discovery-paths { margin-top: 1.25rem; }
+}
+
+/* Match the image slot to the space in a card, including narrow columns
+   inside wide desktop layouts. Photo credits can wrap below the image. */
+.listing-card { container: listing / inline-size; }
+.listing-visual { overflow: hidden; border-radius: 1rem 1rem 0 0; }
+.listing-cover { position: relative; width: 100%; aspect-ratio: 2.05; max-height: 13rem; }
+.listing-cover-detail { aspect-ratio: 1.85; max-height: 24rem; border-radius: .75rem; overflow: hidden; }
+.listing-visual[data-media="illustration"] .listing-cover-detail { max-height: 16rem; }
+.listing-drawing { position: absolute; inset: 0; display: grid; place-items: center; }
+.listing-label { position: absolute; bottom: .375rem; left: .375rem; background: white; color: #38444e; font-size: .75rem; line-height: 1.35; padding: .125rem .375rem; border-radius: .375rem; }
+@container listing (width >= 30em) {
+  .listing-card .listing-row { flex-direction: row; }
+  .listing-row .listing-visual { width: 30%; max-width: 16rem; flex-shrink: 0; border-radius: 1rem 0 0 1rem; }
+  .listing-row .listing-cover { height: 100%; min-height: 9rem; max-height: 15rem; aspect-ratio: auto; }
+  .listing-row .listing-visual:has(figcaption) .listing-cover { height: 10rem; }
+}
+
 @layer components {
   .hub-shell { width: 100%; max-width: 90rem; margin-inline: auto; padding-inline: var(--hub-gutter); overflow-wrap: anywhere; }
   .hub-title { font-size: clamp(1.5rem, 2.5vw, 1.875rem); font-weight: 700; line-height: 1.2; letter-spacing: -.025em; }

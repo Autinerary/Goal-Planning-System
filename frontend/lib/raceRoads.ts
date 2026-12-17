@@ -1,5 +1,5 @@
 /**
- * The races for Track View's Separate (one race at a time), from the steps
+ * The parallel roads for Track View's Separate, from the steps
  * themselves. Each step was made for a goal, and says which (`goal`, and a
  * `raceId`), so grouping by that can't come up empty while there are steps.
  *
@@ -14,6 +14,38 @@ export interface RoadStep {
   id: string
   goal?: string
   raceId?: string
+}
+
+interface SavedStep extends RoadStep {
+  name?: string
+  title?: string
+  nameSource?: string
+  dimension?: string
+  category?: string
+  dimensionLabel?: string
+}
+
+/** Older signed-in plans sometimes have steps only inside their races. Use
+ * the containing race when a step has no attribution of its own. Never make
+ * up an ID for a step: the same ID is used for navigation and completion. */
+export function routeSteps(
+  flat: SavedStep[] = [],
+  nested: { id?: string; name?: string; goal?: string; milestones?: SavedStep[] }[] = [],
+): SavedStep[] {
+  const steps = new Map<string, SavedStep>()
+  function add(step: SavedStep, race?: typeof nested[number]) {
+    if (typeof step?.id !== 'string' || !step.id.trim() || steps.has(step.id)) return
+    steps.set(step.id, race ? {
+      ...step, goal: step.goal || race.goal || race.name, raceId: step.raceId || race.id,
+    } : step)
+  }
+  if (Array.isArray(flat)) for (const step of flat) add(step)
+  if (!steps.size && Array.isArray(nested)) {
+    for (const race of nested) {
+      if (Array.isArray(race?.milestones)) for (const step of race.milestones) add(step, race)
+    }
+  }
+  return Array.from(steps.values())
 }
 
 export interface RaceRoad<T> {
@@ -39,30 +71,51 @@ export function raceRoads<T extends RoadStep>(
   visible: T[],
   names: { goals?: string[]; races?: { id?: string; name?: string; goal?: string }[] } = {},
 ): RaceRoad<T>[] {
-  const order: string[] = []
-  const firstOf: Record<string, RoadStep> = {}
-  const count: Record<string, number> = {}
+  // A goal can be any text, including a property name such as "constructor".
+  const roads = new Map<string, { first: RoadStep; total: number; steps: T[] }>()
+  const shown = new Map(visible.map(step => [step.id, step]))
   for (const m of all) {
     const k = keyOf(m)
-    if (!(k in count)) {
-      order.push(k)
-      firstOf[k] = m
-      count[k] = 0
-    }
-    count[k]++
+    const road = roads.get(k) ?? { first: m, total: 0, steps: [] as T[] }
+    road.total++
+    const step = shown.get(m.id)
+    if (step) road.steps.push(step)
+    roads.set(k, road)
   }
-  const nameFor = (k: string, i: number) => {
-    const m = firstOf[k]
+  const nameFor = (m: RoadStep, i: number) => {
     // The person's own wording of the goal when it matches, else the step's.
     const goal = (names.goals || []).find((g) => norm(g) === norm(m.goal))
     if (goal) return goal
     if (m.goal && String(m.goal).trim()) return String(m.goal).trim()
     const race = (names.races || []).find((r) => r.id && r.id === m.raceId)
     if (race?.name || race?.goal) return String(race.name || race.goal)
-    return (names.goals || [])[i] || (order.length > 1 ? `Race ${i + 1}` : 'Your race')
+    return (names.goals || [])[i] || (roads.size > 1 ? `Race ${i + 1}` : 'Your race')
   }
-  return order.map((k, i) => {
-    const steps = visible.filter((m) => keyOf(m) === k)
-    return { id: k, name: nameFor(k, i), steps, later: Math.max(0, count[k] - steps.length) }
-  })
+  return Array.from(roads, ([id, { first, total, steps }], i) => ({
+    id, name: nameFor(first, i), steps, later: total - steps.length,
+  }))
+}
+
+export interface RaceLane<T> extends RaceRoad<T> {
+  /** Only present when the lanes are the areas of a single goal. */
+  area?: string
+}
+
+/** Multiple goals run in parallel. For one goal, put its life areas alongside
+ * one another instead. Split *after* computing the route: a later area must
+ * not acquire a new unlocked first step or restart its numbering at one. */
+export function separateLanes<T extends { area: string; label: string }>(
+  roads: RaceRoad<T>[],
+  hidden: { area: string; label: string; count: number }[] = [],
+): RaceLane<T>[] {
+  if (roads.length !== 1) return roads
+  const lanes = new Map<string, RaceLane<T>>()
+  const laneFor = (area: string, label: string) => {
+    const lane = lanes.get(area) ?? { id: `area:${area}`, area, name: label, steps: [] as T[], later: 0 }
+    lanes.set(area, lane)
+    return lane
+  }
+  for (const step of roads[0].steps) laneFor(step.area, step.label).steps.push(step)
+  for (const { area, label, count } of hidden) laneFor(area, label).later += count
+  return lanes.size > 1 ? Array.from(lanes.values()) : roads
 }

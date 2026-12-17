@@ -1,82 +1,146 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { Check, Flag, Lock } from 'lucide-react'
+import { useState, type ReactNode, type Ref } from 'react'
+import { Briefcase, Check, Eye, Flag, GraduationCap, HeartPulse, Lock, Users } from 'lucide-react'
+import { MAP_W, smoothPath, type Stone } from '@/lib/steppingStones'
+import type { RaceLane } from '@/lib/raceRoads'
+import { CloudMark } from './brand/BrandCloud'
 
-export interface TrailMilestone {
-  id: string
-  name: string
-  status: 'active' | 'upcoming' | 'far'
-  dimension?: string
-  dimensionLabel?: string
-}
+export const STOPS_PER_PAGE = 6
+export const stopLabels = { current: 'Next step', done: 'Done', open: 'Available', locked: 'Locked' }
+export type RouteKind = 'stones' | 'trail' | 'one' | 'separate'
 
-interface MilestoneTrailProps {
-  milestones: TrailMilestone[]
-  completedIds: Set<string>
-  onSelect: (m: TrailMilestone) => void
-  startIndex?: number
-  previewAll?: boolean
+interface MarkerProps {
+  selected?: Stone
+  selectedRef: Ref<HTMLButtonElement>
+  onChoose: (step: Stone) => void
   character?: ReactNode
-  bottomUp?: boolean
-  notes?: Record<string, { tone: 'avoid' | 'tip'; items: string[] }>
-  ahead?: number
+  justDone?: Stone
 }
 
-/** Each stop owns a section of the curve. Both ends meet at the centre of
- * the next row, so wrapping the name or adding guidance never moves a stop
- * away from the path. The map runs in the margin on a narrow screen. */
-export default function MilestoneTrail({
-  milestones, completedIds, onSelect, startIndex = 0, previewAll = false,
-  character, bottomUp = false, notes, ahead = 0,
-}: MilestoneTrailProps) {
-  if (!milestones.length) return null
-  const current = milestones.findIndex(m => !completedIds.has(m.id))
-  const zone = (m: TrailMilestone) => (m.dimension || 'default').toLowerCase()
-  let lastOpen = current
-  if (current >= 0) {
-    while (lastOpen + 1 < milestones.length && zone(milestones[lastOpen + 1]) === zone(milestones[current])) lastOpen++
-  }
-  const stops = milestones.map((m, index) => ({ m, index }))
-  if (bottomUp) stops.reverse()
-  const doneCount = milestones.filter(m => completedIds.has(m.id)).length
+function AreaIcon({ area }: { area?: string }) {
+  const Icon = area === 'education' ? GraduationCap : area === 'workplace' ? Briefcase
+    : area === 'relationships' ? Users : area === 'health' ? HeartPulse : Flag
+  return <Icon size={18} aria-hidden="true" />
+}
 
+/** The curve and buttons share the same coordinates. Only the curve scales:
+ * targets, icons, focus rings and numbers stay legible even in phone lanes. */
+function StoneLine({ stones, preview, selected, selectedRef, onChoose, character, justDone }: MarkerProps & {
+  stones: Stone[]; preview?: boolean
+}) {
+  if (!stones.length) return null
+  const points: [number, number][] = stones.map((s, i) => [s.x, 100 * i + 50])
+  const path = smoothPath(points, 1.45)
   return (
-    <section className="race-sheet race-trail p-3 sm:p-5" aria-label="Milestone trail">
-      <div className="race-muted mb-4 flex flex-wrap items-center justify-between gap-x-3 text-sm">
-        <span>{doneCount} of {milestones.length} shown steps done</span>
-        {ahead > 0 && <span className="inline-flex items-center gap-1"><Flag size={16} aria-hidden="true" />{ahead} more {ahead === 1 ? 'step' : 'steps'} ahead</span>}
-      </div>
-      <ol reversed={bottomUp}>
-        {stops.map(({ m, index }, i) => {
-          const done = completedIds.has(m.id)
-          const locked = !previewAll && !done && index > lastOpen
-          const number = startIndex + index + 1
-          const note = notes?.[m.id]
+    <div className="stone-line">
+      {path && (
+        <svg className="stone-road" aria-hidden="true" viewBox={`0 0 ${MAP_W} ${stones.length * 100}`} preserveAspectRatio="none" fill="none">
+          <path d={path} stroke="var(--road-edge)" strokeWidth="12" vectorEffect="non-scaling-stroke" />
+          <path d={path} stroke="var(--road-ink)" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 10" vectorEffect="non-scaling-stroke" />
+        </svg>
+      )}
+      <ol start={stones[0].n}>
+        {stones.map(s => {
+          const current = s.state === 'current'
+          const active = s.id === selected?.id
+          const locked = s.state === 'locked' && !preview
+          const Badge = s.state === 'done' ? Check : locked ? Lock : s.state === 'locked' ? Eye : null
+          const status = preview && s.state === 'locked' ? 'Preview' : stopLabels[s.state]
           return (
-            <li key={m.id}>
-              <button type="button" data-step={number} className="trail-stop" aria-current={index === current ? 'step' : undefined}
-                aria-disabled={locked} disabled={locked} onClick={() => onSelect(m)}>
-                <span aria-hidden="true" className="trail-curve">
-                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" fill="none">
-                    <path d={`M50 0 Q${i % 2 ? 82 : 18} 50 50 100`} vectorEffect="non-scaling-stroke" stroke="currentColor" strokeWidth="3" strokeDasharray={done ? undefined : '4 6'} />
-                  </svg>
-                  <span className="race-marker">{done ? <Check size={18} /> : locked ? <Lock size={16} /> : number}</span>
-                </span>
-                <span className="trail-label">
-                  {index === current && character && <span className="pref-gamify mb-2 block" aria-hidden="true">{character}</span>}
-                  <span className="race-muted block text-sm">{m.dimensionLabel && `${m.dimensionLabel} · `}Step {number}</span>
-                  <strong className="my-1 block leading-snug">{m.name}</strong>
-                  {note && note.items.length > 0 && <span className="block text-sm" data-step-notes={note.tone}>
-                    <strong>{note.tone === 'avoid' ? 'Avoid' : 'Try'}: </strong>{note.items.join(' · ')}
-                  </span>}
-                  <span className="text-sm font-bold">{done ? 'Done' : locked ? 'Finish your current area to unlock' : index === current ? 'You are here' : 'Open step'}</span>
-                </span>
+            <li key={s.id} value={s.n}>
+              <button
+                type="button" ref={active ? selectedRef : undefined} className="race-stop"
+                style={{ left: `${100 * s.x / MAP_W}%` }}
+                data-state={s.state} data-area={s.area} data-step={s.n} data-stone-id={s.id}
+                aria-current={current ? 'step' : undefined} aria-pressed={active} aria-controls="step-actions"
+                aria-label={`Step ${s.n}: ${s.name}. ${s.label}. ${status}`} title={s.name}
+                aria-disabled={locked} disabled={locked} onClick={() => onChoose(s)}
+              >
+                <span className="race-marker" aria-hidden="true">{s.n}</span>
+                {Badge && <span className="stone-badge" aria-hidden="true"><Badge size={14} strokeWidth={3} /></span>}
+                {current && (
+                  <span className="stone-here" data-side={s.side} aria-hidden="true">
+                    {character && <span className="pref-gamify" data-you>{character}</span>}
+                    <span>Next</span>
+                  </span>
+                )}
+                {justDone?.id === s.id && <span aria-hidden="true" className="stone-burst pref-gamify pref-gamify-motion" />}
               </button>
             </li>
           )
         })}
       </ol>
-    </section>
+    </div>
+  )
+}
+
+function ParallelRoads({ lanes, ...markers }: MarkerProps & { lanes: RaceLane<Stone>[] }) {
+  const [expanded, setExpanded] = useState(false)
+  const long = lanes.some(lane => lane.steps.length > STOPS_PER_PAGE)
+  return (
+    <>
+      <div className="route-lanes" aria-label="Parallel tracks" role="group">
+        {lanes.map(({ id, area, name, steps, later }) => {
+          const done = steps.filter(step => step.state === 'done').length
+          // Do not recompute locks or numbering within the lane. Keep the
+          // chosen (or current) step in view when collapsing a long route.
+          const here = steps.findIndex(s => s.id === markers.selected?.id)
+          const focus = here !== -1 ? here : steps.findIndex(s => s.state !== 'done')
+          const start = Math.max(0, Math.min((focus < 0 ? steps.length : focus) - 2, steps.length - STOPS_PER_PAGE))
+          const part = expanded ? steps : steps.slice(start, start + STOPS_PER_PAGE)
+          return (
+            <section key={id} className="route-lane" aria-label={name} data-race-lane={id} data-area={area || steps[0]?.area}>
+              <header>
+                <h3 className="race-area" data-land={area}><AreaIcon area={area} />{name}</h3>
+                <span className="lane-score">{done}/{steps.length + later} <span className="sr-only">steps done</span></span>
+              </header>
+              <div>
+                <StoneLine {...markers} stones={part} />
+                {later > 0 && (
+                  <div className="lane-later" data-race-later data-clouded>
+                    <CloudMark width={78} look="pale" />
+                    <span>{later} {later === 1 ? 'step' : 'steps'} later</span>
+                  </div>
+                )}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+      {long && <button className="race-link lane-expand" type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? 'Show fewer steps' : 'Show full roads'}
+      </button>}
+    </>
+  )
+}
+
+/** One shared landscape, with chapter breaks, a continuous road or parallel
+ * lanes. The selected step's name, guidance and actions live in one pane. */
+export default function MilestoneTrail({ kind, stones, lanes, ...markers }: MarkerProps & {
+  kind: RouteKind; stones: Stone[]; lanes: RaceLane<Stone>[]
+}) {
+  if (!stones.length && !lanes.length) return null
+  const zones = new Map<number, Stone[]>()
+  if (kind === 'stones' || kind === 'trail') {
+    for (const step of stones) {
+      if (!zones.has(step.land)) zones.set(step.land, [])
+      zones.get(step.land)!.push(step)
+    }
+  }
+  const locked = kind !== 'trail' && (kind === 'separate' ? lanes.some(l => l.steps.some(s => s.state === 'locked')) : stones.some(s => s.state === 'locked'))
+  return (
+    <div className="race-trail" data-part="path" aria-label="Milestone trail" role="group">
+      <div className="route-scenery pref-gamify" aria-hidden="true" />
+      {kind === 'separate' ? <ParallelRoads lanes={lanes} {...markers} /> : kind === 'one' ? (
+        <StoneLine stones={stones} {...markers} />
+      ) : Array.from(zones, ([land, steps]) => (
+        <section key={land} className="route-zone" data-area={steps[0].area}>
+          <h3 className="race-area" data-land={steps[0].area}><AreaIcon area={steps[0].area} />{steps[0].label}</h3>
+          <StoneLine stones={steps} preview={kind === 'trail'} {...markers} />
+        </section>
+      ))}
+      {locked && <p className="route-key"><Lock size={15} aria-hidden="true" />Finish your current area to unlock the next one.</p>}
+    </div>
   )
 }

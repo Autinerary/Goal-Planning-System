@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { BookmarkCheck, Bookmark, Star } from 'lucide-react'
-import CategoryIcon from '@/components/resources/CategoryIcon'
+import ListingImage from '@/components/resources/ListingImage'
 import { formatDistance } from '@/components/resources/ResourceCard'
 import { findNeed } from '@/lib/onboarding/setup'
 import type { MatchedPlace } from '@/lib/onboarding/first'
@@ -81,19 +81,16 @@ export default function MatchedPlaceCard({
   }
 
   return (
-    <article className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+    <article className="hub-sheet p-4 [overflow-wrap:anywhere]">
+      <ListingImage category={place.category} product={place.kind === 'product'} image_url={place.imageUrl}
+        image_urls={place.imageUrls} image_attribution={place.imageAttribution} image_is_generic={place.imageIsGeneric}
+        className="-mx-4 -mt-4 mb-3" />
       {reason && (
         <p className="mb-3 inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">
           {reason}
         </p>
       )}
       <div className="flex items-start gap-3">
-        {place.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={place.imageUrl} alt="" className="h-10 w-10 flex-shrink-0 rounded-lg object-cover" loading="lazy" />
-        ) : (
-          <CategoryIcon category={place.category} size="sm" />
-        )}
         <div className="min-w-0">
           <h3 className="font-semibold text-gray-900">
             <Link href={href} onClick={markFromSetup} className="underline underline-offset-2 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded">

@@ -51,7 +51,7 @@ export default function AnyOrderPond({ milestones, completedIds, onToggle, chara
                       <button type="button" onClick={() => onToggle(m.id)} className="race-action bg-indigo-700 text-white hover:bg-indigo-800">
                         {done ? 'Mark as not done' : 'Mark as done'}
                       </button>
-                      <Link href={`/milestones/${m.id}`} className="race-link">Open this step</Link>
+                      <Link href={`/milestones/${encodeURIComponent(m.id)}`} className="race-link">Open this step</Link>
                     </div>
                   )}
                 </li>

@@ -7,8 +7,22 @@ import { displayFont } from '../fonts'
 function ExamplePlan() {
   return (
     <figure data-hero-picture className="surface-raised mx-auto w-full max-w-[34rem] overflow-hidden rounded-2xl">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/campus.svg" alt="" width="600" height="240" className="block h-auto w-full" />
+      <div className="relative" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/campus.svg" alt="" width="600" height="240" className="block h-auto w-full" />
+        <svg className="pref-gamify keep-colors absolute inset-0 w-full" viewBox="0 0 600 240" fill="none">
+          <path d="M105 168Q143 197 205 186T345 156Q414 158 429 121T502 92" stroke="#fffbe8" strokeWidth="11" />
+          <path d="M105 168Q143 197 205 186T345 156Q414 158 429 121T502 92" stroke="#3b405d" strokeDasharray="1 10" strokeLinecap="round" strokeWidth="4" />
+          <g strokeWidth="5">
+            <circle cx="105" cy="168" r="25" stroke="white" fill="#146147" />
+            <path d="m94 168 8 8 15-17" stroke="white" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="345" cy="156" r="31" stroke="#413269" fill="#ffdc74" />
+            <circle cx="345" cy="156" r="23" fill="#6744a3" />
+            <circle cx="502" cy="92" r="25" stroke="white" fill="#433665" />
+          </g>
+          <g textAnchor="middle" fill="white" fontSize="32" fontWeight="bold"><text x="345" y="167">2</text><text x="502" y="103">3</text></g>
+        </svg>
+      </div>
       <figcaption className="px-5 pb-5 pt-4 sm:px-7 sm:pb-6 sm:pt-5">
         <p className="mb-1 text-sm font-bold text-indigo-700">Example plan</p>
         <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Apply for a summer job</h2>
@@ -56,7 +70,7 @@ export default function LandingHero({ serviceHubUrl }: { serviceHubUrl: string }
             A plan that fits <em className="block text-indigo-700">your week.</em>
           </h1>
           <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-700 sm:text-xl">
-            Turn a goal for school, work or daily life into steps you can schedule around your energy. Find tools and local services to help along the way.
+            Break a goal into steps, plan around your energy and find services that can help.
           </p>
           <p className="mt-3 max-w-lg leading-relaxed text-slate-700">Made for neurodivergent adults and the people who support them.</p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

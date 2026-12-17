@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Compass, History, Users } from 'lucide-react'
 import ResourceCard from '@/components/resources/ResourceCard'
-import AgentExplanation from './AgentExplanation'
+import PreviewGrid from '@/components/ui/PreviewGrid'
 import ConfidenceIndicator from './ConfidenceIndicator'
 import SynthesisExplanation from './SynthesisExplanation'
 import AgentContributionBreakdown from './AgentContributionBreakdown'
@@ -34,13 +34,14 @@ type ListView = 'full' | 'shorthand'
 const LIST_VIEW_KEY = 'resourcehub_recommended_view'
 
 interface RecommendationResultProps {
-  resources: ScoredResource[]
+  /** The general-list fallback returns a community average instead of an agent average. */
+  resources: (ScoredResource & { averageRating?: number })[]
   /** The heading. Plain words when the list is not matched to the person. */
   title?: string
   /** The line under the heading; says what the list is based on. */
   subtitle?: string
   explanations?: string[]
-  confidence: number
+  confidence?: number
   loading?: boolean
   showConfidence?: boolean
   showExplanations?: boolean
@@ -70,6 +71,8 @@ export default function RecommendationResult({
   // Full View first; the saved choice is read after mount so the server's
   // HTML and the first client render agree.
   const [view, setView] = useState<ListView>('full')
+  const measuredConfidence = showConfidence && confidence !== undefined && Number.isFinite(confidence) && confidence >= 0 && confidence <= 100
+    ? confidence : undefined
   useEffect(() => {
     try {
       if (localStorage.getItem(LIST_VIEW_KEY) === 'shorthand') setView('shorthand')
@@ -91,7 +94,7 @@ export default function RecommendationResult({
       <div className="space-y-6">
         <div className="flex items-center gap-3">
           <Compass className="w-6 h-6 text-blue-600" aria-hidden="true" />
-          <h2 className="text-2xl font-bold text-gray-900">{title || 'Places for you'}</h2>
+          <h2 id="recommended-heading" className="text-2xl font-bold text-gray-900">{title || 'Places for you'}</h2>
         </div>
         <div className="text-sm text-gray-600">Loading recommendations...</div>
       </div>
@@ -103,7 +106,7 @@ export default function RecommendationResult({
       <div className="space-y-6">
         <div className="flex items-center gap-3">
           <Compass className="w-6 h-6 text-blue-600" aria-hidden="true" />
-          <h2 className="text-2xl font-bold text-gray-900">{title || 'Places for you'}</h2>
+          <h2 id="recommended-heading" className="text-2xl font-bold text-gray-900">{title || 'Places for you'}</h2>
         </div>
         <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
           <Compass className="w-12 h-12 text-gray-400 mx-auto mb-4" aria-hidden="true" />
@@ -126,7 +129,7 @@ export default function RecommendationResult({
         <div className="flex items-center gap-3">
           <Compass className="w-6 h-6 text-blue-600" aria-hidden="true" />
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">{title || 'Places for you'}</h2>
+            <h2 id="recommended-heading" className="text-2xl font-bold text-gray-900">{title || 'Places for you'}</h2>
             <p className="text-sm text-gray-600 mt-1">{subtitle}</p>
           </div>
         </div>
@@ -152,8 +155,8 @@ export default function RecommendationResult({
               </button>
             ))}
           </div>
-          {showConfidence && (
-            <ConfidenceIndicator confidence={confidence} size="md" />
+          {measuredConfidence !== undefined && (
+            <ConfidenceIndicator confidence={measuredConfidence} size="md" />
           )}
         </div>
       </div>
@@ -180,40 +183,29 @@ export default function RecommendationResult({
         </div>
       )}
 
-      {/* Overall Synthesis Explanation */}
-      {showSynthesis && synthesisExplanation && (
-        <div className="mb-6">
-          <SynthesisExplanation
-            explanation={synthesisExplanation}
-            variant="detailed"
-            showDetails={false}
-          />
-        </div>
-      )}
-
-      {/* Agent Contribution Breakdown */}
-      {showSynthesis && agentContributions && agentContributions.length > 0 && (
-        <div className="mb-6">
-          <AgentContributionBreakdown
-            contributions={agentContributions}
-            overallConfidence={confidence}
-            showOverallConfidence={showConfidence}
-          />
-        </div>
+      {showSynthesis && (synthesisExplanation || Boolean(agentContributions?.length)) && (
+        <details className="space-y-3">
+          <summary className="cursor-pointer py-3 font-bold text-indigo-800">How these were chosen</summary>
+          {synthesisExplanation && <SynthesisExplanation explanation={synthesisExplanation} variant="detailed" showDetails={false} />}
+          {agentContributions && agentContributions.length > 0 && (
+            <AgentContributionBreakdown contributions={agentContributions} overallConfidence={measuredConfidence}
+              showOverallConfidence={measuredConfidence !== undefined} />
+          )}
+        </details>
       )}
 
       {view === 'shorthand' && <ShorthandView resources={resources} />}
 
       {/* Resources Grid (Full View) */}
       {view === 'full' && (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <PreviewGrid more="More suggestions">
         {resources.map((resource, index) => (
           <div key={resource.id} className="min-w-0 space-y-2">
             {/* With a distance, the card shows it beside the city. */}
             <ResourceCard
               resource={resource}
-              averageRating={resource.averageRatingFromSimilarUsers || 0}
-              ratingCount={resource.similarUsersCount || 0}
+              averageRating={resource.averageRatingFromSimilarUsers ?? resource.averageRating}
+              ratingCount={resource.ratingCount}
               distance={Number.isFinite(resource.distance) ? resource.distance : undefined}
               showBadges={true}
             />
@@ -259,32 +251,23 @@ export default function RecommendationResult({
               const agentReason =
                 typeof resource.matchReason === 'string' ? resource.matchReason.trim() : ''
               if (agentReason) reasons.push(agentReason)
+              const extra = showExplanations && explanations?.[index]?.trim()
+              if (extra && !reasons.includes(extra)) reasons.push(extra)
               if (reasons.length === 0) return null
               return (
-                <div className="border-l-2 border-indigo-300 px-3 py-1">
-                  <div className="mb-1 text-sm font-bold text-slate-800">
-                    Why this suggestion?
-                  </div>
+                <details className="px-2">
+                  <summary className="cursor-pointer py-3 text-sm font-bold text-indigo-800">Why this suggestion?</summary>
                   <ul className="space-y-0.5">
                     {reasons.map((r, i) => (
                       <li key={i} className="text-sm text-slate-700">{r}</li>
                     ))}
                   </ul>
-                </div>
+                </details>
               )
             })()}
-
-            {/* Agent Explanation */}
-            {showExplanations && explanations && explanations[index] && (
-              <AgentExplanation
-                resource={resource}
-                explanation={explanations[index]}
-                showDetails={false}
-              />
-            )}
           </div>
         ))}
-      </div>
+      </PreviewGrid>
       )}
     </div>
   )

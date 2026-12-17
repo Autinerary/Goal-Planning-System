@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Compass } from 'lucide-react'
 import MatchedPlaceCard, { nearbyNote } from '@/components/onboarding/MatchedPlaceCard'
+import PreviewGrid from '@/components/ui/PreviewGrid'
 import { saveProfile, useMyProfile, type MyProfileResponse } from '@/lib/useMyProfile'
 import { MORE_ABOUT_YOU, findNeed } from '@/lib/onboarding/setup'
 import type { MatchedPlace } from '@/lib/onboarding/first'
@@ -43,19 +44,18 @@ function SharpenPrompt({ profile, onAnswer }: { profile: MyProfileResponse; onAn
 
   const saved = profile.saved?.total || 0
   return (
-    <section className="mb-8 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm" aria-labelledby="sharpen-heading">
-      <p className="text-sm font-semibold text-gray-500">Welcome back</p>
+    <section className="hub-sheet mb-6 p-4" aria-labelledby="sharpen-heading">
       {saved > 0 && (
         <p className="mt-2 text-gray-800">
           <span className="text-2xl font-bold text-blue-700">{saved}</span>{' '}
           {saved === 1 ? 'place saved' : 'places saved'}
         </p>
       )}
-      <h2 id="sharpen-heading" className="mt-3 text-lg font-semibold text-gray-900">
+      <h2 id="sharpen-heading" className="text-lg font-semibold text-gray-900">
         Take two minutes to sharpen your matches?
       </h2>
       <p className="mt-1 text-sm text-gray-600">
-        Totally optional. Say no thanks and it won&apos;t come up again.
+        Choose “No thanks” to stop these reminders.
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <button
@@ -94,36 +94,41 @@ interface Matches {
 export default function ForYou() {
   const { profile, setProfile } = useMyProfile()
   const [matches, setMatches] = useState<Matches | null>(null)
+  const [unavailable, setUnavailable] = useState(false)
 
   const hasAnswers = Boolean(profile?.signedIn && ((profile.norms || []).length > 0 || (profile.needs || []).length > 0))
 
   useEffect(() => {
     if (!hasAnswers) return
     let live = true
+    setUnavailable(false)
     fetch('/api/onboarding/first?limit=6', { credentials: 'include', cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (live) setMatches(data || { places: [], topic: null, needs: [], place: null })
+        if (!live) return
+        if (Array.isArray(data?.places)) setMatches(data)
+        else setUnavailable(true)
       })
-      .catch(() => {})
+      .catch(() => { if (live) setUnavailable(true) })
     return () => {
       live = false
     }
   }, [hasAnswers])
 
-  if (!profile?.signedIn) return null
+  if (!profile) return <p role="status" className="py-3 text-slate-700">Loading suggestions…</p>
+  if (!profile.signedIn || unavailable) return (
+    <p className="py-3 text-slate-700">Suggestions couldn’t load. <Link href="/search" className="font-bold text-indigo-800 underline">Browse all services</Link></p>
+  )
 
   const about = [matches?.topic?.label, ...(matches?.needs || []).map((id) => findNeed(id)?.label)].filter(Boolean)
 
   return (
     <>
-      {sharpenDue(profile) && <SharpenPrompt profile={profile} onAnswer={setProfile} />}
-
       {!hasAnswers ? (
-        <section className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-blue-50 p-5" aria-label="For you">
+        <section className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 bg-indigo-50 p-4" aria-label="For you">
           <p className="flex items-center gap-2 text-sm text-blue-900">
             <Compass className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-            Add a topic, or what you are looking for, and places matched to you will show here.
+            Add a topic to see suggestions here.
           </p>
           <Link
             href="/profile"
@@ -133,13 +138,13 @@ export default function ForYou() {
           </Link>
         </section>
       ) : (
-        <section className="mb-12" aria-labelledby="for-you-heading">
+        <section className="mb-6" aria-labelledby="for-you-heading">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 id="for-you-heading" className="text-2xl font-bold text-gray-900">
                 For you
               </h2>
-              {matches && (
+              {matches && matches.places.length > 0 && (
                 <p className="mt-1 text-sm text-gray-600">
                   {about.length > 0 ? `Matched to ${about.join(' · ')}` : 'Matched to your profile'}
                   {nearbyNote(matches.places, matches.place)}.
@@ -151,7 +156,7 @@ export default function ForYou() {
             </Link>
           </div>
           {!matches ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading matches">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="h-40 animate-pulse rounded-xl bg-gray-100" />
               ))}
@@ -161,14 +166,15 @@ export default function ForYou() {
               Nothing matches yet. Try <Link href="/search" className="underline">searching ResourceHub</Link>.
             </p>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <PreviewGrid more="More matches">
               {matches.places.map((place) => (
                 <MatchedPlaceCard key={place.id} place={place} topicLabel={matches.topic?.label} />
               ))}
-            </div>
+            </PreviewGrid>
           )}
         </section>
       )}
+      {sharpenDue(profile) && <SharpenPrompt profile={profile} onAnswer={setProfile} />}
     </>
   )
 }

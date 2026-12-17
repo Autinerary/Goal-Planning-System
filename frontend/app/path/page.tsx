@@ -12,7 +12,8 @@ import LifeStatsCard from '../components/LifeStatsCard'
 import StreakBadge from '../components/StreakBadge'
 import FirstRunIntro from '../components/FirstRunIntro'
 import { useDisclosure } from '@/lib/disclosure'
-import { computeOverallProgress, computeRaceProgress, fetchCompletedMilestoneIds, type ProgressMilestone } from '@/lib/raceProgress'
+import { computeOverallProgress, computeRaceProgress, fetchCompletedMilestoneIds } from '@/lib/raceProgress'
+import { routeSteps } from '@/lib/raceRoads'
 import { saveSnapshot } from '@/lib/pathSnapshots'
 import { goHubHref } from '@/lib/serviceHub'
 import { listServerPaths, activateServerPath, type ServerPathSummary } from '@/lib/serverPaths'
@@ -40,6 +41,9 @@ import SafePrivateCard from '../components/SafePrivateCard'
 import { parentViewOn } from '@/lib/parentView'
 import TodayFocus from '../components/TodayFocus'
 import { todayViewOn } from '@/lib/todayView'
+import RoutePostcard from './RoutePostcard'
+import { displayFont } from '../fonts'
+import './path.css'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
@@ -257,8 +261,9 @@ export default function PathView() {
     pathData?.schedule,
   )
 
-  const pathMilestones: (ProgressMilestone & { name?: string; title?: string; nameSource?: string })[] =
-    pathData?.milestones || pathData?.path?.milestones || []
+  // Keep the step shown at home in sync with the real route, including old
+  // plans whose steps only live inside their races.
+  const pathMilestones = routeSteps(pathData?.milestones || pathData?.path?.milestones || [], supabaseUser ? pathData?.races : [])
   // A generated list position is neither a life area nor a milestone's race ID.
   const goals: { id?: string; name?: string; goal?: string; category?: string; progress?: number }[] = pathData?.races?.length
     ? pathData.races
@@ -316,7 +321,7 @@ useEffect(() => {
   }
 
   return (
-    <div className="min-h-screen py-5 sm:py-7">
+    <div className={`${displayFont.variable} min-h-screen py-5 sm:py-7`} data-path-view={parentLayout ? 'parent' : todayLayout ? 'today' : isSimple ? 'simple' : 'full'}>
       {/* First-run intro (mic + narration + scripted steps); self-gates to once */}
       <FirstRunIntro />
       <div className="plan-shell">
@@ -389,10 +394,10 @@ useEffect(() => {
               </h1>
               <div className="flex flex-wrap items-center gap-2 mt-0.5">
                 {/* The Today view says its one line in the card below, and keeps no streak. */}
-                {!todayLayout && (
+                {(!isSimple || parentLayout) && (
                   <p className="text-sm text-slate-600">
                     {parentLayout
-                      ? `${firstName ? `Hi ${firstName}. ` : ''}One small step at a time, together.`
+                      ? (firstName ? `Welcome, ${firstName}` : 'One step at a time, together.')
                       : 'Your goals and next steps'}
                   </p>
                 )}
@@ -419,7 +424,7 @@ useEffect(() => {
                 : `You’re in ${level === 'full' ? 'Full' : 'Standard'} view. Switch to a simpler layout.`}
             >
               <Map size={16} aria-hidden="true" />
-              {parentLayout ? 'Show all features' : todayLayout ? 'Full view' : isSimple ? 'Show more' : 'Simplify'}
+              {parentLayout ? 'Show all features' : isSimple ? 'Full view' : 'Simplify'}
             </button>
             {/* How the app looks, in both views (Riipen Labs, Group 26). */}
             <DisplayButton open={display.open} onToggle={display.toggle} />
@@ -484,75 +489,42 @@ useEffect(() => {
 
         {/* ── Your next step: the clear "step one" ── */}
         {pathMilestones.length > 0 && !todayLayout && (
-          <section aria-labelledby="next-step-heading" className="surface mb-5 grid items-start gap-x-8 rounded-2xl p-5 sm:p-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <section aria-labelledby="next-step-heading" className="surface path-next mb-5 rounded-2xl">
             <div className="min-w-0">
-            <h2 id="next-step-heading" className="text-sm font-bold text-indigo-800">
-              {nextMilestone ? (parentLayout ? 'Your next step together' : 'Your next step') : 'Every step done'}
-            </h2>
-            {nextMilestone ? (
-              <>
-                <p className="mt-1 text-xl font-bold leading-tight text-slate-900 sm:text-2xl">{nextMilestone.name || nextMilestone.title || 'Your next milestone'}</p>
-                <p className="mt-1 text-sm text-slate-700">
-                  Open this step for instructions and tools.{' '}
-                  {/* Riipen Labs, Group 19: "milestone" was never explained where it appears. */}
-                  <Define term="milestone" ask />
-                </p>
-                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-                  <Link
-                    href={`/milestones/${encodeURIComponent(nextMilestone.id)}`}
-                    className="plan-action"
-                  >
+              <h2 id="next-step-heading" className="font-bold text-indigo-800">
+                {nextMilestone ? (parentLayout ? 'Your next step together' : 'Your next step') : 'Every step done'}
+              </h2>
+              {nextMilestone ? (
+                <>
+                  <p className="path-step-name mt-2 text-slate-900">{nextMilestone.name || nextMilestone.title || 'Your next milestone'}</p>
+                  <Link href={`/milestones/${encodeURIComponent(nextMilestone.id)}`} className="plan-action mt-4">
                     Open this step <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
-                  {/* The AI's suggestions for each step, which setup used to
-                      show as its "AI Recommendations" step (Riipen Labs, Group
-                      26: "AI Recommendations should also be accessible within
-                      the app, whether through a button or a specific
-                      location"). */}
-                  {/* Named for what people get (Riipen Labs, Group 18: "AI
-                      recommendations" to "personalized guidance"); the
-                      page itself says AI made them. */}
-                  <Link
-                    href="/recommend-choices"
-                    data-tour="ai-suggestions"
-                    className="inline-flex items-center gap-1 text-sm font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950"
-                  >
-                    <Lightbulb className="h-4 w-4" aria-hidden="true" /> Suggestions for each step
-                  </Link>
-                </div>
-                <PickUpWhereYouLeftOff milestones={pathMilestones} skipId={nextMilestone.id} />
-                {/* The followed path's own resources, one line until opened, so
-                    the simple Path stays simple (feedback, 31 August: "I didn't
-                    see anything specific on my page"). */}
-                {chosenModel && pathResources(chosenModel.key.split(':')[0]).length > 0 && (
-                  <details className="mt-3">
-                    <summary className="cursor-pointer text-sm font-medium text-cyan-800 underline underline-offset-2">
-                      Resources for your path ({pathResources(chosenModel.key.split(':')[0]).length})
-                    </summary>
-                    <PathResources categoryKey={chosenModel.key.split(':')[0]} heading="Checked links for your path" />
+                  <details className="mt-1 text-sm text-slate-700" open={!isSimple}>
+                    <summary className="w-fit cursor-pointer py-3 font-bold text-indigo-800 hover:underline">Help and suggestions</summary>
+                    <p>Open the step for instructions and tools. <Define term="milestone" ask /></p>
+                    <Link href="/recommend-choices" data-tour="ai-suggestions" className="inline-flex min-h-[44px] items-center gap-1 font-bold text-indigo-800 underline underline-offset-2">
+                      <Lightbulb className="h-4 w-4" aria-hidden="true" /> Suggestions for each step
+                    </Link>
+                    <PickUpWhereYouLeftOff milestones={pathMilestones} skipId={nextMilestone.id} />
+                    {chosenModel && pathResources(chosenModel.key.split(':')[0]).length > 0 && (
+                      <PathResources categoryKey={chosenModel.key.split(':')[0]} heading="Resources for your path" />
+                    )}
                   </details>
-                )}
-                {/* AI named once, where it worked (Group 18: "introducing AI
-                    transparently only at the specific step where it
-                    functions"). */}
-                {/* A plan made in No-AI mode, or when no model answered, comes from the templates (the backend
-                    marks each step: nameSource). Say which it was. */}
-                {(planFromTemplates || hasGeneratedSteps) && (
-                  <p className="mt-4 border-t border-slate-200 pt-3 text-sm text-slate-600" data-plan-source>
-                    {planFromTemplates ? 'These steps came from templates, not AI. ' : 'AI helped write steps using your answers. '}
-                    <Link href="/help#ai" className="font-medium text-indigo-800 underline underline-offset-2">How Autinerary uses AI</Link>
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="mt-1 text-sm text-slate-700">You have done every step in this plan. Well done.</p>
-            )}
+                </>
+              ) : (
+                <p className="path-step-name mt-2 text-slate-900">You finished your plan.</p>
+              )}
+              {/* Keep the source visible even when the help is closed. */}
+              {(planFromTemplates || hasGeneratedSteps) && (
+                <p className="mt-1 text-sm text-slate-600" data-plan-source>
+                  {planFromTemplates ? 'Steps from templates, not AI. ' : 'AI helped write steps using your answers. '}
+                  <Link href="/help#ai" className="font-medium text-indigo-800 underline underline-offset-2">How Autinerary uses AI</Link>
+                </p>
+              )}
             </div>
-            <div className="mt-4 min-w-0 rounded-xl bg-indigo-50 px-4 py-3 lg:mt-0 lg:p-6">
-              <p className="font-bold text-indigo-950">{doneSteps} of {pathMilestones.length} steps done</p>
-              <progress className="my-3 block h-2 w-full overflow-hidden rounded-full" aria-label="Plan progress" value={doneSteps} max={pathMilestones.length} />
-              <Link href="/races" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-indigo-800 hover:underline">View my route in Races <ChevronRight size={16} aria-hidden="true" /></Link>
-            </div>
+            <RoutePostcard done={doneSteps} total={pathMilestones.length}
+              next={nextMilestone ? pathMilestones.indexOf(nextMilestone) + 1 : undefined} />
           </section>
         )}
 
