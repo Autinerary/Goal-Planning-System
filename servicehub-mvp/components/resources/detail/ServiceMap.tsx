@@ -4,24 +4,34 @@ import { useCallback, useState } from 'react'
 import dynamic from 'next/dynamic'
 import LocationMap from './LocationMap'
 import GoogleMapsEmbed, { hasGoogleMapsEmbedKey } from './GoogleMapsEmbed'
+import { isPrivatePlace } from '@/lib/maps/google-links'
 
 const Map3D = dynamic(() => import('./Map3D'), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-gray-100" aria-hidden="true" /> })
+
+type View = '2d' | 'street' | '3d'
 
 /**
  * A service's map, with a 2D/3D switch (the planning note, October 2026,
  * Goal 6). 2D is the map it always had (Google's embed when its key is set,
  * otherwise OpenStreetMap); 3D loads only when chosen (Map3D). If a browser
  * can't draw 3D, it says so and stays on 2D.
+ *
+ * With Google's key there is also Street View (December 2026), loaded only when chosen. Not for
+ * shelters, supported housing or child care, whose front doors we don't show. Only one view is
+ * on screen at a time, so Google's Street View never sits beside a non-Google map (Google Maps
+ * Platform Terms, 3.2.3(e)).
  */
-export default function ServiceMap({ lat, lng, name }: { lat: number; lng: number; name: string }) {
-  const [view, setView] = useState<'2d' | '3d'>('2d')
+export default function ServiceMap({ lat, lng, name, category }: { lat: number; lng: number; name: string; category?: string | null }) {
+  const [view, setView] = useState<View>('2d')
   const [failed, setFailed] = useState(false)
   const fail = useCallback(() => {
     setFailed(true)
     setView('2d')
   }, [])
+  const google = hasGoogleMapsEmbedKey()
+  const streetView = google && !isPrivatePlace(category)
 
-  const button = (v: '2d' | '3d', label: string) => (
+  const button = (v: View, label: string) => (
     <button
       type="button"
       aria-pressed={view === v}
@@ -38,16 +48,20 @@ export default function ServiceMap({ lat, lng, name }: { lat: number; lng: numbe
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Map view" className="inline-flex overflow-hidden rounded-lg border border-gray-300">
           {button('2d', '2D map')}
+          {streetView && button('street', 'Street View')}
           {button('3d', '3D view')}
         </div>
         {view === '3d' && <p className="text-xs text-gray-700">Drag to move. Right-drag, or Ctrl and drag, to turn and tilt. Use two fingers on a phone.</p>}
+        {view === 'street' && <p className="text-xs text-gray-700">Drag to look around. Click the arrows on the street to move along it.</p>}
       </div>
       {failed && <p className="mb-2 text-sm text-gray-800">This browser can&apos;t show the 3D view, so here is the map.</p>}
       {view === '3d' ? (
         <div className="h-72 w-full overflow-hidden rounded-lg border border-gray-200 sm:h-96">
           <Map3D lat={lat} lng={lng} name={name} onFail={fail} />
         </div>
-      ) : hasGoogleMapsEmbedKey() ? (
+      ) : view === 'street' && streetView ? (
+        <GoogleMapsEmbed lat={lat} lng={lng} name={name} mode="streetview" />
+      ) : google ? (
         <GoogleMapsEmbed lat={lat} lng={lng} name={name} />
       ) : (
         <LocationMap lat={lat} lng={lng} name={name} />

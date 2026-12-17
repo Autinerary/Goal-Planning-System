@@ -5,6 +5,7 @@ import type { ResourceDetail } from '@/lib/supabase/queries'
 import ResourceBadgesLoader from '../ResourceBadgesLoader'
 import RelatedTidbits from '../RelatedTidbits'
 import ServiceMap from './ServiceMap'
+import { hasGoogleMapsEmbedKey } from './GoogleMapsEmbed'
 import ContactActions from './ContactActions'
 import type { Location, ContactInfo } from '@/types/database'
 import { costLabel } from '../ResourceCard'
@@ -29,7 +30,8 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
   const websiteHref = safeHref(contactInfo?.website)
   const sourceHref = safeHref((resource as any).source_url)
   // Google's own pictures of the place, opened on Google: copying them into a listing breaks its terms.
-  const streetView = isPrivatePlace(resource.category) ? null : streetViewHref(location?.lat, location?.lng)
+  // With Google's key, Street View is shown in the map itself, so the button that opens it on Google goes.
+  const streetView = isPrivatePlace(resource.category) || hasGoogleMapsEmbedKey() ? null : streetViewHref(location?.lat, location?.lng)
   const onGoogleMaps = googleMapsHref(resource.name, location)
 
   return (
@@ -74,7 +76,7 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
           </div>
           {(location.lat && location.lng) ? (
             <>
-              <ServiceMap lat={location.lat} lng={location.lng} name={resource.name} />
+              <ServiceMap lat={location.lat} lng={location.lng} name={resource.name} category={resource.category} />
               <div className="mt-4 flex flex-wrap gap-2">
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${location.lat},${location.lng}`}

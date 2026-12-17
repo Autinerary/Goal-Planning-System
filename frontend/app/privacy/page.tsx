@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 // Where privacy questions and requests go (lib/contact.ts).
 const CONTACT = CONTACT_EMAIL
-const UPDATED = '14 December 2026'
+const UPDATED = '17 December 2026'
 
 // Sponsored listings (STEP 83; lib/sponsored.ts): what this page says changes when the team turns them on.
 const SPONSORED = process.env.NEXT_PUBLIC_SPONSORED === 'on'
@@ -68,11 +68,11 @@ const PROVIDERS: { name: string; does: string; gets: string }[] = [
   {
     name: 'Google',
     does: gaEnabled()
-      ? 'Sign in with Google, our feedback form (Google Forms), maps of places in ResourceHub, and Google Analytics if you allow it'
-      : 'Sign in with Google, our feedback form (Google Forms), and maps of places in ResourceHub',
+      ? 'Sign in with Google, our feedback form (Google Forms), maps and Street View of places in ResourceHub, and Google Analytics if you allow it'
+      : 'Sign in with Google, our feedback form (Google Forms), and maps and Street View of places in ResourceHub',
     gets: gaEnabled()
-      ? 'Only what you share through them, if you use them. A map gets the place it shows and your network address. Google Analytics gets which pages you open and the same counts described under "How the app is used", never anything you type'
-      : 'Only what you share through them, if you use them. A map gets the place it shows and your network address',
+      ? 'Only what you share through them, if you use them. A map or Street View gets the place it shows and your network address. Google Analytics gets which pages you open and the same counts described under "How the app is used", never anything you type'
+      : 'Only what you share through them, if you use them. A map or Street View gets the place it shows and your network address',
   },
   { name: 'OpenStreetMap', does: 'Finds the map position of the city you enter, and shows the map on a ResourceHub listing', gets: 'The place name or the map area, and your network address; not who you are' },
   { name: 'OpenFreeMap (through Cloudflare)', does: 'The 3D view of a place in ResourceHub, if you open it', gets: 'Your network address and the pieces of map for that area' },
