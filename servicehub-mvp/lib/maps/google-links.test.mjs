@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { googleMapsHref, isPrivatePlace, streetViewHref } from './google-links.ts'
+import { googleMapsHref, isPrivatePlace, streetViewHref, streetViewImageSrc, streetViewLocation, streetViewSize } from './google-links.ts'
 
 // Street View at the listing's point, with no heading so Google faces the place.
 assert.equal(streetViewHref(43.6532, -79.3832), 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=43.6532,-79.3832')
@@ -31,6 +31,27 @@ assert.equal(googleMapsHref('Centre', { address: '5 Rue Sainte-Élisabeth', city
 assert.equal(googleMapsHref('Kopko Park', { province: 'ON', postal_code: 'M6G 2P7' }), null)
 assert.equal(googleMapsHref('Kopko Park', null), null)
 assert.equal(googleMapsHref('  ', { city: 'Toronto' }), null)
+
+// Street View pictures: where to look, at what size, and the address Google gets.
+assert.equal(streetViewLocation({ lat: 43.6650942, lng: -79.414169 }), '43.6650942,-79.414169')
+assert.equal(streetViewLocation({ lat: '44.6488', lng: '-63.5752', address: '1 Main St' }), '44.6488,-63.5752')
+assert.equal(streetViewLocation({ address: '11762 - 106 Street, Edmonton, AB, Canada, T5G 2R1', city: 'Edmonton', province: 'AB' }),
+  '11762 - 106 Street, Edmonton, AB, Canada, T5G 2R1')
+assert.equal(streetViewLocation({ address: '25 Old York Mills Rd.', city: 'Toronto', province: 'ON' }), '25 Old York Mills Rd., Toronto, ON')
+assert.equal(streetViewLocation({ address: 'Toronto, ON', city: 'Toronto' }), null) // a city alone shows some street in town
+assert.equal(streetViewLocation({ city: 'Toronto' }), null)
+assert.equal(streetViewLocation(null), null)
+assert.equal(streetViewSize({ width: 410, height: 200 }), '640x312') // a card (2.05 wide)
+assert.equal(streetViewSize({ width: 760, height: 384 }), '640x323') // a listing page's picture, at its height limit
+assert.equal(streetViewSize({ width: 256, height: 240 }), '640x600') // a narrow list row
+assert.equal(streetViewSize({ width: 160, height: 240 }), '427x640') // taller than wide
+assert.equal(streetViewSize({ width: 4000, height: 10 }), '640x64')
+assert.equal(streetViewSize({ width: 0, height: 200 }), null)
+const src = streetViewImageSrc('KEY_x', { lat: 43.6650942, lng: -79.414169 }, { width: 410, height: 200 })
+assert.equal(src, 'https://maps.googleapis.com/maps/api/streetview?size=640x312&location=43.6650942%2C-79.414169&radius=200&fov=80&pitch=5&source=outdoor&return_error_code=true&key=KEY_x')
+assert.equal(streetViewImageSrc('', { lat: 43.66, lng: -79.41 }, { width: 410, height: 200 }), null)
+assert.equal(streetViewImageSrc('KEY_x', { city: 'Toronto' }, { width: 410, height: 200 }), null)
+assert.equal(streetViewImageSrc('KEY_x', { lat: 43.66, lng: -79.41 }, { width: 0, height: 0 }), null)
 
 // Places whose front door we don't show.
 assert.equal(isPrivatePlace('Shelter'), true)

@@ -84,6 +84,7 @@ export default function MatchedPlaceCard({
     <article className="hub-sheet p-4 [overflow-wrap:anywhere]">
       <ListingImage category={place.category} product={place.kind === 'product'} image_url={place.imageUrl}
         image_urls={place.imageUrls} image_attribution={place.imageAttribution} image_is_generic={place.imageIsGeneric}
+        place={place.kind === 'product' ? null : { lat: place.lat, lng: place.lng, address: place.address ?? undefined, city: place.city ?? undefined, province: place.province ?? undefined }}
         className="-mx-4 -mt-4 mb-3" />
       {reason && (
         <p className="mb-3 inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">

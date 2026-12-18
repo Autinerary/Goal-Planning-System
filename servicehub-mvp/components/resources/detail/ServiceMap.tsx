@@ -8,7 +8,7 @@ import { isPrivatePlace } from '@/lib/maps/google-links'
 
 const Map3D = dynamic(() => import('./Map3D'), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-gray-100" aria-hidden="true" /> })
 
-type View = '2d' | 'street' | '3d'
+export type View = '2d' | 'street' | '3d'
 
 /**
  * A service's map, with a 2D/3D switch (the planning note, October 2026,
@@ -21,13 +21,18 @@ type View = '2d' | 'street' | '3d'
  * on screen at a time, so Google's Street View never sits beside a non-Google map (Google Maps
  * Platform Terms, 3.2.3(e)).
  */
-export default function ServiceMap({ lat, lng, name, category }: { lat: number; lng: number; name: string; category?: string | null }) {
-  const [view, setView] = useState<View>('2d')
+export default function ServiceMap({ lat, lng, name, category, onViewChange }: { lat: number; lng: number; name: string; category?: string | null; onViewChange?: (view: View) => void }) {
+  const [view, setViewState] = useState<View>('2d')
   const [failed, setFailed] = useState(false)
+  // The page hears which view is showing: its Street View picture steps aside while a non-Google 3D map shows.
+  const setView = useCallback((next: View) => {
+    setViewState(next)
+    onViewChange?.(next)
+  }, [onViewChange])
   const fail = useCallback(() => {
     setFailed(true)
     setView('2d')
-  }, [])
+  }, [setView])
   const google = hasGoogleMapsEmbedKey()
   const streetView = google && !isPrivatePlace(category)
 

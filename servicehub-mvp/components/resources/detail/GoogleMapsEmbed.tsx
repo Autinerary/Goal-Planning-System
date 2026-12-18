@@ -20,7 +20,9 @@
  * .keep-colors here: it would turn the photograph back into a negative. Google's
  * pictures are only ever shown from Google, never copied (Google Maps Platform Terms, 3.2.3).
  * The key lives in the "Autinerary Maps" Google Cloud project (autinerary-maps), limited to
- * the Maps Embed API and to the hub's own addresses.
+ * the Maps Embed API and the Street View Static API (a listing's Street View picture, see
+ * ListingImage; capped at 320 pictures a day to stay inside Google's free allowance) and to the
+ * hub's own addresses.
  */
 
 interface GoogleMapsEmbedProps {

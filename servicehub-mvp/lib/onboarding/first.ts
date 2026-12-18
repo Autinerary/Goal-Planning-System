@@ -24,6 +24,10 @@ export interface MatchedPlace {
   category: string
   city: string | null
   province: string | null
+  /** Where it is, for its Street View picture when it has no picture of its own. */
+  lat?: number | null
+  lng?: number | null
+  address?: string | null
   /** km from the person, when both have a location. */
   distance?: number
   averageRating: number
@@ -77,6 +81,9 @@ export async function matchedPlaces(opts: {
         category: r.category || '',
         city: typeof loc.city === 'string' && loc.city.trim() ? loc.city.trim() : null,
         province: typeof loc.province === 'string' && loc.province.trim() ? loc.province.trim() : null,
+        lat: Number.isFinite(Number(loc.lat)) && loc.lat !== null && loc.lat !== '' ? Number(loc.lat) : null,
+        lng: Number.isFinite(Number(loc.lng)) && loc.lng !== null && loc.lng !== '' ? Number(loc.lng) : null,
+        address: typeof loc.address === 'string' && loc.address.trim() ? loc.address.trim() : null,
         distance: typeof r.distance === 'number' ? r.distance : undefined,
         averageRating: Number(r.averageRating) || 0,
         ratingCount: Number(r.ratingCount) || 0,

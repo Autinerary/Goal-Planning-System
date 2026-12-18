@@ -1,10 +1,11 @@
 'use client'
 
+import { useState } from 'react'
 import { Phone, Mail, Globe, MapPin, Navigation, PersonStanding, ExternalLink } from 'lucide-react'
 import type { ResourceDetail } from '@/lib/supabase/queries'
 import ResourceBadgesLoader from '../ResourceBadgesLoader'
 import RelatedTidbits from '../RelatedTidbits'
-import ServiceMap from './ServiceMap'
+import ServiceMap, { type View } from './ServiceMap'
 import { hasGoogleMapsEmbedKey } from './GoogleMapsEmbed'
 import ContactActions from './ContactActions'
 import type { Location, ContactInfo } from '@/types/database'
@@ -13,7 +14,7 @@ import ListingImage from '../ListingImage'
 import type { ListingPhotos } from '@/lib/images/listing'
 import { SERVICE_TAGS, tagLabel } from '@/lib/filters/tags'
 import { safeHref } from '@/components/ui/safeUrl'
-import { googleMapsHref, isPrivatePlace, streetViewHref } from '@/lib/maps/google-links'
+import { googleMapsHref, googleThreeD, isPrivatePlace, streetViewHref } from '@/lib/maps/google-links'
 
 const LINK_BUTTON = 'inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-800 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors'
 
@@ -33,11 +34,15 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
   // With Google's key, Street View is shown in the map itself, so the button that opens it on Google goes.
   const streetView = isPrivatePlace(resource.category) || hasGoogleMapsEmbedKey() ? null : streetViewHref(location?.lat, location?.lng)
   const onGoogleMaps = googleMapsHref(resource.name, location)
+  // Google's Street View may not share the screen with a non-Google map (Google Maps Platform Terms, 3.2.3(e)),
+  // so the picture above leaves Street View while the 3D view is OpenFreeMap's.
+  const [mapView, setMapView] = useState<View>('2d')
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 space-y-8">
       <ListingImage className="rounded-xl" detail alt={resource.name} category={resource.category} image_url={resource.image_url}
-        image_attribution={resource.image_attribution} image_is_generic={resource.image_is_generic} />
+        image_attribution={resource.image_attribution} image_is_generic={resource.image_is_generic}
+        place={location} streetView={mapView !== '3d' || googleThreeD()} />
       <ResourceBadgesLoader resourceId={resource.id} surprisingFind={Array.isArray((resource as any).tags) && (resource as any).tags.includes('surprising_find')} />
 
       {/* Description */}
@@ -76,7 +81,7 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
           </div>
           {(location.lat && location.lng) ? (
             <>
-              <ServiceMap lat={location.lat} lng={location.lng} name={resource.name} category={resource.category} />
+              <ServiceMap lat={location.lat} lng={location.lng} name={resource.name} category={resource.category} onViewChange={setMapView} />
               <div className="mt-4 flex flex-wrap gap-2">
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${location.lat},${location.lng}`}
