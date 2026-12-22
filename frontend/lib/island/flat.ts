@@ -71,15 +71,22 @@ export interface Decor {
  * Trees, crystals and flowers for each island: round the rim, never on a path, a site, the space in front of a site
  * (where the robots stand), a bridge's end, a prop or the home court. The same world always gets the same ones.
  */
+/** How far below a robot (towards you, on the map) a tree would hide it. */
+const BELOW = 1.1
+
 export function decor(world: World): Decor[] {
   const out: Decor[] = []
   const rng = dice(hash(world.isles.map((i) => `${i.kind}${i.seed}`).join('|')) ^ 0x5eed)
   const keep: Obstacle[] = []
   for (const s of world.sites) {
     keep.push([s.x, s.z, 1.75])
-    // The row in front of it where its robots stand (lib/island/crew.ts).
+    // The row in front of it where its robots stand (lib/island/crew.ts), and the ground just below that row on the
+    // map, where a tree would stand in front of them.
     const row = frontOf(world, s.index)
-    for (const side of [-1.2, -0.4, 0.4, 1.2]) keep.push([row.x - row.uz * side, row.z + row.ux * side, 0.85])
+    for (const side of [-1.2, -0.4, 0.4, 1.2]) {
+      const x = row.x - row.uz * side, z = row.z + row.ux * side
+      keep.push([x, z, 0.85], [x, z + BELOW, 0.85])
+    }
   }
   for (const span of world.spans) keep.push([span.a[0], span.a[1], 2.1], [span.b[0], span.b[1], 2.1])
   for (const line of world.paths) {
@@ -90,7 +97,7 @@ export function decor(world: World): Decor[] {
   const home = world.isles[0]
   keep.push([home.x, home.z, 2.7])
   for (const p of world.props) keep.push([p.x, p.z, PROP_RADIUS[p.kind] + 0.6])
-  for (const st of world.stations) keep.push([st.x, st.z, 1.05])
+  for (const st of world.stations) keep.push([st.x, st.z, 1.05], [st.x, st.z + BELOW, 0.85])
   const dream = world.isles[world.isles.length - 1]
   if (dream?.kind === 'dream') keep.push([dream.x, dream.z - 0.4, 3])
   const clear = (x: number, z: number, r: number) => keep.every(([cx, cz, cr]) => (cx - x) ** 2 + (cz - z) ** 2 > (cr + r) ** 2)

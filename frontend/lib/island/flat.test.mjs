@@ -38,10 +38,16 @@ function check(world, name) {
       // Nor where its robots stand (four of them, the most there ever are).
       const row = frontOf(world, s.index)
       for (const along of [-1.17, -0.39, 0.39, 1.17]) {
-        assert.ok(Math.hypot(d.x - (row.x - row.uz * along), d.z - (row.z + row.ux * along)) > 0.75, `${name}: a ${d.kind} stands where step ${s.n}'s robots work`)
+        const rx = row.x - row.uz * along, rz = row.z + row.ux * along
+        assert.ok(Math.hypot(d.x - rx, d.z - rz) > 0.75, `${name}: a ${d.kind} stands where step ${s.n}'s robots work`)
+        // Nor just below them on the map, where it would be drawn over them.
+        if (d.kind === 'pine') assert.ok(!(Math.abs(d.x - rx) < 0.8 && d.z > rz && d.z - rz < 1.6), `${name}: a tree stands in front of step ${s.n}'s robots`)
       }
     }
-    for (const st of world.stations) assert.ok(Math.hypot(d.x - st.x, d.z - st.z) > 1, `${name}: a ${d.kind} stands on agent ${st.agent}'s place`)
+    for (const st of world.stations) {
+      assert.ok(Math.hypot(d.x - st.x, d.z - st.z) > 1, `${name}: a ${d.kind} stands on agent ${st.agent}'s place`)
+      if (d.kind === 'pine') assert.ok(!(Math.abs(d.x - st.x) < 0.8 && d.z > st.z && d.z - st.z < 1.6), `${name}: a tree stands in front of agent ${st.agent} at home`)
+    }
     for (const line of world.paths) {
       for (let i = 0; i < line.length - 1; i++) {
         for (let t = 0; t <= 1; t += 0.1) {
