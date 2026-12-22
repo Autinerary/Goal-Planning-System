@@ -15,6 +15,7 @@ import { computeRaceProgress } from '@/lib/raceProgress'
 import { goHubHref } from '@/lib/serviceHub'
 import { usePreferences } from '../context/usePreferences'
 import { computeEnergy, loadPreferences } from '@/lib/preferences'
+import { noAiOn } from '@/lib/noAi'
 import DefaultAvatar from '../components/DefaultAvatar'
 import UserAvatar from '../components/UserAvatar'
 import AnyOrderPond from './AnyOrderPond'
@@ -26,7 +27,6 @@ import { socialAvailable } from '@/lib/moments'
 import { PeopleOnGoal } from '../hare-world/SameGoals'
 import { raceRoads, routeSteps, separateLanes } from '@/lib/raceRoads'
 import { layoutStones } from '@/lib/steppingStones'
-import { agentNotes } from '@/lib/island/agents'
 import { energyToday, ENERGY_KEY } from '@/lib/todayView'
 import CharacterCar from './CharacterCar'
 import SteppingStones from './SteppingStones'
@@ -39,7 +39,7 @@ import { GameTabs, GameMeter } from '../components/GameUI'
 import { toast } from '../components/Toaster'
 import './races.css'
 
-// Your island (island/IslandView.tsx): three.js loads only when it opens.
+// Your island (island/IslandView.tsx): a map first; three.js loads only if 3D is chosen.
 const IslandView = dynamic(() => import('./island/IslandView'), {
   ssr: false,
   loading: () => <div className="isl-stage-placeholder" aria-hidden="true" />,
@@ -50,13 +50,13 @@ const STATS_SHOWN_KEY = 'autinerary_races_stats_shown'
 // another page still gets its "beep beep" here.
 const DONE_SEEN_KEY = 'autinerary_races_done_seen'
 // The view Races opens in, remembered in this browser: your island unless someone chose another (December 2026;
-// before, the stepping stones). Simplified View, the plain view energy and devices that can't draw 3D open in the
-// stepping stones instead.
+// before, the stepping stones). The plain view energy opens in the stepping stones instead. The island's map needs
+// nothing special; its 3D needs WebGL 2, and the island offers it only where it can be drawn.
 const RACES_VIEW_KEY = 'autinerary_races_view'
 type RacesView = 'island' | 'stones' | 'track' | 'list'
 const VIEW_ORDER: RacesView[] = ['island', 'stones', 'track', 'list']
 const isRacesView = (v: unknown): v is RacesView => VIEW_ORDER.includes(v as RacesView)
-/** Whether this browser can draw the island at all (WebGL 2). */
+/** Whether this browser can draw the island in 3D (WebGL 2). */
 function canDrawIsland(): boolean {
   try {
     return Boolean(document.createElement('canvas').getContext('webgl2'))
@@ -152,24 +152,23 @@ function RacesContent() {
   const [dimViewMode, setDimViewMode] = useState<'individual' | 'combined'>('individual')
   // "Choose your next path" prompts the user has dismissed (by completed step id).
   const [dismissedBranches, setDismissedBranches] = useState<Set<string>>(new Set())
-  // Your island first (island/IslandView.tsx), the stepping stones (SteppingStones.tsx) where it can't be drawn or
-  // for someone who chose the plain look. Track View and List View are one tap away, and the one chosen is remembered
-  // in this browser (?view= opens one without changing that, for a link).
+  // Your island first (island/IslandView.tsx), the stepping stones (SteppingStones.tsx) for someone who chose the
+  // plain look. Track View and List View are one tap away, and the one chosen is remembered in this browser (?view=
+  // opens one without changing that, for a link).
   const [layoutMode, setLayoutModeState] = useState<RacesView>('stones')
   const viewAsked = searchParams.get('view')
-  // No WebGL, or the island failed to draw: it's gone from the switch for this visit.
-  const [islandOff, setIslandOff] = useState(false)
+  // The island's 3D needs WebGL 2; its map doesn't.
+  const [can3d, setCan3d] = useState(false)
   useEffect(() => {
-    const drawable = canDrawIsland()
-    if (!drawable) setIslandOff(true)
-    if (isRacesView(viewAsked) && (viewAsked !== 'island' || drawable)) { setLayoutModeState(viewAsked); return }
+    setCan3d(canDrawIsland())
+    if (isRacesView(viewAsked)) { setLayoutModeState(viewAsked); return }
     try {
       const kept = localStorage.getItem(RACES_VIEW_KEY)
-      if (isRacesView(kept) && (kept !== 'island' || drawable)) { setLayoutModeState(kept); return }
+      if (isRacesView(kept)) { setLayoutModeState(kept); return }
     } catch {}
     // Read from what's saved: on a fresh load the page's data-view-energy is set only after this runs.
     const plain = computeEnergy(loadPreferences()) === 0
-    if (drawable && !plain) setLayoutModeState('island')
+    if (!plain) setLayoutModeState('island')
   }, [viewAsked])
   // Which way the switch slides (Liam: "a transition animation to make it look more smooth").
   const [slideFrom, setSlideFrom] = useState<'left' | 'right'>('right')
@@ -608,7 +607,7 @@ function RacesContent() {
   }
   // What each of the island's robots says: only what that agent did for this plan (lib/island/agents.ts).
   const islandHere = layout.current >= 0 ? layout.stones[layout.current] : null
-  const islandNotes = layoutMode === 'island' ? agentNotes({
+  const islandNotesInput = layoutMode === 'island' ? {
     slices: {
       pattern_recognition: patternRecognition, path_planning: pathPlanning, tool_recommendation: toolRecommendation,
       calendar_optimization: calendarOptimization, reflection_analysis: reflectionAnalysis, adaptation,
@@ -620,7 +619,7 @@ function RacesContent() {
     areas: layout.lands.filter((l) => !l.clouded).length,
     energy: (() => { try { return energyToday(localStorage.getItem(ENERGY_KEY)) || 'average' } catch { return 'average' as const } })(),
     hubHref: goHubHref('/'),
-  }) : []
+  } : null
 
   /* Storefront navigation row — Toolbox · ResourceHub · Hare World · Tidbits */
   const StorefrontRow = () => {
@@ -668,7 +667,7 @@ function RacesContent() {
           </div>
           <div className="race-switch" data-tour="races-view">
             <GameTabs<RacesView> label="Race view" value={layoutMode} onChange={setLayoutMode} options={[
-              ...(islandOff ? [] : [{ id: 'island' as const, label: 'Island', icon: <Palmtree size={17} /> }]),
+              { id: 'island' as const, label: 'Island', icon: <Palmtree size={17} /> },
               { id: 'stones', label: 'Stepping Stones', icon: <Route size={17} /> },
               { id: 'track', label: 'Track View', icon: <Map size={17} /> },
               { id: 'list', label: 'List View', icon: <ListChecks size={17} /> },
@@ -791,24 +790,22 @@ function RacesContent() {
         )}
 
         <div className="flex min-w-0 flex-col items-center">
-          {layoutMode === 'island' && !islandOff && (
+          {layoutMode === 'island' && islandNotesInput && (
             <div className="w-full" data-race-view="island">
               <IslandView
                 layout={layout}
                 seed={supabaseUser?.id || 'visitor'}
-                notes={islandNotes}
+                notesInput={islandNotesInput}
                 stepNotes={stepNotes}
                 dreamText={ultimateDream}
+                character={myCharacter ? <UserAvatar {...myCharacter} size={30} /> : <DefaultAvatar size={30} />}
+                noAi={noAiOn(prefs)}
+                can3d={can3d}
                 onReveal={revealAreas}
                 onOpen={mapProps.onOpen}
                 onToggle={mapProps.onToggle}
                 onCapture={canCapture ? (id, name) => setCaptureFor({ id, name, offered: true }) : undefined}
                 onHelp={helpPromptOff() ? undefined : (id, name) => setHelpFor({ id, name })}
-                onUnavailable={() => {
-                  setIslandOff(true)
-                  setLayoutModeState('stones')
-                  toast.error('Your island couldn’t be drawn on this device, so here are your Stepping Stones: the same plan.')
-                }}
               />
             </div>
           )}

@@ -23,6 +23,11 @@ export const GRASS_Y = 1.78
 /** Open water between two islands' grass, crossed by a footbridge. */
 export const GAP = 5.2
 
+/** How high a footbridge's deck rises in the middle, and its height a fraction t of the way across (the 3D scene and
+ *  the walking grid both use it, so it lives here, away from three.js). */
+export const BRIDGE_RISE = 0.56
+export const bridgeY = (t: number) => GRASS_Y + 0.075 + 4 * BRIDGE_RISE * t * (1 - t)
+
 export type IsleKind = 'home' | 'steps' | 'clouded' | 'dream'
 /** What a finished step builds on its site. The first three are the prototype's own; the rest are drawn the same way. */
 export type BuildKind = 'hall' | 'garden' | 'lighthouse' | 'cottage' | 'windmill' | 'gazebo'
@@ -30,6 +35,10 @@ export const BUILDS: BuildKind[] = ['hall', 'garden', 'cottage', 'lighthouse', '
 
 /** The things the agents stand beside on the home island (lib/island/agents.ts says whose is which). */
 export type PropKind = 'observatory' | 'board' | 'stall' | 'clock' | 'bench' | 'workbench'
+/** How much ground each prop takes, for walking round it (the 3D scene and the flat map draw them this size). */
+export const PROP_RADIUS: Record<PropKind, number> = {
+  observatory: 1.45, board: 0.75, stall: 1.05, clock: 0.45, bench: 0.85, workbench: 0.95,
+}
 
 export interface Site {
   index: number

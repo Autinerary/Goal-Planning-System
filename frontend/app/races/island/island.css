@@ -1,5 +1,6 @@
-/* Races > Island (IslandView.tsx). The look is the team's Hurtle 3D prototype's (public/preview/hurtle-3d.html):
-   paper cards over the island, Georgia for names, deep green for actions, sun gold for the step you're on. */
+/* Races > Island (IslandView.tsx). The cards are the team's Hurtle 3D prototype's (public/preview/hurtle-3d.html):
+   paper over the island, Georgia for names, deep green for actions, sun gold for the step you're on. The map
+   (IslandMap.tsx) is in the brand's Cloud Valley hand (public/brand/cloud-valley.svg), as the stepping stones are. */
 .isl {
   --isl-edge: clamp(10px, 1.6vw, 22px);
   --isl-surface: #fffef5f5;
@@ -40,20 +41,20 @@
 }
 .isl-loading span { background: var(--isl-surface); padding: .7rem 1.2rem; border-radius: 2rem; box-shadow: var(--isl-shade); }
 
-/* The top: the island you're looking at, and Walk / Agents. */
+/* The top: your six agents, and Map / 3D (and Walk, in 3D). */
 .isl-top {
   position: absolute; z-index: 4; top: var(--isl-edge); left: var(--isl-edge); right: var(--isl-edge);
   display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none;
 }
 .isl-top > * { pointer-events: auto; }
-.isl-chip, .isl-tools, .isl-camera {
+.isl-crew, .isl-tools, .isl-camera {
   background: var(--isl-surface); border: 1px solid #ffffffbe; box-shadow: var(--isl-shade);
   border-radius: 2rem; backdrop-filter: blur(14px);
 }
-.isl-chip { display: grid; gap: .2rem; padding: .55rem 1.1rem .6rem; min-width: 0; }
-.isl-chip strong { font: 700 1.3rem/1 Georgia, 'Times New Roman', serif; letter-spacing: -.03em; }
-.isl-chip small { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: #37625e; font-weight: 740; }
 .isl-tools, .isl-camera { display: flex; align-items: center; gap: 2px; padding: 4px; flex-shrink: 0; }
+.isl-modes { display: flex; gap: 2px; }
+.isl-tools button:disabled { opacity: .45; cursor: not-allowed; }
+.isl-tools button:disabled:hover { background: transparent; }
 .isl-tools button, .isl-camera button {
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
   min-width: 44px; min-height: 44px; padding: 0 .9rem; border: 0; border-radius: 2rem;
@@ -246,11 +247,188 @@
 .isl-dialog li { padding-left: 1rem; position: relative; }
 .isl-dialog li::before { content: ''; position: absolute; left: 0; top: .55em; width: .4rem; height: .4rem; border-radius: 50%; background: var(--isl-pine); }
 
+/* ---- The map ---------------------------------------------------------------------------------------------------- */
+.isl-map {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden; outline-offset: -5px; cursor: grab;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  background: linear-gradient(180deg, #8acfe9 0%, #e2f7ff 48%, #94c4ed 100%);
+}
+.isl-map.dragging { cursor: grabbing; }
+.isl-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.isl-sky-far {
+  position: absolute; top: -8%; bottom: -8%; left: -600px; right: -600px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='460'%3E%3Cg fill='%23fffdf7' opacity='.7'%3E%3Cpath transform='translate(30 130) scale(1.15)' d='M0 0q-4-18 18-18c-1-31 51-42 62-8 19-13 37 0 36 14q21-2 24 12Z'/%3E%3Cpath transform='translate(380 70) scale(.75)' d='M0 0q-4-18 18-18c-1-31 51-42 62-8 19-13 37 0 36 14q21-2 24 12Z'/%3E%3Cpath transform='translate(250 380) scale(1.35)' d='M0 0q-4-18 18-18c-1-31 51-42 62-8 19-13 37 0 36 14q21-2 24 12Z'/%3E%3C/g%3E%3Cg fill='%23fffef0'%3E%3Cpath transform='translate(205 52) scale(.7)' d='M0-13C1-4 3-1 10 0 3 1 1 4 0 13-1 4-3 1-10 0-3-1-1-4 0-13Z'/%3E%3Cpath transform='translate(540 230) scale(.55)' d='M0-13C1-4 3-1 10 0 3 1 1 4 0 13-1 4-3 1-10 0-3-1-1-4 0-13Z'/%3E%3Cpath transform='translate(110 300) scale(.5)' d='M0-13C1-4 3-1 10 0 3 1 1 4 0 13-1 4-3 1-10 0-3-1-1-4 0-13Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 600px 460px repeat;
+}
+/* The sea of cloud far below, as at the bottom of Cloud Valley. */
+.isl-sky::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 90px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='90'%3E%3Cpath d='M0 90q22-38 60-22 30-34 66 0 30-24 62 4 26-40 70-16 34-44 80-8 28-30 58-6 22-14 44 6V90Z' fill='%23fffdf9'/%3E%3Cpath d='M0 90q30-22 62-10 40-24 84-2 50-26 96 0 48-22 100 0 50-18 98 2V90Z' fill='%23e4edf8'/%3E%3C/svg%3E") 0 100% / 440px 90px repeat-x;
+}
+.isl-layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.isl-ground { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
+.isl-things, .isl-marks { position: absolute; inset: 0; pointer-events: none; }
+.isl-things { isolation: isolate; }
+.isl-thing { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.isl-thing svg, .isl-bot svg { display: block; overflow: visible; }
+
+/* The robots: each walks, works with its tool, waits looking about, or rests (paused). */
+.isl-bot {
+  position: absolute; left: 0; top: 0; width: 40px; height: 54px; padding: 0; border: 0; background: none;
+  transform-origin: 0 0; cursor: pointer; pointer-events: auto; border-radius: 12px;
+}
+.isl-bot .isl-robot { transition: transform .18s; }
+.isl-bot[data-left] .isl-robot { transform: scaleX(-1); }
+.isl-bot[data-status="paused"] .isl-robot { filter: saturate(.3); opacity: .82; }
+.isl-bot[aria-pressed="true"]::before {
+  content: ''; position: absolute; z-index: -1; left: 50%; bottom: -2px; width: 34px; height: 12px; margin-left: -17px;
+  border-radius: 50%; border: 3px solid #ffda67; box-shadow: 0 0 0 2px #362749;
+}
+.isl-bot-badge, .isl-badge {
+  position: absolute; display: grid; place-items: center; border-radius: 50%; border: 2px solid #fffdf3;
+  font: 800 10px/1 system-ui, sans-serif;
+}
+.isl-bot-badge { top: 1px; right: 0; width: 16px; height: 16px; }
+:is(.isl-bot-badge, .isl-badge)[data-badge="done"] { background: #086243; color: #fff; }
+:is(.isl-bot-badge, .isl-badge)[data-badge="waiting"] { background: #ffda67; color: #362749; }
+:is(.isl-bot-badge, .isl-badge)[data-badge="paused"] { background: #5e5b72; color: #fff; }
+
+/* Buttons over the map keep their size however near you look (--inv is 1 / zoom). */
+.isl-marks > * { position: absolute; pointer-events: auto; }
+.isl-stop {
+  width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer;
+  transform: translate(-50%, -100%) scale(var(--inv, 1)); transform-origin: 50% 100%;
+}
+.isl-stop-mark {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
+  font: 800 1.08rem/1 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  background: var(--territory); border: 3px solid #fffdf3; box-shadow: inset 0 3px 0 #ffffff38, 0 5px 0 var(--ledge), 0 8px 7px #47336038;
+}
+.isl-stop[data-state="locked"] .isl-stop-mark { background: var(--wash); color: var(--ledge); }
+.isl-stop[data-state="current"] .isl-stop-mark, .isl-stop:hover .isl-stop-mark { border-color: #ffda67; }
+.isl-stop[aria-pressed="true"] .isl-stop-mark { border-color: #ffda67; outline: 3px solid var(--ledge); outline-offset: 3px; }
+.isl-stop-badge {
+  position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; border: 2px solid #fff; background: var(--ledge);
+}
+.isl-stop-badge[data-done] { background: #086243; }
+.isl-stop-here { position: absolute; top: 50%; right: calc(100% + 7px); transform: translateY(-50%); display: flex; align-items: center; gap: 3px; white-space: nowrap; pointer-events: none; }
+.isl-stop-here > span:last-child { background: #ffda67; color: #362749; border: 2px solid #362749; padding: 2px 8px; border-radius: 1rem; font: 800 .82rem/1.15 system-ui, sans-serif; }
+.isl-stop-you { display: grid; filter: drop-shadow(0 2px 2px #36274955); }
+.isl-stop:is(:hover, :focus-visible)::before {
+  content: attr(data-label); position: absolute; bottom: calc(100% + 9px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 15rem; white-space: normal; text-align: center;
+  background: var(--isl-hud); color: #fff; border-radius: 9px; padding: .42rem .65rem; font: 600 .82rem/1.3 system-ui, sans-serif;
+}
+.isl-flag {
+  display: grid; justify-items: center; gap: 1px; padding: 5px 13px 6px; border-radius: 1.2rem; cursor: pointer; white-space: nowrap;
+  border: 2px solid #fffef8; background: var(--territory, #fffdf7); color: #fff;
+  box-shadow: 0 3px 0 var(--ledge, #b9a9d6), 0 5px 6px #41377526;
+  transform: translate(-50%, 0) scale(var(--inv, 1)); transform-origin: 50% 0;
+}
+.isl-flag-name { display: flex; align-items: center; gap: 6px; font: 800 .9rem/1.15 system-ui, sans-serif; }
+.isl-flag small { font: 700 .7rem/1.2 system-ui, sans-serif; letter-spacing: .02em; }
+.isl-flag:is([data-isle="home"], [data-isle="clouded"]) { background: #fffdf7; color: #3b3560; }
+.isl-flag[data-isle="dream"] { background: #5b3cc4; }
+.isl-flag[aria-current="location"] { outline: 3px solid #ffda67; outline-offset: 2px; }
+/* A robot's bubble hangs under its feet, or beside or over the robot where that would cover a stop. The map places it. */
+.isl-say {
+  left: 0; top: 0; display: grid; gap: 1px; width: max-content; max-width: 13rem; padding: .44rem .75rem .5rem .62rem;
+  background: #fffef6; border-radius: .9rem; border-left: 5px solid var(--paint, #27b3b8); box-shadow: var(--isl-shade);
+  font-size: .8rem; line-height: 1.25; color: var(--isl-type); transform-origin: 0 0; cursor: pointer;
+  --pop-x: 0; --pop-y: -6px;
+}
+.isl-say::after { content: ''; position: absolute; background: #fffef6; }
+.isl-say:is(:not([data-side]), [data-side="below"])::after { left: 50%; bottom: 100%; margin-left: -7px; width: 14px; height: 8px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.isl-say[data-side="above"] { --pop-y: 6px; }
+.isl-say[data-side="above"]::after { left: 50%; top: 100%; margin-left: -7px; width: 14px; height: 8px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.isl-say[data-side="right"] { --pop-x: -6px; --pop-y: 0; }
+.isl-say[data-side="right"]::after { right: calc(100% + 5px); top: 50%; margin-top: -7px; width: 8px; height: 14px; background: var(--paint, #27b3b8); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+.isl-say[data-side="left"] { --pop-x: 6px; --pop-y: 0; }
+.isl-say[data-side="left"]::after { left: 100%; top: 50%; margin-top: -7px; width: 8px; height: 14px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.isl-say b { font: 700 .9rem/1.1 Georgia, 'Times New Roman', serif; }
+.isl-say[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="on"]) .isl-bot[data-act="walk"] .isl-robot-body { animation: isl-hop .3s ease-in-out infinite alternate; }
+  html:not([data-reduce-motion="on"]) .isl-bot[data-act="walk"] .isl-leg-l { animation: isl-step .3s ease-in-out infinite alternate; }
+  html:not([data-reduce-motion="on"]) .isl-bot[data-act="walk"] .isl-leg-r { animation: isl-step .3s ease-in-out infinite alternate-reverse; }
+  html:not([data-reduce-motion="on"]) .isl-bot[data-act="work"][data-status="done"] .isl-tool { animation: isl-work 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  html:not([data-reduce-motion="on"]) .isl-bot[data-act="work"][data-status="waiting"] .isl-robot-body { animation: isl-look 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  html:not([data-reduce-motion="on"]) .isl-bot .isl-eyes { animation: isl-blink 4.8s infinite; transform-box: fill-box; transform-origin: center; }
+  html:not([data-reduce-motion="on"]) :is(.isl-bot-badge, .isl-badge)[data-badge="waiting"] { animation: isl-pulse 1.9s ease-in-out infinite; }
+  html:not([data-reduce-motion="on"]) .isl-sails { animation: isl-spin 10s linear infinite; transform-box: view-box; transform-origin: 0 0; }
+  html:not([data-reduce-motion="on"]) .isl-say { animation: isl-pop .22s ease-out; }
+}
+@keyframes isl-hop { to { transform: translateY(-2.6px); } }
+@keyframes isl-step { to { transform: translateY(-2.2px); } }
+@keyframes isl-work { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-14deg); } 62% { transform: rotate(10deg); } }
+@keyframes isl-look { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+@keyframes isl-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.12); } }
+@keyframes isl-pulse { 50% { transform: scale(1.18); } }
+@keyframes isl-spin { from { transform: translate(0px, -36px) rotate(0deg); } to { transform: translate(0px, -36px) rotate(360deg); } }
+@keyframes isl-pop { from { opacity: 0; translate: var(--pop-x) var(--pop-y); } }
+
+/* ---- Your agents across the top: robot, status, model, power ------------------------------------------------------ */
+.isl-crew {
+  flex: 1 1 auto; min-width: 0; container: crew / inline-size; display: flex; gap: 3px; padding: 4px;
+  border-radius: 1.5rem; overflow-x: auto; scrollbar-width: none;
+}
+.isl-crew::-webkit-scrollbar { display: none; }
+.isl-crew-chip {
+  position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: .45rem; min-height: 48px;
+  padding: 4px 8px 4px 4px; border: 0; border-radius: 1.15rem; background: transparent; text-align: left; cursor: pointer;
+}
+.isl-crew-chip:hover { background: #eaf3ec; }
+.isl-crew-chip[aria-pressed="true"] { background: #e2f1e6; box-shadow: inset 0 0 0 2px var(--isl-pine); }
+.isl-crew-face { position: relative; flex-shrink: 0; display: grid; }
+.isl-crew-face .isl-badge { right: -4px; bottom: -3px; width: 17px; height: 17px; }
+.isl-crew-words { display: grid; flex: 1; min-width: 0; line-height: 1.15; }
+.isl-crew-words b { font: 700 .88rem/1.15 Georgia, 'Times New Roman', serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.isl-crew-line { display: flex; align-items: center; gap: .3rem; min-width: 0; }
+.isl-crew-model { min-width: 0; font-size: .72rem; font-weight: 650; color: var(--isl-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.isl-crew-chip > .isl-pips { display: none; }
+@container crew (width < 1080px) { .isl-crew-line .isl-pips svg { display: none; } }
+.isl-pips { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; color: #a86a00; }
+.isl-pips i { width: 5px; height: 11px; border-radius: 2px; background: #e5ddcc; }
+.isl-pips i[data-on] { background: #f2a000; }
+.isl-pips[data-big] { gap: 3px; }
+.isl-pips[data-big] i { width: 9px; height: 17px; border-radius: 3px; }
+@container crew (width < 660px) {
+  .isl-crew-chip { flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; }
+  .isl-crew-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .isl-crew-chip > .isl-pips { display: inline-flex; }
+  .isl-crew-chip > .isl-pips svg { display: none; }
+  .isl-crew-chip > .isl-pips i { width: 4px; height: 7px; }
+}
+
+/* An agent's card: what it's doing, its model, its power. */
+.isl-status {
+  display: inline-flex; align-items: center; gap: .45rem; margin: 0 0 .65rem !important; padding: .3rem .75rem .3rem .35rem;
+  border-radius: 2rem; background: #e7f3ea; font-size: .84rem; font-weight: 700; color: #1d4a3c;
+}
+.isl-status .isl-badge { position: static; width: 20px; height: 20px; font-size: 11px; }
+.isl-status[data-status="waiting"] { background: #fff2c6; color: #4b3700; }
+.isl-status[data-status="ready"] { background: #eef1f4; color: #36485a; }
+.isl-status[data-status="paused"] { background: #ecebf2; color: #3d3a52; }
+.isl-brain { margin: .1rem 0 .8rem; padding: .75rem .95rem .4rem; border-radius: 1rem; background: #f6f4ff; border: 1px solid #dfdaf3; }
+.isl-does { margin-top: .7rem !important; }
+.isl-model-name { font: 700 1.12rem/1.2 Georgia, 'Times New Roman', serif; }
+.isl-model-name span { font: 600 .85rem/1 system-ui, sans-serif; color: var(--isl-quiet); }
+.isl-model-about { font-size: .85rem; color: var(--isl-quiet); margin-top: .3rem !important; text-wrap: pretty; }
+.isl-power-head { display: flex; align-items: center; gap: .55rem; margin-top: .85rem; }
+.isl-power-head .isl-said-label { margin: 0 !important; }
+.isl-power-head strong { font-size: .95rem; }
+.isl-power-set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; margin-top: .5rem; }
+.isl-power-set button { min-height: 44px; border-radius: .85rem; border: 1.5px solid #c6bfe4; background: #fff; font-weight: 700; cursor: pointer; }
+.isl-power-set button:hover { background: #efecfb; }
+.isl-power-set button[aria-pressed="true"] { background: #3c2f7a; border-color: #3c2f7a; color: #fff; }
+.isl-model-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; font-size: .88rem; font-weight: 650; text-decoration: underline; text-underline-offset: .2rem; }
+
 /* Phones: the card comes up from the bottom; the camera buttons go to the top right. */
 @media (max-width: 47.99rem) {
   /* The whole stage on the first screen, under the page's title and the view switch. */
   .isl-stage { height: clamp(31rem, calc(100svh - var(--nav-h, 4rem) - 13rem), 46rem); border-radius: 1.1rem; }
-  .isl-chip strong { font-size: 1.1rem; }
+  .isl-top { gap: 6px; }
   /* The words go, the names stay (for a screen reader). */
   .isl-tools span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .isl-tools button { padding: 0; }

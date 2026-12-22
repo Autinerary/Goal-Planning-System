@@ -6,7 +6,7 @@
  */
 import { Kit, TAU } from './kit'
 import { bush, flag, flowers, post, tree } from './scenery'
-import type { BuildKind, PropKind } from '../island/world'
+import { PROP_RADIUS, type BuildKind, type PropKind } from '../island/world'
 
 const bronze = '#d58937'
 const brass = '#ffbe42'
@@ -378,10 +378,8 @@ export function prop(k: Kit, kind: PropKind) {
   }
 }
 
-/** How much room each prop takes, so nobody walks through it. */
-export const PROP_RADIUS: Record<PropKind, number> = {
-  observatory: 1.45, board: 0.75, stall: 1.05, clock: 0.45, bench: 0.85, workbench: 0.95,
-}
+/** How much room each prop takes, so nobody walks through it (kept in lib/island/world.ts for the map and routes). */
+export { PROP_RADIUS }
 
 // ---- People ------------------------------------------------------------------------------------------------------
 

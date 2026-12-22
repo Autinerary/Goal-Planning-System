@@ -31,6 +31,16 @@ export const ISLAND_AGENTS: IslandAgent[] = [
   { key: 'adaptation', name: 'Engineer', plain: 'Adaptation', paint: '#f17154', prop: 'workbench', job: 'Changes your plan when your progress says it should.' },
 ]
 
+/**
+ * How a robot is doing, from what its agent really did (as Botpelago's robots show what their agents did):
+ *   done     it did something for this plan (the bubble says what)
+ *   waiting  it needs something from you first (a plan, a journal entry)
+ *   ready    nothing for it to do yet
+ *   paused   it can't work now: No-AI mode, or your own model is on (lib/island/agentPower.ts says why)
+ */
+export type AgentStatus = 'done' | 'waiting' | 'ready' | 'paused'
+export const STATUS_WORDS: Record<AgentStatus, string> = { done: 'Done', waiting: 'Waiting on you', ready: 'Ready', paused: 'Paused' }
+
 export interface AgentNote {
   /** A few words over its head. */
   bubble: string
@@ -38,6 +48,9 @@ export interface AgentNote {
   says: string | null
   /** One thing to do next. */
   action: { label: string; href: string; external?: boolean }
+  status: AgentStatus
+  /** Where its robot goes to work: the id of the step it worked on, or null for its own place on the home island. */
+  workAt: string | null
 }
 
 export interface NotesInput {
@@ -53,6 +66,10 @@ export interface NotesInput {
   /** ResourceHub's address from here (lib/serviceHub.ts goHubHref). */
   hubHref: string
   now?: Date
+  /** The plan's step ids, so a robot only goes to a step that is on the island. */
+  stepIds?: string[]
+  /** Agents that can't work now, and why in a few words ("Off in No-AI mode"). */
+  paused?: Partial<Record<AgentKey, string>>
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -68,6 +85,8 @@ function onDay(iso: unknown, now: Date): string {
 export function agentNotes(input: NotesInput): AgentNote[] {
   const { slices, payload, current, steps, done, areas, hubHref } = input
   const now = input.now ?? new Date()
+  const onIsland = (id: unknown): string | null => (typeof id === 'string' && (!input.stepIds || input.stepIds.includes(id)) ? id : null)
+  const here = onIsland(current?.id)
 
   // Explorer: what worked for people like you.
   const patterns = Array.isArray(slices.pattern_recognition?.patterns) ? slices.pattern_recognition.patterns.length : 0
@@ -76,14 +95,18 @@ export function agentNotes(input: NotesInput): AgentNote[] {
     bubble: patterns ? `${plural(patterns, 'pattern')} found` : explorerSays ? 'Has a note for you' : 'Looking at paths like yours',
     says: explorerSays,
     action: { label: 'People on the same goals', href: '/hare-world' },
+    status: patterns || explorerSays ? 'done' : 'ready',
+    workAt: null,
   }
 
   // Architect: the plan itself.
   const architect: AgentNote = {
-    bubble: !steps ? 'Making your plan' : current ? `Step ${current.n} is next` : 'Every step is done',
+    bubble: !steps ? 'Waiting for a goal to plan' : current ? `Step ${current.n} is next` : 'Every step is done',
     says: insightMessage('path_planning', slices.path_planning) ||
       (steps ? `${plural(steps, 'step')}${areas > 1 ? ` in ${plural(areas, 'life area')}` : ''}, ${done} done so far.` : null),
-    action: { label: 'See every step', href: '/races?view=list' },
+    action: steps ? { label: 'See every step', href: '/races?view=list' } : { label: 'Make my plan', href: '/onboarding' },
+    status: steps ? 'done' : 'waiting',
+    workAt: here,
   }
 
   // Scout: picks for the step you're on.
@@ -95,27 +118,36 @@ export function agentNotes(input: NotesInput): AgentNote[] {
       ? `${plural(picks, 'service or tool', 'services and tools')} picked for “${current.name}”, ranked by how well they fit you.`
       : insightMessage('tool_recommendation', slices.tool_recommendation),
     action: { label: 'Open ResourceHub', href: hubHref, external: true },
+    status: picks ? 'done' : 'ready',
+    workAt: picks ? here : null,
   }
 
   // Timekeeper: this week.
   const cal = slices.calendar_optimization
-  const week = tasksThisWeek({
+  const weekTasks = tasksThisWeek({
     scenarios: cal?.scenarios,
     schedule: (Array.isArray(payload?.schedule) ? payload.schedule : cal?.schedule) as unknown[] | undefined,
     planTasks: slices.path_planning?.tasks as unknown[] | undefined,
-  }, input.energy ?? 'average').length
+  }, input.energy ?? 'average')
+  const week = weekTasks.length
+  // It goes to the step this week's first task belongs to.
+  const weekStep = weekTasks.map((t) => onIsland(t.milestoneId)).find(Boolean) ?? null
   const timekeeper: AgentNote = {
     bubble: week ? `${plural(week, 'task')} this week` : 'Plans your week',
     says: insightMessage('calendar_optimization', cal) || (week ? `${plural(week, 'task')} in your week, with rest between them.` : null),
     action: { label: 'Open my calendar', href: '/calendar' },
+    status: week ? 'done' : 'ready',
+    workAt: week ? weekStep ?? here : null,
   }
 
   // Observer: how it's going.
   const observerSays = insightMessage('reflection_analysis', slices.reflection_analysis)
   const observer: AgentNote = {
-    bubble: observerSays ? 'Has a note for you' : 'Reads your journal',
+    bubble: observerSays ? 'Has a note for you' : 'Waiting for your journal',
     says: observerSays,
     action: { label: 'Write in my journal', href: '/reflection' },
+    status: observerSays ? 'done' : 'waiting',
+    workAt: null,
   }
 
   // Engineer: the last change to the plan, and why.
@@ -125,9 +157,17 @@ export function agentNotes(input: NotesInput): AgentNote[] {
     bubble: changed ? `Changed your plan ${changed}` : 'Watching your pace',
     says: (last && typeof last === 'object' ? insightMessage('adaptation', last) : null) || insightMessage('adaptation', slices.adaptation),
     action: { label: 'See all my agents', href: '/agents' },
+    status: changed ? 'done' : 'ready',
+    workAt: changed ? here : null,
   }
 
-  return [explorer, architect, scout, timekeeper, observer, engineer]
+  const notes = [explorer, architect, scout, timekeeper, observer, engineer]
+  // An agent that can't work now stays at home and says why.
+  ISLAND_AGENTS.forEach((a, i) => {
+    const why = input.paused?.[a.key]
+    if (why) notes[i] = { ...notes[i], bubble: why, status: 'paused', workAt: null }
+  })
+  return notes
 }
 
 /** What a robot's button says to a screen reader: its name, its job, and its bubble. */

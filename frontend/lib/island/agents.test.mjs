@@ -20,10 +20,14 @@ assert.equal(new Set(ISLAND_AGENTS.map((a) => a.prop)).size, 6)
 // No plan yet: every robot says what it does, none claims anything.
 {
   const notes = agentNotes(base)
-  assert.deepEqual(notes.map((n) => n.bubble), ['Looking at paths like yours', 'Making your plan', 'Finds tools for you', 'Plans your week', 'Reads your journal', 'Watching your pace'])
+  assert.deepEqual(notes.map((n) => n.bubble), ['Looking at paths like yours', 'Waiting for a goal to plan', 'Finds tools for you', 'Plans your week', 'Waiting for your journal', 'Watching your pace'])
   assert.ok(notes.every((n) => n.says === null), JSON.stringify(notes.map((n) => n.says)))
   assert.equal(notes[2].action.href, 'https://hub.example/')
   assert.equal(notes[2].action.external, true)
+  // Nobody has done anything yet, so nobody leaves home; the two that need you say so.
+  assert.deepEqual(notes.map((n) => n.status), ['ready', 'waiting', 'ready', 'ready', 'waiting', 'ready'])
+  assert.ok(notes.every((n) => n.workAt === null))
+  assert.deepEqual(notes[1].action, { label: 'Make my plan', href: '/onboarding' })
 }
 
 // A real plan: counts come from the plan, words from the agents.
@@ -54,6 +58,38 @@ assert.equal(new Set(ISLAND_AGENTS.map((a) => a.prop)).size, 6)
   assert.equal(notes[5].bubble, 'Changed your plan on 3 Dec')
   assert.equal(notes[5].says, 'Made step 5 smaller after a slow week.')
   assert.equal(agentLabel(3, notes[3]), 'Timekeeper, your Calendar Optimization agent: 2 tasks this week')
+  // Everyone did something; the ones that worked on the step you're on go there, the others work at home.
+  assert.deepEqual(notes.map((n) => n.status), ['done', 'done', 'done', 'done', 'done', 'done'])
+  assert.deepEqual(notes.map((n) => n.workAt), [null, 'm5', 'm5', 'm5', null, 'm5'])
+}
+
+// Timekeeper goes to the step this week's first task is for, when that step is on the island.
+{
+  const cal = (milestoneId) => ({ calendar_optimization: { schedule: [{ date: '2026-12-21', tasks: [{ id: 't1', name: 'Call', milestoneId }] }] } })
+  const at = (slices, stepIds) => agentNotes({ ...base, steps: 3, done: 0, areas: 1, current: { id: 'm1', n: 1, name: 'One' }, slices, stepIds })[3].workAt
+  assert.equal(at(cal('m3'), ['m1', 'm2', 'm3']), 'm3')
+  assert.equal(at(cal('gone'), ['m1', 'm2', 'm3']), 'm1', 'a task for a step that is not on the island: the step you are on')
+  assert.equal(at(cal(null), ['m1', 'm2', 'm3']), 'm1')
+  assert.equal(at({}, ['m1', 'm2', 'm3']), null, 'no week: it plans at home')
+  // The step you're on, hidden under the clouds: nobody walks into the clouds.
+  const notes = agentNotes({ ...base, steps: 3, done: 0, areas: 1, current: { id: 'm1', n: 1, name: 'One' }, slices: cal('m2'), stepIds: ['m2', 'm3'] })
+  assert.equal(notes[1].workAt, null)
+  assert.equal(notes[3].workAt, 'm2')
+}
+
+// An agent that can't work now stays home, says why, and shows as paused.
+{
+  const notes = agentNotes({
+    ...base, steps: 2, done: 0, areas: 1, current: { id: 'm1', n: 1, name: 'One' },
+    slices: { pattern_recognition: { patterns: [{}] } },
+    paused: { pattern_recognition: 'Paused while your own model is on' },
+  })
+  assert.equal(notes[0].status, 'paused')
+  assert.equal(notes[0].bubble, 'Paused while your own model is on')
+  assert.equal(notes[0].workAt, null)
+  // Its card still shows what it found before.
+  assert.equal(notes[0].action.href, '/hare-world')
+  assert.equal(notes[1].status, 'done')
 }
 
 // Every step done; one pick; one task: words agree in number.

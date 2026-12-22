@@ -14,7 +14,8 @@ import { BUILT_HEIGHT, PROP_RADIUS, built, currentSite, foundation, hare, lighth
 import { robot } from './robots'
 import { ocean } from './sea'
 import { Footpaths, type Obstacle, type Point } from './walking'
-import { GRASS_Y, inland, type Isle, type World } from '../island/world'
+import { GRASS_Y, inland, isleAt, type Isle, type World } from '../island/world'
+import { along, crewRoute, routeLength, walkSeconds, type Spot } from '../island/crew'
 import type { StoneState } from '../steppingStones'
 
 /** Buildings, people and robots are drawn smaller than the prototype's, so six steps fit round an island. */
@@ -24,7 +25,7 @@ const ROBOT_SCALE = 0.8
 const ORBIT = 26
 
 export interface Area { x: number; y: number; w: number; h: number }
-export interface ScreenPoint { x: number; y: number; front: boolean }
+export interface ScreenPoint { x: number; y: number; front: boolean; isle?: number }
 export interface Pins { sites: ScreenPoint[]; bots: ScreenPoint[]; isles: ScreenPoint[] }
 export type Near = { kind: 'site' | 'bot'; index: number } | null
 
@@ -102,6 +103,8 @@ export class IslandScene {
   private siteMeshes: Record<StoneState, THREE.Mesh>[] = []
   private states: StoneState[]
   private bots: THREE.Mesh[] = []
+  /** Where each robot is going and how far it has got (lib/island/crew.ts); null route when it's there. */
+  private crew: { x: number; z: number; route: Point[] | null; length: number; start: number; duration: number; spot: Spot }[] = []
   private hero: THREE.Mesh
   private shadow: THREE.Mesh
   private sun: THREE.DirectionalLight
@@ -271,6 +274,7 @@ export class IslandScene {
       bot.rotation.y = st.yaw
       bot.scale.setScalar(ROBOT_SCALE)
       this.bots[st.agent] = bot
+      this.crew[st.agent] = { x: st.x, z: st.z, route: null, length: 0, start: 0, duration: 1, spot: { x: st.x, z: st.z, face: st.yaw, site: null } }
       this.scene.add(bot)
       obstacles.push([st.x, st.z, 0.55])
     }
@@ -442,7 +446,10 @@ export class IslandScene {
         const height = this.states[s.index] === 'done' ? BUILT_HEIGHT[s.build] * SITE_SCALE + 0.55 : 1.35
         return this.project(s.x, GRASS_Y + height, s.z)
       }),
-      bots: world.stations.map((st) => this.project(st.x, GRASS_Y + 2.05, st.z)),
+      bots: this.crew.map((c, i) => {
+        const y = this.bots[i]?.position.y ?? GRASS_Y + 0.17
+        return { ...this.project(c.x, y + 1.88, c.z), isle: isleAt(world, c.x, c.z) }
+      }),
       isles: world.isles.map((isle) => this.project(isle.x, GRASS_Y + 0.4, isle.z + isle.rz * 0.98)),
     }
   }
@@ -490,11 +497,72 @@ export class IslandScene {
   }
 
   walkToBot(agent: number, then?: () => void) {
-    const st = this.world.stations.find((s) => s.agent === agent)
-    if (!st) return
-    const home = this.world.isles[0]
-    const a = Math.atan2(home.z - st.z, home.x - st.x)
-    this.walkTo(st.x + Math.cos(a) * 1.25, st.z + Math.sin(a) * 1.25, then, 0)
+    const c = this.crew[agent]
+    if (!c) return
+    const { spot } = c
+    if (spot.site === null) {
+      const home = this.world.isles[0]
+      const a = Math.atan2(home.z - spot.z, home.x - spot.x)
+      this.walkTo(spot.x + Math.cos(a) * 1.25, spot.z + Math.sin(a) * 1.25, then, 0)
+      return
+    }
+    // At work in front of a step: stand behind it, on the path.
+    const s = this.world.sites[spot.site]
+    const len = Math.hypot(spot.x - s.x, spot.z - s.z) || 1
+    this.walkTo(spot.x + ((spot.x - s.x) / len) * 1.2, spot.z + ((spot.z - s.z) / len) * 1.2, then, s.isle)
+  }
+
+  /** Where the robots go to work (lib/island/crew.ts, workSpots): each walks there, a little after the one before. */
+  setSpots(spots: Spot[]) {
+    const now = performance.now()
+    let order = 0
+    spots.forEach((spot, i) => {
+      const c = this.crew[i]
+      const bot = this.bots[i]
+      if (!c || !bot) return
+      if (Math.hypot(c.spot.x - spot.x, c.spot.z - spot.z) < 0.01 && !c.route) { c.spot = spot; return }
+      c.spot = spot
+      const route = this.reduced.matches ? null : crewRoute(this.paths, { x: c.x, z: c.z }, spot)
+      if (!route) {
+        c.route = null
+        c.x = spot.x
+        c.z = spot.z
+        bot.position.set(spot.x, this.ground(spot.x, spot.z) + 0.143, spot.z)
+        bot.rotation.y = spot.face
+        return
+      }
+      c.route = route
+      c.length = routeLength(route)
+      c.duration = walkSeconds(c.length, 3.4, 6.5) * 1000
+      c.start = now + 650 + order++ * 450
+    })
+    this.renderer.shadowMap.needsUpdate = true
+    this.schedule()
+  }
+
+  private moveCrew(now: number): boolean {
+    let walking = false
+    this.crew.forEach((c, i) => {
+      if (!c.route) return
+      walking = true
+      if (now < c.start) return
+      const bot = this.bots[i]
+      const t = clamp((now - c.start) / c.duration, 0, 1)
+      const { at, heading } = along(c.route, t * c.length)
+      c.x = at[0]
+      c.z = at[2]
+      bot.position.set(at[0], at[1] + 0.143 + (t < 1 ? 0.06 * Math.abs(Math.sin(now * 0.018 + i)) : 0), at[2])
+      bot.rotation.y = heading
+      if (t >= 1) {
+        c.route = null
+        c.x = c.spot.x
+        c.z = c.spot.z
+        bot.position.set(c.spot.x, this.ground(c.spot.x, c.spot.z) + 0.143, c.spot.z)
+        bot.rotation.y = c.spot.face
+        this.renderer.shadowMap.needsUpdate = true
+      }
+    })
+    return walking
   }
 
   /** Put the hare somewhere at once (Home, or the step you're on). */
@@ -615,10 +683,10 @@ export class IslandScene {
     let best: Near = null
     let bestD = Infinity
     const [x, , z] = this.foot
-    for (const st of this.world.stations) {
-      const d = Math.hypot(st.x - x, st.z - z)
-      if (d < 1.75 && d < bestD) { best = { kind: 'bot', index: st.agent }; bestD = d }
-    }
+    this.crew.forEach((c, agent) => {
+      const d = Math.hypot(c.x - x, c.z - z)
+      if (d < 1.75 && d < bestD) { best = { kind: 'bot', index: agent }; bestD = d }
+    })
     for (const s of this.world.sites) {
       const d = Math.hypot(s.x - x, s.z - z) - 0.6
       if (d < 1.75 && d < bestD) { best = { kind: 'site', index: s.index }; bestD = d }
@@ -674,10 +742,11 @@ export class IslandScene {
   private draw(now: number) {
     if (!this.visible || !this.w) return
     this.tick(now)
+    const walking = this.moveCrew(now)
     this.aim()
     this.renderer.render(this.scene, this.camera)
     this.ui.onPins(this.pins())
-    if (this.keys.size || this.journey || this.reveals.length || this.flight) this.schedule()
+    if (this.keys.size || this.journey || this.reveals.length || this.flight || walking) this.schedule()
   }
 
   schedule() {

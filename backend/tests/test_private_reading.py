@@ -103,5 +103,18 @@ class RequestTests(unittest.TestCase):
         self.assertNotIn("reasoning_effort", sent)
 
 
+class CatalogueTests(unittest.TestCase):
+    """The island names the model each agent really uses (frontend/lib/island/agentPower.ts), so the catalogue says the mode."""
+
+    def test_the_catalogue_says_where_prompts_go(self):
+        from api.routes import models as route
+        with env(**PRIVATE, **RENTED):
+            self.assertEqual(asyncio.run(route.list_models())["private_mode"], "off")
+        with env(**PRIVATE, **RENTED, PRIVATE_MODE="require"):
+            self.assertEqual(asyncio.run(route.list_models())["private_mode"], "require")
+        with env(**RENTED, PRIVATE_MODE="nonsense"):
+            self.assertEqual(asyncio.run(route.list_models())["private_mode"], "off")
+
+
 if __name__ == "__main__":
     unittest.main()

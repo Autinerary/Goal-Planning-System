@@ -5,11 +5,9 @@
  */
 import * as THREE from 'three'
 import { Kit, TAU, vec, type P3 } from './kit'
-import { GRASS_Y, coastShape, type Isle, type Span } from '../island/world'
+import { BRIDGE_RISE, GRASS_Y, bridgeY, coastShape, type Isle, type Span } from '../island/world'
 
-export const BRIDGE_RISE = 0.56
-/** A bridge's deck height, a fraction t of the way across. */
-export const bridgeY = (t: number) => GRASS_Y + 0.075 + 4 * BRIDGE_RISE * t * (1 - t)
+export { BRIDGE_RISE, bridgeY }
 
 /** An island's cliffs, beach and grass top (the prototype's bluff). */
 export function bluff(k: Kit, isle: Pick<Isle, 'x' | 'z' | 'rx' | 'rz' | 'seed'>, rng: () => number, y = GRASS_Y) {

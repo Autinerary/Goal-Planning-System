@@ -66,6 +66,8 @@ export type Catalogue = {
   default_effort: Effort
   any_available: boolean
   limits: Limits
+  /** PRIVATE_MODE on the server ('off', 'prefer', 'require'): with prefer or require, prompts go to our own model. */
+  private_mode?: string
 }
 
 const STORAGE_KEY = 'autinerary.modelPrefs.v1'

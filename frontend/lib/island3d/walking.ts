@@ -1,10 +1,9 @@
 /**
- * Where the hare can stand and how it gets about, from the team's Hurtle 3D prototype (public/preview/hurtle-3d.html):
+ * Where the hare (and the agents' robots) can stand and how they get about, from the team's Hurtle 3D prototype (public/preview/hurtle-3d.html):
  * the grass of every island, the footbridges and the pier, minus trees, buildings and props. A key step slides along
  * an obstacle; a tap finds a way along a grid of points, never across water or through a building.
  */
-import { GRASS_Y, inland, type World } from '../island/world'
-import { bridgeY } from './scenery'
+import { GRASS_Y, bridgeY, inland, type World } from '../island/world'
 
 const CELL = 0.25
 const directlyReachable = (a: number, b: number, length: number) => Math.abs(a - b) < Math.max(0.22, 1.22 * length + 0.035)
@@ -97,10 +96,11 @@ export class Footpaths {
     return closest
   }
 
-  /** A way from a point to near (x, z) along the ground, or null if there is none. */
-  route(from: Point, x: number, z: number, near = 1.14): Point[] | null {
+  /** A way from a point to near (x, z) along the ground, or null if there is none. `from` may be just off the ground
+   *  (a robot standing at its prop): `startNear` is how far to look for it. */
+  route(from: Point, x: number, z: number, near = 1.14, startNear = 0.6): Point[] | null {
     const cols = this.cols
-    const start = this.nearest(from[0], from[2], 0.6)
+    const start = this.nearest(from[0], from[2], startNear)
     const end = this.nearest(x, z, near)
     if (start < 0 || end < 0) return null
     const prev = new Int32Array(this.heights.length).fill(-1)
