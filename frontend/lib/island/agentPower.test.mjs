@@ -43,10 +43,12 @@ assert.equal(explorer.model, 'text-embedding-ada-002')
 assert.equal(explorer.power, 0)
 assert.equal(explorer.tunable, false)
 assert.match(explorer.about, /writes nothing/)
-const observer = agentPower('reflection_analysis', base)
-assert.equal(observer.kind, 'rules')
-assert.equal(observer.power, 0)
-assert.match(observer.about, /doesn’t use a language model/)
+// The Observer writes with a model (it reads journal entries), with its own power level like the other four.
+const observer = agentPower('reflection_analysis', { ...base, prefs: { effort: 'medium', agents: { reflection_analysis: { effort: 'low' } } } })
+assert.equal(observer.kind, 'cloud')
+assert.equal(observer.model, 'GPT-4o mini')
+assert.equal(observer.power, 1)
+assert.equal(observer.tunable, true)
 
 // One for everything, and one agent of its own at High.
 const chosen = { ...base, prefs: { model: 'gpt-4o', effort: 'low', agents: { path_planning: { model: 'gpt-4o-mini', effort: 'high' } } } }

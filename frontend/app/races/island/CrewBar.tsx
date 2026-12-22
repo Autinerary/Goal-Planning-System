@@ -14,7 +14,6 @@ import RobotPortrait from './RobotPortrait'
 export function chipModel(p: AgentPower | undefined): string {
   if (!p) return ''
   if (p.kind === 'embedding') return 'Embeddings'
-  if (p.kind === 'rules') return 'No model'
   return p.short
 }
 

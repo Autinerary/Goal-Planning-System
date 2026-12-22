@@ -8,7 +8,8 @@
  * - Power: the thinking effort (Low, Medium, High) that Settings > Models sets for each agent. It is a real setting
  *   (backend/core/model_registry.py, EFFORTS: how long and how carefully the model writes), so it is the one number
  *   shown as a power level. Where there is no writing model there is no power level: Pattern Recognition only turns
- *   people into numbers (an embedding model), and Reflection Analysis counts and compares, with no model at all.
+ *   people into numbers (an embedding model). Reflection Analysis writes with a model like the other four: it reads
+ *   journal entries for feelings and themes (backend/core/agents/reflection_analysis_agent.py, _analyze_sentiment).
  * - No-AI mode: no model for anyone.
  *
  * Pure: no storage, no fetch. Tested in agentPower.test.mjs.
@@ -16,7 +17,7 @@
 import type { AgentKey } from '../agentInsights'
 
 export type Effort = 'low' | 'medium' | 'high'
-export type ModelKind = 'cloud' | 'ours' | 'device' | 'embedding' | 'rules' | 'off'
+export type ModelKind = 'cloud' | 'ours' | 'device' | 'embedding' | 'off'
 
 export interface PowerPrefs {
   model?: string
@@ -34,7 +35,7 @@ export interface PowerCatalogue {
 }
 
 export interface AgentPower {
-  /** The model's name: "GPT-4o mini", "llama3.2:3b", "No language model". */
+  /** The model's name: "GPT-4o mini", "llama3.2:3b", "text-embedding-ada-002". */
   model: string
   /** Who makes or runs it: "OpenAI", "Your device". */
   maker: string | null
@@ -74,14 +75,14 @@ export const KNOWN_EFFORTS: Record<Effort, { label: string; about: string }> = {
 const LEVEL: Record<Effort, 1 | 2 | 3> = { low: 1, medium: 2, high: 3 }
 const isEffort = (e: unknown): e is Effort => e === 'low' || e === 'medium' || e === 'high'
 
-/** The agents that write with a model (built-in-agents.json: the ones with prompts). */
+/** The agents that write with a model: every one that calls backend/core/llm.py with its own name (agent="..."). */
 export const WRITES: Record<AgentKey, boolean> = {
   path_planning: true,
   tool_recommendation: true,
   calendar_optimization: true,
   adaptation: true,
+  reflection_analysis: true,
   pattern_recognition: false,
-  reflection_analysis: false,
 }
 
 const NO_LEVEL = 'No power level'
@@ -119,13 +120,6 @@ export function agentPower(agent: AgentKey, { prefs, catalogue, own, noAi }: Pow
       model: 'text-embedding-ada-002', maker: 'OpenAI', kind: 'embedding', short: 'ada-002 embeddings', tunable: false,
       about: 'Turns your goals and norms (as categories, never your words) into numbers, and finds people whose numbers are close. It writes nothing.',
       power: 0, powerWord: NO_LEVEL, powerAbout: 'It writes nothing, so there is no thinking effort to set.',
-    }
-  }
-  if (agent === 'reflection_analysis') {
-    return {
-      model: 'No language model', maker: null, kind: 'rules', short: 'Rules', tunable: false,
-      about: 'Counts and compares what you wrote and did. It doesn’t use a language model.',
-      power: 0, powerWord: NO_LEVEL, powerAbout: 'It uses no model, so there is no thinking effort to set.',
     }
   }
 
