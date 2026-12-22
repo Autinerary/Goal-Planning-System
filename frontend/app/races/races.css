@@ -348,3 +348,12 @@ html[data-view-energy="0"] .route-lane { background: none; }
   .race-stop[aria-pressed="true"] .race-marker, .race-tabs button[aria-pressed="true"] { outline: 2px solid Highlight; }
   .stone-road path:last-child { stroke: CanvasText; }
 }
+/* Your island, while three.js loads (island/IslandView.tsx and island.css take over). */
+.isl-stage-placeholder {
+  height: clamp(30rem, calc(100svh - var(--nav-h, 4rem) - 9.5rem), 54rem);
+  border-radius: 1.5rem;
+  background: linear-gradient(180deg, #d9f2fb 0%, #81cfeb 55%, #3fb5c9 100%);
+}
+@media (max-width: 47.99rem) {
+  .isl-stage-placeholder { height: clamp(31rem, calc(100svh - var(--nav-h, 4rem) - 13rem), 46rem); border-radius: 1.1rem; }
+}

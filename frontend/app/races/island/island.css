@@ -1,0 +1,276 @@
+/* Races > Island (IslandView.tsx). The look is the team's Hurtle 3D prototype's (public/preview/hurtle-3d.html):
+   paper cards over the island, Georgia for names, deep green for actions, sun gold for the step you're on. */
+.isl {
+  --isl-edge: clamp(10px, 1.6vw, 22px);
+  --isl-surface: #fffef5f5;
+  --isl-hud: #0d353af2;
+  --isl-sun: #ffd276;
+  --isl-type: #112f31;
+  --isl-quiet: #40605b;
+  --isl-pine: #125c46;
+  --isl-line: #c7d8cf;
+  --isl-shade: 0 7px 24px #0a3b522a, 0 1px 3px #063b462e;
+  color: var(--isl-type);
+  overflow-wrap: anywhere;
+}
+.isl :where(h2, h3, p, ol, ul) { margin: 0; padding: 0; }
+.isl :where(ol, ul) { list-style: none; }
+/* :where, so a button's own colours (the dark bar, the islands' names, Enter) win over this. */
+.isl :where(button, a) { font: inherit; color: inherit; }
+.isl :focus-visible { outline: 4px solid #6632c0; outline-offset: 3px; }
+.isl h2:focus, .isl h3:focus { outline: none; }
+
+.isl-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: clamp(30rem, calc(100svh - var(--nav-h, 4rem) - 9.5rem), 54rem);
+  border-radius: 1.5rem;
+  background: linear-gradient(180deg, #d9f2fb 0%, #81cfeb 55%, #3fb5c9 100%);
+  box-shadow: 0 10px 40px #0b3b4a22;
+}
+.isl-canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  cursor: grab; touch-action: none; user-select: none; outline-offset: -5px;
+}
+.isl-canvas.dragging { cursor: grabbing; }
+.isl-loading {
+  position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; pointer-events: none;
+  font: 700 1.25rem/1.2 Georgia, 'Times New Roman', serif; color: #0d3b46;
+}
+.isl-loading span { background: var(--isl-surface); padding: .7rem 1.2rem; border-radius: 2rem; box-shadow: var(--isl-shade); }
+
+/* The top: the island you're looking at, and Walk / Agents. */
+.isl-top {
+  position: absolute; z-index: 4; top: var(--isl-edge); left: var(--isl-edge); right: var(--isl-edge);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none;
+}
+.isl-top > * { pointer-events: auto; }
+.isl-chip, .isl-tools, .isl-camera {
+  background: var(--isl-surface); border: 1px solid #ffffffbe; box-shadow: var(--isl-shade);
+  border-radius: 2rem; backdrop-filter: blur(14px);
+}
+.isl-chip { display: grid; gap: .2rem; padding: .55rem 1.1rem .6rem; min-width: 0; }
+.isl-chip strong { font: 700 1.3rem/1 Georgia, 'Times New Roman', serif; letter-spacing: -.03em; }
+.isl-chip small { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: #37625e; font-weight: 740; }
+.isl-tools, .isl-camera { display: flex; align-items: center; gap: 2px; padding: 4px; flex-shrink: 0; }
+.isl-tools button, .isl-camera button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  min-width: 44px; min-height: 44px; padding: 0 .9rem; border: 0; border-radius: 2rem;
+  background: transparent; font-size: .92rem; font-weight: 650; cursor: pointer;
+}
+.isl-camera button { padding: 0; }
+.isl-tools button:hover, .isl-camera button:hover { background: #cde5da; }
+.isl-tools button[aria-pressed="true"] { background: #155a46; color: #fff; }
+.isl-rule { width: 22px; height: 1px; margin: 2px 0; background: #21493b36; }
+/* Standing at the right edge, like a map's: clear of the corner, where the app's own floating buttons are. */
+.isl-camera { position: absolute; z-index: 3; right: var(--isl-edge); top: 50%; transform: translateY(-50%); flex-direction: column; }
+
+/* Buttons on the island: the steps' numbers, the agents' bubbles, the other islands' names. */
+.isl-pins { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* Placed by IslandView (placePins), which hides what is off screen, behind the card or on another island. */
+.isl-pins > [hidden] { display: none !important; }
+.isl-pin, .isl-bubble, .isl-name { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; border: 0; will-change: transform; }
+.isl-pin {
+  width: 44px; height: 48px; margin: -48px 0 0 -22px; padding: 0 0 8px; background: transparent;
+  display: grid; place-items: center; font-weight: 800; font-size: 1.02rem; filter: drop-shadow(0 4px 3px #09293652);
+}
+.isl-pin > span {
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  color: var(--isl-type); background: var(--isl-surface); border: 2px solid #164e47; box-shadow: 0 1px 0 2px #fff9da;
+  font-variant-numeric: tabular-nums;
+}
+.isl-pin > span::after {
+  content: ''; position: absolute; top: 100%; width: 12px; height: 9px; background: #15483f;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.isl-pin[data-state="current"] > span { width: 41px; height: 41px; background: var(--isl-sun); box-shadow: 0 0 0 3px #fffdf4; }
+.isl-pin[data-state="done"] > span { background: #12593e; color: #fff; border-color: #fffded; }
+.isl-pin[data-state="done"] > span::after { background: #fffef2; }
+.isl-pin[data-state="locked"] > span { background: #e9ece6; color: #4d5f59; border-style: dashed; }
+.isl-pin:hover > span, .isl-pin:focus-visible > span { box-shadow: 0 0 0 4px #fffdf4, 0 0 0 7px #153d38; }
+.isl-pin:focus-visible { outline: none; }
+.isl-pin:is(:hover, :focus-visible)::before {
+  content: attr(data-label); position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 16rem; white-space: normal; text-align: center;
+  background: var(--isl-hud); color: #fff; border-radius: 9px; padding: .44rem .67rem; font-size: .83rem; font-weight: 600;
+}
+.isl-bubble {
+  display: grid; gap: .05rem; text-align: left; max-width: 12.5rem; padding: .42rem .7rem .48rem .62rem;
+  background: #fffef6; border-radius: .9rem; box-shadow: var(--isl-shade); border-left: 5px solid var(--paint, #27b3b8);
+  font-size: .8rem; line-height: 1.25; color: var(--isl-type);
+}
+.isl-bubble::after {
+  content: ''; position: absolute; left: 50%; top: 100%; margin-left: -7px; width: 14px; height: 8px;
+  background: #fffef6; clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.isl-bubble b { font: 700 .92rem/1.1 Georgia, 'Times New Roman', serif; }
+.isl-bubble:hover, .isl-bubble:focus-visible { background: #fff; outline-offset: 2px; }
+.isl-name {
+  display: grid; gap: .12rem; justify-items: center; padding: .35rem .8rem .4rem; border-radius: 1rem;
+  background: #0d353ad9; color: #fffdf3; box-shadow: var(--isl-shade); backdrop-filter: blur(8px);
+}
+.isl-name strong { font: 700 .98rem/1.05 Georgia, 'Times New Roman', serif; white-space: nowrap; }
+.isl-name small { font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: #c1ebe0; font-weight: 700; white-space: nowrap; }
+.isl-name[data-isle="clouded"] { background: #ffffffe6; color: #3b3560; }
+.isl-name[data-isle="clouded"] small { color: #6a6290; }
+.isl-name:hover { background: #0d483e; }
+/* An island off to one side: its name waits at the edge, pointing the way. */
+.isl-name[data-edge="left"] { padding-left: 1.75rem; }
+.isl-name[data-edge="right"] { padding-right: 1.75rem; }
+.isl-name[data-edge]::before {
+  content: ''; position: absolute; top: 50%; width: .5rem; height: .5rem;
+  border: solid currentColor; border-width: 0 2.5px 2.5px 0;
+}
+.isl-name[data-edge="left"]::before { left: .8rem; transform: translateY(-50%) rotate(135deg); }
+.isl-name[data-edge="right"]::before { right: .8rem; transform: translateY(-50%) rotate(-45deg); }
+/* A bubble moved aside to make room no longer points at its robot. */
+.isl-bubble[data-moved]::after { display: none; }
+
+/* The card: whatever the island shows, as a list you can use without the island. */
+.isl-card {
+  position: absolute; z-index: 3; left: var(--isl-edge); bottom: var(--isl-edge);
+  top: calc(var(--isl-edge) + 4.6rem);
+  width: clamp(20rem, 29vw, 25.5rem); max-width: calc(100% - var(--isl-edge) * 2);
+  overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  padding: .7rem 1.2rem 1rem; border-radius: 1.4rem; background: var(--isl-surface);
+  box-shadow: var(--isl-shade); backdrop-filter: blur(12px);
+}
+.isl-card[data-panel] { height: max-content; max-height: calc(100% - var(--isl-edge) * 2 - 4.6rem); top: auto; }
+.isl-fold {
+  position: absolute; top: .55rem; right: .55rem; display: grid; place-items: center;
+  width: 44px; height: 44px; border: 0; border-radius: 50%; background: #e4f0e7; cursor: pointer;
+}
+.isl-fold:hover { background: #cce4d6; }
+.isl-eyebrow { font-size: .74rem; line-height: 1.4; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: #29534d; min-height: 44px; display: flex; align-items: center; margin-right: 2.6rem; }
+.isl-card h2 { font: 700 1.75rem/1.08 Georgia, 'Times New Roman', serif; letter-spacing: -.03em; margin: .1rem 0 .5rem; text-wrap: balance; }
+.isl-lead { color: var(--isl-quiet); font-size: .96rem; margin-bottom: .8rem; text-wrap: pretty; }
+.isl-role { color: var(--isl-quiet); font-size: .88rem; font-weight: 650; margin-top: -.25rem; }
+.isl-callout { padding: .75rem .9rem; border-radius: 1rem; background: #eef5ea; margin: .5rem 0; font-size: .92rem; }
+.isl-receipt { margin: .4rem 0 .2rem; padding: .55rem .8rem; border-radius: 1rem; background: #e2f2e5; color: #17523d; font-size: .92rem; font-weight: 650; }
+.isl-receipt p { display: flex; gap: .4rem; align-items: center; }
+.isl-progress { width: 100%; height: .5rem; margin: .1rem 0 .8rem; accent-color: var(--isl-pine); }
+.isl-list { display: grid; gap: .45rem; }
+.isl-entry {
+  display: flex; align-items: center; gap: .65rem; width: 100%; padding: .5rem .7rem; min-height: 3.3rem; text-align: left;
+  background: #fff; border: 1.5px solid var(--isl-line); border-radius: 1rem; font-weight: 650; line-height: 1.3; cursor: pointer;
+}
+.isl-entry:hover { background: #f3f8ee; border-color: #739785; }
+.isl-entry[aria-current="step"] { background: #e7f5e7; border-color: var(--isl-pine); box-shadow: inset 0 0 0 1px var(--isl-pine); }
+.isl-entry[data-state="locked"] { color: #48635a; }
+.isl-stamp {
+  display: grid; place-items: center; flex-shrink: 0; width: 2.2rem; aspect-ratio: 1; border-radius: .8rem;
+  color: #144d46; background: #c6ede7; font-variant-numeric: tabular-nums;
+}
+.isl-entry[data-state="done"] .isl-stamp { background: #12593e; color: #fff; }
+.isl-entry[data-state="current"] .isl-stamp { background: var(--isl-sun); color: #153b3a; }
+.isl-entry[data-state="locked"] .isl-stamp { background: #e9ece6; }
+.isl-copy { flex: 1; min-width: 0; }
+.isl-hint { display: block; color: var(--isl-quiet); font-size: .8rem; font-weight: 500; margin-top: .15rem; }
+.isl-cta {
+  display: flex; align-items: center; justify-content: center; gap: .55rem; width: 100%; min-height: 48px; margin-top: .8rem;
+  border: 0; border-radius: 1rem; background: var(--isl-pine); color: #fff !important; font-weight: 700;
+  box-shadow: 0 3px 0 #073b2f; cursor: pointer; text-decoration: none; padding: 0 1rem;
+}
+.isl-cta:not(:disabled):hover { background: #0b4637; }
+.isl-cta:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+.isl-cta:disabled { background: #6f8f84; cursor: default; }
+.isl-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .6rem; }
+.isl-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem; flex: 1 1 auto; min-height: 44px;
+  padding: 0 .9rem; border-radius: 1rem; border: 1.5px solid #9fbdb0; background: #fff; font-weight: 650; text-decoration: none; cursor: pointer;
+}
+.isl-secondary:hover { background: #f3f8ee; }
+.isl-support { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
+.isl-support button {
+  display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: .2rem .7rem .2rem .25rem;
+  border: 0; border-radius: 2rem; background: #edf5ef; font-size: .84rem; font-weight: 650; cursor: pointer;
+}
+.isl-support button:hover { background: #dcece2; }
+.isl-under { margin-top: .5rem; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1rem .3rem; }
+.isl-under-left { justify-content: flex-start; margin-top: .2rem; }
+.isl-under button, .isl-under a {
+  display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; padding: 0 .6rem; border: 0; background: none;
+  font-size: .9rem; font-weight: 600; text-decoration: underline; text-underline-offset: .2rem; cursor: pointer;
+}
+.isl-isle-nav { display: flex; align-items: center; gap: .3rem; margin-right: 2.6rem; }
+.isl-isle-nav .isl-eyebrow { margin: 0; flex: 1; justify-content: center; text-align: center; }
+.isl-round { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: #e4f0e7; cursor: pointer; }
+.isl-round:hover:not(:disabled) { background: #cce4d6; }
+.isl-round:disabled { opacity: .35; cursor: default; }
+.isl-agent-head { display: flex; align-items: center; gap: .8rem; margin-bottom: .5rem; }
+.isl-agent-head h2 { margin: 0; }
+.isl-said { padding: .75rem .9rem; border-radius: 1rem; background: #f1f7f3; border: 1px solid #d5e6dc; }
+.isl-said-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .09em; font-weight: 750; color: #29534d; margin-bottom: .2rem !important; }
+.isl-roster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; margin-top: .8rem; }
+.isl-roster button {
+  display: flex; flex-direction: column; align-items: center; gap: .2rem; min-height: 44px; padding: .35rem .2rem;
+  border: 1.5px solid transparent; border-radius: .9rem; background: #f4f8f4; font-size: .78rem; font-weight: 650; cursor: pointer;
+}
+.isl-roster button[aria-pressed="true"] { border-color: var(--isl-pine); background: #e7f5e7; }
+.isl-agents .isl-entry { min-height: 3.6rem; }
+
+/* Closed card: your step, at the bottom. */
+.isl-objective {
+  position: absolute; z-index: 3; left: var(--isl-edge); bottom: var(--isl-edge);
+  display: flex; align-items: center; justify-content: space-between; gap: 1.1rem;
+  min-width: min(19rem, 100% - 2 * var(--isl-edge)); max-width: min(26rem, calc(100% - 2 * var(--isl-edge) - 13rem));
+  padding: .9rem 1rem .9rem 1.2rem; border: 1px solid #bad8c760; border-radius: 1.4rem;
+  background: var(--isl-hud); color: #fffdf3; text-align: left; box-shadow: var(--isl-shade); cursor: pointer; backdrop-filter: blur(15px);
+}
+.isl-objective:hover { background: #0d483e; }
+.isl-task { display: grid; gap: .25rem; min-width: 0; }
+.isl-kicker { font-size: .68rem; text-transform: uppercase; letter-spacing: .075em; color: #c1ebe0; font-weight: 750; }
+.isl-next { font: 700 1.3rem/1.12 Georgia, 'Times New Roman', serif; letter-spacing: -.018em; text-wrap: balance; }
+.isl-go { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--isl-sun); color: #153b3a; }
+
+/* "Enter: talk to Timekeeper", when you're next to something. And short messages. */
+.isl-near, .isl-hint-chip {
+  position: absolute; z-index: 3; left: 50%; transform: translateX(-50%);
+  font-size: .88rem; font-weight: 650; color: #fffef4; background: #073c45e6; border: 1px solid #ceeaff33;
+  border-radius: 2rem; box-shadow: 0 3px 15px #11474b24; max-width: min(28rem, 90%);
+}
+.isl-near { bottom: calc(var(--isl-edge) + 4.4rem); display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding: .4rem 1rem .4rem .45rem; cursor: pointer; }
+.isl-near kbd { flex-shrink: 0; white-space: nowrap; font: 700 .72rem/1 system-ui, sans-serif; background: var(--isl-sun); color: #153b3a; border-radius: .5rem; padding: .35rem .45rem; }
+.isl-near:hover { background: #0b4c57; }
+.isl[data-open] .isl-near { left: auto; right: var(--isl-edge); transform: none; }
+.isl-hint-chip { top: 5.2rem; padding: .5rem 1rem; text-align: center; pointer-events: none; }
+
+.isl-dialog {
+  color: var(--isl-type); background: #fffef8; width: min(calc(100% - 2rem), 27rem); border: 0; border-radius: 1.6rem;
+  box-shadow: 0 20px 80px #072d3766; padding: 1.6rem; max-height: 90svh;
+}
+.isl-dialog::backdrop { background: #0b363b78; }
+.isl-dialog h3 { font: 700 1.6rem/1.1 Georgia, 'Times New Roman', serif; margin-bottom: .8rem; }
+.isl-dialog ul { display: grid; gap: .55rem; font-size: .95rem; color: var(--isl-quiet); }
+.isl-dialog li { padding-left: 1rem; position: relative; }
+.isl-dialog li::before { content: ''; position: absolute; left: 0; top: .55em; width: .4rem; height: .4rem; border-radius: 50%; background: var(--isl-pine); }
+
+/* Phones: the card comes up from the bottom; the camera buttons go to the top right. */
+@media (max-width: 47.99rem) {
+  /* The whole stage on the first screen, under the page's title and the view switch. */
+  .isl-stage { height: clamp(31rem, calc(100svh - var(--nav-h, 4rem) - 13rem), 46rem); border-radius: 1.1rem; }
+  .isl-chip strong { font-size: 1.1rem; }
+  /* The words go, the names stay (for a screen reader). */
+  .isl-tools span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .isl-tools button { padding: 0; }
+  .isl-actions { flex-wrap: nowrap; }
+  .isl-secondary { padding: 0 .65rem; font-size: .9rem; }
+  .isl-card, .isl-card[data-panel] {
+    left: var(--isl-edge); right: var(--isl-edge); width: auto; top: auto;
+    max-height: min(56%, calc(100% - 9rem)); padding: .5rem 1rem .8rem;
+  }
+  .isl-card h2 { font-size: 1.45rem; }
+  .isl[data-open] .isl-camera { display: none; }
+  .isl-objective { right: var(--isl-edge); max-width: none; bottom: calc(var(--isl-edge) + 3.6rem); }
+  .isl-camera { left: 50%; right: auto; top: auto; bottom: var(--isl-edge); transform: translateX(-50%); flex-direction: row; }
+  .isl-rule { width: 1px; height: 22px; margin: 0 2px; }
+  .isl-near { bottom: calc(var(--isl-edge) + 9.2rem); }
+  .isl[data-open] .isl-near { right: auto; left: 50%; transform: translateX(-50%); bottom: auto; top: 4.8rem; }
+  .isl-bubble { max-width: 9.5rem; font-size: .74rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isl-cta:not(:disabled):active { transform: none; }
+}
+html[data-reduce-motion="on"] .isl-cta:not(:disabled):active { transform: none; }
