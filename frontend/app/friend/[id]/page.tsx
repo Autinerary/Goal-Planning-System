@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Trophy, Calendar as CalIcon, Sparkles, Send, X, CheckCircle2, Link as LinkIcon, MessageSquare, Loader2 } from 'lucide-react'
+import { ArrowLeft, Trophy, Calendar as CalIcon, GitCompare, Send, X, CheckCircle2, Link as LinkIcon, MessageSquare, Loader2 } from 'lucide-react'
 
 interface Profile {
   id: string
@@ -175,7 +175,7 @@ export default function FriendProfilePage() {
               href={`/compare/${friendId}`}
               className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg flex items-center gap-2"
             >
-              <Sparkles className="w-4 h-4" />
+              <GitCompare className="w-4 h-4" aria-hidden="true" />
               Compare side-by-side
             </Link>
           )}

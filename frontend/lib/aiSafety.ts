@@ -109,20 +109,22 @@ export type AnswerSource = {
 }
 
 /** The lines of "About this answer", in order. */
-export function aboutAnswer(source: AnswerSource, safety: Safety | null): string[] {
+export function aboutAnswer(source: AnswerSource, safety: Safety | null, style: 'detail' | 'chat' = 'detail'): string[] {
   const lines: string[] = []
-  const model = source.model ? ` (${source.model})` : ''
+  const model = style === 'detail' && source.model ? ` (${source.model})` : ''
   lines.push(source.agent
     ? `Written by AI${model} for your agent “${source.agent}”, from its instructions and what you wrote.`
     : `Written by AI${model}, from what you wrote${source.onDevice ? '' : ' and what you chose to share'}.`)
   if (safety?.by === 'device') {
-    lines.push('It was checked for safety before you saw it, on your own device, by your own model: your words didn’t go anywhere else. A model on a phone or laptop catches a little less than our check in the cloud.')
+    lines.push(style === 'chat'
+      ? 'The safety check ran on your device. It can miss more than the online check.'
+      : 'It was checked for safety before you saw it, on your own device, by your own model: your words didn’t go anywhere else. A model on a phone or laptop catches a little less than our check in the cloud.')
   } else if (source.onDevice) {
     lines.push('It ran on your own device, and only our own rules checked it there: your words didn’t go anywhere else. If a message sounds like you may be in danger, the crisis lines are still shown.')
   } else if (safety?.by === 'openai') {
     lines.push('It was checked for safety before you saw it.')
   } else if (safety?.by === 'rules') {
-    lines.push('Only our own rules checked it, because your words went to your own model and nowhere else.')
+    lines.push(style === 'chat' ? 'Only Hurtle’s safety rules checked this reply.' : 'Only our own rules checked it, because your words went to your own model and nowhere else.')
   } else if (safety?.by === 'unavailable') {
     lines.push('The safety check couldn’t run this time, so only our own rules checked it.')
   }

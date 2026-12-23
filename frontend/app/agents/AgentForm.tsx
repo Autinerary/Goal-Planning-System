@@ -84,15 +84,14 @@ export default function AgentForm({ agent, onSave, onCancel, heading, note }: {
         <label className="flex items-start gap-2">
           <input type="radio" name="agent-runs-on" className="mt-1" checked={draft.runsOn === 'device'} onChange={() => set({ runsOn: 'device' })} />
           <span>
-            <span className="font-medium">On my device</span>, with my own small open model. Nothing it reads or writes leaves this
-            device. Set it up in <Link href="/settings/models" className="underline">Use my own model</Link>.
+            <span className="font-medium">On my device.</span> Messages and replies stay here.{' '}
+            <Link href="/settings/models" className="underline">Set up this device</Link>.
           </span>
         </label>
         <label className="flex items-start gap-2">
           <input type="radio" name="agent-runs-on" className="mt-1" checked={draft.runsOn === 'cloud'} onChange={() => set({ runsOn: 'cloud' })} />
           <span>
-            <span className="font-medium">On our cloud model</span>. Stronger, but what it can see, and what you write to it, go
-            to the AI company that runs that model.
+            <span className="font-medium">Online.</span> My messages and the information I allow are sent to the AI provider.
           </span>
         </label>
       </fieldset>

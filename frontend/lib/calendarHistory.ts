@@ -38,6 +38,13 @@ export async function syncCalendarChange(before: EditableCalendarTask[], after: 
   }
 }
 
+// An addition from the crew belongs in every undo snapshot, not just the
+// current week. Otherwise undoing an unrelated drag would delete that task.
+const calendarListeners = new Set<(owner: string, task: EditableCalendarTask) => void>()
+export function calendarTaskSaved(owner: string, task: EditableCalendarTask) {
+  calendarListeners.forEach(receive => receive(owner, task))
+}
+
 export function useCalendarHistory(userId?: string, authLoading = false) {
   const [tasks, setTasks] = useState<EditableCalendarTask[]>([])
   const [past, setPast] = useState<EditableCalendarTask[][]>([])
@@ -47,9 +54,21 @@ export function useCalendarHistory(userId?: string, authLoading = false) {
   const [ready, setReady] = useState(false)
   const locked = useRef(false)
   const generation = useRef(0)
+  const owner = useRef<string>()
+  const additions = useRef<EditableCalendarTask[]>([])
   const storageKey = `calendarAddedTasks:${userId || 'guest'}`
+  const mergeAdditions = () => {
+    const incoming = additions.current.splice(0)
+    if (!incoming.length) return
+    const merge = (items: EditableCalendarTask[]) => [...items.filter(item => !incoming.some(t => t.id === item.id)), ...incoming]
+    setTasks(merge)
+    setPast(snapshots => snapshots.map(merge))
+    setFuture(snapshots => snapshots.map(merge))
+  }
   useEffect(() => {
     const current = ++generation.current
+    owner.current = storageKey
+    additions.current = []
     setReady(false)
     setTasks([])
     setPast([])
@@ -58,6 +77,13 @@ export function useCalendarHistory(userId?: string, authLoading = false) {
     locked.current = false
     setBusy(false)
     if (authLoading) return
+    let loading = true
+    const receive = (owner: string, task: EditableCalendarTask) => {
+      if (owner !== userId) return
+      additions.current = [...additions.current.filter(t => t.id !== task.id), task]
+      if (!locked.current && !loading) mergeAdditions()
+    }
+    calendarListeners.add(receive)
     const load = async () => {
       try {
         let loaded: EditableCalendarTask[]
@@ -73,13 +99,23 @@ export function useCalendarHistory(userId?: string, authLoading = false) {
         }
         if (generation.current !== current) return
         setTasks(loaded)
+        loading = false
+        mergeAdditions()
         setReady(true)
       } catch (failure) {
-        if (generation.current === current) setError(failure instanceof Error ? failure.message : 'Calendar could not be loaded.')
+        if (generation.current !== current) return
+        // We can display individually confirmed additions even if we don't
+        // have the rest of the calendar. Don't enable edits to a partial list.
+        loading = false
+        mergeAdditions()
+        setError(failure instanceof Error ? failure.message : 'Calendar could not be loaded.')
       }
     }
     void load()
-    return () => { generation.current++ }
+    return () => {
+      generation.current += 1
+      calendarListeners.delete(receive)
+    }
   }, [userId, authLoading, storageKey])
   const change = async (next: EditableCalendarTask[], direction: 'edit' | 'undo' | 'redo' = 'edit') => {
     if (!ready || authLoading || locked.current) {
@@ -100,8 +136,9 @@ export function useCalendarHistory(userId?: string, authLoading = false) {
       try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch {}
       return true
     } catch (failure) { if (generation.current === current) setError(failure instanceof Error ? failure.message : 'Calendar change failed.'); return false }
-    finally { if (generation.current === current) { locked.current = false; setBusy(false) } }
+    finally { if (generation.current === current) { locked.current = false; mergeAdditions(); setBusy(false) } }
   }
-  return { tasks, change, busy: busy || !ready, error, canUndo: past.length > 0, canRedo: future.length > 0,
+  const current = !authLoading && owner.current === storageKey
+  return { tasks: current ? tasks : [], change, ready: current && ready, busy: !current || busy || !ready, error: current ? error : '', canUndo: current && past.length > 0, canRedo: current && future.length > 0,
     undo: () => past.length && change(past[past.length - 1], 'undo'), redo: () => future.length && change(future[future.length - 1], 'redo') }
 }

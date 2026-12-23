@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { Loader2, Save, Sparkles } from 'lucide-react'
+import { Loader2, Save, Share2 } from 'lucide-react'
 import BackButton from '../components/BackButton'
 import { usePreferences } from '../context/usePreferences'
 import { ABOUT_ME_MAX, ABOUT_ME_SECTIONS, type AboutMe, type AboutMeSection } from '@/lib/aboutMe'
@@ -86,7 +86,7 @@ export default function AboutMePage() {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 id="share-heading" className="flex items-center gap-2 font-semibold text-slate-900">
-                    <Sparkles className="h-4 w-4 text-indigo-700" aria-hidden="true" /> Share with the assistant
+                    <Share2 className="h-4 w-4 text-indigo-700" aria-hidden="true" /> Share with the assistant
                   </h2>
                   <p id="share-help" className="mt-1 text-sm text-slate-700">
                     When this is on, the{' '}

@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { backendAuthHeaders } from '@/lib/backendAuth'
-import { withoutHiddenGoals } from '@/lib/hiddenGoals'
-import { fetchWithTimeout, isTimeout } from '@/lib/backendTimeout'
+import { useAgentPath } from '../context/AgentPathContext'
+import { CrewButton, useCrew } from '../crew/Crew'
+import Island from '../crew/Island'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { TrendingUp, Target, Users, Lock, Loader2, ChevronDown, ChevronRight, Settings, Map, RotateCcw, Quote, GitCompare, Save, Compass, Lightbulb, MapPin, Store } from 'lucide-react'
@@ -12,8 +12,7 @@ import LifeStatsCard from '../components/LifeStatsCard'
 import StreakBadge from '../components/StreakBadge'
 import FirstRunIntro from '../components/FirstRunIntro'
 import { useDisclosure } from '@/lib/disclosure'
-import { computeOverallProgress, computeRaceProgress, fetchCompletedMilestoneIds } from '@/lib/raceProgress'
-import { routeSteps } from '@/lib/raceRoads'
+import { computeOverallProgress, computeRaceProgress } from '@/lib/raceProgress'
 import { saveSnapshot } from '@/lib/pathSnapshots'
 import { goHubHref } from '@/lib/serviceHub'
 import { listServerPaths, activateServerPath, type ServerPathSummary } from '@/lib/serverPaths'
@@ -42,23 +41,9 @@ import { parentViewOn } from '@/lib/parentView'
 import TodayFocus from '../components/TodayFocus'
 import { todayViewOn } from '@/lib/todayView'
 import RoutePostcard from './RoutePostcard'
+import TrailStamp from '../components/brand/TrailStamp'
 import { displayFont } from '../fonts'
 import './path.css'
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-
-interface PathData {
-  id: string
-  userId: string
-  path?: any
-  races?: any[]
-  milestones?: any[]
-  recommendations?: any
-  schedule?: any[]
-  explanations?: string[]
-  agentResponses?: any[]
-  userProfile?: any
-}
 
 export default function PathView() {
   const router = useRouter()
@@ -72,14 +57,18 @@ export default function PathView() {
   // Display (Riipen Labs, Group 26: "Personalize" as a toggle on the home page).
   const display = useDisplayToggle()
   const [showPathOptions, setShowPathOptions] = useState(false)
+  const [visiting, setVisiting] = useState<string | null>(null)
 
-  const [pathData, setPathData] = useState<PathData | null>(null)
+  // One active plan and one progress snapshot for both the game and Path.
+  const { payload: pathData, loading, error, refresh: reloadPath } = useAgentPath()
+  const crew = useCrew()
+  const isLoadingPath = loading && !pathData
   // The Today view (lib/todayView.ts): in Simplified View, one thing at a time, for someone planning for themselves
   // whose norms include ADHD, or anyone who turned it on in Settings. The parent view comes first for a parent.
   const todayLayout = isSimple && !parentLayout && todayViewOn(prefs, (pathData as any)?.userProfile?.barrierTypes)
-  const [isLoadingPath, setIsLoadingPath] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [completedMilestoneIds, setCompletedMilestoneIds] = useState<Set<string>>(new Set())
+  const [switchError, setSwitchError] = useState('')
+  const loadError = switchError || (error ? 'Could not load your path. Check your connection and try again.' : '')
+  const completedMilestoneIds = crew?.done ?? new Set<string>()
   const [showResetConfirm, setShowResetConfirm] = useState(false)
   const [savedSnapshotName, setSavedSnapshotName] = useState<string | null>(null)
   const [serverPaths, setServerPaths] = useState<ServerPathSummary[]>([])
@@ -114,90 +103,6 @@ export default function PathView() {
     }
     router.push('/onboarding')
   }
-  // Real milestone completions (race_progress) — used to compute how much
-  // progress the user has actually made on each race. Refetches when the tab
-  // regains focus so returning from the Races page shows fresh numbers.
-  useEffect(() => {
-    if (!supabaseUser?.id) return
-    let cancelled = false
-    const load = async () => {
-      const ids = await fetchCompletedMilestoneIds()
-      if (!cancelled) setCompletedMilestoneIds(ids)
-    }
-    load()
-    const onFocus = () => { load() }
-    const onVisible = () => { if (document.visibilityState === 'visible') load() }
-    window.addEventListener('focus', onFocus)
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      cancelled = true
-      window.removeEventListener('focus', onFocus)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [supabaseUser?.id])
-
-  // Fetch AI-generated path on mount.
-  useEffect(() => {
-    let cancelled = false
-    const fetchPath = async () => {
-      const pathId = supabaseUser?.user_metadata?.path_id
-      const userId = supabaseUser?.id
-      // Goals taken out in "Your Goals, Dreams & Obstacles" stay in the plan,
-      // and no page shows them (lib/hiddenGoals.ts); the Path showed them.
-      const show = (payload: any) => { if (!cancelled) setPathData(payload ? withoutHiddenGoals(payload) : null) }
-
-      try {
-        // 1. Same-origin Supabase route FIRST. This is always reachable (part
-        //    of the Next.js app) and holds the path the backend already wrote,
-        //    so the Path renders even when FastAPI is asleep/down (Render free
-        //    tier sleeps) or not running locally — matching AgentPathContext.
-        //    An answer with no plan (payload: null) means there is none: the
-        //    backend isn't asked as well, so people with no plan don't wait for
-        //    it to wake. Only a network error or a 5xx falls back.
-        let fallBack = false
-        try {
-          // The session's token goes too, in case the cookie isn't read.
-          const meRes = await fetchWithAuth('/api/me/path', { cache: 'no-store', headers: await backendAuthHeaders() })
-          if (meRes.ok) {
-            const json = await meRes.json()
-            show(json?.payload || null)
-            return
-          }
-          fallBack = meRes.status >= 500
-        } catch {
-          fallBack = true
-        }
-        if (!fallBack) return
-
-        // 2. FastAPI fallback, bounded: it can take over a minute to wake
-        //    (lib/backendTimeout.ts).
-        let response: Response | null = null
-        if (pathId) {
-          response = await fetchWithTimeout(`${API_URL}/api/onboarding/path/${pathId}`, { headers: await backendAuthHeaders() })
-        }
-        if ((!response || !response.ok) && userId) {
-          response = await fetchWithTimeout(`${API_URL}/api/onboarding/user/${userId}/path`, { headers: await backendAuthHeaders() })
-        }
-
-        if (response && response.ok) {
-          show(await response.json())
-        }
-        // No path anywhere yet → leave pathData null; the view shows honest
-        // empty states rather than a scary "backend down" banner.
-      } catch (err) {
-        // Only reached if BOTH Supabase and FastAPI are unreachable.
-        if (!cancelled) setLoadError(isTimeout(err)
-          ? 'Your path is taking longer than usual to load. Please try again in a minute.'
-          : 'Could not load your path. Check your connection.')
-      } finally {
-        if (!cancelled) setIsLoadingPath(false)
-      }
-    }
-
-    fetchPath()
-    return () => { cancelled = true }
-  }, [supabaseUser])
-
   // Load the user's saved paths for the multi-path switcher.
   useEffect(() => {
     if (!supabaseUser?.id) return
@@ -208,31 +113,17 @@ export default function PathView() {
     return () => { cancelled = true }
   }, [supabaseUser?.id, pathData?.id])
 
-  // After an accepted suggested change (Adaptation, STEP 73), show the plan as it is now.
-  const reloadPath = async () => {
-    if (!pathData?.id) return
-    try {
-      const res = await fetchWithTimeout(`${API_URL}/api/onboarding/path/${pathData.id}`, { cache: 'no-store', headers: await backendAuthHeaders() })
-      if (res.ok) setPathData(withoutHiddenGoals(await res.json()))
-    } catch {
-      /* the plan on screen stays; the next visit reads it again */
-    }
-  }
-
   // Switch the active path and reload it into the view.
   const handleSwitchPath = async (newPathId: string) => {
     const userId = supabaseUser?.id
     if (!userId || !newPathId) return
     setSwitchingPath(true)
+    setSwitchError('')
     try {
-      await activateServerPath(userId, newPathId)
-      const res = await fetchWithTimeout(`${API_URL}/api/onboarding/path/${newPathId}`, { cache: 'no-store', headers: await backendAuthHeaders() })
-      if (res.ok) {
-        setPathData(withoutHiddenGoals(await res.json()))
-        setServerPaths((prev) => prev.map((p) => ({ ...p, isActive: p.pathId === newPathId })))
-      }
-    } catch (e) {
-      setLoadError(isTimeout(e) ? 'Switching plans is taking longer than usual. Please try again in a minute.' : 'That plan couldn’t be opened just now. Please try again.')
+      if (!await activateServerPath(userId, newPathId)) throw new Error('Could not activate path')
+      await reloadPath()
+    } catch {
+      setSwitchError('That plan couldn’t be opened just now. Please try again.')
     } finally {
       setSwitchingPath(false)
     }
@@ -263,7 +154,12 @@ export default function PathView() {
 
   // Keep the step shown at home in sync with the real route, including old
   // plans whose steps only live inside their races.
-  const pathMilestones = routeSteps(pathData?.milestones || pathData?.path?.milestones || [], supabaseUser ? pathData?.races : [])
+  const pathMilestones = crew?.plan.steps ?? []
+  // A visit from Simple changes this card only, never the saved view. Parent,
+  // Today and Plain keep their existing presentation and the manual shortcuts.
+  const canVisit = crew?.available && !parentLayout && !todayLayout && !crew.plain && !!crew.goal
+  const island = canVisit && (!isSimple || visiting === crew.scope)
+  const progressKnown = !pathMilestones.length || !!crew?.done
   // A generated list position is neither a life area nor a milestone's race ID.
   const goals: { id?: string; name?: string; goal?: string; category?: string; progress?: number }[] = pathData?.races?.length
     ? pathData.races
@@ -271,17 +167,18 @@ export default function PathView() {
   const races = goals.map((goal, i) => {
     const name = goal.name || goal.goal || `Goal ${i + 1}`
     return {
-      id: goal.id || `race_${i + 1}`,
+      key: goal.id ? `saved:${goal.id}` : `position:${i}`,
+      id: goal.id,
       name,
       category: goal.category,
       savedProgress: goal.progress,
-      progress: computeRaceProgress({ id: goal.id, name }, pathMilestones, completedMilestoneIds),
+      progress: progressKnown ? computeRaceProgress({ id: goal.id, name }, pathMilestones, completedMilestoneIds) : null,
     }
   })
 
   // A clear "step one" (Riipen Labs, Group 3): the first step of the plan not
   // done yet, shown first.
-  const nextMilestone = pathMilestones.find((m) => !completedMilestoneIds.has(m.id))
+  const nextMilestone = island ? crew.progress?.next : pathMilestones.find((m) => !completedMilestoneIds.has(m.id))
   const doneSteps = pathMilestones.filter((m) => completedMilestoneIds.has(m.id)).length
   const planFromTemplates = pathMilestones.length > 0 && pathMilestones.every(m => m.nameSource === 'template')
   const hasGeneratedSteps = pathMilestones.some(m => m.nameSource === 'generated')
@@ -410,6 +307,12 @@ useEffect(() => {
             </div>
           </div>
           <div className="flex max-w-full flex-wrap items-center gap-1.5 [&>button]:min-h-[44px] [&>button]:bg-white max-sm:[&>button]:px-2 max-sm:[&>button>svg]:hidden">
+            {canVisit && isSimple && (
+              <button type="button" className="crew-call island-visit" aria-expanded={!!island}
+                onClick={() => setVisiting(island ? null : crew.scope)}>
+                <TrailStamp place="/path" />{island ? 'Back to steps' : 'Visit your island'}
+              </button>
+            )}
             {/* Simple / Full view toggle (progressive disclosure override) */}
             <button
               data-tour="simplify"
@@ -448,6 +351,7 @@ useEffect(() => {
             <div className="surface mb-5 grid gap-1 rounded-xl p-2 text-sm text-slate-700 sm:grid-cols-2 lg:grid-cols-4 [&>*]:flex [&>*]:min-h-[44px] [&>*]:items-center [&>*]:gap-2 [&>*]:rounded-lg [&>*]:px-3 [&>*]:text-left">
               <button
                 type="button"
+                disabled={!pathData || !progressKnown || crew?.progressError}
                 onClick={() => {
                   const snap = saveSnapshot(`${userName}'s Path, ${new Date().toLocaleDateString()}`, {
                     ultimateDream,
@@ -480,27 +384,40 @@ useEffect(() => {
         {display.open && <DisplayPanel onClose={display.close} />}
 
         {/* ── No plan yet (setup skipped, Riipen Labs, Group 33): its step one ── */}
-        {!isLoadingPath && !pathData && <NoPlanYet variant="card" />}
+        {!isLoadingPath && !pathData && !loadError && <NoPlanYet variant="card" />}
+        {loadError && <button className="crew-call" onClick={() => { setSwitchError(''); void reloadPath() }}>Try again</button>}
+        {crew?.progressError ? <div className="surface mb-4 rounded-xl p-4" role="status">
+          Couldn’t check progress. {crew.done ? 'Showing your last confirmed steps.' : ''} <button className="crew-call" onClick={crew.retry}>Check again</button>
+        </div> : !progressKnown && <p role="status">Checking your progress…</p>}
 
         {/* ── The Today view (lib/todayView.ts): one thing today, in place of the rest of this page ── */}
-        {todayLayout && pathData && (
+        {todayLayout && pathData && progressKnown && (
           <TodayFocus nextStep={nextMilestone} stepsDone={doneSteps} stepsTotal={pathMilestones.length} chosenInSettings={prefs.todayView === true} />
         )}
 
         {/* ── Your next step: the clear "step one" ── */}
-        {pathMilestones.length > 0 && !todayLayout && (
-          <section aria-labelledby="next-step-heading" className="surface path-next mb-5 rounded-2xl">
+        {pathMilestones.length > 0 && !todayLayout && (island || progressKnown) && (
+          <section aria-labelledby="next-step-heading" className={`surface path-next mb-5 rounded-2xl ${island ? 'path-island' : ''}`}>
+            {island && <Island key={crew.scope} crew={crew} />}
             <div className="min-w-0">
               <h2 id="next-step-heading" className="font-bold text-indigo-800">
-                {nextMilestone ? (parentLayout ? 'Your next step together' : 'Your next step') : 'Every step done'}
+                {!progressKnown ? 'Your crew' : nextMilestone ? (parentLayout ? 'Your next step together' : 'Your next step') : 'Every step done'}
               </h2>
-              {nextMilestone ? (
+              {!progressKnown ? <p>Choose a robot while we check your progress.</p> : nextMilestone ? (
                 <>
-                  <p className="path-step-name mt-2 text-slate-900">{nextMilestone.name || nextMilestone.title || 'Your next milestone'}</p>
-                  <Link href={`/milestones/${encodeURIComponent(nextMilestone.id)}`} className="plan-action mt-4">
-                    Open this step <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                  <details className="mt-1 text-sm text-slate-700" open={!isSimple}>
+                  <p className="path-step-name mt-2 text-slate-900" data-no-i18n="true">{nextMilestone.name || nextMilestone.title || 'Your next milestone'}</p>
+                  {island && nextMilestone.description && <p className="mt-3 text-slate-700" data-no-i18n="true">{nextMilestone.description}</p>}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {island && !crew.progressError && <button className="plan-action" onClick={() => crew.open('path_planning', 'finish', nextMilestone.id)}>Finish step</button>}
+                    <Link href={`/milestones/${encodeURIComponent(nextMilestone.id)}`} className={island ? 'crew-call' : 'plan-action'}>
+                      Open this step <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+                  {island && <div className="crew-choices mt-3">
+                    <CrewButton id="calendar_optimization" action="schedule" stepId={nextMilestone.id}>Set a time</CrewButton>
+                    <CrewButton id="adaptation" action="change" stepId={nextMilestone.id}>Make it smaller</CrewButton>
+                  </div>}
+                  <details className="mt-1 text-sm text-slate-700" open={!isSimple && !island}>
                     <summary className="w-fit cursor-pointer py-3 font-bold text-indigo-800 hover:underline">Help and suggestions</summary>
                     <p>Open the step for instructions and tools. <Define term="milestone" ask /></p>
                     <Link href="/recommend-choices" data-tour="ai-suggestions" className="inline-flex min-h-[44px] items-center gap-1 font-bold text-indigo-800 underline underline-offset-2">
@@ -513,7 +430,10 @@ useEffect(() => {
                   </details>
                 </>
               ) : (
-                <p className="path-step-name mt-2 text-slate-900">You finished your plan.</p>
+                <>
+                  <p className="path-step-name mt-2 text-slate-900">{island ? 'You finished this goal.' : 'You finished your plan.'}</p>
+                  {island && <div className="mt-3"><CrewButton id="reflection_analysis" action="journal">Remember this moment</CrewButton></div>}
+                </>
               )}
               {/* Keep the source visible even when the help is closed. */}
               {(planFromTemplates || hasGeneratedSteps) && (
@@ -523,8 +443,8 @@ useEffect(() => {
                 </p>
               )}
             </div>
-            <RoutePostcard done={doneSteps} total={pathMilestones.length}
-              next={nextMilestone ? pathMilestones.indexOf(nextMilestone) + 1 : undefined} />
+            {!island && <RoutePostcard done={doneSteps} total={pathMilestones.length}
+              next={nextMilestone ? pathMilestones.indexOf(nextMilestone) + 1 : undefined} />}
           </section>
         )}
 
@@ -575,7 +495,7 @@ useEffect(() => {
              simple view leaves it out, with the dashboard below: Simplify
              changed only the top of the page (Riipen Labs, Group 31). Now
              the simple Path is your next step, four Quick Links and one card. ── */}
-        {!isSimple && (
+        {!isSimple && !island && progressKnown && (
         <div className="pref-gamify mb-5 flex items-start gap-3 border-l-2 border-indigo-400 px-4 py-1">
           <Quote className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
           <p className="max-w-3xl leading-snug text-slate-700">{motivationalQuote}</p>
@@ -608,7 +528,7 @@ useEffect(() => {
               <>
                 <ul className="divide-y divide-slate-200">
                   {races.map(race => (
-                    <li key={race.id}>
+                    <li key={race.key}>
                       <Link href="/races" className="block min-h-[44px] py-3 text-slate-800 hover:text-indigo-800">
                         <span className="flex items-baseline justify-between gap-3">
                           <span>{race.name}</span>

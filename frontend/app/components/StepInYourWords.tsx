@@ -102,9 +102,8 @@ export default function StepInYourWords({ milestoneId, name, description, edited
         />
       </label>
       <p className="text-xs text-slate-600">
-        Your words replace the planner&apos;s everywhere in your plan, and you can go back to the original. Steps you
-        write can also go into your own model&apos;s training set, if you choose them in{' '}
-        <Link href="/settings/models/training-set" className="underline">Build my training set</Link>.
+        Your wording changes everywhere on this plan. You can restore the original. You can also{' '}
+        <Link href="/settings/models/training-set" className="underline">choose steps for personal AI training</Link> in Settings.
       </p>
       <div className="flex gap-2">
         <button type="submit" disabled={saving || draftName.trim().length < 2} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">

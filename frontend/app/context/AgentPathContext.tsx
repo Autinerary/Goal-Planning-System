@@ -4,12 +4,9 @@
  * AgentPathContext
  * Single source of truth for the multi-agent path payload on the frontend.
  *
- * Loads `GET /api/onboarding/user/{user_id}/path` (or `/api/onboarding/path/{path_id}`
- * when `path_id` is on the auth user's metadata) and exposes a per-agent slice
- * so every page can render real agent output without re-fetching.
- *
- * All slices fall back to `undefined` when no path exists, so pages can keep
- * their existing mock data as a graceful default.
+ * Loads the active plan from /api/me/path. Only a failed request or a server
+ * error warrants a fallback to the onboarding service. When there is no
+ * plan, the slices are undefined and pages can show their empty states.
  */
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react'
@@ -75,21 +72,25 @@ export function AgentPathProvider({ children }: { children: ReactNode }) {
   // The load whose answer counts: an answer to an earlier one (another account's, or a plan since replaced) is
   // dropped, and whose plan is on screen, so another account's is never left showing while this one's loads.
   const generation = useRef(0)
-  const shownFor = useRef<string | null>(null)
+  const owner = supabaseUser?.id || null
+  const activeOwner = useRef<string | null>(null)
+  // This must be state: a fast response with no plan may batch both loading
+  // updates and leave payload null. A ref alone won't publish that result.
+  const [shownFor, setShownFor] = useState<string | null>(null)
 
   const load = async () => {
+    if (activeOwner.current !== owner) return
     const run = ++generation.current
+    setShownFor(owner)
     if (!supabaseUser) {
-      shownFor.current = null
       setPayload(null)
+      setLoading(false)
+      setError(null)
       return
     }
     const pathId = supabaseUser.user_metadata?.path_id
     const userId = supabaseUser.id
-    if (shownFor.current !== userId) {
-      shownFor.current = userId
-      setPayload(null)
-    }
+    if (shownFor !== userId) setPayload(null)
     setLoading(true)
     setError(null)
     const show = (next: AgentPathPayload | null) => {
@@ -111,7 +112,8 @@ export function AgentPathProvider({ children }: { children: ReactNode }) {
         const meRes = await fetch('/api/me/path', { cache: 'no-store', credentials: 'include', headers: authHeaders })
         if (meRes.ok) {
           const json = await meRes.json()
-          show((json?.payload as AgentPathPayload) || null)
+          const next = json?.payload as AgentPathPayload | null
+          show(next && json.path_id ? { ...next, id: json.path_id } : next || null)
           return
         }
         fallBack = meRes.status >= 500
@@ -151,27 +153,36 @@ export function AgentPathProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
+    activeOwner.current = owner
     load()
+    return () => {
+      activeOwner.current = null
+      generation.current += 1
+    }
     // Re-run when the user changes OR when a new path_id is written to
     // supabase metadata (i.e. immediately after a fresh onboarding).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supabaseUser?.id, supabaseUser?.user_metadata?.path_id])
+  }, [owner, supabaseUser?.user_metadata?.path_id])
 
+  // Do not expose the previous account's plan, even for the render before
+  // the load effect above runs. This also scopes any open crew conversation.
+  const current = shownFor === owner
+  const active = current ? payload : null
   const value = useMemo<AgentPathContextValue>(
     () => ({
-      payload,
-      loading,
-      error,
+      payload: active,
+      loading: !current || loading,
+      error: current ? error : null,
       refresh: load,
-      patternRecognition: pickAgent(payload, 'pattern_recognition'),
-      pathPlanning: pickAgent(payload, 'path_planning'),
-      toolRecommendation: pickAgent(payload, 'tool_recommendation'),
-      calendarOptimization: pickAgent(payload, 'calendar_optimization'),
-      reflectionAnalysis: pickAgent(payload, 'reflection_analysis'),
-      adaptation: pickAgent(payload, 'adaptation'),
+      patternRecognition: pickAgent(active, 'pattern_recognition'),
+      pathPlanning: pickAgent(active, 'path_planning'),
+      toolRecommendation: pickAgent(active, 'tool_recommendation'),
+      calendarOptimization: pickAgent(active, 'calendar_optimization'),
+      reflectionAnalysis: pickAgent(active, 'reflection_analysis'),
+      adaptation: pickAgent(active, 'adaptation'),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [payload, loading, error]
+    [active, current, loading, error, supabaseUser?.id, supabaseUser?.user_metadata?.path_id]
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

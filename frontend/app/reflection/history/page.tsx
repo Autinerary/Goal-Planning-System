@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import BackButton from '../../components/BackButton'
 import axios from 'axios'
-import { ChevronLeft, Calendar, ChevronDown, ChevronUp, Smile, Meh, Frown, Loader2, Upload, Sparkles, X } from 'lucide-react'
+import { ChevronLeft, Calendar, ChevronDown, ChevronUp, Smile, Meh, Frown, Loader2, Upload, ClipboardList, X } from 'lucide-react'
 import { buildMotivationReport, MOTIVATION_META } from '@/lib/motivation'
 import { detectPatterns, MIN_ENTRIES_FOR_PATTERNS, type DetectedPattern } from '@/lib/reflection-patterns'
 import { createClient } from '@/lib/supabase/client'
@@ -147,7 +147,7 @@ export default function JournalHistory() {
     // The entries that didn't save stay in the box, so trying again sends only those.
     const failed: string[] = []
     for (const [i, text] of entries.entries()) {
-      if (where.route === 'device' && entries.length > 1) setImportMsg(`Your own model is reading entry ${i + 1} of ${entries.length}…`)
+      if (where.route === 'device' && entries.length > 1) setImportMsg(`Reading entry ${i + 1} of ${entries.length} on this device…`)
       const body = {
         contextType: 'imported',
         contextId: 'imported',
@@ -166,14 +166,14 @@ export default function JournalHistory() {
         ok++
       } catch (e: any) {
         /* backend may be offline; keep going */
-        if (e?.ownModel) lastError = e.message
+        if (e?.ownModel) lastError = 'This device couldn’t finish the reading.'
         if (isTimeout(e)) slow = true
         failed.push(text)
       }
     }
     setImportBusy(false)
     const notRead = where.route === 'none' && ok > 0
-      ? ` No AI read ${ok === 1 ? 'it' : 'them'}, because your own model isn’t ready: ${where.why}`
+      ? ' Saved without AI. This device wasn’t ready.'
       : ''
     const why = lastError || (slow ? 'This is taking longer than usual.' : 'The journal may be offline for a moment.')
     setImportMsg(
@@ -342,7 +342,7 @@ export default function JournalHistory() {
                 disabled={importBusy || !importText.trim()}
                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-lg hover:shadow-lg transition-all text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2"
               >
-                {importBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                {importBusy ? <Loader2 className="w-4 h-4 motion-safe:animate-spin" /> : <Upload className="w-4 h-4" aria-hidden="true" />}
                 {importBusy ? 'Importing…' : 'Import & consider these'}
               </button>
               {importMsg && <span role="status" className="text-sm text-slate-700">{importMsg}</span>}
@@ -379,7 +379,7 @@ export default function JournalHistory() {
           return (
             <div className="mb-8 bg-gradient-to-r from-indigo-500/15 to-purple-500/15 backdrop-blur-lg border border-indigo-300 rounded-xl p-6 shadow-lg">
               <div className="flex items-center gap-2 mb-2">
-                <Sparkles className="w-5 h-5 text-indigo-600" />
+                <ClipboardList className="w-5 h-5 text-indigo-700" aria-hidden="true" />
                 <h2 className="text-lg font-bold text-slate-800">Your Motivation Style report</h2>
               </div>
 

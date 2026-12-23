@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:island": "node scripts/island/build.cjs",
     "start": "next start",
     "lint": "next lint"
   },

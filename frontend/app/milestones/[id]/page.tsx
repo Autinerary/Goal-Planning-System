@@ -1,5 +1,7 @@
 'use client'
 
+import { CrewButton, useProgressRevision } from '../../crew/Crew'
+
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -37,7 +39,9 @@ export default function MilestoneDetailView() {
   // Without this the page reported "in progress / 0%" for a milestone the user
   // had already ticked off on the trail.
   const [isComplete, setIsComplete] = useState(false)
+  const progressRevision = useProgressRevision()
   useEffect(() => {
+    let current = true
     try {
       const s = localStorage.getItem('completedMilestoneIds')
       if (s) setIsComplete(new Set(JSON.parse(s)).has(milestoneId))
@@ -45,7 +49,7 @@ export default function MilestoneDetailView() {
     fetch('/api/me/progress', { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!d) return
+        if (!current || !d) return
         const rows = d.progress || d.rows || d || []
         if (!Array.isArray(rows)) return
         setIsComplete(
@@ -53,7 +57,8 @@ export default function MilestoneDetailView() {
         )
       })
       .catch(() => {})
-  }, [milestoneId])
+      return () => { current = false }
+      }, [milestoneId, progressRevision])
 
   useEffect(() => {
     // Prefer the real milestone produced by the path-planning agent. Fall back
@@ -132,7 +137,7 @@ export default function MilestoneDetailView() {
         <BackButton fallback="/races" className="mb-6" />
 
         {/* Milestone Header Card */}
-        <div className="surface mb-5 rounded-2xl p-4 sm:p-6 lg:p-8">
+        <div className="trail-heading mb-5">
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-3 mb-2">
@@ -144,6 +149,10 @@ export default function MilestoneDetailView() {
               </div>
               <h1 className="plan-title mb-3">{milestone.name}</h1>
               {milestone.description && <p className="max-w-prose leading-relaxed text-slate-700">{milestone.description}</p>}
+              <div className="crew-choices mt-3">
+                <CrewButton id="tool_recommendation" stepId={milestone.id} />
+                <CrewButton id="calendar_optimization" action="schedule" stepId={milestone.id}>Set a time</CrewButton>
+              </div>
               {pathPlanning?.milestones?.some((m: any) => m.id === milestone.id) && (
                 <StepInYourWords
                   milestoneId={milestone.id}

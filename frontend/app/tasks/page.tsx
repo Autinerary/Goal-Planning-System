@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, BookOpen, CheckCircle2, Circle, Lightbulb, Play, Pause, Upload } from 'lucide-react'
 import { useAgentPath } from '../context/AgentPathContext'
+import { CrewButton } from '../crew/Crew'
 import AgentInsightsBanner from '../components/AgentInsightsBanner'
 import TaskCompanions from '../components/TaskCompanions'
 import { playTaskCompleteSound } from '../../lib/taskSound'
@@ -12,7 +13,7 @@ import { usePreferences } from '../context/usePreferences'
 import { loadPreferences } from '@/lib/preferences'
 import { doneThisWeek, tickPlanTask } from '@/lib/planTaskDone'
 import { selectTodaysAnimal } from '@/lib/spiritAnimal'
-import { todayIn, trickForToday } from '@/lib/taskDay'
+import { planTaskLists, trickForToday } from '@/lib/taskDay'
 import CompanionSwitch from '../components/CompanionSwitch'
 
 function CheckItem({ name, done, onToggle }: { name: string; done: boolean; onToggle: () => void }) {
@@ -31,15 +32,7 @@ export default function TasksPage() {
   const { pathPlanning, calendarOptimization, payload } = useAgentPath()
   const schedule = payload?.schedule || calendarOptimization?.schedule || []
   // Prefer today's weekday in the calendar, then the plan. Never fill gaps with demo tasks.
-  const todaysDay: any = todayIn(schedule as any[])
-  const agentDayTasks: any[] = todaysDay?.tasks || []
-  const tasksToRender = (agentDayTasks.length ? agentDayTasks : (pathPlanning?.tasks || []).slice(0, 6))
-    .slice(0, 8)
-    .map((t: any, idx: number) => ({
-      id: t.id || `t${idx + 1}`,
-      name: t.name || t.title || 'Task',
-      helperTricks: t.helperTricks,
-    }))
+  const { today: tasksToRender } = planTaskLists(schedule, pathPlanning?.tasks ?? payload?.tasks)
   const profileGoals: string[] = (payload?.userProfile?.goals || []) as string[]
   const firstMilestoneName: string | undefined = pathPlanning?.milestones?.[0]?.name
   const goalsToRender = profileGoals.length
@@ -107,19 +100,16 @@ export default function TasksPage() {
           onTurnOff={() => updatePreferences({ taskCompanion: false })}
         />
       )}
-      <div className="space-y-3">
-        <AgentInsightsBanner agent="path_planning" />
-        <AgentInsightsBanner agent="calendar_optimization" />
-      </div>
       <audio ref={audioRef} loop onEnded={() => setIsPlaying(false)} />
       <input ref={fileInputRef} type="file" accept="audio/*" className="hidden" onChange={handleMusicUpload} />
 
-      <header className="mb-5 flex flex-wrap items-center gap-3">
+      <header className="trail-heading mb-5 flex flex-wrap items-center gap-3">
         <button onClick={() => router.back()} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:border-indigo-500">
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <h1 className="plan-title mr-auto">Tasks</h1>
         <div className="flex flex-wrap items-center gap-3">
+          <CrewButton id="adaptation" action="tasks">This week’s tasks</CrewButton>
           <CompanionSwitch on={prefs.taskCompanion === true} onChange={(on) => updatePreferences({ taskCompanion: on })} />
           <Link href="/reflection?contextType=task&mode=write" className="flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-indigo-800 hover:border-indigo-500">
             <BookOpen size={17} aria-hidden="true" />Journal
@@ -132,7 +122,10 @@ export default function TasksPage() {
         <section className="min-w-0 p-4 lg:p-6">
           <h2 className="mb-4 text-lg font-bold">Today&apos;s tasks</h2>
           {!totalTasks && (
-            <p>No tasks scheduled yet. <Link href="/calendar" className="font-bold text-indigo-800 underline">Open your calendar</Link></p>
+            <div className="space-y-2"><p>No tasks scheduled yet.</p>
+              <CrewButton id="calendar_optimization" action="schedule">Schedule a task</CrewButton>{' '}
+              <Link href="/calendar" className="font-bold text-indigo-800 underline">Open your calendar</Link>
+            </div>
           )}
           <div className="space-y-2">
             {tasksToRender.map((task: { id: string; name: string }) => (
@@ -163,8 +156,10 @@ export default function TasksPage() {
             )}
             <p className="text-slate-700">{allDone ? 'You’ve finished today’s tasks.' : totalTasks ? 'Check off a task when you finish it. Open it for tips.' : 'Add a task to your calendar to get started.'}</p>
             {isPlaying && prefs.taskCompanion !== true && (
-              <div aria-hidden="true" className="pref-gamify pref-gamify-motion mt-5 text-center text-4xl motion-safe:animate-[bounce_.8s_ease-in-out_3]">🐰</div>
+              <p className="mt-3 text-sm" role="status">Music is playing.</p>
             )}
+            <AgentInsightsBanner agent="path_planning" />
+            <AgentInsightsBanner agent="calendar_optimization" />
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t border-indigo-100 px-4 py-3 lg:px-6">
             <button onClick={() => fileInputRef.current?.click()} className="flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-indigo-800 hover:border-indigo-500">

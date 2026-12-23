@@ -13,19 +13,36 @@ import { PERSONAL_CLEARED_EVENT } from '@/lib/personalData'
 
 let pendingWrites = 0
 let preferenceRevision = 0
+let accountRevision = 0
 let writeQueue: Promise<boolean> = Promise.resolve(true)
+export const AI_SETTING_SAVED = 'autinerary:ai-setting-saved'
 
 // Someone signed out, or another account signed in (lib/personalData.ts): an account copy still being read is for
 // the last person, so it is not written here when it arrives (the hydration below checks the revision).
-if (typeof window !== 'undefined') window.addEventListener(PERSONAL_CLEARED_EVENT, () => { preferenceRevision++ })
+if (typeof window !== 'undefined') window.addEventListener(PERSONAL_CLEARED_EVENT, () => { preferenceRevision++; accountRevision++ })
 
 function persistPreferences(patch: Partial<UserPreferences>) {
+  const account = accountRevision
   pendingWrites++
   preferenceRevision++
   const request = writeQueue.then(async () => {
     try {
+      if (account !== accountRevision) return false
       const response = await fetch('/api/me/preferences', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(patch) })
-      return response.ok
+      if (!response.ok || account !== accountRevision) return false
+      // The local setting and task checklist are optimistic. Only the
+      // account's matching receipt confirms an opt-in or a weekly tick.
+      const privacyChange = typeof patch.noAi === 'boolean'
+      const saved = privacyChange || patch.planTaskDone ? (await response.json())?.preferences : null
+      if (account !== accountRevision || (privacyChange && saved?.noAi !== patch.noAi)) return false
+      if (patch.planTaskDone) {
+        const stored = saved?.planTaskDone
+        const expected = Object.entries(patch.planTaskDone)
+        if (!stored || typeof stored !== 'object' || Array.isArray(stored) || Object.keys(stored).length !== expected.length ||
+        expected.some(([id, week]) => stored[id] !== week)) return false
+      }
+      if (privacyChange) window.dispatchEvent(new Event(AI_SETTING_SAVED))
+      return true
     } catch { return false }
     finally { pendingWrites-- }
   })
@@ -38,12 +55,14 @@ function persistPreferences(patch: Partial<UserPreferences>) {
  * tab (via the custom `autinerary:prefs` event) and across tabs (storage
  * event), so customization controls reflect instantly everywhere.
  */
-export function usePreferences() {
+export function usePreferences(readFor?: string) {
   const [prefs, setPrefs] = useState<UserPreferences>(DEFAULT_PREFERENCES)
   const [saveError, setSaveError] = useState('')
   // True once the server's copy has been read (or could not be): until then
   // prefs may be only this device's, e.g. on a new device.
-  const [synced, setSynced] = useState(false)
+  // A finished read isn't permission to chat. A missing account copy (also
+  // returned on read errors) is different from a verified empty preferences object.
+  const [read, setRead] = useState<{ key?: string; chatAllowed: boolean | null }>()
 
   useEffect(() => {
     const sync = () => setPrefs(loadPreferences())
@@ -65,6 +84,8 @@ export function usePreferences() {
   // merged result is written back to localStorage and broadcast.
   useEffect(() => {
     let cancelled = false
+    let chatAllowed: boolean | null = null
+    const account = accountRevision
     const revision = preferenceRevision
     const localVersion = loadPreferences().updatedAt
     ;(async () => {
@@ -72,8 +93,11 @@ export function usePreferences() {
         const res = await fetch('/api/me/preferences', { cache: 'no-store', credentials: 'include' })
         if (!res.ok) return
         const json = await res.json()
-        if (cancelled || pendingWrites > 0 || preferenceRevision !== revision || loadPreferences().updatedAt !== localVersion || !json?.preferences) return
+        if (!json?.preferences || typeof json.preferences !== 'object' || Array.isArray(json.preferences)) return
         const server = json.preferences as Partial<UserPreferences>
+        if (server.noAi !== undefined && typeof server.noAi !== 'boolean') return
+        chatAllowed = !server.noAi
+        if (cancelled || pendingWrites > 0 || preferenceRevision !== revision || loadPreferences().updatedAt !== localVersion) return
         const local = loadPreferences()
         // Prefer server as the source of truth for layout/view (last saved wins),
         // but keep local accessibility which is intentionally device-scoped.
@@ -85,33 +109,40 @@ export function usePreferences() {
       } catch {
         /* offline — keep local */
       } finally {
-        if (!cancelled) setSynced(true)
+        if (!cancelled) setRead({ key: readFor, chatAllowed: account === accountRevision ? chatAllowed : null })
       }
     })()
     return () => { cancelled = true }
-  }, [])
+  }, [readFor])
 
+  // A delayed rollback from an old screen must not update the new account.
+  const forAccount = accountRevision
   const update = useCallback(async (patch: Partial<UserPreferences>) => {
+    if (forAccount !== accountRevision) return false
     setPrefs(savePreferences(patch))
     // Fire-and-forget server sync (skip device-only accessibility).
     const { accessibility, ...serverPatch } = patch
     if (Object.keys(serverPatch).length > 0) {
       const saved = await persistPreferences(serverPatch)
+      if (forAccount !== accountRevision) return false
       setSaveError(saved ? '' : 'Saved on this device only. Account sync failed; try again when connected.')
       return saved
     }
     return true
-  }, [])
+  }, [forAccount])
 
   const updateLayout = useCallback(async (patch: Partial<LayoutPositions>) => {
+    if (forAccount !== accountRevision) return false
     const next = saveLayout(patch)
     setPrefs(next)
     const saved = await persistPreferences({ layout: next.layout })
+    if (forAccount !== accountRevision) return false
     setSaveError(saved ? '' : 'Saved on this device only. Account sync failed; try again when connected.')
     return saved
-  }, [])
+  }, [forAccount])
 
-  return { prefs, update, updateLayout, saveError, synced }
+  const synced = !!read && read.key === readFor
+  return { prefs, update, updateLayout, saveError, synced, chatAllowed: synced ? read.chatAllowed : null }
 }
 
 /**

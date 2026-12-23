@@ -17,23 +17,25 @@ export interface ProgressMilestone {
 
 const norm = (s?: string) => (s || '').trim().toLowerCase()
 
-/** Fetch the set of completed milestone ids for the signed-in user. */
-export async function fetchCompletedMilestoneIds(): Promise<Set<string>> {
-  try {
-    const res = await fetch('/api/me/progress?kind=completed', {
-      cache: 'no-store',
-      credentials: 'include',
-    })
-    if (!res.ok) return new Set()
-    const json = await res.json()
-    const ids = new Set<string>()
-    for (const row of json.progress || []) {
-      if (row.kind === 'completed' && row.milestone_id) ids.add(row.milestone_id)
-    }
-    return ids
-  } catch {
-    return new Set()
+/** A failed read must not clear the island, or unlock a second completion. */
+export async function readCompletedMilestoneIds(): Promise<Set<string>> {
+  const res = await fetch('/api/me/progress?kind=completed', { cache: 'no-store', credentials: 'include' })
+  if (!res.ok) throw new Error('Progress unavailable')
+  const { progress } = await res.json()
+  if (!Array.isArray(progress)) throw new Error('Progress unavailable')
+  const ids = new Set<string>()
+  for (const row of progress) {
+    if (row?.kind !== 'completed' || typeof row.milestone_id !== 'string' || !row.milestone_id) throw new Error('Invalid progress')
+    ids.add(row.milestone_id)
   }
+  return ids
+}
+
+export const PROGRESS_CHANGED = 'hurtle:progress-changed'
+
+/** Legacy callers without an unavailable state. */
+export async function fetchCompletedMilestoneIds(): Promise<Set<string>> {
+  return readCompletedMilestoneIds().catch(() => new Set<string>())
 }
 
 /**

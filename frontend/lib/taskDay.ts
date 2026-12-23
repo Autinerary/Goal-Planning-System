@@ -24,6 +24,35 @@ export function todayIn<T>(schedule: T[]): T | undefined {
   return schedule.find((d) => weekdayOf(d) === name) || schedule[0]
 }
 
+type Task = { id?: string; name?: string; title?: string; milestoneId?: string; helperTricks?: unknown }
+type ChecklistTask = { id: string; name: string; helperTricks?: unknown }
+
+/** Tasks and the crew share the calendar's actual plan-task IDs. An index
+ * can't identify a repeating task: tomorrow it might tick a different one.
+ * User-added calendar events have separate storage and never enter this list. */
+export function planTaskLists(schedule: { tasks?: Task[] }[] | undefined, planning: Task[] | undefined,
+                              stepTasks: Task[] = [], visible?: Set<string>) {
+  const days = Array.isArray(schedule) ? schedule : []
+  const tasks = new Map<string, ChecklistTask>()
+  const include = (rows?: Task[]) => {
+    if (!Array.isArray(rows)) return
+    for (const row of rows) {
+      const id = row?.id, name = row?.name || row?.title
+      if (typeof id !== 'string' || !id || id !== id.trim() || tasks.has(id) || typeof name !== 'string' || !name.trim()) continue
+      if (visible && row.milestoneId && !visible.has(row.milestoneId)) continue
+      tasks.set(id, { id, name, helperTricks: row.helperTricks })
+    }
+  }
+  include(todayIn(days)?.tasks)
+  const scheduled = tasks.size > 0
+  if (!scheduled) include(planning)
+  const today = [...tasks.values()].slice(0, scheduled ? 8 : 6)
+  include(stepTasks)
+  for (const day of days) include(day?.tasks)
+  include(planning)
+  return { today, week: [...tasks.values()] }
+}
+
 /** When a task has no tricks of its own yet: general ones that help many people. */
 export const GENERAL_TRICKS = [
   'Start with the smallest first step: just open what you need.',

@@ -10,6 +10,7 @@ import { useNoAi } from '@/lib/useNoAi'
 import Link from 'next/link'
 import { Agent, PersonData, STEP_REVIEW, StepReview, contextFor, loadAgents, readStepReview } from '@/lib/agents'
 import { runnerFor, whereItRuns } from '../agents/run'
+import { useCrew } from '../crew/Crew'
 
 type Props = {
   step: { id: string; name: string; description: string; goal?: string }
@@ -35,7 +36,9 @@ function AskMyAgentsInner({ step, data, onUsed }: Props) {
   useEffect(() => {
     setReview(null)
     setWhere(null)
-    if (agent) whereItRuns(agent).then(setWhere).catch(() => setWhere({ ready: false, words: 'Couldn’t check where it runs.' }))
+    let live = true
+    if (agent) whereItRuns(agent).then(next => live && setWhere(next)).catch(() => live && setWhere({ ready: false, words: 'Couldn’t check where it runs.' }))
+    return () => { live = false }
   }, [agent])
 
   if (agents.length === 0) {
@@ -47,7 +50,7 @@ function AskMyAgentsInner({ step, data, onUsed }: Props) {
   }
 
   const ask = async () => {
-    if (!agent) return
+    if (!agent || !where?.ready || busy) return
     setBusy('asking')
     setError(null)
     setReview(null)
@@ -55,8 +58,8 @@ function AskMyAgentsInner({ step, data, onUsed }: Props) {
       // The step itself always goes in the question; the rest only as far as the agent may see.
       const answer = await runnerFor(agent, contextFor(agent, data, step))([{ role: 'user', content: STEP_REVIEW(step) }], { json: true, maxTokens: 500 })
       setReview(readStepReview(answer))
-    } catch (e: any) {
-      setError(e?.message || String(e))
+    } catch {
+      setError('Couldn’t review this step. Try again in a moment.')
     } finally {
       setBusy(null)
     }
@@ -89,7 +92,7 @@ function AskMyAgentsInner({ step, data, onUsed }: Props) {
         <select id="ask-agent" value={agentId} onChange={(e) => setAgentId(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1">
           {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
-        <button type="button" onClick={ask} disabled={!agent || !!busy || where?.ready === false}
+        <button type="button" onClick={ask} disabled={!agent || !!busy || !where?.ready}
           className="rounded-lg bg-slate-900 px-3 py-1.5 font-medium text-white disabled:opacity-50">
           {busy === 'asking' ? `${agent?.name} is looking…` : 'Look at this step'}
         </button>
@@ -122,5 +125,6 @@ function AskMyAgentsInner({ step, data, onUsed }: Props) {
 /** In No-AI mode (lib/noAi.ts) this isn't offered: it only exists to ask a model. */
 export default function AskMyAgents(props: Parameters<typeof AskMyAgentsInner>[0]) {
   const noAi = useNoAi()
-  return noAi ? null : <AskMyAgentsInner {...props} />
+  const crew = useCrew()
+  return noAi || !crew?.available || crew.manual ? null : <AskMyAgentsInner key={crew.scope} {...props} />
 }

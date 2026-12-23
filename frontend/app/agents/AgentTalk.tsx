@@ -10,22 +10,27 @@ import AiChatNotice from '../components/AiChatNotice'
 import CrisisLines from '../components/CrisisLines'
 import { useGroupLines } from '../components/useGroupLines'
 import { runnerFor, whereItRuns } from './run'
+import { useCrew } from '../crew/Crew'
 
 function useWhere(agent: Agent) {
+  const crew = useCrew()
+  const allowed = crew?.available && !crew.manual
   const [where, setWhere] = useState<{ ready: boolean; words: string } | null>(null)
   useEffect(() => {
+    setWhere(null)
+    if (!allowed) return
     let live = true
     whereItRuns(agent).then((w) => live && setWhere(w)).catch(() => live && setWhere({ ready: false, words: 'Couldn’t check where it runs.' }))
     return () => { live = false }
-  }, [agent])
-  return where
+  }, [agent, allowed])
+  return allowed ? where : { ready: false, words: 'Chat is off until we can confirm your settings.' }
 }
 
 export function AgentTalk({ agent, data }: { agent: Agent; data: PersonData }) {
   const where = useWhere(agent)
   const groupLines = useGroupLines()
   const [turns, setTurns] = useState<Turn[]>([])
-  // Each answer's label: its model and what the safety check did (lib/aiSafety.ts), by the answer's place in turns.
+  // Keep the safety disclosure with its own reply, not just the most recent one.
   const [answers, setAnswers] = useState<Record<number, AnswerInfo>>({})
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -34,7 +39,7 @@ export function AgentTalk({ agent, data }: { agent: Agent; data: PersonData }) {
 
   const send = async () => {
     const text = input.trim()
-    if (!text || busy) return
+    if (!text || busy || !where?.ready) return
     const next: Turn[] = [...turns, { role: 'user', content: text }]
     setTurns(next)
     setInput('')
@@ -50,8 +55,8 @@ export function AgentTalk({ agent, data }: { agent: Agent; data: PersonData }) {
         setAnswers((a) => ({ ...a, [next.length]: got }))
         setHidden(hiddenNotice(got.safety?.hidden ?? []))
       }
-    } catch (e: any) {
-      setError(e?.message || String(e))
+    } catch {
+      setError('Couldn’t get an answer just now. Check your settings or try again later.')
     } finally {
       setBusy(false)
     }
@@ -70,7 +75,7 @@ export function AgentTalk({ agent, data }: { agent: Agent; data: PersonData }) {
             </div>
             {/* An answer left out by the check is replaced by our own words: no AI label on those. */}
             {answers[i] && !answers[i].safety?.dropped && (
-              <AiNote source={{ model: answers[i].model, agent: agent.name, onDevice: answers[i].onDevice }} safety={answers[i].safety} />
+              <AiNote source={{ agent: agent.name, onDevice: answers[i].onDevice }} safety={answers[i].safety} />
             )}
             {answers[i]?.safety?.care && <CrisisLines heading="Talk to someone now" headingLevel={3} className="mt-2" groups={groupLines} reachOut />}
           </li>
@@ -79,11 +84,11 @@ export function AgentTalk({ agent, data }: { agent: Agent; data: PersonData }) {
       </ol>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {hidden && <p role="status" className="text-xs text-slate-700">{hidden}</p>}
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); send() }}>
+      <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); send() }}>
         <label className="sr-only" htmlFor={`talk-${agent.id}`}>Write to {agent.name}</label>
         <input id={`talk-${agent.id}`} value={input} onChange={(e) => setInput(e.target.value)} maxLength={4000}
-          className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder={`Write to ${agent.name}`} />
-        <button type="submit" disabled={busy || !input.trim() || where?.ready === false}
+          className="min-w-0 max-w-full flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder={`Write to ${agent.name}`} />
+        <button type="submit" disabled={busy || !input.trim() || !where?.ready}
           className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Send</button>
       </form>
     </section>
@@ -98,13 +103,14 @@ export function AgentPlanReview({ agent, data, cantSee }: { agent: Agent; data: 
   const canSee = agent.sees.includes('plan')
 
   const review = async () => {
+    if (busy || !canSee || !where?.ready) return
     setBusy(true)
     setError(null)
     try {
       const answer = await runnerFor(agent, contextFor(agent, data))([{ role: 'user', content: PLAN_REVIEW(data.steps) }], { json: true, maxTokens: 900 })
       setNotes(readPlanReview(answer, data.steps))
-    } catch (e: any) {
-      setError(e?.message || String(e))
+    } catch {
+      setError('Couldn’t review your plan. Try again in a moment.')
     } finally {
       setBusy(false)
     }
@@ -119,7 +125,7 @@ export function AgentPlanReview({ agent, data, cantSee }: { agent: Agent; data: 
       ) : (
         <>
           <p className={`text-xs ${where?.ready === false ? 'text-amber-800' : 'text-slate-500'}`} role="status">{where?.words ?? 'Checking where it runs…'}</p>
-          <button type="button" onClick={review} disabled={busy || where?.ready === false}
+          <button type="button" onClick={review} disabled={busy || !where?.ready}
             className="rounded-lg bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-50">
             {busy ? `${agent.name} is reading your plan…` : `Look at my plan with ${agent.name}`}
           </button>

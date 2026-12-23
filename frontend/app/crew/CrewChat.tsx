@@ -1,0 +1,303 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { CheckCircle2, Send, X } from 'lucide-react'
+import type { AgentKey } from '@/lib/agentInsights'
+import { crisisIn, hiddenNotice, type Safety } from '@/lib/aiSafety'
+import { calendarTaskSaved } from '@/lib/calendarHistory'
+import { noteDraft, saveDraft, smallerStep, type Draft } from '@/lib/crewActions'
+import { question, replyTo, type ChatTurn } from '@/lib/crewReply'
+import { requestFor, scheduleDraft } from '@/lib/island/requests.js'
+import { team } from '@/lib/island/team.js'
+import { doneThisWeek, tickPlanTask, weekKey } from '@/lib/planTaskDone'
+import { loadPreferences } from '@/lib/preferences'
+import { PROGRESS_CHANGED } from '@/lib/raceProgress'
+import { speak } from '@/lib/speech'
+import { useAgentPath } from '../context/AgentPathContext'
+import { usePreferences } from '../context/usePreferences'
+import AiChatNotice from '../components/AiChatNotice'
+import AiNote from '../components/AiNote'
+import { member, Portrait, type Action, type Crew } from './Crew'
+import CrewBoard, { type Board } from './CrewBoard'
+import Review, { Care } from './Review'
+
+type Message = ChatTurn & { safety?: Safety | null; care?: boolean; receipt?: boolean }
+type Thread = {
+  input: string; messages: Message[]; busy?: 'answer' | 'save'; error?: string
+  board?: Board; words?: string; draft?: Draft
+}
+const empty: Thread = { input: '', messages: [] }
+const labels: Record<Action, string> = {
+  schedule: 'Schedule a task', agenda: 'My added tasks', journal: 'Private journal note', notes: 'Read my notes',
+  change: 'Make it smaller', finish: 'Finish step', undo: 'Reopen step', tools: 'Saved resources',
+  path: 'My steps', goal: 'Edit goals', approach: 'Try another way', tasks: 'Check off tasks',
+}
+const shortcuts: Record<AgentKey, Action[]> = {
+  pattern_recognition: ['approach', 'path'], path_planning: ['path', 'tasks', 'goal'],
+  tool_recommendation: ['tools', 'path'], calendar_optimization: ['schedule', 'agenda'],
+  reflection_analysis: ['journal', 'notes'], adaptation: ['change', 'tasks'],
+}
+const welcome: Record<AgentKey, string> = {
+  pattern_recognition: 'Where do you usually get stuck? We can try a different way in.',
+  path_planning: 'What would you like to work toward? We can choose a starting point together.',
+  tool_recommendation: 'What would make this easier? I can walk you through a resource on your path.',
+  calendar_optimization: 'What needs a spot on your calendar? Try “Put interview practice on Friday at 3.”',
+  reflection_analysis: 'How did today feel? Talk here, or choose a private note to keep it just for yourself.',
+  adaptation: 'Which part feels too big? We can try a smaller version without losing the original.',
+}
+
+/** Keyed by account, active path and privacy mode. There is intentionally no
+ * storage adapter for a transcript. Each bot has its own turns and drafts. */
+export default function CrewChat({ crew, full = false }: { crew: Crew; full?: boolean }) {
+  const { visit, step, goal, manual, done } = crew
+  const { prefs, update } = usePreferences()
+  const { refresh, loading } = useAgentPath()
+  const [threads, setThreads] = useState<Partial<Record<AgentKey, Thread>>>({})
+  const id = visit?.agent ?? 'pattern_recognition'
+  const bot = member(id)
+  const { input, messages, draft, board, words, busy, error } = threads[id] ?? empty
+  // Focus a newly opened review, not every edit to its fields.
+  const draftKind = draft?.kind
+  const dialog = useRef<HTMLDialogElement>(null)
+  const log = useRef<HTMLDivElement>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const handled = useRef(0)
+  const asked = useRef(false)
+  const saving = useRef(false)
+  const pending = useRef(new Set<AbortController>())
+  const shown = full || !!visit
+  const set = (patch: Partial<Thread>, ...add: Message[]) => {
+    setThreads(prev => {
+      const thread = prev[id] || empty
+      return { ...prev, [id]: { ...thread, ...patch, messages: add.length ? [...thread.messages, ...add].slice(-40) : thread.messages } }
+    })
+  }
+  useEffect(() => {
+    const requests = pending.current
+    return () => { requests.forEach(c => c.abort()); requests.clear() }
+  }, [])
+  useEffect(() => {
+    const panel = dialog.current
+    if (full || !shown || !panel) return
+    const opener = document.activeElement
+    panel.showModal()
+    // Some phone keyboards resize only the visual viewport. Keep Send in
+    // reach, but don't undo a user's pinch zoom or change the page layout.
+    const viewport = window.visualViewport
+    const layout = () => {
+      const height = viewport?.scale === 1 ? viewport.height : innerHeight
+      const bottom = Math.max(0, innerHeight - height - (viewport?.offsetTop || 0))
+      panel.style.setProperty('--crew-vh', `${height}px`)
+      panel.style.setProperty('--crew-bottom', `${bottom}px`)
+      window.dispatchEvent(new Event('hurtle:crew-layout'))
+    }
+    viewport?.addEventListener('resize', layout)
+    viewport?.addEventListener('scroll', layout)
+    layout()
+    return () => {
+      viewport?.removeEventListener('resize', layout)
+      viewport?.removeEventListener('scroll', layout)
+      panel.close()
+      window.dispatchEvent(new Event('hurtle:crew-layout'))
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
+    }
+  }, [shown, full])
+  useEffect(() => {
+    if (!shown) return
+    if (draftKind || board) {
+      log.current?.scrollTo(0, 0)
+      log.current?.querySelector<HTMLElement>('input:not([disabled]),textarea:not([disabled]),button:not([disabled])')?.focus({ preventScroll: true })
+    } else if (!busy) field.current?.focus({ preventScroll: true })
+  }, [id, shown, draftKind, board, busy])
+  useEffect(() => {
+    if (shown && !draft && !board && log.current) log.current.scrollTop = messages.length ? log.current.scrollHeight : 0
+  }, [id, shown, messages, draft, board, busy])
+
+  const back = () => set({ draft: undefined, board: undefined, error: '', words: '' })
+  const review = (draft: Draft) => set({ draft, board: undefined, error: '' })
+  const act = (action: Action, text = '') => {
+    if (busy) return
+    const turns: Message[] = text ? [{ role: 'user', content: action === 'journal' || action === 'notes' ? labels[action] : text, care: crisisIn(text) }] : []
+    const start = { input: '', error: '', board: undefined, draft: undefined, words: '' }
+    const tell = (content: string) => set(start, ...turns, { role: 'assistant', content })
+    if (action === 'schedule') {
+      const values = scheduleDraft(text, step?.name ?? '')
+      set({ ...start, draft: { ...values, kind: 'schedule', id: crypto.randomUUID() } }, ...turns)
+    } else if (action === 'journal') {
+      set({ ...start, draft: noteDraft(text) }, ...turns)
+    } else if (action === 'change' || action === 'finish' || action === 'undo') {
+      if (!goal) return tell('I need a saved step first. We can still plan a starting point here.')
+      if (!done || crew.progressError) return tell('I can’t confirm your current progress yet. Please check again before changing this step.')
+      const target = action === 'undo' && (!step || !done.has(step.id))
+        ? [...goal.steps].reverse().find(m => done.has(m.id)) : step
+      if (!target) return tell('Choose a step on your path first.')
+      if (action === 'finish' && done.has(target.id)) return tell('That step is already done. Choose another step or reopen this one.')
+      set({ ...start, draft: action === 'change' ? smallerStep(target, /restore/i.test(text)) : { kind: action, step: target } }, ...turns)
+    } else {
+      set({ ...start, board: action, words: action === 'goal' ? text : '' }, ...turns)
+    }
+  }
+
+  const send = async (value: string, aloud = false) => {
+    const content = value.trim()
+    if (!content || busy || manual || draft || board) return
+    // This is the ONLY command dispatch. A generated answer, even one that
+    // reads exactly like a command, is just text in the log.
+    const action = requestFor(content, id)
+    if (action === 'private') {
+      set({ input: '' }, { role: 'assistant', content: 'Nothing saved. Your note wasn’t sent to AI.', care: crisisIn(content) })
+      return
+    }
+    if (action !== 'talk') return act(action, content)
+    const user: Message = { role: 'user', content, conversational: true, care: crisisIn(content) }
+    set({ busy: 'answer', input: '', error: '' }, user)
+    const controller = new AbortController()
+    pending.current.add(controller)
+    try {
+      const answer = await replyTo(question(id, [...messages, user], goal?.name, step), full, controller.signal)
+      if (controller.signal.aborted) return
+      set({ busy: undefined }, { role: 'assistant', ...answer, conversational: true, care: !user.care && !!answer.safety?.care })
+      if (aloud) speak(answer.content)
+    } catch (e) {
+      if (!controller.signal.aborted) set({ busy: undefined, error: e instanceof Error && e.message === 'limit'
+        ? 'You’ve reached the chat limit for now. The actions below still work.'
+        : (e as { ownModel?: boolean })?.ownModel ? 'This device isn’t ready to chat. Check your settings or use the actions below.'
+        : 'I couldn’t answer just now. Try again, or use the actions below.' })
+    } finally { pending.current.delete(controller) }
+  }
+
+  // An island visit can go straight to a review, never straight to a save.
+  useEffect(() => {
+    if (!visit || handled.current === visit.serial || busy) return
+    const missing = visit.stepId && visit.stepId !== step?.id
+    if (visit.action && (missing || ['change', 'finish', 'undo'].includes(visit.action)) && goal && !done && !crew.progressError) return
+    handled.current = visit.serial
+    if (draft) return
+    if (missing && visit.action) {
+      set({ board: undefined, error: 'That step isn’t visible on this path. Choose a step before making changes.' })
+    } else if (visit.action) act(visit.action)
+    else if (board) back()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visit, busy, done, crew.progressError, goal, step])
+
+  useEffect(() => {
+    if (!full || manual || asked.current || loading) return
+    const url = new URL(window.location.href)
+    const q = url.searchParams.get('q')
+    if (!q) return
+    const voice = url.searchParams.get('voice') === '1'
+    const timer = window.setTimeout(() => {
+      if (asked.current) return
+      asked.current = true
+      url.searchParams.delete('q'); url.searchParams.delete('voice')
+      window.history.replaceState(window.history.state, '', url)
+      void send(q, voice)
+    }, goal && !done && !crew.progressError ? 2500 : 0)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [full, manual, loading, goal, done, crew.progressError])
+
+  const confirm = async () => {
+    if (!draft || busy || saving.current || loading) return
+    saving.current = true
+    set({ busy: 'save', error: '' })
+    const controller = new AbortController()
+    pending.current.add(controller)
+    try {
+      let message: string
+      if (draft.kind === 'task') {
+        const current = loadPreferences()
+        if (!crew.tasks.some(t => t.id === draft.id && t.name === draft.name) || weekKey() !== draft.week ||
+          doneThisWeek(current.planTaskDone).has(draft.id) === draft.done) throw new Error('conflict')
+        const { done: ticked, ...patch } = tickPlanTask(current, draft.id)
+        const saved = await update(patch)
+        message = saved ? `${ticked ? 'Checked off' : 'Reopened'} “${draft.name}” for this week.` : 'Changed here, but I couldn’t confirm the change on your account.'
+      } else {
+        if ('step' in draft) {
+          const current = crew.goals.flatMap(g => g.steps).find(m => m.id === draft.step.id)
+          if (!current || current.name !== draft.step.name || current.description !== draft.step.description || !done || crew.progressError ||
+              (draft.kind !== 'change' && done.has(current.id) !== (draft.kind === 'undo'))) throw new Error('conflict')
+        }
+        const saved = await saveDraft(draft, controller.signal)
+        if (controller.signal.aborted) return
+        message = saved.message
+        if (saved.calendar) calendarTaskSaved(crew.userId, saved.calendar)
+        if (draft.kind === 'journal') window.dispatchEvent(new Event('hurtle:notes-changed'))
+        if (draft.kind === 'change') void refresh()
+        if (draft.kind === 'finish' || draft.kind === 'undo') {
+          if (goal) crew.select(goal)
+          window.dispatchEvent(new Event(PROGRESS_CHANGED))
+        }
+      }
+      if (!controller.signal.aborted) set({ busy: undefined, draft: undefined }, { role: 'assistant', content: message, receipt: true })
+    } catch (e) {
+      if (controller.signal.aborted) return
+      const conflict = e instanceof Error && e.message === 'conflict'
+      if (conflict) void refresh()
+      set({ busy: undefined, error: conflict ? 'Your plan changed. Cancel and choose the step or task again.'
+        : draft.kind === 'journal' ? 'Save not confirmed. Your draft is still here. Check your notes before trying again to avoid a duplicate.'
+        : 'Save not confirmed. Your draft is still here. Check it and try again.' })
+    } finally { saving.current = false; pending.current.delete(controller) }
+  }
+
+  if (!shown) return null
+  const stepTitle = step && <span data-no-i18n="true">{step.name}</span>
+  const body = <>
+    <header className="crew-head">
+      {!crew.plain && <Portrait id={id} size={54} />}
+      <div><h2 id="crew-name">{bot.name}</h2><p>{bot.job}</p></div>
+      {!full && <button type="button" aria-label="Close conversation" onClick={crew.close}><X aria-hidden="true" /></button>}
+    </header>
+    <div className="crew-scroll" ref={log}>
+      {crew.progressError && <p role="status">Progress unavailable. <button onClick={crew.retry}>Check again</button></p>}
+      {draft ? <Review draft={draft} change={review} busy={!!busy} error={error} save={confirm} cancel={back} />
+        : board ? <CrewBoard crew={crew} board={board} words={words || ''} act={act} review={review} close={back} />
+        : <>
+          {!manual && <AiChatNotice />}
+          {goal && <div className="crew-context">
+            {crew.goals.length > 1 ? <label>Goal<select aria-label="Goal" value={goal.id} onChange={e => crew.select(crew.goals.find(g => g.id === e.target.value)!)}>
+              {crew.goals.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select></label> : <strong data-no-i18n="true">{goal.name}</strong>}
+            <button type="button" disabled={!!busy} onClick={() => act('path')}>{stepTitle || 'Choose a step'} <b>Change</b></button>
+          </div>}
+          <div role="log" aria-label={`${bot.name} conversation`} aria-live="polite" aria-relevant="additions text">
+            {crew.settingsUnknown ? <p className="crew-bubble">I couldn’t check your chat settings. The planning controls still work. <button type="button" onClick={crew.checkSettings}>Check settings again</button></p>
+              : <p className="crew-bubble">{manual ? 'AI chat is off. You can still use these controls.' : welcome[id]}</p>}
+            {messages.map((m, i) => <div key={i} className="crew-turn">
+              <p className={`crew-bubble ${m.role === 'user' ? 'crew-mine' : m.receipt ? 'crew-receipt' : ''}`} data-no-i18n="true">
+                <span className="sr-only">{m.role === 'user' ? 'You' : m.receipt ? 'Hurtle' : bot.name}: </span>
+                {m.receipt && <CheckCircle2 size={18} aria-hidden="true" />}{m.content}
+              </p>
+              {m.role === 'assistant' && m.conversational && <AiNote source={{ onDevice: m.safety?.by === 'device' }} safety={m.safety ?? null} />}
+              {!!m.safety?.hidden?.length && <p className="crew-fine">{hiddenNotice(m.safety.hidden)}</p>}
+              {m.care && <Care />}
+            </div>)}
+            {busy === 'answer' && <p role="status">{bot.name} is thinking…</p>}
+            {error && <p role="alert">{error}</p>}
+          </div>
+          <div className="crew-choices">
+            {shortcuts[id].map(key => <button key={key} type="button" disabled={!!busy} onClick={() => act(key)}>{labels[key]}</button>)}
+          </div>
+          {full && !manual && <p className="crew-fine">{prefs.aboutMe?.shareWithAssistant ? 'Your About me is shared with this assistant.' : 'Your About me isn’t shared.'} <Link href="/about-me" className="underline">Change</Link></p>}
+        </>}
+    </div>
+    {!draft && !board && <footer>
+      {!manual && <form className="crew-composer" onSubmit={e => { e.preventDefault(); void send(input) }}>
+        <textarea rows={1} ref={field} aria-label={`Message ${bot.name}`} placeholder={`Ask ${bot.name}…`} maxLength={1000} value={input}
+          onChange={e => set({ input: e.target.value })} onKeyDown={e => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(input) }
+          }} />
+        <button type="submit" className="crew-primary" disabled={!input.trim() || !!busy} aria-label="Send"><Send aria-hidden="true" size={19} /></button>
+      </form>}
+      <label className="crew-switch">Crew
+        <select aria-label="Choose a robot" value={id} onChange={e => crew.open(e.target.value as AgentKey)}>
+          {team.map(b => <option key={b.id} value={b.id}>{b.name} · {b.job}</option>)}
+        </select>
+      </label>
+    </footer>}
+  </>
+  return full ? <section className="crew-room crew-full" aria-labelledby="crew-name">{body}</section>
+    : <dialog ref={dialog} className="crew-room" aria-labelledby="crew-name" onCancel={e => { e.preventDefault(); crew.close() }}
+        onClick={e => { if (e.target === dialog.current) crew.close() }}>{body}</dialog>
+}

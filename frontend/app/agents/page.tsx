@@ -1,10 +1,8 @@
 'use client'
 
 /**
- * My agents opens with the six agents built into every plan (lib/builtInAgents.ts): what each does, what it said on
- * this person's plan, and the instructions it gives the model, read from its code. The person's own agents follow
- * them, numbered from 7. "Tell Autinerary what you need" (AgentSetup) sets the six up for what they asked and drafts
- * the 7th, opened in Build an agent to check before it's saved.
+ * The island crew opens a conversation first. The optional notes underneath
+ * are real contributions to this person's plan, not character biographies.
  *
  * Their own agents: agents a person builds to look at their plan their way (lib/agents.ts). Kept in this browser; each runs on
  * their device with their own model, or on our cloud model, as they choose; each sees only what they allow. They can
@@ -14,9 +12,10 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Agent, STARTERS, agentFile, agentFromFile, agentFromStarter, lensWords, loadAgents, personData, saveAgents, withAgent } from '@/lib/agents'
-import { AgentKey, insightMessage } from '@/lib/agentInsights'
+import { insightMessage } from '@/lib/agentInsights'
 import { SavedSetup, SetupResult, draftAgent, loadSetup, planLink, saveSetup } from '@/lib/agentSetup'
-import { BUILT_IN_AGENTS, BuiltInAgent, promptParts } from '@/lib/builtInAgents'
+import { planCrew } from '@/lib/island/team.js'
+import { Portrait, useCrew } from '../crew/Crew'
 import { MySharedAgent, agentLinkFor, listMySharedAgents, sharedAgentsStatus, takeDownSharedAgent } from '@/lib/sharedAgents'
 import { useAgentPath } from '../context/AgentPathContext'
 import AgentForm from './AgentForm'
@@ -29,55 +28,36 @@ const VISIBILITY_WORDS = { everyone: 'shared with everyone', people: 'shared wit
 
 type Open = { id: string; panel: 'talk' | 'plan' | 'share' } | null
 
-const AgentNumber = ({ n, built }: { n: number; built: boolean }) => (
-  <span aria-hidden="true" className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${built ? 'bg-slate-200 text-slate-800' : 'bg-indigo-600 text-white'}`}>{n}</span>
-)
-
-/** One of the six agents built into every plan: what it does, what it did on this plan, and what it tells the model. */
-function BuiltInCard({ agent, said, forYou, fresh }: { agent: BuiltInAgent; said: string | null; forYou?: string; fresh?: boolean }) {
+function BuiltInCard({ agent, said, forYou }: { agent: typeof planCrew[number]; said: string | null; forYou?: string }) {
+  const crew = useCrew()
   return (
-    <li className={`rounded-xl border p-4 space-y-2 transition-colors duration-500 ${fresh ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-slate-50/70'}`} data-built-in={agent.id}>
-      <div className="flex flex-wrap items-center gap-2">
-        <AgentNumber n={agent.number} built />
-        <h3 className="text-lg font-semibold text-slate-900">{agent.name}</h3>
-        <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">Built in</span>
-        {fresh && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">✓ Set up for you</span>}
-      </div>
-      <p className="text-sm text-slate-700">{agent.does}</p>
-      <p className="text-xs text-slate-500">
-        Looks at: {agent.looksAt}
-        {agent.prompts.length > 0 && <> Writes with the model set for it in <Link href="/settings/models" className="underline">Models</Link>, or your own model when that&apos;s on.</>}
-      </p>
-      {forYou && <p className="text-sm text-slate-900" data-for-you><span className="font-medium text-emerald-800">For what you asked:</span> {forYou}</p>}
-      {said && <p className="text-sm text-slate-800"><span className="font-medium">On your plan:</span> {said}</p>}
-      {agent.prompts.length > 0 ? (
-        <details className="text-sm text-slate-700">
-          <summary className="cursor-pointer text-slate-600">
-            The instructions it gives the model ({agent.prompts.length})
-          </summary>
-          <div className="mt-2 space-y-3">
-            {agent.prompts.map((p) => (
-              <div key={p.label} className="rounded-lg bg-white p-3">
-                <p className="font-medium text-slate-900">{p.label}</p>
-                <p className="mt-1 whitespace-pre-wrap text-slate-700">
-                  {promptParts(p.text).map((part, i) => (part.filled
-                    ? <span key={i} className="rounded bg-amber-100 px-0.5 text-amber-900">{part.text}</span>
-                    : <span key={i}>{part.text}</span>))}
-                </p>
-              </div>
-            ))}
-            <p className="text-xs text-slate-500">Read from its code. The highlighted parts are filled in for each plan.</p>
-          </div>
+    <li data-built-in={agent.id}>
+      <button type="button" data-bot={agent.id} aria-haspopup="dialog" disabled={!crew?.available}
+        onClick={() => crew?.open(agent.id)}>
+        {!crew?.plain && <Portrait id={agent.id} size={64} />}
+        <span><b>{agent.name}</b>{agent.job}</span>
+        <span className="crew-invite">{crew?.manual ? 'Open actions' : 'Chat now'}</span>
+      </button>
+      {(forYou || said) && (
+        <details>
+          <summary>On your plan<span className="sr-only"> with {agent.name}</span></summary>
+          {forYou && <p data-for-you data-no-i18n="true">{forYou}</p>}
+          {said && <p data-no-i18n="true">{said}</p>}
         </details>
-      ) : (
-        <p className="text-xs text-slate-600">{agent.note}</p>
       )}
     </li>
   )
 }
 
 export default function AgentsPage() {
+  const crew = useCrew()
+  // Discard the previous person's drafts, open panels and pending reviews.
+  return <Directory key={crew?.userId} />
+}
+
+function Directory() {
   const agentPath = useAgentPath()
+  const crew = useCrew()
   const { payload, pathPlanning } = agentPath
   // What each built-in agent said on this person's plan, from the plan itself (as its banners elsewhere show it).
   const slices = {
@@ -88,11 +68,8 @@ export default function AgentsPage() {
   const [agents, setAgents] = useState<Agent[]>([])
   const [loaded, setLoaded] = useState(false)
   const [editing, setEditing] = useState<Agent | null>(null)
-  // "Tell Autinerary what you need": what the six will do for what they asked (kept in this browser), the drafted
-  // agent being checked in Build an agent, and the six marked one by one as they're set up.
   const [setup, setSetup] = useState<SavedSetup | null>(null)
   const [drafted, setDrafted] = useState(false)
-  const [settingUp, setSettingUp] = useState<number | null>(null)
   const [open, setOpen] = useState<Open>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
@@ -145,24 +122,20 @@ export default function AgentsPage() {
     const next = withAgent(agents, agent)
     keep(next)
     setEditing(null)
-    const n = 7 + next.findIndex((a) => a.id === agent.id)
-    setNotice(drafted ? `Saved ${agent.name}: agent number ${n}, with the six.` : `Saved ${agent.name}.`)
+    setNotice(`Saved ${agent.name}.`)
     setDrafted(false)
   }
 
-  // What they asked: the six set up for it, one at a time on screen, and the 7th opened to check.
+  // Show the returned setup immediately, with no staged progress animation.
   const setUp = (asked: string, result: SetupResult) => {
     setSetup(saveSetup(asked, result))
-    setSettingUp(0)
-    BUILT_IN_AGENTS.forEach((_, i) => window.setTimeout(() => setSettingUp(i + 1), 450 * (i + 1)))
-    window.setTimeout(() => setSettingUp(null), 450 * BUILT_IN_AGENTS.length + 4000)
     if (result.seventh) {
       setEditing(draftAgent(result.seventh))
       setDrafted(true)
     }
     setNotice(result.seventh
-      ? 'Your six agents are set up for it, and agent number 7 is written below. Check it, then save it.'
-      : 'Your six agents are set up for it.')
+      ? 'The crew’s suggestions are ready. Check the new agent below before saving.'
+      : 'Check each crew member’s suggestions under “On your plan”.')
   }
 
   const remove = (agent: Agent) => {
@@ -193,29 +166,31 @@ export default function AgentsPage() {
   const blank = () => setEditing({ id: '', name: '', purpose: '', instructions: '', lens: [], sees: [], runsOn: 'device', createdAt: '', updatedAt: '', from: null, sharedId: null })
 
   return (
-    <main className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+    <div className="crew-directory plan-shell mx-auto py-8 space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">My agents</h1>
-        <p className="text-slate-600">
-          Build agents that look at your plan your way: what they look out for, how they talk to you, and what they can see.
-          They’re kept in this browser. Each runs on your device with your own small open model, or on our cloud model, as
-          you choose.
-        </p>
+        <h1 className="plan-title">Your island crew</h1>
+        <p>Choose a robot to talk, check a step or plan your day. You review changes before they’re saved.</p>
       </header>
+      <ol className="crew-cards" aria-label="Island crew">
+        {planCrew.map(agent => <BuiltInCard key={agent.id} agent={agent} said={insightMessage(agent.id, slices[agent.id])}
+          forYou={setup?.forYou?.[agent.id]} />)}
+      </ol>
 
-      <AgentSetup onResult={setUp} />
+      <h2 className="text-xl font-bold">My agents</h2>
+      <p className="crew-fine">Make your own helpers here. You decide what they can see and where they answer. Their settings stay in this browser.</p>
+      {crew?.available && !crew.manual && <AgentSetup key={crew.scope} onResult={setUp} />}
 
       {notice && <p role="status" className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{notice}</p>}
-      {setup?.goal && settingUp !== null && (
+      {setup?.goal && (
         <p className="text-sm text-slate-700">
-          Your goal: “{setup.goal.text}”. <Link href={planLink(setup.goal)} className="font-medium underline">Make a plan for it</Link>, and the six make it.
+          Your goal: “{setup.goal.text}”. <Link href={planLink(setup.goal)} className="font-medium underline">Make a plan for it</Link>
         </p>
       )}
 
       {editing ? (
         <AgentForm key={editing.id || (drafted ? `draft-${setup?.at}` : 'new')} agent={editing} onSave={save}
           onCancel={() => { setEditing(null); setDrafted(false) }}
-          heading={drafted ? 'Agent number 7, written from what you asked' : undefined}
+          heading={drafted ? 'Check your new agent' : undefined}
           note={drafted ? 'Written with AI from what you typed. Check every part and change anything, then save it.' : undefined} />
       ) : (
         <div className="flex flex-wrap gap-3">
@@ -226,27 +201,12 @@ export default function AgentsPage() {
         </div>
       )}
 
-      <section aria-labelledby="mine-heading" className="space-y-4">
-        <div className="space-y-1">
-          <h2 id="mine-heading" className="text-lg font-semibold text-slate-900">Your plan’s agents</h2>
-          <p className="text-sm text-slate-600">
-            Six agents are built into every plan
-            {loaded && agents.length > 0
-              ? `, and you’ve added ${agents.length === 1 ? 'one' : agents.length}: ${agents.length === 1 ? 'number 7' : `numbers 7 to ${6 + agents.length}`}.`
-              : '. The ones you build, or add from Community agents, join them as number 7 and on.'}
-          </p>
-        </div>
-        <ol className="space-y-4" aria-label="Your plan’s agents, built in first">
-          {BUILT_IN_AGENTS.map((agent) => (
-            <BuiltInCard key={agent.id} agent={agent} said={insightMessage(agent.id, slices[agent.id])}
-              forYou={settingUp === null || settingUp >= agent.number ? setup?.forYou?.[agent.id as AgentKey] : undefined}
-              fresh={settingUp !== null && settingUp >= agent.number} />
-          ))}
-          {loaded && agents.map((agent, i) => (
-              <li key={agent.id} className="rounded-xl border border-indigo-200 p-4 space-y-3" data-mine={agent.id}>
+      {loaded && agents.length > 0 && <section aria-label="Agents you added" className="space-y-4">
+        <ol className="space-y-4">
+          {agents.map(agent => (
+              <li key={`${crew?.scope}:${agent.id}:${agent.updatedAt}`} className="rounded-xl border border-indigo-200 p-4 space-y-3" data-mine={agent.id}>
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <AgentNumber n={7 + i} built={false} />
                     <h3 className="text-lg font-semibold text-slate-900">{agent.name}</h3>
                     <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800">
                       {agent.from?.kind === 'community' ? 'Added from Community agents' : 'Yours'}
@@ -254,7 +214,7 @@ export default function AgentsPage() {
                   </div>
                   {agent.purpose && <p className="text-sm text-slate-700">{agent.purpose}</p>}
                   <p className="text-xs text-slate-500">
-                    {agent.runsOn === 'cloud' ? 'Runs on our cloud model' : 'Runs on your device'}
+                    {agent.runsOn === 'cloud' ? 'Answers online' : 'Answers on this device'}
                     {agent.lens.length > 0 && ` · looks through: ${lensWords(agent.lens)}`}
                     {agent.from?.kind === 'starter' && ` · started from Autinerary’s “${agent.from.name}”`}
                     {agent.from?.kind === 'file' && ' · opened from a file'}
@@ -284,16 +244,10 @@ export default function AgentsPage() {
               </li>
             ))}
         </ol>
-        {loaded && agents.length > 0 ? (
-          <p className="text-sm text-slate-600">
-            You can also ask your agents about one step, on that step’s page. <Link href="/milestones" className="underline">Your steps</Link>
-          </p>
-        ) : !editing && (
-          <button type="button" onClick={blank} className="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-medium text-indigo-900">
-            Build the 7th
-          </button>
-        )}
-      </section>
+        <p className="text-sm text-slate-600">
+          You can also ask your agents about one step, on that step’s page. <Link href="/milestones" className="underline">Your steps</Link>
+        </p>
+      </section>}
 
       {sharing && shared.length > 0 && (
         <section aria-labelledby="shared-heading" className="space-y-2 text-sm text-slate-700">
@@ -340,6 +294,6 @@ export default function AgentsPage() {
       <p className="text-xs text-slate-500">
         Agents write with AI, from your instructions. They can be wrong, and they are not medical or clinical advice.
       </p>
-    </main>
+    </div>
   )
 }

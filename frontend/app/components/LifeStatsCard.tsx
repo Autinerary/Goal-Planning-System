@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Brain, Heart, Target, Zap, TrendingUp, TrendingDown, Sparkles, Loader2, Info, Flag } from 'lucide-react'
+import { Brain, Heart, Target, Zap, TrendingUp, TrendingDown, Calculator, Loader2, Info, Flag } from 'lucide-react'
 import MoodCheckInCard from './MoodCheckInCard'
 
 // Mirrors the API payload shape from /api/me/life-stats.
@@ -235,7 +235,7 @@ export default function LifeStatsCard() {
                     className="mt-3 bg-slate-50 rounded-lg p-3 text-xs text-slate-600 space-y-1.5"
                   >
                     <p className="font-semibold text-slate-700 flex items-center gap-1.5">
-                      <Sparkles className="w-3 h-3 text-slate-400" />
+                      <Calculator className="w-4 h-4" aria-hidden="true" />
                       How this number is computed
                     </p>
                     {stat.parts.map((part, idx) => (

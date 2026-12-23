@@ -15,7 +15,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Bot, Briefcase, Check, Cloud, Flag, GraduationCap, HeartPulse, Lock, Pause, Sparkles, Users } from 'lucide-react'
 import { ISLAND_AGENTS, agentLabel, type AgentNote } from '@/lib/island/agents'
-import type { AgentPower } from '@/lib/island/agentPower'
 import { along, crewRoute, routeLength, walkSeconds, type Spot } from '@/lib/island/crew'
 import { decor, frame, obstacles, rockDepth, sag, SQUASH } from '@/lib/island/flat'
 import { isleName, isleWords, reach, type World } from '@/lib/island/world'
@@ -34,7 +33,6 @@ export interface IslandMapProps {
   /** Each island's life area (education, workplace...), null for home and the Dream Self. */
   areas: (string | null)[]
   notes: AgentNote[]
-  powers: AgentPower[]
   spots: Spot[]
   focus: number
   /** What the card shows, so it's marked on the map. */
@@ -88,7 +86,7 @@ function AreaIcon({ area, kind }: { area: string | null; kind: string }) {
 }
 
 const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(props, ref) {
-  const { world, states, areas, notes, powers, spots, focus, selected, character, reduced, onVisitSite, onMeet, onShowIsle, onFocus } = props
+  const { world, states, areas, notes, spots, focus, selected, character, reduced, onVisitSite, onMeet, onShowIsle, onFocus } = props
   const id = 'islmap'
   const f = useMemo(() => frame(world), [world])
   const things = useMemo(() => decor(world), [world])
@@ -586,12 +584,10 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
           {sites}
           {ISLAND_AGENTS.map((a, i) => {
             const note = notes[i]
-            const power = powers[i]
             return (
               <button key={a.key} type="button" ref={(el) => { botRefs.current[i] = el }} className="isl-bot" data-agent={a.key}
                 data-status={note?.status} data-act="work" aria-pressed={selected?.kind === 'agent' && selected.index === i}
-                aria-label={`${agentLabel(i, note)}. ${power ? `Model: ${power.model}. Power: ${power.powerWord}.` : ''}`}
-                title={`${a.name} · ${power?.short ?? ''}`} onClick={() => onMeet(i)} style={{ ['--paint' as string]: a.paint }}>
+                aria-label={agentLabel(i, note)} title={`Talk to ${a.name}`} onClick={() => onMeet(i)} style={{ ['--paint' as string]: a.paint }}>
                 <MapRobot agent={i} paint={a.paint} />
                 {note?.status === 'done' && <span className="isl-bot-badge" data-badge="done"><Check size={11} strokeWidth={3.4} aria-hidden="true" /></span>}
                 {note?.status === 'waiting' && <span className="isl-bot-badge" data-badge="waiting" aria-hidden="true">!</span>}

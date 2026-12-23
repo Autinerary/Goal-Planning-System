@@ -2,6 +2,7 @@
 
 import NoPlanYet from '../components/NoPlanYet'
 import LifeAreasNote, { useLifeAreasRevealed } from '../components/LifeAreasNote'
+import { useProgressRevision } from '../crew/Crew'
 import { areaOf, lifeAreaView, visibleMilestones } from '@/lib/lifeAreas'
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -231,6 +232,7 @@ function RacesContent() {
   }>(null)
 
   // On sign-in: replace local state with whatever Supabase has.
+  const progressRevision = useProgressRevision()
   useEffect(() => {
     if (!isSignedIn) return
     let cancelled = false
@@ -261,7 +263,7 @@ function RacesContent() {
       }
     })()
     return () => { cancelled = true }
-  }, [isSignedIn])
+  }, [isSignedIn, progressRevision])
 
   // On sign-in: hydrate live life-stats from the real backend loader.
   useEffect(() => {

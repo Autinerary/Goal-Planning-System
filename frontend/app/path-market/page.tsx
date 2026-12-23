@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ChevronDown, ChevronUp, Loader2, Plus, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronUp, Loader2, Plus, Search, SlidersHorizontal, Store, ListPlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import {
   NO_FILTERS, awaitingFor, communityModel, facetCounts, foundationsModel, isFiltered, matches, sortModels, startSeed, userNormIds,
@@ -119,7 +119,7 @@ export default function PathMarketPage() {
 
         <div className="mb-6">
           <div className="mb-2 flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-cyan-600" aria-hidden="true" />
+            <Store className="h-6 w-6 text-indigo-700" aria-hidden="true" />
             <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Path Market</h1>
           </div>
           <p className="max-w-3xl text-slate-700">
@@ -136,7 +136,7 @@ export default function PathMarketPage() {
               <Plus className="h-4 w-4" aria-hidden="true" /> Share your path model
             </button>
             <Link href="/bulk-import" className="inline-flex items-center gap-2 rounded-xl border border-purple-300 bg-white px-4 py-2 text-sm font-semibold text-purple-900 transition-all hover:border-purple-500">
-              <Sparkles className="h-4 w-4" aria-hidden="true" /> Recommend a batch
+              <ListPlus className="h-4 w-4" aria-hidden="true" /> Recommend a batch
             </Link>
           </div>
         </div>

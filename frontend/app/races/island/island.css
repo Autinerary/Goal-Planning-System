@@ -368,14 +368,14 @@
 @keyframes isl-spin { from { transform: translate(0px, -36px) rotate(0deg); } to { transform: translate(0px, -36px) rotate(360deg); } }
 @keyframes isl-pop { from { opacity: 0; translate: var(--pop-x) var(--pop-y); } }
 
-/* ---- Your agents across the top: robot, status, model, power ------------------------------------------------------ */
+/* ---- Your crew across the top: robot and status ------------------------------------------------------ */
 .isl-crew {
   flex: 1 1 auto; min-width: 0; container: crew / inline-size; display: flex; gap: 3px; padding: 4px;
   border-radius: 1.5rem; overflow-x: auto; scrollbar-width: none;
 }
 .isl-crew::-webkit-scrollbar { display: none; }
 .isl-crew-chip {
-  position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: .45rem; min-height: 48px;
+  position: relative; flex: 1 1 0; min-width: 44px; display: flex; align-items: center; gap: .45rem; min-height: 48px;
   padding: 4px 8px 4px 4px; border: 0; border-radius: 1.15rem; background: transparent; text-align: left; cursor: pointer;
 }
 .isl-crew-chip:hover { background: #eaf3ec; }
@@ -384,24 +384,18 @@
 .isl-crew-face .isl-badge { right: -4px; bottom: -3px; width: 17px; height: 17px; }
 .isl-crew-words { display: grid; flex: 1; min-width: 0; line-height: 1.15; }
 .isl-crew-words b { font: 700 .88rem/1.15 Georgia, 'Times New Roman', serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.isl-crew-line { display: flex; align-items: center; gap: .3rem; min-width: 0; }
-.isl-crew-model { min-width: 0; font-size: .72rem; font-weight: 650; color: var(--isl-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.isl-crew-chip > .isl-pips { display: none; }
-@container crew (width < 1080px) { .isl-crew-line .isl-pips svg { display: none; } }
+.isl-crew-line { min-width: 0; font-size: .72rem; font-weight: 650; color: var(--isl-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .isl-pips { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; color: #a86a00; }
 .isl-pips i { width: 5px; height: 11px; border-radius: 2px; background: #e5ddcc; }
 .isl-pips i[data-on] { background: #f2a000; }
 .isl-pips[data-big] { gap: 3px; }
 .isl-pips[data-big] i { width: 9px; height: 17px; border-radius: 3px; }
-@container crew (width < 660px) {
+@container crew (width < 52em) {
   .isl-crew-chip { flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; }
   .isl-crew-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .isl-crew-chip > .isl-pips { display: inline-flex; }
-  .isl-crew-chip > .isl-pips svg { display: none; }
-  .isl-crew-chip > .isl-pips i { width: 4px; height: 7px; }
 }
 
-/* An agent's card: what it's doing, its model, its power. */
+/* A robot's report and optional planning settings. */
 .isl-status {
   display: inline-flex; align-items: center; gap: .45rem; margin: 0 0 .65rem !important; padding: .3rem .75rem .3rem .35rem;
   border-radius: 2rem; background: #e7f3ea; font-size: .84rem; font-weight: 700; color: #1d4a3c;
@@ -412,8 +406,6 @@
 .isl-status[data-status="paused"] { background: #ecebf2; color: #3d3a52; }
 .isl-brain { margin: .1rem 0 .8rem; padding: .75rem .95rem .4rem; border-radius: 1rem; background: #f6f4ff; border: 1px solid #dfdaf3; }
 .isl-does { margin-top: .7rem !important; }
-.isl-model-name { font: 700 1.12rem/1.2 Georgia, 'Times New Roman', serif; }
-.isl-model-name span { font: 600 .85rem/1 system-ui, sans-serif; color: var(--isl-quiet); }
 .isl-model-about { font-size: .85rem; color: var(--isl-quiet); margin-top: .3rem !important; text-wrap: pretty; }
 .isl-power-head { display: flex; align-items: center; gap: .55rem; margin-top: .85rem; }
 .isl-power-head .isl-said-label { margin: 0 !important; }
@@ -432,7 +424,6 @@
   /* The words go, the names stay (for a screen reader). */
   .isl-tools span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .isl-tools button { padding: 0; }
-  .isl-actions { flex-wrap: nowrap; }
   .isl-secondary { padding: 0 .65rem; font-size: .9rem; }
   .isl-card, .isl-card[data-panel] {
     left: var(--isl-edge); right: var(--isl-edge); width: auto; top: auto;

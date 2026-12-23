@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { ListChecks, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { backendAuthHeaders } from '@/lib/backendAuth'
 import { fetchWithTimeout, isTimeout } from '@/lib/backendTimeout'
 import { loadPreferences } from '@/lib/preferences'
-import { saidByServer, withOwnModel, wordsFor } from '@/lib/ownModelRoute'
+import { withOwnModel } from '@/lib/ownModelRoute'
 import { GOAL_AREAS } from '@/lib/goalAreas'
 import type { GoalArea } from '@/lib/goalCategories'
 import { SharedBadge, type Collab } from './GoalsTogether'
@@ -42,6 +42,8 @@ export default function GoalsEditor({
   setNote,
   startAdding = false,
   onStartedAdding,
+  initialGoal = '',
+  canBuild = true,
 }: {
   day: boolean
   goals: string[]
@@ -62,6 +64,8 @@ export default function GoalsEditor({
   startAdding?: boolean
   /** Told once it has opened, so a reload of the plan doesn't open it again. */
   onStartedAdding?: () => void
+  initialGoal?: string
+  canBuild?: boolean
 }) {
   const [editing, setEditing] = useState(false)
   const [rows, setRows] = useState<GoalRow[]>([])
@@ -81,7 +85,7 @@ export default function GoalsEditor({
 
   const start = (withNewGoal = false) => {
     const current: GoalRow[] = goals.map((g) => ({ text: g, from: g, area: areas[g] || 'other' }))
-    setRows(withNewGoal && current.length < 10 ? [...current, { text: '', from: null, area: 'other' }] : current)
+    setRows(withNewGoal && current.length < 10 ? [...current, { text: initialGoal.slice(0, 200), from: null, area: 'other' }] : current)
     setDreamRows([...dreams])
     setObstacleRows([...obstacles])
     setBiggest(ultimateDream)
@@ -107,6 +111,7 @@ export default function GoalsEditor({
   }, [focusNewGoal, editing, rows])
 
   const save = async () => {
+    if (saving) return
     setSaving(true)
     setError('')
     try {
@@ -123,8 +128,8 @@ export default function GoalsEditor({
         }),
       })
       const j = await res.json().catch(() => null)
-      if (!res.ok) {
-        setError(typeof j?.detail === 'string' ? j.detail : 'That didn’t save. Try again.')
+      if (!res.ok || !Array.isArray(j?.goalsWithoutSteps)) {
+        setError('I couldn’t confirm the save. Your changes are still here. Check your goals and try again.')
         return
       }
       onUltimateDream(biggest.trim())
@@ -139,6 +144,7 @@ export default function GoalsEditor({
   }
 
   const buildSteps = async (goal: string) => {
+    if (!canBuild || building) return
     setBuilding(goal)
     setNote(`Building steps for “${goal}”. This can take a minute.`)
     try {
@@ -154,16 +160,18 @@ export default function GoalsEditor({
           body: JSON.stringify(body),
         }, GOAL_STEPS_TIMEOUT_MS)
         const out = await res.json().catch(() => null)
-        if (!res.ok) throw saidByServer(typeof out?.detail === 'string' ? out.detail : 'The steps couldn’t be built. Try again later.')
+        if (!res.ok) throw new Error('Unconfirmed')
         return out
-      }, { ask: true, onDevice: () => setNote(`Building steps for “${goal}” on your own model. On a laptop this can take 15 minutes or more; keep this tab open.`) })
+      }, { ask: true, onDevice: () => setNote(`Building steps for “${goal}” on this device. This can take 15 minutes or more; keep this tab open.`) })
+      if (!Number.isInteger(j?.added) || j.added < 0 || j.goal !== goal) throw new Error('Unconfirmed')
       setNote(j?.added ? `Added ${j.added} steps for “${goal}”. They aren’t on your calendar yet.` : `“${goal}” has its steps already.`)
       await onSaved()
     } catch (e) {
       // Taking too long: they may still be made, so trying again says so if they are.
       setNote(isTimeout(e)
         ? `Building steps for “${goal}” is taking longer than usual. Please try again in a few minutes.`
-        : wordsFor(e, 'The steps couldn’t be built. Try again later.'))
+        : (e as { ownModel?: boolean })?.ownModel ? 'This device couldn’t build your steps. Check your setup in Settings.'
+        : 'Couldn’t confirm the new steps. Check your plan before trying again.')
     } finally {
       setBuilding(null)
     }
@@ -201,11 +209,11 @@ export default function GoalsEditor({
       {!editing ? (
         <>
           {ultimateDream && (
-            <p className={`mb-3 text-sm ${txt}`}><span className="font-bold">🌈 Biggest dream:</span> {ultimateDream}</p>
+            <p className={`mb-3 text-sm ${txt}`}><span className="font-bold">Biggest dream:</span> {ultimateDream}</p>
           )}
           {goals.length > 0 && (
             <div className="mb-3">
-              <div className={`mb-1 text-[0.625rem] font-bold uppercase tracking-wide ${sub}`}>🎯 Goals ({goals.length})</div>
+              <div className={`mb-1 text-sm font-bold ${sub}`}>Goals ({goals.length})</div>
               {goals.map((goal) => {
                 const progress = progressFor(goal)
                 const area = AREA[areas[goal] || 'other']
@@ -215,7 +223,7 @@ export default function GoalsEditor({
                   <div key={goal} className={`border-b py-2 ${shared ? 'border-teal-400' : day ? 'border-slate-200' : 'border-indigo-700'}`}>
                     <div className={`flex flex-wrap items-center justify-between gap-2 text-sm ${txt}`}>
                       <span className="break-words">
-                        <span aria-hidden="true">{area?.emoji} </span>{goal}
+                        {goal}
                         <span className={`ml-2 text-xs ${sub}`}>{area?.label}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
@@ -224,14 +232,14 @@ export default function GoalsEditor({
                       </span>
                     </div>
                     {!noSteps && progress !== null && <progress aria-label={`${goal} progress`} value={progress} max={100} className="mt-1 h-2 w-full" />}
-                    {noSteps && (
+                    {noSteps && canBuild && (
                       <button
                         type="button"
                         onClick={() => buildSteps(goal)}
                         disabled={!!building}
-                        className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
+                        className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
                       >
-                        {building === goal ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
+                        {building === goal ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : <ListChecks className="h-4 w-4" aria-hidden="true" />}
                         Build steps for this goal
                       </button>
                     )}
@@ -242,7 +250,7 @@ export default function GoalsEditor({
           )}
           {dreams.length > 0 && (
             <div className="mb-3">
-              <div className={`mb-1 text-[0.625rem] font-bold uppercase tracking-wide ${sub}`}>🌟 Dreams</div>
+              <div className={`mb-1 text-sm font-bold ${sub}`}>Dreams</div>
               <div className="flex flex-wrap gap-1.5">
                 {dreams.map((d, i) => (
                   <span key={i} className={`rounded-full px-2 py-1 text-[0.6875rem] ${day ? 'border border-purple-200 bg-purple-50 text-purple-800' : 'border border-purple-800 bg-purple-900/30 text-purple-200'}`}>{d}</span>
@@ -252,7 +260,7 @@ export default function GoalsEditor({
           )}
           {obstacles.length > 0 && (
             <div className="mb-3">
-              <div className={`mb-1 text-[0.625rem] font-bold uppercase tracking-wide ${sub}`}>⛰️ Obstacles</div>
+              <div className={`mb-1 text-sm font-bold ${sub}`}>Obstacles</div>
               <div className="flex flex-wrap gap-1.5">
                 {obstacles.map((o, i) => (
                   <span key={i} className={`rounded-full px-2 py-1 text-[0.6875rem] ${day ? 'border border-pink-200 bg-pink-50 text-pink-800' : 'border border-pink-800 bg-pink-900/30 text-pink-200'}`}>{o}</span>
@@ -278,7 +286,7 @@ export default function GoalsEditor({
               {rows.map((row, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2">
                   <input
-                    ref={i === rows.findIndex((r) => !r.text.trim()) ? newGoalRef : undefined}
+                    ref={i === rows.findIndex(r => !r.text.trim() || (r.from === null && r.text === initialGoal.slice(0, 200))) ? newGoalRef : undefined}
                     value={row.text}
                     onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, text: e.target.value } : r)))}
                     maxLength={200}

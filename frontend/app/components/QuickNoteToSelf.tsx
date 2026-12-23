@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { StickyNote, Trash2 } from 'lucide-react'
 import { noteKindLabel, type FutureNote } from '@/lib/moments'
 import { playPageTurnSound } from '@/lib/taskSound'
@@ -26,17 +26,29 @@ export default function QuickNoteToSelf() {
   const [care, setCare] = useState(false)
   const groupLines = useGroupLines()
 
-  const load = () =>
-    fetch('/api/future-notes', { credentials: 'include', cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d) => {
-        setAvailable(d.available !== false)
-        setNotes(d.notes || [])
-      })
-      .catch(() => setNotes([]))
+  const version = useRef(0)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const load = async () => {
+    const request = ++version.current
+    setLoadFailed(false)
+    try {
+      const res = await fetch('/api/future-notes', { credentials: 'include', cache: 'no-store' })
+      if (!res.ok) throw new Error('Unavailable')
+      const data = await res.json()
+      if (!Array.isArray(data?.notes)) throw new Error('Unavailable')
+      if (request !== version.current) return
+      setAvailable(data.available !== false)
+      setNotes(data.notes)
+    } catch { if (request === version.current) setLoadFailed(true) }
+  }
 
   useEffect(() => {
     load()
+    window.addEventListener('hurtle:notes-changed', load)
+    return () => {
+      version.current += 1
+      window.removeEventListener('hurtle:notes-changed', load)
+    }
   }, [])
 
   const save = async () => {
@@ -128,7 +140,7 @@ export default function QuickNoteToSelf() {
         <h2 id="my-notes" className="flex items-center gap-2 text-base font-bold text-slate-900">
           <StickyNote className="h-4 w-4" aria-hidden="true" /> Your notes
         </h2>
-        {notes === null ? (
+        {loadFailed ? <p role="alert">Couldn’t load notes. <button type="button" className="crew-call" onClick={load}>Try again</button></p> : notes === null ? (
           <p className="mt-2 text-sm text-slate-700">Loading…</p>
         ) : notes.length === 0 ? (
           <p className="mt-2 text-sm text-slate-700">No notes yet.</p>

@@ -38,6 +38,7 @@ export interface PlanTool {
   url?: string
   rating?: number | null
   reviews?: number
+  estimatedTime?: number
   price?: number | string | null
   costType?: string | null
   category?: string | null
@@ -49,7 +50,7 @@ export interface PlanTool {
 const SELF_NAME = /^\s*(autinerary|resource\s*hub|service\s*hub)\b/i
 
 /** Free, then by price, then paid with no price, then unknown (the agent's cost_order). */
-function costRank(t: Pick<PlanTool, 'price' | 'costType'>): [number, number] {
+export function costRank(t: Pick<PlanTool, 'price' | 'costType'>): [number, number] {
   const price = Number(t.price)
   if (t.costType === 'free' || (t.price !== null && t.price !== undefined && t.price !== '' && price === 0)) return [0, 0]
   if (Number.isFinite(price) && price > 0) return [1, price]
@@ -77,6 +78,7 @@ export function toolsFromRecs(recs: unknown): PlanTool[] {
       url: t.url,
       rating: typeof t.rating === 'number' ? t.rating : null,
       reviews: typeof t.reviews === 'number' ? t.reviews : 0,
+      ...(Number.isFinite(t.estimatedTime) && t.estimatedTime > 0 && { estimatedTime: t.estimatedTime }),
       price: t.price ?? null,
       costType: t.costType ?? null,
       category: t.category ?? null,

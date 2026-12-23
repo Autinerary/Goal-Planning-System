@@ -5,7 +5,7 @@
  * what each of the six built-in agents will do for them, and a 7th drafted for the rest, which My agents opens in
  * Build an agent to check before it's saved. On their own model when "Use my own model" is on (lib/ownModelRoute.ts).
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { MAX_ASK, SetupResult } from '@/lib/agentSetup'
 import { saidByServer, withOwnModel, wordsFor } from '@/lib/ownModelRoute'
@@ -22,10 +22,15 @@ export default function AgentSetup({ onResult }: { onResult: (asked: string, res
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [crisis, setCrisis] = useState<Crisis | null>(null)
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [])
 
   const ask = async () => {
     const asked = text.trim()
-    if (!asked || busy) return
+    if (!asked || busy || pending.current) return
+    const controller = new AbortController()
+    pending.current = controller
+    const { signal } = controller
     setBusy(true)
     setMessage(null)
     setCrisis(null)
@@ -33,23 +38,28 @@ export default function AgentSetup({ onResult }: { onResult: (asked: string, res
       const body = { text: asked }
       const json: any = await withOwnModel('agent-setup', body, async () => {
         const { data: { session } } = await createClient().auth.getSession()
+        if (signal.aborted) return null
         const res = await fetchWithTimeout(`${API_URL}/api/onboarding/agent-setup`, {
           method: 'POST',
+          signal,
           headers: { 'Content-Type': 'application/json', ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
           body: JSON.stringify(body),
         }, 60_000)
         const out = await res.json().catch(() => null)
         if (!res.ok) throw saidByServer(res.status === 429 && typeof out?.detail === 'string' ? out.detail : UNAVAILABLE)
         return out
-      }, { ask: true })
+      }, { ask: true, onDevice: () => { if (signal.aborted) throw new Error('Cancelled') } })
+      if (signal.aborted) return
       if (json?.crisis) setCrisis(json.crisis)
       else if (typeof json?.message === 'string') setMessage(json.message)
       else if (json?.available === false) setMessage(UNAVAILABLE)
       else onResult(asked, { goal: json?.goal ?? null, forYou: json?.forYou ?? {}, seventh: json?.seventh ?? null })
     } catch (e) {
-      setMessage(wordsFor(e, UNAVAILABLE))
+      if (signal.aborted) return
+      setMessage((e as { ownModel?: boolean })?.ownModel ? 'This device couldn’t finish setup. Check your settings or try again.' : wordsFor(e, UNAVAILABLE))
     } finally {
-      setBusy(false)
+      pending.current = null
+      if (!signal.aborted) setBusy(false)
     }
   }
 
@@ -58,8 +68,7 @@ export default function AgentSetup({ onResult }: { onResult: (asked: string, res
       <div className="space-y-1">
         <h2 id="ask-heading" className="text-lg font-semibold text-slate-900">Tell Autinerary what you need</h2>
         <p className="text-sm text-slate-700">
-          Say it your way: your goal, what gets in the way, and how you like to be helped. The six built-in agents are set
-          up for it, and a 7th is written for the rest, for you to check before it&apos;s saved.
+          Describe a goal and what gets in the way. See how each robot could help, and review a custom agent if you need one.
         </p>
       </div>
       <label className="block">
@@ -73,7 +82,7 @@ export default function AgentSetup({ onResult }: { onResult: (asked: string, res
           className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-50">
           {busy ? 'Setting up your agents…' : 'Set up my agents'}
         </button>
-        <span className="text-xs text-slate-500">{text.length} of {MAX_ASK} characters. Written with AI. What you type isn’t stored.</span>
+        <span className="text-xs text-slate-600">{text.length} of {MAX_ASK} characters. AI helps with setup. Your request and setup are kept in this browser.</span>
       </div>
       {busy && <p role="status" className="text-sm text-slate-600">Setting up your agents…</p>}
       {message && <p role="alert" className="text-sm text-slate-800">{message}</p>}

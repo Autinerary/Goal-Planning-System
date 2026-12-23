@@ -11,6 +11,8 @@ import QuickNoteToSelf from '../components/QuickNoteToSelf'
 import { playPageTurnSound } from '@/lib/taskSound'
 import AgentInsightsBanner from '../components/AgentInsightsBanner'
 import { useAgentPath } from '../context/AgentPathContext'
+import { useAuth } from '../context/AuthContext'
+import { CrewButton } from '../crew/Crew'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from '../components/Toaster'
 import { chooseRoute, withOwnModelOrRules } from '@/lib/ownModelRoute'
@@ -169,7 +171,7 @@ function ReflectionContent() {
       // submission ... a page turning/paper sound to signify it processed").
       playPageTurnSound()
       toast.success(where.route === 'none'
-        ? `Reflection saved. No AI read it, because your own model isn’t ready: ${where.why}`
+        ? 'Reflection saved without AI. This device wasn’t ready.'
         : 'Reflection saved.')
       // All Entries takes the form's place, so Back from there goes to where
       // the Journal was opened from, not to an empty form or the Path.
@@ -177,7 +179,7 @@ function ReflectionContent() {
     } catch (error: any) {
       console.error('Error:', error)
       toast.error(error?.ownModel
-        ? `${error.message} Your reflection wasn’t saved, and your text is still here.`
+        ? 'This device couldn’t finish the reading. Your reflection wasn’t saved, and your text is still here.'
         : isTimeout(error)
           // It may still arrive: look before sending it again, so it isn't saved twice.
           ? 'Saving is taking longer than usual. Your text is still here. In a minute, look in All Entries: if it isn’t there, try again.'
@@ -189,10 +191,6 @@ function ReflectionContent() {
 
   return (
     <div className={`relative min-h-screen px-3 py-5 sm:p-7 ${currentTheme.bg}`}>
-      <div className="max-w-4xl mx-auto mb-4 relative z-10 space-y-3">
-        <AgentInsightsBanner agent="reflection_analysis" />
-        <AgentInsightsBanner agent="adaptation" />
-      </div>
       {/* Theme Switch Button */}
       <div className="relative z-20 mx-auto mb-3 flex max-w-3xl justify-end">
         <div className="relative">
@@ -244,7 +242,10 @@ function ReflectionContent() {
         {mode === 'landing' ? (
           <div className={`${currentTheme.card} rounded-2xl p-5 sm:p-8`}>
             <BackButton fallback="/path" className="mb-4" />
-            <h1 className="plan-title">Journal</h1>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="plan-title">Journal</h1>
+              <CrewButton id="reflection_analysis" />
+            </div>
             <p className="mb-6 mt-2 text-slate-700">Write down what worked today or look back at earlier entries.</p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -274,6 +275,10 @@ function ReflectionContent() {
                 <span className="text-lg font-bold">Quick note to self</span>
                 <span className="text-sm text-slate-700">A thought to keep for later</span>
               </button>
+            </div>
+            <div className="crew-notes mt-4">
+              <AgentInsightsBanner agent="reflection_analysis" />
+              <AgentInsightsBanner agent="adaptation" />
             </div>
             {/* Riipen Labs, Group 34, slide 26: a page about you, beside the journal. */}
             <p className="mt-4 text-center text-sm text-slate-700">
@@ -478,9 +483,10 @@ function ReflectionContent() {
 }
 
 export default function ReflectionView() {
+  const { supabaseUser } = useAuth()
   return (
     <Suspense fallback={<div className="min-h-screen bg-slate-50 flex items-center justify-center">Loading...</div>}>
-      <ReflectionContent />
+      <ReflectionContent key={supabaseUser?.id ?? 'signed-out'} />
     </Suspense>
   )
 }

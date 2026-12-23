@@ -11,6 +11,7 @@ import { useAgentPath } from '../context/AgentPathContext'
 import { useAuth } from '../context/AuthContext'
 import { buildIcs, downloadIcs, parseIcs } from '../../lib/ics'
 import { fetchCompletedMilestoneIds, type ProgressMilestone } from '../../lib/raceProgress'
+import { CrewButton, useProgressRevision } from '../crew/Crew'
 import { playTaskCompleteSound } from '../../lib/taskSound'
 import WeatherLayer from '../components/calendar/WeatherLayer'
 import DayCards from '../components/calendar/DayCards'
@@ -25,7 +26,7 @@ import { animalForDay, themeForDate, ANIMAL_COLORS, WEEKDAYS, type GamificationP
 import { movedOccurrenceId, oneTimeWhen, parseDurationString, weekDays, weekdayOfISO, type CalendarTask as DatedTask } from '@/lib/calendarModel'
 import { addDays, addMonths, format as fmtDate } from 'date-fns'
 import { useCalendarHistory } from '@/lib/calendarHistory'
-import { Undo2, Redo2 } from 'lucide-react'
+import { Undo2, Redo2, ListChecks, Clock, BarChart3 } from 'lucide-react'
 import { toast } from '../components/Toaster'
 import { LOW_ENERGY_TRIED_KEY } from '../components/StarterChecklist'
 import { usePreferences } from '../context/usePreferences'
@@ -329,6 +330,7 @@ function CalendarContent() {
   const [showCustomize, setShowCustomize] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
   const [completedMilestoneIds, setCompletedMilestoneIds] = useState<Set<string>>(new Set())
+  const progressRevision = useProgressRevision()
 
   // Real "current milestone" — first incomplete milestone in agent order
   // (Odosa: header badge was hardcoded and never updated).
@@ -340,7 +342,7 @@ function CalendarContent() {
       if (!cancelled) setCompletedMilestoneIds(ids)
     })()
     return () => { cancelled = true }
-  }, [isSignedIn])
+  }, [isSignedIn, progressRevision])
 
   // Pull the live calendar-optimization scenarios from the agent payload.
   const { calendarOptimization, pathPlanning, payload, toolRecommendation } = useAgentPath()
@@ -952,8 +954,7 @@ function CalendarContent() {
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
             Back
           </button>
-          <AgentInsightsBanner agent="calendar_optimization" />
-          <div>
+          <div className="trail-heading">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 sm:flex-1">
                 <h1 className="plan-title">Your calendar</h1>
@@ -962,7 +963,8 @@ function CalendarContent() {
                   {currentMilestoneName && <span><b>Milestone:</b> {currentMilestoneName}</span>}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex max-w-full flex-wrap items-center gap-2">
+                <CrewButton id="calendar_optimization" action="agenda">My next 7 days</CrewButton>
                 <button
                   type="button"
                   onClick={() => setShowCustomize(true)}
@@ -982,6 +984,7 @@ function CalendarContent() {
               </div>
             </div>
           </div>
+          <AgentInsightsBanner agent="calendar_optimization" />
         </div>
 
         {/* How are you feeling today? */}
@@ -1034,35 +1037,35 @@ function CalendarContent() {
         </div>
 
         {/* Controls: view type, period, undo/redo, import/export */}
-        <div className="mb-6 space-y-3">
+        <div className="mb-6 space-y-3 [&_button]:min-h-[44px] [&_button]:min-w-[44px]">
           {/* Row 1: view tabs + undo/redo + import/export */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-label="View" data-tour="calendar-view">
+            <div className="flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-label="View" data-tour="calendar-view">
               {([
-                { id: 'list', label: '📋 List' },
-                { id: 'timeblock', label: '⏰ Time Blocks' },
-                { id: 'analysis', label: '📊 Analysis' },
+                { id: 'list', label: 'List', Icon: ListChecks },
+                { id: 'timeblock', label: 'Time Blocks', Icon: Clock },
+                { id: 'analysis', label: 'Analysis', Icon: BarChart3 },
               ] as const).map((v) => (
                 <button
                   key={v.id}
                   type="button"
                   aria-pressed={viewType === v.id}
                   onClick={() => router.replace(`/calendar?view=${v.id}&comparison=${comparisonType}`)}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
+                  className={`inline-flex flex-auto items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                     viewType === v.id
                       ? 'bg-indigo-600 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
-                  {v.label}
+                  <v.Icon aria-hidden="true" size={17} /> {v.label}
                 </button>
               ))}
             </div>
 
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="ml-auto flex max-w-full flex-wrap items-center gap-1.5">
               <button type="button" title="Undo" aria-label="Undo calendar change" disabled={!history.canUndo || history.busy} onClick={() => history.undo()} className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:text-slate-900 disabled:opacity-40 transition-colors"><Undo2 className="h-4 w-4" /></button>
               <button type="button" title="Redo" aria-label="Redo calendar change" disabled={!history.canRedo || history.busy} onClick={() => history.redo()} className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:text-slate-900 disabled:opacity-40 transition-colors"><Redo2 className="h-4 w-4" /></button>
-              {history.busy && <span role="status" className="text-xs text-slate-500">Saving…</span>}
+              {history.busy && !history.error && <span role="status" className="text-xs text-slate-500">{history.ready ? 'Saving…' : 'Loading…'}</span>}
               {history.error && <span role="alert" className="max-w-xs text-xs text-red-700">{history.error}</span>}
               <input ref={importInputRef} type="file" accept=".ics,text/calendar" onChange={handleImportIcs} className="hidden" />
               <button onClick={() => importInputRef.current?.click()} title="Import .ics" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors flex items-center gap-1.5">
@@ -1077,7 +1080,7 @@ function CalendarContent() {
           {/* Row 2: period + compare + photo */}
           <div className="flex flex-wrap items-center gap-3">
             {viewType !== 'analysis' && (
-              <div className="flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-labelledby="period-label">
+              <div className="flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-labelledby="period-label">
                 <span id="period-label" className="sr-only">Show</span>
                 {([
                   { id: 'day', label: 'Day' },
@@ -1236,7 +1239,7 @@ function CalendarContent() {
             </div>
           </div>
 
-          {!hasAgentSchedule && addedTasks.length === 0 && (
+          {history.ready && !hasAgentSchedule && addedTasks.length === 0 && (
             <div className="mb-4 text-center py-8 px-4 border-2 border-dashed border-slate-200 rounded-xl">
               <p className="text-sm text-slate-700 mb-3">No activities yet. Add a task, import a calendar, or make your plan: two questions, about two minutes.</p>
               <Link href="/onboarding" className="text-sm font-semibold text-cyan-800 underline underline-offset-2">Make my plan →</Link>
@@ -1245,11 +1248,11 @@ function CalendarContent() {
 
           {/* Real dates for the Day, the Week and the Month, in both views. */}
           <div className="space-y-4" data-period={period}>
-            <nav aria-label={`Change the ${period}`} className="flex items-center justify-between gap-2">
+            <nav aria-label={`Change the ${period}`} className="flex flex-wrap items-center justify-between gap-2 [&_button]:min-h-[44px]">
               <button type="button" onClick={() => step(-1)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
                 ← Prev
               </button>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-bold text-slate-900" aria-live="polite" data-period-label>{periodLabel}</h2>
                 <button type="button" onClick={() => setAnchorDate(new Date())} className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors">
                   Today

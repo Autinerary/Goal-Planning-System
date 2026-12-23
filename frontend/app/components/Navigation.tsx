@@ -63,7 +63,7 @@ export default function Navigation() {
   }
 
   return (
-    <nav ref={navRef} aria-label="Hurtle" className="sticky top-0 z-50 border-b border-slate-200 bg-white text-slate-800" onKeyDown={e => {
+    <nav ref={navRef} aria-label="Hurtle" className="trail-nav sticky top-0 z-50 border-b border-slate-200 bg-white text-slate-800" onKeyDown={e => {
       if (e.key === 'Escape' && menuOpen) { setMenuOpen(false); menuButton.current?.focus() }
     }}>
       <div className="plan-shell plan-bar relative">

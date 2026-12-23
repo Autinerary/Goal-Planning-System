@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { Send, Sparkles } from 'lucide-react'
+import { Send, MessageCircle } from 'lucide-react'
 import { FEEDBACK_EMAIL, feedbackMailto } from '@/lib/feedback'
 import CrisisLines from './CrisisLines'
 import { useGroupLines } from './useGroupLines'
@@ -47,7 +47,7 @@ export default function HelpChat() {
   return (
     <section id="ask" aria-labelledby="ask-heading" className="mt-12 scroll-mt-20 rounded-xl border border-slate-200 bg-white p-5">
       <h2 id="ask-heading" className="flex items-center gap-2 text-2xl font-bold text-slate-900">
-        <Sparkles className="h-5 w-5 text-indigo-700" aria-hidden="true" /> Ask a question
+        <MessageCircle className="h-5 w-5 text-indigo-700" aria-hidden="true" /> Ask a question
       </h2>
       <p className="mt-1 text-sm text-slate-700">
         Answers are written with AI, from what this page, the terms and the privacy page say. They can be wrong; nothing you type is

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowRight, CalendarPlus, Check, ChevronRight, Flag, LocateFixed, Plus, Undo2, Wrench, X } from 'lucide-react'
 import { percentDone, progressWords, type CloudedArea, type Stone, type StonesLayout } from '@/lib/steppingStones'
 import type { RaceLane } from '@/lib/raceRoads'
+import { CrewButton, useCrew } from '../crew/Crew'
 import MilestoneTrail, { STOPS_PER_PAGE, stopLabels, type RouteKind } from '../components/MilestoneTrail'
 
 interface SteppingStonesProps {
@@ -48,6 +49,7 @@ export default function SteppingStones({
   notes, onOpen, onToggle, onAddGoal, onCapture, onHelp, races = [],
 }: SteppingStonesProps) {
   const { stones, lands, current, doneCount } = layout
+  const crew = useCrew()
   const separate = kind === 'separate'
   const interactive = kind === 'stones'
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -123,6 +125,8 @@ export default function SteppingStones({
               </button>
               {interactive && (selected.state === 'done' ? (
                 <button type="button" onClick={() => toggle(selected)} className="race-link"><Undo2 size={16} aria-hidden="true" /> Not done after all</button>
+              ) : crew?.available ? (
+                <CrewButton id="calendar_optimization" action="schedule" stepId={selected.id}>Add to my calendar</CrewButton>
               ) : (
                 <Link className="race-link text-white" href={`/calendar?suggestion=${encodeURIComponent(selected.name)}&from=${encodeURIComponent('Your path')}`}>
                   <CalendarPlus size={17} aria-hidden="true" /> Add to my calendar
@@ -153,6 +157,7 @@ export default function SteppingStones({
               <button type="button" className="grid h-11 w-11 shrink-0 place-items-center" aria-label="Dismiss completion message" onClick={() => setLastDone(null)}><X size={18} aria-hidden="true" /></button>
             </div>
             <div className="flex flex-wrap gap-x-4">
+              <CrewButton id="reflection_analysis" action="journal">Private note</CrewButton>
               {onCapture && <button type="button" className="race-link" onClick={() => onCapture(justDone.id, justDone.name)}>Capture this moment</button>}
               {onHelp && <button type="button" className="race-link" onClick={() => onHelp(justDone.id, justDone.name)}>Help someone at this step</button>}
             </div>
@@ -215,7 +220,10 @@ export default function SteppingStones({
           <span className="min-w-0"><strong className="block">Dream Self</strong><span className="race-muted text-sm">{dreamText || 'Design your character and future self'}</span></span>
           <ChevronRight className="ml-auto shrink-0" size={18} aria-hidden="true" />
         </Link>
-        <Link href="/pit-stop" className="race-link text-sm"><Wrench size={16} aria-hidden="true" /> Pit Stop tools</Link>
+        <div className="crew-choices mt-3">
+          <CrewButton id="path_planning" stepId={selected?.id} />
+          <Link href="/pit-stop" className="race-link text-sm"><Wrench size={16} aria-hidden="true" /> Pit Stop tools</Link>
+        </div>
       </aside> : children}
     </section>
   )

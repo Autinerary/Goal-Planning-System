@@ -1,0 +1,245 @@
+/* Field guide, sea and paper. Inherit Hurtle's selected ink and surface
+   palette, including its dark-mode, colour and contrast transforms. */
+:root {
+  --crew-paper: #fffdf6;
+  --crew-ink: var(--page-fg, #22352f);
+  --crew-line: color-mix(in srgb, var(--crew-ink) 26%, white);
+  --crew-tint: rgb(var(--c-indigo-50));
+  --crew-action: rgb(var(--c-indigo-700));
+  --crew-deep: rgb(var(--c-indigo-900));
+}
+/* Place markers use the existing navigation grid and its text breakpoints. */
+.trail-nav, .trail-rail { border-color: var(--crew-line); }
+.trail-rail { background: var(--crew-paper); }
+.trail-rail a[aria-current] { background: var(--crew-tint); }
+.trail-stamp { flex: none; }
+.trail-plain { display: none; }
+.trail-rail .trail-stamp { width: 1.95rem; height: 1.7rem; }
+@container plan-bar (48em <= width < 64em) {
+  .trail-rail .plan-tabs > span { display: none; }
+  .trail-rail .plan-tabs a { padding-inline: .4rem; }
+  .trail-rail .trail-stamp { width: 1.5rem; }
+}
+@container plan-bar (22em <= width < 48em) {
+  .trail-rail .plan-tabs[data-count="3"] .trail-stamp { display: block; width: 1.45rem; }
+}
+@container plan-bar (width < 16em) {
+  .trail-rail .plan-tabs[data-count] { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .trail-rail .plan-tabs[data-count="3"] a:first-of-type { grid-column: 1/-1; }
+}
+/* At large text sizes wrap whole destinations, not individual words. */
+@container plan-bar (width < 15em) {
+  .plan-tabs[data-places] { display: flex; flex-wrap: wrap; }
+  .plan-tabs[data-places] a { flex: 1 0 auto; max-width: 100%; }
+}
+@container plan-bar (width < 12em) {
+  .trail-rail .plan-tabs[data-count] { display: flex; flex-wrap: wrap; }
+  .trail-rail .plan-tabs a { flex: 1 0 auto; max-width: 100%; }
+}
+.trail-heading {
+  min-width: 0; padding: clamp(.875rem, 2.5vw, 1.6rem); border: 1px solid var(--crew-line);
+  border-radius: 1.25rem; color: var(--crew-ink); background-color: var(--crew-paper);
+  box-shadow: 0 .2rem 0 var(--crew-line); overflow-wrap: anywhere;
+}
+.trail-heading :is(h1,div) { min-width: 0; }
+.crew-notes { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.crew-insight { color: var(--crew-ink); padding-inline: .5rem; overflow-wrap: anywhere; }
+.crew-insight[open] { background-color: white; border-left: .22rem solid var(--crew-action); flex-basis: 100%; padding: .15rem 1rem 1rem; }
+.crew-insight > p { max-width: 68ch; margin-bottom: .625rem; }
+.crew-insight summary, .crew-cards summary {
+  color: var(--crew-deep); cursor: pointer; min-height: 44px; font-weight: 600;
+  font-size: .9375rem; padding-block: .675rem; line-height: 1.45;
+}
+.crew-insight summary:hover, .crew-cards summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.crew-directory { max-width: 76rem; color: var(--crew-ink); container: directory / inline-size; }
+.crew-directory header p { max-width: 62ch; }
+.crew-cards { display: grid; align-items: start; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@container directory (width >= 38em) { .crew-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container directory (width >= 57em) { .crew-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.crew-cards [data-built-in] {
+  display: grid; grid-template-columns: minmax(0,1fr); border-radius: 1.1rem; border: 1px solid var(--crew-line);
+  background: var(--crew-paper); box-shadow: 0 .2rem 0 var(--crew-line); container: card / inline-size;
+}
+.crew-cards [data-bot] {
+  border-radius: inherit; text-align: left; display: flex; gap: .35rem 1rem; align-items: center; flex-wrap: wrap;
+  padding: 1rem; min-height: 8rem; font-size: .9375rem; line-height: 1.4;
+}
+.crew-cards [data-bot]:enabled:hover { background: var(--crew-tint); }
+.crew-cards [data-bot]:disabled { cursor: wait; }
+.crew-cards .crew-portrait { background: var(--crew-tint); border-radius: 50%; }
+.crew-cards [data-bot] > span:first-of-type { flex: 1 1 8rem; }
+.crew-cards b { display: block; font-size: 1.25rem; margin-bottom: .125rem; }
+.crew-invite { font-weight: 700; color: var(--crew-action); text-decoration: underline; text-underline-offset: .2rem; }
+.crew-cards details { border-top: 1px dashed var(--crew-line); margin: 0 1rem; }
+.crew-cards details p { margin-bottom: 1rem; white-space: pre-wrap; }
+.crew-cards [data-for-you] { border-left: 3px solid var(--crew-action); padding-left: .6rem; }
+@container card (width < 16em) {
+  .crew-cards [data-bot] { flex-direction: column; text-align: center; padding-inline: .5rem; }
+  .crew-cards [data-bot] > span:first-of-type { flex-basis: auto; }
+}
+@container card (width < 11em) {
+  .crew-cards b { font-size: 1rem; }
+}
+.crew-directory :is(input:not([type="checkbox"]), select, textarea) { min-width: 0; max-width: 100%; }
+:is(.crew-room, .crew-cards, .crew-roster, .island-deck) :focus-visible, .crew-call:focus-visible, .crew-launch:focus-visible {
+  outline: 3px solid var(--crew-action); outline-offset: 3px; box-shadow: 0 0 0 3px white;
+}
+.crew-room :is(h2,h3,div,span,p,fieldset), .crew-directory :is(form,fieldset) { min-width: 0; }
+.crew-room :is(.crew-head,.crew-choices,.crew-composer) > button > svg { flex: none; }
+.crew-room [data-goals-editor] :is(div,span).flex { flex-wrap: wrap; }
+.crew-room [data-goals-editor] :is(input,select) { flex: 1 1 9rem; }
+.crew-portrait { display: block; object-fit: contain; flex: none; height: auto; }
+.crew-station { max-width: 52rem; padding-block: 1.25rem 3rem; }
+.crew-station > header { margin-bottom: 1rem; }
+.crew-fine { font-size: .875rem; line-height: 1.45; color: #455660; }
+.crew-choices, .island-controls { display: flex; gap: .5rem; flex-wrap: wrap; }
+.crew-call, .crew-launch, .crew-room button, .crew-roster button, .island-controls button, .island-title button, .crew-row {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  min-width: 44px; min-height: 44px; max-width: 100%; padding: .4rem .8rem;
+  background: white; color: var(--crew-deep); border: 1px solid var(--crew-line);
+  border-radius: .85rem; box-shadow: 0 2px 0 var(--crew-line); font-size: .9375rem; font-weight: 700;
+  line-height: 1.25; overflow-wrap: anywhere; text-wrap: pretty;
+}
+.crew-call { flex-wrap: wrap; padding-inline: min(.8rem, 2vw); }
+.crew-insight .crew-call { padding-inline: .15rem; }
+:is(.crew-call,.crew-launch,.crew-room button,.crew-roster button,.island-controls button,.island-title button,.crew-row):hover {
+  background: var(--crew-tint); border-color: var(--crew-action);
+}
+:is(.crew-call,.crew-launch,.crew-room button,.crew-roster button,.island-controls button):active { box-shadow: none; }
+.crew-room button:disabled { opacity: .6; cursor: not-allowed; box-shadow: none; }
+.race-focus .crew-call { background: transparent; box-shadow: none; color: white; border-color: #ffffff99; }
+.race-focus .crew-call:hover { background: #ffffff1c; border-color: white; }
+.crew-room .crew-primary, .island-controls [aria-pressed="true"] {
+  background: var(--crew-action); color: white; border-color: var(--crew-deep); box-shadow: 0 2px 0 var(--crew-deep);
+}
+.crew-room .crew-primary:hover { background: var(--crew-deep); }
+.crew-launch {
+  position: fixed; z-index: 40; bottom: max(1rem, env(safe-area-inset-bottom)); right: max(1rem, env(safe-area-inset-right));
+  border-radius: 4rem; background: var(--crew-paper); border: 2px solid var(--crew-deep);
+  box-shadow: 0 .2rem 0 var(--crew-deep), 0 .4rem 1.2rem #172f3626; padding: .25rem 1rem .25rem .45rem;
+}
+.crew-launch[aria-expanded="true"] { opacity: 0; }
+@media (max-width: 42rem) {
+  .crew-launch { padding: .25rem; right: .65rem; }
+  .crew-launch span { display: none; }
+}
+
+/* On desktop the crew talks beside the island, never behind a full-screen
+   page change. Native dialog supplies the focus boundary and Escape. */
+body:has(dialog.crew-room[open]) { overflow: hidden; }
+dialog.crew-room {
+  position: fixed; inset: 0 0 var(--crew-bottom, 0); width: min(28rem, 43vw); max-width: none;
+  height: min(50rem, calc(100dvh - 2rem)); max-height: var(--crew-vh, 100dvh); margin: auto 1rem auto auto;
+  box-shadow: 0 .25rem 0 #1a372c33, 0 1.2rem 4rem #0e252f47;
+}
+/* A native dialog lives above the root's colour filter. The inline
+   assistant already inherits it, so only the modal needs the transform. */
+html:is([data-dark-mode="on"], [data-high-contrast="on"], [data-color-strength]) dialog.crew-room {
+  filter: contrast(var(--display-contrast, 1)) var(--display-dark, brightness(1)) saturate(var(--display-saturation, 1));
+}
+dialog.crew-room::backdrop { background: #112b3929; }
+.crew-room { container: conversation / size; padding: 0; border: 2px solid var(--crew-line); border-radius: 1.5rem; color: var(--crew-ink); background: var(--crew-paper); overflow-wrap: anywhere; }
+.crew-room[open], .crew-full { display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain; }
+.crew-full { height: clamp(26rem, calc(100dvh - var(--nav-h, 4rem) - 8rem), 52rem); }
+.crew-head { display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; background: var(--crew-tint); border-bottom: 1px solid var(--crew-line); }
+.crew-head, .crew-room footer { flex: none; }
+.crew-head h2 { font-size: 1.25rem; line-height: 1.2; font-weight: 800; }
+.crew-head p { font-size: .875rem; }
+.crew-head button { margin-left: auto; padding: .35rem; border-radius: 50%; }
+.crew-scroll { min-height: 0; flex: 1 1 0; overflow: auto; overscroll-behavior: contain; padding: 1rem; scroll-padding: 1rem; }
+.crew-scroll > * + *, .crew-turn, .crew-current > * + * { margin-top: .8rem; }
+.crew-context { display: grid; background: #fff; padding: .625rem .875rem; border: 1px dashed var(--crew-line); border-radius: .875rem; }
+.crew-context button, .crew-room .crew-row { width: 100%; text-align: left; justify-content: space-between; gap: .75rem; font-weight: 500; }
+.crew-context button { padding: .25rem 0; box-shadow: none; border: none; border-radius: 0; }
+.crew-row b, .crew-context b { font-size: .875rem; font-weight: 700; text-decoration: underline; text-underline-offset: .2rem; }
+.crew-row[aria-pressed="true"] { background: var(--crew-tint); border: 2px solid var(--crew-action); }
+.crew-bubble { width: fit-content; max-width: 96%; background: white; border: 1px solid var(--crew-line); padding: .7rem .9rem; border-radius: 1rem 1rem 1rem .25rem; white-space: pre-wrap; line-height: 1.5; }
+.crew-mine { background: var(--crew-tint); margin-inline-start: auto; border-radius: 1rem 1rem .25rem 1rem; }
+.crew-receipt { border-left: .3rem solid var(--crew-action); }
+.crew-receipt svg { display: inline-block; margin-right: .5rem; color: var(--crew-action); }
+.crew-room footer { background: white; border-top: 1px solid var(--crew-line); padding: .75rem 1rem max(.75rem, env(safe-area-inset-bottom)); }
+.crew-room label, .island-title label { display: grid; gap: .3rem; min-width: 0; font-size: .875rem; font-weight: 700; }
+.crew-room :is(input:not([type="checkbox"]),select,textarea), .island-title select {
+  display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; border: 1px solid #7c9088;
+  font-size: 1rem; line-height: 1.4; font-weight: 500; border-radius: .75rem; padding: .55rem .65rem;
+  background-color: #fff; color: var(--crew-ink); text-overflow: ellipsis;
+}
+.crew-composer { display: flex; align-items: flex-end; gap: .5rem; }
+.crew-composer textarea { flex: 1 1 0; resize: vertical; max-height: 7rem; }
+.crew-room .crew-composer button { padding-inline: .5rem; }
+.crew-room .crew-switch { display: flex; align-items: center; gap: .625rem; margin-top: .5rem; }
+.crew-room .crew-switch select { flex: 1 1 0; font-size: .875rem; padding-block: .25rem; }
+.crew-review { display: grid; grid-template-columns: minmax(0,1fr); gap: .9rem; }
+.crew-review h3 { display: flex; align-items: center; gap: .5rem; font-weight: 800; font-size: 1.125rem; }
+.crew-review li { border-bottom: 1px solid var(--crew-line); padding-block: .7rem; white-space: pre-wrap; }
+.crew-review .crew-check { display: flex; gap: .65rem; align-items: center; min-height: 44px; }
+.crew-check input { width: 1.25rem; height: 1.25rem; flex: none; }
+.crew-fields { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.8rem), 1fr)); }
+.crew-room [role="alert"] { color: #882d19; padding: .6rem; background: #fff0df; border-radius: .6rem; }
+@media (max-width: 56rem) {
+  dialog.crew-room { width: min(100%, 34rem); height: min(84dvh, 48rem); margin: auto auto 0; border-radius: 1.5rem 1.5rem 0 0; }
+}
+@media (max-height: 30rem) { dialog.crew-room { height: 100dvh; } }
+/* Use the actual panel size. A software keyboard can leave the layout
+   viewport unchanged. Keep the switcher reachable even while typing. */
+@container conversation (height < 32em) or (width < 26em) {
+  .crew-scroll, .crew-room footer, .crew-head { padding: .65rem; }
+  .crew-head img { width: 38px; }
+  .crew-head p { display: none; }
+  .crew-room .crew-row, .crew-context button { flex-wrap: wrap; gap: .35rem; }
+}
+@container conversation (width < 14em) or (height < 20em) {
+  .crew-head img { display: none; }
+  .crew-head { gap: .25rem; }
+  .crew-head h2 { font-size: 1rem; }
+  .crew-head, .crew-room footer { padding: 4px .35rem; }
+  .crew-room .crew-switch { margin-top: 4px; gap: .35rem; }
+  .crew-room .crew-switch select, .crew-room .crew-composer textarea { padding: 3px .3rem; }
+  .crew-room .crew-composer textarea { max-height: max(44px, 22cqh); }
+}
+@container conversation (width >= 25em) and (height < 20em) {
+  .crew-room footer:has(.crew-composer) { display: grid; grid-template-columns: 3fr 2fr; gap: .5rem; }
+  .crew-room .crew-switch { margin: 0; }
+}
+
+/* The same six drawings work without a GPU. Only this canvas opts into
+   pointer gestures; a page can still be scrolled from either side. */
+.path-next.path-island { grid-template-columns: minmax(0, 1fr); background: var(--crew-paper); padding: clamp(.75rem,2vw,1.5rem); border: 2px solid var(--crew-line); box-shadow: 0 .24rem 0 var(--crew-line); }
+.island-deck { min-width: 0; display: grid; gap: .65rem; grid-template-columns: minmax(0,1fr); color: var(--crew-ink); }
+.island-title { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.island-title > :first-child { flex: 1 1 10rem; }
+.island-title strong { font-size: 1.125rem; }
+.island-water { display: grid; position: relative; min-width: 0; height: clamp(16rem, 43dvh, 32rem); isolation: isolate; border-radius: 1.2rem; background: #91cee3; }
+.island-water canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; border-radius: inherit; }
+.island-water canvas.dragging { cursor: grabbing; }
+.island-water span { align-self: center; justify-self: center; z-index: 1; }
+.island-controls { justify-content: flex-end; gap: .4rem; }
+.island-controls button { padding: .25rem; }
+.island-controls button:first-child { margin-right: auto; padding-inline: .7rem; }
+.island-earned { display: grid; gap: .375rem; font-size: .9375rem; }
+.island-earned > p { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.island-earned .trail-stamp { width: 2rem; }
+.island-earned progress { width: 100%; height: .6rem; border-radius: 1rem; overflow: hidden; accent-color: var(--crew-action); }
+.island-earned progress::-webkit-progress-bar { background: var(--crew-line); }
+.island-earned progress::-webkit-progress-value { background: var(--crew-action); border-radius: inherit; }
+.crew-roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr)); gap: .45rem; }
+.crew-roster button { flex-direction: column; gap: .125rem; padding: .4rem .125rem; font-size: .8125rem; }
+@container path (width >= 54em) {
+  .path-next.path-island { grid-template-columns: minmax(0, 1.9fr) minmax(16rem, 1fr); gap: 1.6rem; }
+}
+@container path (width < 27em) {
+  .island-water { height: clamp(200px, 32dvh, 320px); }
+  .crew-roster button { flex-direction: row; flex-wrap: wrap; padding: .375rem .125rem; }
+  .crew-roster img { width: 36px; }
+}
+html[data-view-energy="0"] :is(.crew-call,.crew-launch,.crew-room button,.trail-heading,.crew-cards li) { box-shadow: none; border-radius: .5rem; }
+html[data-view-energy="0"] .trail-stamp { display: none; }
+html[data-view-energy="0"] .trail-plain { display: block; }
+@container plan-bar (width < 48em) { html[data-view-energy="0"] .plan-tabs .trail-plain { display: none; } }
+html[data-high-contrast="on"] { --crew-line: #384943; }
+@media (forced-colors: active) {
+  .trail-stamp { display: none; }
+  .trail-plain { display: block; }
+  .crew-room, .crew-bubble, .crew-roster button, .crew-call, .crew-room button, .crew-launch, .island-controls button { border: 2px solid ButtonText; }
+  .crew-room button[aria-pressed="true"] { border-color: Highlight; }
+}

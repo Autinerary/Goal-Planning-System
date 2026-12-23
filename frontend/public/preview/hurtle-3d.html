@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Hurtle · A path to your goal — 3D prototype</title>
+<title>Hurtle · Chat with the island crew — 3D prototype</title>
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Explore a sample goal with six simulated Hurtle agents. A self-contained 3D prototype, not a live plan.">
@@ -527,6 +527,36 @@
   .panel .roster button[aria-pressed=true] { outline:3px solid Highlight }
 }
 </style>
+<style>
+/* The illustrated shell is the template. scripts/island/build.cjs replaces only the two scripts below it. */
+.chat-head { align-items:center; gap:.62rem; flex-wrap:wrap }
+.chat-head>div { min-width:0; flex:1 1 8rem }
+.chat-head .bot { width:3rem; height:3rem }
+.meeting .chat-head h2 { margin:0 0 .16rem; font-size:1.48rem }
+.chat-head .role { font-size:.86rem; margin:0 }
+.demo-only { color:var(--quiet); font-size:.79rem; margin:.48rem 0 }
+#talk { max-height:max(7rem,24dvh); overflow:auto; border-block:1px solid var(--line); padding:.25rem .12rem; scrollbar-width:thin }
+#talk p { white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); background:#e4f2e9; font-size:.94rem; line-height:1.39; padding:.56rem .74rem; width:fit-content; max-width:94%; margin:.3rem 0; border-radius:.89rem .89rem .89rem .21rem }
+#talk .mine { margin-left:auto; background:#ffedc9; border-radius:.89rem .89rem .21rem .89rem }
+.chat-options { display:flex; flex-wrap:wrap; gap:.29rem; margin:.42rem 0 }
+.chat-options button { background:#fff; color:var(--pine); border:1px solid #82aa9b; padding:.28rem .59rem; font-size:.84rem; max-width:100% }
+.chat-options button:hover { background:var(--soft) }
+#reply { display:flex; gap:.4rem; align-items:stretch; flex-wrap:wrap }
+#reply input { flex:1 1 7rem }
+#reply button { flex:none; color:white; background:var(--pine); padding-inline:.8rem }
+:is(#reply,#preview) :is(input,textarea) { font:inherit; min-width:0; width:100%; max-width:100%; padding:.52rem; border:1.5px solid #658f81; border-radius:.84rem; color:var(--ink); background:white; min-height:44px; display:block }
+#preview label { display:block; margin-top:.44rem; font-weight:600; font-size:.94rem }
+#preview button { margin-top:.36rem; max-width:100% }
+.meeting .roster { margin-top:.84rem; gap:.28rem }
+.meeting .roster button { font-size:.79rem; flex-direction:row; flex-wrap:wrap; overflow-wrap:anywhere; line-height:1.16 }
+.meeting .roster .bot { width:1.56rem; height:1.56rem }
+.meeting :is(#reply,#options)[hidden] { display:none }
+@container frame (max-width:28em) {
+  .chat-head .bot { width:2rem; height:2rem }
+  .meeting .roster button { flex-direction:column; font-size:.76rem }
+}
+@media (forced-colors:active) { #talk p, #reply button { border:1px solid ButtonText } }
+</style>
 </head>
 <body>
 <noscript>This interactive sample needs JavaScript. It does not use a live account.</noscript>
@@ -908,7 +938,7 @@
 <dialog id="guide-dialog" aria-labelledby="guide-heading">
     <h3 id="guide-heading">Explore your path</h3>
     <p><b>Pick a sample goal.</b> Six simulated agents help turn a goal into milestones. Each numbered stop has a small task. Only your saved choices build the island.</p>
-    <p><b>Meet the team.</b> Tap a robot or choose Agents. Try “Make it easier” on a step to see how feedback changes the plan.</p>
+    <p><b>Meet the team.</b> Tap a robot or choose Agents. Try “Schedule practice on Friday at 3”, “Write a journal entry” or “Make it easier”. Replies are scripted. Use sample details only.</p>
     <p><b>Move.</b> Tap the ground or use W A S D. Choose Walk to follow the hare. You can open a stop without walking to it.</p>
     <p><b>Look around.</b> Drag or use the arrow keys. Pinch, scroll or use + and − to zoom. Home resets the camera.</p>
     <p><b>Prefer a list?</b> Steps keeps your choices. This is a prototype with sample data. No live AI, calendar or Hurtle account is connected.</p>
@@ -939,7 +969,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
  */
-"use strict";(self.webpackChunkHurtleIsland=self.webpackChunkHurtleIsland||[]).push([[542],{307:(t,e,n)=>{n.d(e,{$YQ:()=>na,BFQ:()=>Gt,BG$:()=>oe,BVF:()=>z,Bf4:()=>ot,Bgp:()=>nt,BtG:()=>ea,CaW:()=>Yt,CdI:()=>$,CtA:()=>zt,Cy:()=>O,D1R:()=>_t,D67:()=>Be,D9w:()=>Ft,Djp:()=>se,DvJ:()=>aa,E2K:()=>Vt,EcG:()=>Ns,EoG:()=>J,F1y:()=>ze,FIo:()=>Aa,FM8:()=>Mn,FUD:()=>pe,GG6:()=>ue,GUF:()=>Ne,Gih:()=>de,HTn:()=>Qt,HdW:()=>xe,HkE:()=>vs,Hy8:()=>L,I3e:()=>dn,IEO:()=>Zr,ILR:()=>Wt,INK:()=>te,IOt:()=>Ce,Ilk:()=>Ai,JOQ:()=>Rr,JQ4:()=>Et,JUT:()=>Xn,Jjb:()=>ke,KI_:()=>Ue,Kgo:()=>ca,KhW:()=>w,Kj0:()=>Yr,Kz5:()=>yt,LOc:()=>ia,LSk:()=>je,LY2:()=>tt,LgZ:()=>C,LsT:()=>St,Ltg:()=>Hn,Lun:()=>Pa,M$G:()=>Ve,M5h:()=>_,M6v:()=>j,M8C:()=>xn,N4l:()=>g,NDo:()=>K,NKc:()=>B,NYV:()=>le,NiX:()=>yi,Ns1:()=>q,O4K:()=>an,O5A:()=>Je,O78:()=>Ge,ORg:()=>it,OTo:()=>Lt,OoA:()=>ut,Ox3:()=>ms,PA7:()=>Pe,Pa4:()=>yn,PeU:()=>r,QO2:()=>ve,Qey:()=>sn,Rhp:()=>ya,RlZ:()=>I,S2y:()=>s,S9g:()=>ii,Se2:()=>V,Sm8:()=>E,SvJ:()=>me,T6w:()=>We,T95:()=>xt,TUj:()=>Us,TlE:()=>cr,TyD:()=>dt,UCm:()=>Ut,USm:()=>ni,UZH:()=>i,Vdb:()=>U,Vkp:()=>bn,
+"use strict";(self.webpackChunkHurtleIsland=self.webpackChunkHurtleIsland||[]).push([[542],{175:(t,e,n)=>{n.d(e,{$YQ:()=>na,BFQ:()=>Gt,BG$:()=>oe,BVF:()=>z,Bf4:()=>ot,Bgp:()=>nt,BtG:()=>ea,CaW:()=>Yt,CdI:()=>$,CtA:()=>zt,Cy:()=>O,D1R:()=>_t,D67:()=>Be,D9w:()=>Ft,Djp:()=>se,DvJ:()=>aa,E2K:()=>Vt,EcG:()=>Ns,EoG:()=>J,F1y:()=>ze,FIo:()=>Aa,FM8:()=>Mn,FUD:()=>pe,GG6:()=>ue,GUF:()=>Ne,Gih:()=>de,HTn:()=>Qt,HdW:()=>xe,HkE:()=>vs,Hy8:()=>L,I3e:()=>dn,IEO:()=>Zr,ILR:()=>Wt,INK:()=>te,IOt:()=>Ce,Ilk:()=>Ai,JOQ:()=>Rr,JQ4:()=>Et,JUT:()=>Xn,Jjb:()=>ke,KI_:()=>Ue,Kgo:()=>ca,KhW:()=>w,Kj0:()=>Yr,Kz5:()=>yt,LOc:()=>ia,LSk:()=>je,LY2:()=>tt,LgZ:()=>C,LsT:()=>St,Ltg:()=>Hn,Lun:()=>Pa,M$G:()=>Ve,M5h:()=>_,M6v:()=>j,M8C:()=>xn,N4l:()=>g,NDo:()=>K,NKc:()=>B,NYV:()=>le,NiX:()=>yi,Ns1:()=>q,O4K:()=>an,O5A:()=>Je,O78:()=>Ge,ORg:()=>it,OTo:()=>Lt,OoA:()=>ut,Ox3:()=>ms,PA7:()=>Pe,Pa4:()=>yn,PeU:()=>r,QO2:()=>ve,Qey:()=>sn,Rhp:()=>ya,RlZ:()=>I,S2y:()=>s,S9g:()=>ii,Se2:()=>V,Sm8:()=>E,SvJ:()=>me,T6w:()=>We,T95:()=>xt,TUj:()=>Us,TlE:()=>cr,TyD:()=>dt,UCm:()=>Ut,USm:()=>ni,UZH:()=>i,Vdb:()=>U,Vkp:()=>bn,
 VzW:()=>Tt,WMw:()=>m,Wbm:()=>M,Wl3:()=>h,Wpd:()=>N,Xaj:()=>v,XvJ:()=>Ma,YBi:()=>ee,YBo:()=>Ra,YGz:()=>Q,YLQ:()=>pt,YT8:()=>_a,ZK6:()=>nn,ZTh:()=>Se,Zen:()=>He,Zr5:()=>H,_12:()=>va,_AM:()=>Xt,_Li:()=>u,_RZ:()=>qe,_am:()=>_s,_fP:()=>Sn,_iA:()=>o,_wr:()=>D,a$l:()=>dr,aCh:()=>Le,aH4:()=>ft,av9:()=>Bt,b7q:()=>$t,bGH:()=>x,bdR:()=>f,brP:()=>Dt,bsb:()=>ge,c5S:()=>on,c8b:()=>T,cLu:()=>bt,cM7:()=>tn,cPb:()=>ds,cac:()=>Ze,dSO:()=>st,dVD:()=>Pt,dZ3:()=>et,dd2:()=>kn,dwf:()=>Sa,dwk:()=>c,eD:()=>k,eaV:()=>qt,ehD:()=>d,ekQ:()=>Jt,epp:()=>Pn,f2y:()=>_e,fHI:()=>oa,fSK:()=>P,fY$:()=>rt,fto:()=>Kt,g8_:()=>lt,ghN:()=>b,gi4:()=>ae,hEm:()=>Ot,iAb:()=>Mt,iKG:()=>ps,iMs:()=>As,iWC:()=>A,iWj:()=>ta,iiP:()=>fe,irR:()=>At,j17:()=>De,jFi:()=>p,jZA:()=>ie,jes:()=>F,jyz:()=>wa,k0A:()=>wt,k74:()=>R,ksN:()=>W,l0P:()=>Zt,l6D:()=>Ie,lCJ:()=>ur,lGU:()=>ye,lRF:()=>Ca,ntZ:()=>l,oDz:()=>Ta,p3g:()=>Wn,pBf:()=>ln,pKu:()=>he,ptH:()=>ne,qhX:()=>Y,qkB:()=>It,qlB:()=>hr,qyh:()=>gt,rDY:()=>ba,rOj:()=>S,r_:()=>y,rpg:()=>ct,tQZ:()=>Ct,tm_:()=>a,u9r:()=>Tr,uL9:()=>Z,uWy:()=>ht,v3W:()=>kt,vBJ:()=>Or,vCF:()=>G,vCx:()=>jt,
 vUy:()=>rn,vmT:()=>ts,vuL:()=>Me,vxC:()=>at,w$m:()=>X,wJv:()=>Rt,wem:()=>mt,wk1:()=>Nt,wuA:()=>Ht,xEZ:()=>Vn,xJs:()=>ce,xnb:()=>ra,xo$:()=>xa,xoQ:()=>Fe,xsS:()=>Pi,y2t:()=>re,yGw:()=>jn,ybr:()=>Ci,ywz:()=>vt,zf8:()=>sa})
 ;const i="186",r=0,a=1,s=2,o=1,l=2,c=3,h=0,u=1,d=2,p=0,f=1,m=2,g=3,_=4,v=5,x=100,M=101,S=102,y=103,E=104,T=200,b=201,w=202,A=203,R=204,C=205,P=206,L=207,U=208,N=209,I=210,D=211,O=212,F=213,B=214,z=0,V=1,H=2,G=3,k=4,W=5,X=6,j=7,q=0,Y=1,K=2,Z=0,J=1,$=2,Q=3,tt=4,et=5,nt=6,it=7,rt=301,at=302,st=303,ot=304,lt=306,ct=1e3,ht=1001,ut=1002,dt=1003,pt=1004,ft=1005,mt=1006,gt=1007,_t=1008,vt=1009,xt=1010,Mt=1011,St=1012,yt=1013,Et=1014,Tt=1015,bt=1016,wt=1017,At=1018,Rt=1020,Ct=35902,Pt=35899,Lt=1021,Ut=1022,Nt=1023,It=1026,Dt=1027,Ot=1028,Ft=1029,Bt=1030,zt=1031,Vt=1033,Ht=33776,Gt=33777,kt=33778,Wt=33779,Xt=35840,jt=35841,qt=35842,Yt=35843,Kt=36196,Zt=37492,Jt=37496,$t=37488,Qt=37489,te=37490,ee=37491,ne=37808,ie=37809,re=37810,ae=37811,se=37812,oe=37813,le=37814,ce=37815,he=37816,ue=37817,de=37818,pe=37819,fe=37820,me=37821,ge=36492,_e=36494,ve=36495,xe=36283,Me=36284,Se=36285,ye=36286,Ee=2300,Te=2301,be=2302,we=2400,Ae=2401,Re=2402,Ce=0,Pe=1,Le="",Ue="srgb",Ne="srgb-linear",Ie="linear",De="srgb",Oe=7680,Fe=512,Be=513,ze=514,Ve=515,He=516,Ge=517,ke=518,We=519,Xe=35044,je="300 es",qe=2e3,Ye=2001
@@ -1124,7 +1154,7 @@ this.camera=e):e.isOrthographicCamera?(this.ray.origin.set(t.x,t.y,e.projectionM
 r[3]=i,this}}const Ls=new Mn;class Us{constructor(t=new Mn(1/0,1/0),e=new Mn(-1/0,-1/0)){this.isBox2=!0,this.min=t,this.max=e}set(t,e){return this.min.copy(t),this.max.copy(e),this}setFromPoints(t){this.makeEmpty();for(let e=0,n=t.length;e<n;e++)this.expandByPoint(t[e]);return this}setFromCenterAndSize(t,e){const n=Ls.copy(e).multiplyScalar(.5);return this.min.copy(t).sub(n),this.max.copy(t).add(n),this}clone(){return(new this.constructor).copy(this)}copy(t){return this.min.copy(t.min),this.max.copy(t.max),this}makeEmpty(){return this.min.x=this.min.y=1/0,this.max.x=this.max.y=-1/0,this}isEmpty(){return this.max.x<this.min.x||this.max.y<this.min.y}getCenter(t){return this.isEmpty()?t.set(0,0):t.addVectors(this.min,this.max).multiplyScalar(.5)}getSize(t){return this.isEmpty()?t.set(0,0):t.subVectors(this.max,this.min)}expandByPoint(t){return this.min.min(t),this.max.max(t),this}expandByVector(t){return this.min.sub(t),this.max.add(t),this}expandByScalar(t){return this.min.addScalar(-t),this.max.addScalar(t),this}containsPoint(t){
 return t.x>=this.min.x&&t.x<=this.max.x&&t.y>=this.min.y&&t.y<=this.max.y}containsBox(t){return this.min.x<=t.min.x&&t.max.x<=this.max.x&&this.min.y<=t.min.y&&t.max.y<=this.max.y}getParameter(t,e){return e.set((t.x-this.min.x)/(this.max.x-this.min.x),(t.y-this.min.y)/(this.max.y-this.min.y))}intersectsBox(t){return t.max.x>=this.min.x&&t.min.x<=this.max.x&&t.max.y>=this.min.y&&t.min.y<=this.max.y}clampPoint(t,e){return e.copy(t).clamp(this.min,this.max)}distanceToPoint(t){return this.clampPoint(t,Ls).distanceTo(t)}intersect(t){return this.min.max(t.min),this.max.min(t.max),this.isEmpty()&&this.makeEmpty(),this}union(t){return this.min.min(t.min),this.max.max(t.max),this}translate(t){return this.min.add(t),this.max.add(t),this}equals(t){return t.min.equals(this.min)&&t.max.equals(this.max)}}function Ns(t,e,n,i){const r=function(t){switch(t){case vt:case xt:return{byteLength:1,components:1};case St:case Mt:case bt:return{byteLength:2,components:1};case wt:case At:return{byteLength:2,components:4};case Et:case yt:case Tt:return{byteLength:4,components:1};case Ct:case Pt:return{
 byteLength:4,components:3}}throw new Error(`THREE.TextureUtils: Unknown texture type ${t}.`)}(i);switch(n){case Lt:return t*e;case Ot:case Ft:return t*e/r.components*r.byteLength;case Bt:case zt:return t*e*2/r.components*r.byteLength;case Ut:return t*e*3/r.components*r.byteLength;case Nt:case Vt:return t*e*4/r.components*r.byteLength;case Ht:case Gt:return Math.floor((t+3)/4)*Math.floor((e+3)/4)*8;case kt:case Wt:return Math.floor((t+3)/4)*Math.floor((e+3)/4)*16;case jt:case Yt:return Math.max(t,16)*Math.max(e,8)/4;case Xt:case qt:return Math.max(t,8)*Math.max(e,8)/2;case Kt:case Zt:case $t:case Qt:return Math.floor((t+3)/4)*Math.floor((e+3)/4)*8;case Jt:case te:case ee:case ne:return Math.floor((t+3)/4)*Math.floor((e+3)/4)*16;case ie:return Math.floor((t+4)/5)*Math.floor((e+3)/4)*16;case re:return Math.floor((t+4)/5)*Math.floor((e+4)/5)*16;case ae:return Math.floor((t+5)/6)*Math.floor((e+4)/5)*16;case se:return Math.floor((t+5)/6)*Math.floor((e+5)/6)*16;case oe:return Math.floor((t+7)/8)*Math.floor((e+4)/5)*16;case le:return Math.floor((t+7)/8)*Math.floor((e+5)/6)*16;case ce:
-return Math.floor((t+7)/8)*Math.floor((e+7)/8)*16;case he:return Math.floor((t+9)/10)*Math.floor((e+4)/5)*16;case ue:return Math.floor((t+9)/10)*Math.floor((e+5)/6)*16;case de:return Math.floor((t+9)/10)*Math.floor((e+7)/8)*16;case pe:return Math.floor((t+9)/10)*Math.floor((e+9)/10)*16;case fe:return Math.floor((t+11)/12)*Math.floor((e+9)/10)*16;case me:return Math.floor((t+11)/12)*Math.floor((e+11)/12)*16;case ge:case _e:case ve:return Math.ceil(t/4)*Math.ceil(e/4)*16;case xe:case Me:return Math.ceil(t/4)*Math.ceil(e/4)*8;case Se:case ye:return Math.ceil(t/4)*Math.ceil(e/4)*16}throw new Error(`Unable to determine texture byte length for ${n} format.`)}"undefined"!=typeof __THREE_DEVTOOLS__&&__THREE_DEVTOOLS__.dispatchEvent(new CustomEvent("register",{detail:{revision:i}})),"undefined"!=typeof window&&(window.__THREE__?nn("WARNING: Multiple instances of Three.js being imported."):window.__THREE__=i)},803:(t,e,n)=>{n.d(e,{CP7:()=>Ze});var i=n(307);function r(){let t=null,e=!1,n=null,i=null;function r(e,a){i=t.requestAnimationFrame(r),n(e,a)}return{start:function(){
+return Math.floor((t+7)/8)*Math.floor((e+7)/8)*16;case he:return Math.floor((t+9)/10)*Math.floor((e+4)/5)*16;case ue:return Math.floor((t+9)/10)*Math.floor((e+5)/6)*16;case de:return Math.floor((t+9)/10)*Math.floor((e+7)/8)*16;case pe:return Math.floor((t+9)/10)*Math.floor((e+9)/10)*16;case fe:return Math.floor((t+11)/12)*Math.floor((e+9)/10)*16;case me:return Math.floor((t+11)/12)*Math.floor((e+11)/12)*16;case ge:case _e:case ve:return Math.ceil(t/4)*Math.ceil(e/4)*16;case xe:case Me:return Math.ceil(t/4)*Math.ceil(e/4)*8;case Se:case ye:return Math.ceil(t/4)*Math.ceil(e/4)*16}throw new Error(`Unable to determine texture byte length for ${n} format.`)}"undefined"!=typeof __THREE_DEVTOOLS__&&__THREE_DEVTOOLS__.dispatchEvent(new CustomEvent("register",{detail:{revision:i}})),"undefined"!=typeof window&&(window.__THREE__?nn("WARNING: Multiple instances of Three.js being imported."):window.__THREE__=i)},995:(t,e,n)=>{n.d(e,{CP7:()=>Ze});var i=n(175);function r(){let t=null,e=!1,n=null,i=null;function r(e,a){i=t.requestAnimationFrame(r),n(e,a)}return{start:function(){
 !0!==e&&null!==n&&null!==t&&(i=t.requestAnimationFrame(r),e=!0)},stop:function(){null!==t&&t.cancelAnimationFrame(i),e=!1},setAnimationLoop:function(t){n=t},setContext:function(e){t=e}}}function a(t){const e=new WeakMap;return{get:function(t){return t.isInterleavedBufferAttribute&&(t=t.data),e.get(t)},remove:function(n){n.isInterleavedBufferAttribute&&(n=n.data);const i=e.get(n);i&&(t.deleteBuffer(i.buffer),e.delete(n))},update:function(n,i){if(n.isInterleavedBufferAttribute&&(n=n.data),n.isGLBufferAttribute){const t=e.get(n);return void((!t||t.version<n.version)&&e.set(n,{buffer:n.buffer,type:n.type,bytesPerElement:n.elementSize,version:n.version}))}const r=e.get(n);if(void 0===r)e.set(n,function(e,n){const i=e.array,r=e.usage,a=i.byteLength,s=t.createBuffer();let o;if(t.bindBuffer(n,s),t.bufferData(n,i,r),e.onUploadCallback(),
 i instanceof Float32Array)o=t.FLOAT;else if("undefined"!=typeof Float16Array&&i instanceof Float16Array)o=t.HALF_FLOAT;else if(i instanceof Uint16Array)o=e.isFloat16BufferAttribute?t.HALF_FLOAT:t.UNSIGNED_SHORT;else if(i instanceof Int16Array)o=t.SHORT;else if(i instanceof Uint32Array)o=t.UNSIGNED_INT;else if(i instanceof Int32Array)o=t.INT;else if(i instanceof Int8Array)o=t.BYTE;else if(i instanceof Uint8Array)o=t.UNSIGNED_BYTE;else{if(!(i instanceof Uint8ClampedArray))throw new Error("THREE.WebGLAttributes: Unsupported buffer data format: "+i);o=t.UNSIGNED_BYTE}return{buffer:s,type:o,bytesPerElement:i.BYTES_PER_ELEMENT,version:e.version,size:a}}(n,i));else if(r.version<n.version){if(r.size!==n.array.byteLength)throw new Error("THREE.WebGLAttributes: The size of the buffer attribute's array buffer does not match the original size. Resizing buffer attributes is not supported.");!function(e,n,i){const r=n.array,a=n.updateRanges;if(t.bindBuffer(i,e),0===a.length)t.bufferSubData(i,0,r);else{a.sort(((t,e)=>t.start-e.start));let e=0;for(let t=1;t<a.length;t++){const n=a[e],i=a[t]
 ;i.start<=n.start+n.count+1?n.count=Math.max(n.count,i.start+i.count-n.start):(++e,a[e]=i)}a.length=e+1;for(let e=0,n=a.length;e<n;e++){const n=a[e];t.bufferSubData(i,n.start*r.BYTES_PER_ELEMENT,r,n.start,n.count)}n.clearUpdateRanges()}n.onUploadCallback()}(r.buffer,n,i),r.version=n.version}}}}const s={alphahash_fragment:"#ifdef USE_ALPHAHASH\n\tif ( diffuseColor.a < getAlphaHashThreshold( vPosition ) ) discard;\n#endif",
@@ -1407,11 +1437,11 @@ t.isCubeTexture?bt.setTextureCube(t,0):t.isData3DTexture?bt.setTexture3D(t,0):t.
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 16:
+/***/ 578:
 /***/ ((__unused_webpack_module, __unused_webpack___webpack_exports__, __webpack_require__) => {
 
 
-;// CONCATENATED MODULE: ../controls.js
+;// CONCATENATED MODULE: ../../lib/island/controls.js
 // A touch may be a walk, an orbit or a pinch, but cannot be two of them.
 // The keyboard stays out of the way of radio buttons and native dialogs.
 function controls(world,ui,signal) {
@@ -1459,19 +1489,20 @@ function controls(world,ui,signal) {
   }
   for(const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type,release,{signal})
   canvas.addEventListener('wheel',e=>{
-    if(e.ctrlKey || e.metaKey) return
+    if(e.ctrlKey || e.metaKey || (ui.embedded && document.activeElement!==canvas)) return
     e.preventDefault()
     const amount=e.deltaY*(e.deltaMode===1?14:1)
     world.zoom(Math.exp(-Math.sign(amount)*Math.min(Math.abs(amount)*.0015,.34)))
   },{passive:false,signal})
   window.addEventListener('keydown',e=>{
-    if(!world.visible || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return
+    if(!world.visible || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || document.querySelector('dialog[open]')) return
+    if(ui.embedded && e.target!==canvas) return
     if(e.key==='Escape') {
       if(ui.isOpen()) ui.close()
       else world.setFollow(false)
       return
     }
-    if(e.target.closest?.('input,textarea,select,#sheet')) return
+    if(e.target.closest?.('input,textarea,select,[contenteditable],#sheet')) return
     const key=e.key.toLowerCase()
     if(key==='enter' && e.target===canvas) ui.onVisit()
     else if('wasd'.includes(key) && key.length===1) world.moveKey(key,true)
@@ -1483,13 +1514,14 @@ function controls(world,ui,signal) {
     e.preventDefault()
   },{signal})
   window.addEventListener('keyup',e=>world.moveKey(e.key.toLowerCase(),false),{signal})
+  canvas.addEventListener('blur',()=>{if(world.keys.size) world.stop()},{signal})
   window.addEventListener('blur',()=>world.stop(),{signal})
   document.addEventListener('visibilitychange',()=>{if(document.hidden) world.stop()},{signal})
 }
-// EXTERNAL MODULE: ../../../frontend/node_modules/three/build/three.core.js
-var three_core = __webpack_require__(307);
-;// CONCATENATED MODULE: ../kit.js
-// Small coloured solids. Batch by moving part, not by polygon or colour: a whole
+// EXTERNAL MODULE: ../../node_modules/three/build/three.core.js
+var three_core = __webpack_require__(175);
+;// CONCATENATED MODULE: ../../lib/island/kit.js
+// Island solids. Batch by moving part, not by polygon or colour: a whole
 // grove, or one of the interchangeable buildings, takes a single draw call.
 
 
@@ -1591,13 +1623,13 @@ class Kit {
     return model
   }
 }
-// EXTERNAL MODULE: ../../../frontend/node_modules/three/build/three.module.js
-var three_module = __webpack_require__(803);
-;// CONCATENATED MODULE: ../sea.js
+// EXTERNAL MODULE: ../../node_modules/three/build/three.module.js
+var three_module = __webpack_require__(995);
+;// CONCATENATED MODULE: ../../lib/island/sea.js
 
 
 
-// Everything, including the little crests in the water, is spatial. No animated
+// Everything, including the crests in the water, is spatial. No animated
 // noise, remote skybox, texture files, idle orbit or perpetual render loop.
 const vertexShader = `
   varying vec3 world;
@@ -1733,12 +1765,12 @@ function sailboat(k,x,z,yaw,scale,accent) {
     b.beam([-.94,.05,-.66],[-2.7,.05,-.86],.05,'#e5ffff',.01)
   })
 }
-;// CONCATENATED MODULE: ../coast.js
+;// CONCATENATED MODULE: ../../lib/island/coast.js
 
 
 
 
-// Y is up. These contours and the arched deck profiles also define the ground
+// Y is up. The coast contours and arched deck profiles also define the ground
 // the hare can stand on. The water and the high ledges aren't walkable.
 const grassY = 1.78, hillY = 4.06
 const home = [1.6,2.12]
@@ -2050,10 +2082,11 @@ function coast(scene) {
   scene.add(land)
   return {land,obstacles}
 }
-;// CONCATENATED MODULE: ../landmarks.js
+;// CONCATENATED MODULE: ../../lib/island/landmarks.js
 
 
 
+// Shared palette for the buildings and their foundations.
 const bronze='#d58937', brass='#ffbe42', milk='#fff1ce', blue='#285078', timber='#8a4f33'
 const libraryAt = [-9.76,-.2], lightAt = [12.37,-1.85], domeAt = [-4.22,-5.67]
 
@@ -2331,11 +2364,12 @@ function hare(scene) {
   scene.add(body)
   return {body,faces,folded}
 }
-;// CONCATENATED MODULE: ../walking.js
+;// CONCATENATED MODULE: ../../lib/island/walking.js
 
 
 
 const stairLength = Math.hypot(stairs.dx,stairs.dz)
+// Quarter-unit grid shared by pointer routing and the walkable surface.
 const cell=.25, cols=136, rows=88
 const pointX=i=>(i%cols)*cell-16, pointZ=i=>Math.floor(i/cols)*cell-10
 const directlyReachable=(a,b,length)=>Math.abs(a-b)<Math.max(.22,1.22*length+.035)
@@ -2418,7 +2452,7 @@ class Footpaths {
     return [from,...points.reverse()]
   }
 }
-;// CONCATENATED MODULE: ../scene.js
+;// CONCATENATED MODULE: ../../lib/island/scene.js
 
 
 
@@ -2491,7 +2525,10 @@ class Cove {
   camera = new three_core/* PerspectiveCamera */.cPb(48,1,.085,540)
   frameId = 0
   visible = false
-  reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
+  get reduced() {
+    return this.motionPreference.matches || !!this.ui.reduceMotion?.()
+  }
   keys = new Set()
   yaw = 0
   pitch = 0
@@ -2549,7 +2586,7 @@ class Cove {
       if (choice!==(this.saved[slot] || '')) {
         this.renderer.shadowMap.needsUpdate=true
         this.finishReveal()
-        if (visible && changes && choice && !this.reduced.matches) {
+        if (visible && changes && choice && !this.reduced) {
           this.reveal={mesh:group[choice],start:performance.now(),amount:slot==='route'?.14:.46}
         }
       }
@@ -2670,7 +2707,7 @@ class Cove {
     if(!path || path.length<2) return
     const end=path[path.length-1]
     this.ui.onHelp('')
-    if(this.reduced.matches) {
+    if(this.reduced) {
       this.foot=end
       this.journey=null
     } else {
@@ -2706,7 +2743,7 @@ class Cove {
     this.lastTime=now
     if(this.journey) {
       const {start,duration,path}=this.journey
-      const t=this.reduced.matches?1:clamp((now-start)/duration,0,1)
+      const t=this.reduced?1:clamp((now-start)/duration,0,1)
       const index=t*(path.length-1), n=Math.min(Math.floor(index),path.length-2)
       const a=path[n],b=path[n+1]
       this.foot=a.map((u,i)=>u+(b[i]-u)*(index-n))
@@ -2714,7 +2751,7 @@ class Cove {
       this.heading=Math.atan2(ahead[0]-a[0],ahead[2]-a[2])
       if(t===1) this.journey=null
     } else if(this.keys.size) this.advance(delta)
-    const hopping=(this.journey || this.keys.size) && !this.reduced.matches
+    const hopping=(this.journey || this.keys.size) && !this.reduced
     const [x,y,z]=this.foot
     this.shadow.position.set(x,y+.027,z)
     this.hero.body.position.set(x,y+(hopping?.099*Math.abs(Math.sin(now*.016)):0),z)
@@ -2722,7 +2759,7 @@ class Cove {
     if(this.reveal) {
       const t=clamp((now-this.reveal.start)/430,0,1)
       this.reveal.mesh.scale.y=1-this.reveal.amount*(1-t)**3
-      if(t===1 || this.reduced.matches) this.finishReveal()
+      if(t===1 || this.reduced) this.finishReveal()
     }
   }
   draw(now) {
@@ -2751,117 +2788,37 @@ class Cove {
     this.renderer.dispose()
   }
 }
-;// CONCATENATED MODULE: ./plans.js
-// Two fictional examples. No inference, matching, calendar access or live listings.
-// The goal chooses a route; the person's actions (not the bots) build its landmarks.
-const goals = [
-  {
-    name:'Get my first job', island:'Career Cove', focus:'Interview prep',
-    obstacle:'Interviews make me nervous.', icon:'sign',
-    pattern:'Start with a familiar project. A concrete example is easier to practise than a whole interview script.',
-    after:'Next, pick one job posting and tailor the résumé line to it. This practice run hasn’t sent an application.',
-    milestones:[
-      {
-        title:'Pick a strength', minutes:5, prompt:'Think of a project that went well. What did you bring to it?',
-        shorter:{title:'Choose one word', minutes:1, prompt:'Which sounds more like you: organized or curious?'},
-        tool:'Try this prompt: “When someone needs my help, what do they ask me to do?”',
-        options:[['book','Keeping things organized','My strength: keeping things organized.'],['leaf','Finding new solutions','My strength: finding new solutions.']],
-      },
-      {
-        title:'Draft a résumé line', minutes:10, prompt:'Pick a sample line for your résumé. In a real application, use your own experience.',
-        shorter:{title:'Save a sentence starter', minutes:2, prompt:'No need to finish a sentence. Choose how to start it.'},
-        tool:'A simple résumé formula: “I did [action] so that [result].”',
-        options:[['note','Organized a team checklist so everyone knew their next task.'],['pen','Found a faster way to sort supplies so the team could start on time.']],
-        starters:[['note','Organized a team checklist so…'],['pen','Found a faster way to…']],
-      },
-      {
-        title:'Practise three answers', minutes:15, prompt:'What are you good at? When did you use that skill? What changed? Try a response, then choose your practice format.',
-        shorter:{title:'Practise one answer', minutes:3, prompt:'Just one question: “What are you good at?” You can try a single sentence.'},
-        tool:'Try this opening: “One thing I’m good at is … For example …” No microphone needed.',
-        options:[['note','Practise out loud'],['pen','Write it down']],
-      },
-    ],
-  },
-  {
-    name:'Visit a campus', island:'Campus Cove', focus:'Visit prep',
-    obstacle:'I’m worried about getting lost.', icon:'map',
-    pattern:'An unfamiliar place can feel simpler with one meeting point, a way to find it and a question you can show someone.',
-    after:'Next, check opening hours and save directions before going. Planning a visit is different from making the trip.',
-    milestones:[
-      {
-        title:'Pick a first stop', minutes:5, prompt:'Picture arriving on campus. Which place would you like to find first?',
-        shorter:{title:'Indoors or outdoors?', minutes:1, prompt:'No research yet. Choose the setting that feels easier.'},
-        tool:'A meeting point can be a building entrance or a landmark you can see from the bus stop.',
-        options:[['book','The campus library','Start at the campus library.'],['leaf','A garden or courtyard','Start in a garden or courtyard.']],
-      },
-      {
-        title:'Plan the route', minutes:10, prompt:'How will you find your first stop from the main entrance?',
-        shorter:{title:'Pick one source of help', minutes:2, prompt:'Decide where to look for help. Leave the full route for later.'},
-        tool:'Save a campus map for offline use or show someone this phrase: “Could you point me the right way?”',
-        options:[['map','Use a campus map','Use a campus map for directions.'],['sign','Ask at the welcome desk','Ask at the welcome desk for directions.']],
-      },
-      {
-        title:'Prepare a question', minutes:5, prompt:'Which question would you like to ask on the day?',
-        shorter:{title:'Save a question to show', minutes:1, prompt:'You can show the question on your phone instead of saying it out loud.'},
-        tool:'Put the question next to your directions so you can find both when you arrive.',
-        options:[['note','Where can I take a quiet break?'],['time','When is the next tour?']],
-      },
-    ],
-  },
-]
+;// CONCATENATED MODULE: ../../lib/island/team.js
+// This order belongs to the artwork, not the saved plan. Use id for all plan lookups.
+const team = /** @type {const} */ ([
+  {id:'pattern_recognition', number:2, name:'Explorer', paint:'#27b3b8', job:'Try a different approach'},
+  {id:'path_planning', number:1, name:'Architect', paint:'#efa32b', job:'Plan the next step'},
+  {id:'tool_recommendation', number:3, name:'Scout', paint:'#62b66a', job:'Find useful tools'},
+  {id:'calendar_optimization', number:6, name:'Timekeeper', paint:'#438be2', job:'Make time for a task'},
+  {id:'reflection_analysis', number:4, name:'Observer', paint:'#ac7be4', job:'Talk or write in your journal'},
+  {id:'adaptation', number:5, name:'Engineer', paint:'#f17154', job:'Make a step easier'},
+])
 
-const team = [
-  {name:'Explorer', job:'Pattern recognition', paint:'#27b3b8', role:'Looks for approaches that might fit the obstacle you picked.'},
-  {name:'Architect', job:'Path planning', paint:'#efa32b', role:'Turns a big goal into milestones with one small task at each stop.'},
-  {name:'Scout', job:'Tool recommendation', paint:'#62b66a', role:'Suggests a useful tool for the current task. These examples aren’t live ResourceHub listings.'},
-  {name:'Timekeeper', job:'Calendar planning', paint:'#438be2', role:'Spaces out tasks with time for rest. This is a sample week, not your calendar.'},
-  {name:'Observer', job:'Reflection', paint:'#ac7be4', role:'Listens when you say a task feels too big. No journal or profile is read here.'},
-  {name:'Engineer', job:'Adaptation', paint:'#f17154', role:'Offers a smaller version of a task. You decide whether to change the path.'},
-]
+// The crew page needs the official order, not the internal prompt catalogue.
+const planCrew = [...team].sort((a, b) => a.number - b.number)
 
-const sites = [
-  {slot:'start', name:'Library or garden', variants:['library','garden'], built:['Library','Garden']},
-  {slot:'route', name:'Bridge', variants:['map','desk'], built:['Footbridge','Lantern bridge']},
-  {slot:'question', name:'Lighthouse', variants:['break','tour'], built:['Lighthouse','Lighthouse']},
-]
-const blank = goal => ({goal, picks:[null,null,null], light:[false,false,false]})
-function valid(plan) {
-  return (plan?.goal === 0 || plan?.goal === 1) &&
-    Array.isArray(plan.picks) && plan.picks.length === 3 && plan.picks.every(n => n === null || n === 0 || n === 1) &&
-    Array.isArray(plan.light) && plan.light.length === 3 && plan.light.every(x => typeof x === 'boolean')
+// Only the six fixed drawings are allowed here. Messages and plan data never enter SVG.
+function portrait(i) {
+  const accent=team[i].paint
+  const tool=[
+    '<g fill="#17364a"><circle cx="22" cy="38" r="6"/><circle cx="36" cy="38" r="6"/></g><path stroke="#95fff2" stroke-width="5" stroke-linecap="round" d="M22 38h.1M36 38h.1"/>',
+    '<path d="M11 19Q12 5 28 5T45 19M8 19H48" stroke="#ae5a17" stroke-width="3" fill="#ffc347"/><path d="M28 7v7" stroke="#fff7c1" stroke-width="4"/>',
+    '<path d="M15 39L28 43 41 39V49L28 52 15 49Z" fill="#fff8d6" stroke="#275e4d" stroke-width="2"/>',
+    '<circle cx="31" cy="44" r="8" fill="#fff6cb" stroke="#1b5576" stroke-width="2"/><path d="M31 39v5l4 2" fill="none" stroke="#1b5576" stroke-width="2"/>',
+    '<g fill="none" stroke="#ffc156" stroke-width="3"><circle cx="35" cy="26" r="8"/><path d="M41 32l6 7"/></g>',
+    '<path d="M41 49 48 34M46 28q-5 7 2 8t6-5" stroke="#1b4052" fill="none" stroke-width="5" stroke-linecap="round"/>',
+  ][i]
+  return `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="bot" viewBox="0 0 56 56"><circle cx="28" cy="28" r="27" fill="${accent}"/><path stroke="#183549" stroke-width="2.5" d="M28 16V7"/><circle cx="28" cy="7" r="3" fill="#fff7dc"/>
+    <rect x="14" y="36" width="28" height="16" rx="9" fill="#173646"/><rect x="17" y="37" width="22" height="14" rx="6" fill="${accent}"/>
+    <rect x="6" y="21" width="44" height="13" rx="6" fill="#173646"/><rect x="10" y="12" width="36" height="27" rx="12" fill="#fff8dc"/>
+    <rect x="14" y="17" width="28" height="18" rx="8" fill="#163447"/><path d="M22 24v5m12-5v5" stroke-width="4" stroke="#9ffff3" stroke-linecap="round"/>${tool}</svg>`
 }
-
-// Every view, the downloadable plan and the six agent reports use this same projection.
-function pathFor(plan) {
-  const goal = goals[plan.goal]
-  const buildings = {}
-  const steps = goal.milestones.map((milestone, i) => {
-    const site = sites[i], pick = plan.picks[i], done = pick !== null
-    const smaller = plan.light[i]
-    const task = smaller ? {...milestone, ...milestone.shorter} : milestone
-    const options = smaller && milestone.starters ? milestone.starters : milestone.options
-    const place = done ? site.built[pick] : site.name
-    if (done) buildings[site.slot] = site.variants[pick]
-    const result = done ? options[pick][2] || options[pick][1] : ''
-    return {...task, i, place, options, done, pick, result, smaller, day:['Mon','Wed','Fri'][i]}
-  })
-  const next = steps.findIndex(s => !s.done)
-  return {goal, steps, buildings, next, count:steps.filter(s => s.done).length}
-}
-
-function report(who, path, selected, feedback, started) {
-  const {goal, steps, next} = path, step = steps[selected]
-  switch (who) {
-    case 0: return `“${goal.obstacle}” ${goal.pattern}`
-    case 1: return `For “${goal.name}” I’d start with ${goal.focus.toLowerCase()}: ${steps.map(s => s.title.toLowerCase()).join(' → ')}.`
-    case 2: return step.tool
-    case 3: return steps.map(s => `${s.day} · ${s.minutes} min — ${s.title}`).join('\n')
-    case 4: return feedback || (started && next < 0 ? 'You’ve tried all three sample steps.' : 'Try “Make it easier” on a step to tell me when you want less to do.')
-    case 5: return step.smaller ? `You chose “${step.title}”. The sample schedule now allows ${step.minutes} min.` :
-      step.done ? 'Your saved work stays on the island.' : `If “${step.title}” feels too big, try “${step.shorter.title}” instead (${step.shorter.minutes} min).`
-  }
-}
-;// CONCATENATED MODULE: ./robots.js
+;// CONCATENATED MODULE: ../../lib/island/robots.js
 
 
 
@@ -2875,22 +2832,6 @@ const stations = [
   [-7.34,grassY+.04,.57,-.34], [2.61,grassY+.15,3.57,-.52],
   [12.06,grassY+.04,1.02,-.3], [10.22,grassY+.04,-1.48,-.84],
 ]
-
-function portrait(i) {
-  const accent=team[i].paint
-  const tool=[
-    '<g fill="#17364a"><circle cx="22" cy="38" r="6"/><circle cx="36" cy="38" r="6"/></g><path stroke="#95fff2" stroke-width="5" stroke-linecap="round" d="M22 38h.1M36 38h.1"/>',
-    '<path d="M11 19Q12 5 28 5T45 19M8 19H48" stroke="#ae5a17" stroke-width="3" fill="#ffc347"/><path d="M28 7v7" stroke="#fff7c1" stroke-width="4"/>',
-    '<path d="M15 39L28 43 41 39V49L28 52 15 49Z" fill="#fff8d6" stroke="#275e4d" stroke-width="2"/>',
-    '<circle cx="31" cy="44" r="8" fill="#fff6cb" stroke="#1b5576" stroke-width="2"/><path d="M31 39v5l4 2" fill="none" stroke="#1b5576" stroke-width="2"/>',
-    '<g fill="none" stroke="#ffc156" stroke-width="3"><circle cx="35" cy="26" r="8"/><path d="M41 32l6 7"/></g>',
-    '<path d="M41 49 48 34M46 28q-5 7 2 8t6-5" stroke="#1b4052" fill="none" stroke-width="5" stroke-linecap="round"/>',
-  ][i]
-  return `<svg aria-hidden="true" class="bot" viewBox="0 0 56 56"><circle cx="28" cy="28" r="27" fill="${accent}"/><path stroke="#183549" stroke-width="2.5" d="M28 16V7"/><circle cx="28" cy="7" r="3" fill="#fff7dc"/>
-    <rect x="14" y="36" width="28" height="16" rx="9" fill="#173646"/><rect x="17" y="37" width="22" height="14" rx="6" fill="${accent}"/>
-    <rect x="6" y="21" width="44" height="13" rx="6" fill="#173646"/><rect x="10" y="12" width="36" height="27" rx="12" fill="#fff8dc"/>
-    <rect x="14" y="17" width="28" height="18" rx="8" fill="#163447"/><path d="M22 24v5m12-5v5" stroke-width="4" stroke="#9ffff3" stroke-linecap="round"/>${tool}</svg>`
-}
 
 function robot(i) {
   const {name,paint} = team[i], k = new Kit()
@@ -2980,7 +2921,7 @@ class CrewCove extends Cove {
   }
   aim() {
     if(this.featured<0) return super.aim()
-    // Frame the actual robot, leaving room beside (or above) its explanation.
+    // Frame the actual robot beside (or above) its conversation.
     const bot=this.bots[this.featured], {camera,area}=this
     const angle=bot.rotation.y+this.yaw, pitch=three_core/* MathUtils */.M8C.clamp(.19+this.pitch,.08,1.22)
     const centre=bot.position.clone().add(vec(0,.99,0))
@@ -2993,25 +2934,379 @@ class CrewCove extends Cove {
     camera.updateMatrixWorld()
   }
 }
+;// CONCATENATED MODULE: ./plans.js
+// Two fictional examples. No inference, matching, calendar access or live listings.
+// The goal chooses a route; the person's actions (not the bots) build its landmarks.
+const goals = [
+  {
+    name:'Get my first job', island:'Career Cove', focus:'Interview prep',
+    obstacle:'Interviews make me nervous.', icon:'sign',
+    pattern:'Start with a familiar project. A concrete example is easier to practise than a whole interview script.',
+    after:'Next, pick one job posting and tailor the résumé line to it. This practice run hasn’t sent an application.',
+    milestones:[
+      {
+        title:'Pick a strength', minutes:5, prompt:'Think of a project that went well. What did you bring to it?',
+        shorter:{title:'Choose one word', minutes:1, prompt:'Which sounds more like you: organized or curious?'},
+        tool:'Try this prompt: “When someone needs my help, what do they ask me to do?”',
+        options:[['book','Keeping things organized','My strength: keeping things organized.'],['leaf','Finding new solutions','My strength: finding new solutions.']],
+      },
+      {
+        title:'Draft a résumé line', minutes:10, prompt:'Pick a sample line for your résumé. In a real application, use your own experience.',
+        shorter:{title:'Save a sentence starter', minutes:2, prompt:'No need to finish a sentence. Choose how to start it.'},
+        tool:'A simple résumé formula: “I did [action] so that [result].”',
+        options:[['note','Organized a team checklist so everyone knew their next task.'],['pen','Found a faster way to sort supplies so the team could start on time.']],
+        starters:[['note','Organized a team checklist so…'],['pen','Found a faster way to…']],
+      },
+      {
+        title:'Practise three answers', minutes:15, prompt:'What are you good at? When did you use that skill? What changed? Try a response, then choose your practice format.',
+        shorter:{title:'Practise one answer', minutes:3, prompt:'Just one question: “What are you good at?” You can try a single sentence.'},
+        tool:'Try this opening: “One thing I’m good at is … For example …” No microphone needed.',
+        options:[['note','Practise out loud'],['pen','Write it down']],
+      },
+    ],
+  },
+  {
+    name:'Visit a campus', island:'Campus Cove', focus:'Visit prep',
+    obstacle:'I’m worried about getting lost.', icon:'map',
+    pattern:'An unfamiliar place can feel simpler with one meeting point, a way to find it and a question you can show someone.',
+    after:'Next, check opening hours and save directions before going. Planning a visit is different from making the trip.',
+    milestones:[
+      {
+        title:'Pick a first stop', minutes:5, prompt:'Picture arriving on campus. Which place would you like to find first?',
+        shorter:{title:'Indoors or outdoors?', minutes:1, prompt:'No research yet. Choose the setting that feels easier.'},
+        tool:'A meeting point can be a building entrance or a landmark you can see from the bus stop.',
+        options:[['book','The campus library','Start at the campus library.'],['leaf','A garden or courtyard','Start in a garden or courtyard.']],
+      },
+      {
+        title:'Plan the route', minutes:10, prompt:'How will you find your first stop from the main entrance?',
+        shorter:{title:'Pick one source of help', minutes:2, prompt:'Decide where to look for help. Leave the full route for later.'},
+        tool:'Save a campus map for offline use or show someone this phrase: “Could you point me the right way?”',
+        options:[['map','Use a campus map','Use a campus map for directions.'],['sign','Ask at the welcome desk','Ask at the welcome desk for directions.']],
+      },
+      {
+        title:'Prepare a question', minutes:5, prompt:'Which question would you like to ask on the day?',
+        shorter:{title:'Save a question to show', minutes:1, prompt:'You can show the question on your phone instead of saying it out loud.'},
+        tool:'Put the question next to your directions so you can find both when you arrive.',
+        options:[['note','Where can I take a quiet break?'],['time','When is the next tour?']],
+      },
+    ],
+  },
+]
+
+const sites = [
+  {slot:'start', name:'Library or garden', variants:['library','garden'], built:['Library','Garden']},
+  {slot:'route', name:'Bridge', variants:['map','desk'], built:['Footbridge','Lantern bridge']},
+  {slot:'question', name:'Lighthouse', variants:['break','tour'], built:['Lighthouse','Lighthouse']},
+]
+const blank = goal => ({goal, picks:[null,null,null], light:[false,false,false]})
+function valid(plan) {
+  return (plan?.goal === 0 || plan?.goal === 1) &&
+    Array.isArray(plan.picks) && plan.picks.length === 3 && plan.picks.every(n => n === null || n === 0 || n === 1) &&
+    Array.isArray(plan.light) && plan.light.length === 3 && plan.light.every(x => typeof x === 'boolean')
+}
+
+// Every view, the downloadable plan and the six agent reports use this same projection.
+function pathFor(plan) {
+  const goal = goals[plan.goal]
+  const buildings = {}
+  const steps = goal.milestones.map((milestone, i) => {
+    const site = sites[i], pick = plan.picks[i], done = pick !== null
+    const smaller = plan.light[i]
+    const task = smaller ? {...milestone, ...milestone.shorter} : milestone
+    const options = smaller && milestone.starters ? milestone.starters : milestone.options
+    const place = done ? site.built[pick] : site.name
+    if (done) buildings[site.slot] = site.variants[pick]
+    const result = done ? options[pick][2] || options[pick][1] : ''
+    return {...task, i, place, options, done, pick, result, smaller, day:['Mon','Wed','Fri'][i]}
+  })
+  const next = steps.findIndex(s => !s.done)
+  return {goal, steps, buildings, next, count:steps.filter(s => s.done).length}
+}
+
+function report(who, path, selected, feedback, started) {
+  const {goal, steps, next} = path, step = steps[selected]
+  switch (who) {
+    case 0: return `“${goal.obstacle}” ${goal.pattern}`
+    case 1: return `For “${goal.name}” I’d start with ${goal.focus.toLowerCase()}: ${steps.map(s => s.title.toLowerCase()).join(' → ')}.`
+    case 2: return step.tool
+    case 3: return steps.map(s => `${s.day} · ${s.minutes} min — ${s.title}`).join('\n')
+    case 4: return feedback || (started && next < 0 ? 'How did those three steps feel?' : 'What made today easier or harder? We can talk, or you can write a sample journal entry.')
+    case 5: return step.smaller ? `You chose “${step.title}”. The sample schedule now allows ${step.minutes} min.` :
+      step.done ? 'Your saved work stays on the island.' : `If “${step.title}” feels too big, try “${step.shorter.title}” instead (${step.shorter.minutes} min).`
+  }
+}
+;// CONCATENATED MODULE: ../../lib/island/requests.js
+// A request opens a draft, never a write. Only call this with the person's own
+// input. In particular, neither an answer nor a journal draft is a command.
+const journal = /^(?:(?:please|can you|could you|would you|i want to|i need to)\s+)*(?:(?:save|add|write|log|record|put|keep|make|create|start)(?:\s+(?:this|it|that))?(?:\s+(?:to|in|into|as))?\s+)?(?:(?:my|a|the|new|a new)\s+)?(?:(?:journal|diary)(?: entry)?|(?:private |quick )?notes?(?: (?:to|for) (?:self|myself|me))?|reflection)\b[\s:,.!?–—-]*/i
+const negative = /\b(?:don['’]?t|do not|never|stop|cancel|not going to|won['’]?t|can['’]?t|cannot|didn['’]?t|did not|please no)\b/i
+const withheld = /\b(?:keep (?:this|it) private|(?:this|it) is private|not for (?:ai|chat)|(?:don['’]?t|do not|never)\s+(?:send|share|tell|record|store|save|write (?:it |this )?down))\b/i
+
+/** @param {string} words @param {string} role */
+function requestFor(words, role) {
+  const text = words.trim()
+  // Err on the side of privacy: never hand a possible private note to chat,
+  // even if the person is asking *not* to write it down.
+  if (withheld.test(text)) return 'private'
+  // An explicit Journal request is already local. “Private:” or a word
+  // like “private-sector” in its body should not discard the draft.
+  if (journal.test(text)) return 'journal'
+  if (/\bprivate\s*(?:[:–—-]|$)/i.test(text)) return 'private'
+  if (/\b(?:journal|diary|notes? (?:to|for) (?:myself|self|me)|private (?:notes?|reflection)|quick notes?|(?:my|this|a) notes?|(?:in|to|into) (?:my |the )?notes?)\b|\bnotes?\s*:/i.test(text)) {
+    if (negative.test(text)) return 'private'
+    return /^(?:(?:please|can you|could you|would you)\s+)*(?:read|show|view|open)\b/i.test(text) ? 'notes' : 'journal'
+  }
+  const command = text.replace(/^(?:(?:please|can you|could you|would you|i want to|i need to)\s+)+/i, '')
+  if (/^(?:add|set|create|start|new|plan) (?:me )?(?:a |my )?(?:new )?goal\b/i.test(command)) return 'goal'
+  if (negative.test(text)) return 'talk'
+  if (/^(?:undo|uncheck|reopen) (?:my |the |this )?task\b/i.test(command)) return 'tasks'
+  if (/^(?:undo|uncheck|reopen|mark .*incomplete)\b/i.test(command)) return 'undo'
+  if (/^(?:what(?:'s|’s| is| do I have) (?:on|in) my (?:calendar|schedule)|show (?:me )?(?:my )?(?:calendar|schedule|day|week)|agenda|upcoming tasks)\b/i.test(command)) return 'agenda'
+  if (/^(?:show (?:me )?(?:my |the )?tasks|(?:my |today['’]s )?tasks|(?:mark|complete|finish|tick|check off) (?:my |the |this )?task)\b/i.test(command)) return 'tasks'
+  if (/^(?:schedule|book|block out|add (?:a |another |an? new )?(?:task|event)|remind me|put .* (?:on|at|tomorrow|today)|add .* (?:on|to|in) (?:my |the )?calendar|make time for|set aside)\b/i.test(command) ||
+      (role === 'calendar_optimization' && !/[?]/.test(text) && /^(?:(?:(?:next |this )?(?:sun|mon|tues|wednes|thurs|fri|satur)day|today|tomorrow)(?:$| (?:at |from |\d|noon|midnight))|at \d|\d{1,2}:\d{2}|\d+\s*[ap]m)/i.test(command))) return 'schedule'
+  if (/\b(?:make (?:that|it|this|this step|the step|my step) (?:easier|smaller|shorter|simpler)|shrink|simplify|break (?:this|it|that) down|(?:this|that|it|step) (?:feels |is )?too (?:much|hard|big)|change (?:my|this|the) step|rewrite|restore (?:the )?original)\b/i.test(text)) return 'change'
+  if (/^(?:(?:show|find|list|open) (?:me )?)?(?:(?:my|the|saved|some) )*(?:tools?|resources?|recommendations?)\b|^what (?:can|could|would) help\b/i.test(command)) return 'tools'
+  if (/^(?:(?:i['’]?m |i am |i['’]ve |i |all )?(?:done|finished|completed|did it)(?: (?:it|this|that|(?:this |the |my )?(?:step|milestone)))?|mark .* (?:done|complete)|complete (?:this |my |the )?(?:step|milestone))[.!]*$/i.test(command)) return 'finish'
+  if (/\b(?:next step|what['’]s next|what comes next|show (?:me )?(?:my |the )?(?:steps|path|plan))\b/i.test(text)) return 'path'
+  return 'talk'
+}
+
+/** @param {string} words */
+function journalText(words) {
+  return words.trim().replace(journal, '').replace(/^(?:save|put|add|write) (.+?) (?:in|to|into) (?:my |the )?(?:journal|notes)[.!]?$/i, '$1').trim()
+}
+
+const week = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday']
+const two = n => String(n).padStart(2,'0')
+const iso = d => `${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`
+
+// Local calendar days (not UTC). Unsupported/invalid times and dates stay
+// blank for the user to supply. A bare hour is called out for confirmation.
+/** @param {string} words @param {string} step */
+function scheduleDraft(words, step, now = new Date()) {
+  let name = words.trim().replace(/^(?:(?:please|can you|could you|would you|i want to|i need to)\s+)*(?:schedule|put|add|book|block out|remind me to|make time for|set aside)\b\s*(?:(?:a |another |an? new )?(?:task|event)\b)?[\s:-]*/i, '')
+    .replace(/\b(?:to|on|in) (?:my |the )?calendar\b/i, ' ')
+  const repeats = /\b(?:each|every|daily|nightly|monthly|yearly|annually|(?:bi)?weekly|recurr?ing|repeats?|repeating|weekdays|weekends|\w+days)\b/i.test(words)
+  let date = '', time = '', minutes = '15', ambiguous = false
+  name = name.replace(/\b(?:(?:on|for)\s+)?(\d{4}-\d\d-\d\d|(?:next |this )?(?:sun|mon|tues|wednes|thurs|fri|satur)day|today|tomorrow)\b/i, (_, value) => {
+    const day = value.toLowerCase()
+    if (/^\d/.test(day)) {
+      const d = new Date(day+'T12:00:00')
+      if (iso(d) === day) date = day
+    } else {
+      const i = week.indexOf(day.replace(/^(next|this) /, ''))
+      const offset = i < 0 ? Number(day === 'tomorrow') : (i - now.getDay() + 7) % 7
+      const d = new Date(now)
+      d.setDate(d.getDate() + (offset || (day.startsWith('next ') ? 7 : 0)))
+      date = iso(d)
+    }
+    return ' '
+  })
+  name = name.replace(/(?:^|\s)(?:for\s+)?([+-]?(?:\d*\.)?\d+)\s*(mins?|minutes?|hrs?|hours?)\b/i, (_, n, unit) => {
+    const length = Number(n) * (/^h/i.test(unit) ? 60 : 1)
+    minutes = Number.isInteger(length) && length >= 1 && length <= 1440 ? String(length) : ''
+    return ' '
+  })
+  name = name.replace(/\b(?:at\s+)?(noon|midnight)\b/i, (_, word) => {
+    time = /^noon$/i.test(word) ? '12:00' : '00:00'
+    return ' '
+  }).replace(/\b(?:(?:at|from)\s+|(?=\d{1,2}(?::|\s*[ap]\.?m)))(\d{1,2})(?::(\d\d))?(?:\s*([ap])\.?m\.?)?(?![\d:a-z])/i, (_, raw, mm, period) => {
+    if (time) { time = ''; return ' ' }
+    let h = Number(raw)
+    if (Number(mm || 0) > 59 || h > 23 || (period && (h < 1 || h > 12))) return ' '
+    ambiguous = !period && !mm && h > 0 && h <= 12
+    if (period) h = h % 12 + (period.toLowerCase() === 'p' ? 12 : 0)
+    else if (ambiguous && h < 8) h += 12
+    time = `${two(h)}:${mm || '00'}`
+    return ' '
+  })
+  // Don't silently treat “1 hour 30 minutes” as one hour, or choose one
+  // of two conflicting dates for a single appointment.
+  if (/\b\d+\s*(?:mins?|minutes?|hrs?|hours?)\b/i.test(name)) minutes = ''
+  if (/\b(?:\d{4}-\d+-\d+|today|tomorrow|(?:sun|mon|tues|wednes|thurs|fri|satur)day)\b/i.test(name)) date = ''
+  if (/\b(?:at \d+|\d+:\d+|\d+\s*[ap]\.?m|noon|midnight)\b/i.test(name)) time = ''
+  name = name.replace(/^[\s,:-]+|[\s,.!?]+$/g, '').replace(/\s+/g,' ')
+  if (!name || /^(?:it|this|that|(?:the |my |this )?(?:next )?step)$/i.test(name)) name = step
+  return {name, date:repeats ? '' : date, time, minutes, ambiguous, repeats}
+}
+;// CONCATENATED MODULE: ./conversation.js
+
+
+
+
+// Fictional walkthrough only. None of this state is part of the sample plan,
+// sessionStorage, the download, or a request to an account.
+let threads, agenda, entries
+function resetChats() {
+  threads=team.map(()=>({turns:[],input:'',draft:null}))
+  agenda=[]; entries=[]
+}
+resetChats()
+const $ = id => document.getElementById(id)
+const conversation_button = (action,label) => `<button type="button" data-chat="${action}">${label}</button>`
+const suggestions = [
+  [['approach','Try another way'],['path','What’s first?']],
+  [['path','Show my path'],['schedule','Plan a time']],
+  [['tools','Show me a tip'],['path','Next step']],
+  [['schedule','Schedule a task'],['agenda','My sample week']],
+  [['journal','Write a journal entry'],['notes','Read my entries']],
+  [['change','Change this step'],['approach','Another way']],
+]
+
+// This template has only hard-coded labels. All typed and saved text below
+// goes into DOM text nodes or field values, never into the template.
+function conversation(i,back) {
+  const who=team[i]
+  return `<div class="row chat-head">${portrait(i)}<div><h2 id="title" tabindex="-1">${who.name}</h2><p class="role">${who.job}</p></div></div>
+    <p class="demo-only">Scripted chat · Sample changes only. Text clears on reload.</p>
+    <div id="talk" role="log" tabindex="0" aria-label="Chat with ${who.name}" aria-live="polite"><p class="report" id="hello"></p></div>
+    <div id="options" class="chat-options"></div>
+    <form id="reply"><input type="text" aria-label="Write to ${who.name}" placeholder="Ask ${who.name}…" maxlength="1000" id="say" autocomplete="off" required><button type="submit">Send</button></form>
+    <div id="preview"></div>
+    <div class="roster" role="group" aria-label="Chat with another robot">${team.map((member,n)=>
+      `<button type="button" data-meet="${n}" aria-pressed="${n===i}">${portrait(n)}<span>${member.name}</span></button>`).join('')}</div>
+    <div class="under"><button id="back" data-act="back">${back}</button></div>`
+}
+
+function showChat({agent,path,current,feedback,started,paused,act,redraw,resizeStep}) {
+  const thread=threads[agent], who=team[agent], step=path.steps[current]
+  const hello=report(agent,path,current,feedback,started)
+  const og=path.goal.milestones[current]
+  const proposal=step.smaller?og:step.shorter
+  const talk=$('talk'), options=$('options'), say=$('say'), preview=$('preview')
+  $('hello').textContent=hello
+  const line=(user,text)=>{
+    const el=document.createElement('p')
+    el.textContent=text
+    el.className=user?'mine':'theirs'
+    el.setAttribute('aria-label',`${user?'You':who.name}: ${text}`)
+    talk.append(el)
+    talk.scrollTop=talk.scrollHeight
+  }
+  for(const t of thread.turns) line(t.user,t.text)
+  const tell=(user,text)=>{
+    thread.turns.push({user,text}); line(user,text)
+    if(thread.turns.length>40) { thread.turns.shift(); talk.children[1].remove() }
+  }
+  say.value=thread.input
+  say.oninput=()=>{thread.input=say.value}
+  const prompt=(items=suggestions[agent])=>{
+    options.innerHTML=items.map(([action,text])=>conversation_button(action,text)).join('')
+  }
+  prompt()
+  function edit(draft) {
+    thread.draft=draft
+    $('reply').hidden=options.hidden=!!draft
+    preview.replaceChildren()
+    if(!draft) { say.focus(); return }
+    const time=draft.kind==='schedule'
+    preview.innerHTML=`<form id="sample-save">
+      ${time?`<label>Task<input name="name" required maxlength="200"></label><label>Once, on<input type="date" name="date" required></label>
+        <label>Local time<input type="time" name="time" required></label><label>Minutes<input type="number" name="minutes" min="1" max="1440" required></label>`:
+        '<label>Sample journal entry<textarea name="text" maxlength="1000" rows="3" required></textarea></label>'}
+      <button class="cta" type="submit">${time?'Add to sample week':'Keep sample entry'}</button>${conversation_button('cancel','Cancel')}
+    </form>`
+    const form=$('sample-save')
+    for(const f of form.querySelectorAll('input,textarea')) {
+      f.value=draft[f.name]
+      f.oninput=()=>{draft[f.name]=f.value;f.setCustomValidity('')}
+    }
+    form.onsubmit=e=>{
+      e.preventDefault()
+      const field=form.querySelector('input,textarea')
+      if(!field.value.trim()) {field.setCustomValidity('Write something first.');field.reportValidity();return}
+      if(time) {
+        const item=`${draft.date} · ${draft.time} · ${draft.minutes} min — ${draft.name.trim()}`
+        if(!agenda.includes(item)) agenda.push(item)
+        tell(false,`In the sample week: ${item}`)
+      } else {
+        entries.push(draft.text.trim()); tell(false,'Kept in the sample journal until reload. Observer can show it to you.')
+      }
+      edit(null); prompt()
+    }
+  }
+  if(thread.draft) edit(thread.draft)
+  function answer(action,text='') {
+    const tip=report(0,path,current,feedback,started)
+    const next=path.steps[path.next]
+    prompt()
+    switch(action) {
+      case 'cancel': edit(null); return
+      case 'build': return act('build')
+      case 'step': return act('next')
+      case 'accept':
+        if(!started || step.done || paused || !resizeStep()) return
+        thread.turns.push({user:false,text:`Changed to “${proposal.title}” · ${proposal.minutes} min. No step was marked done.`})
+        redraw({focus:true});return
+      case 'schedule': {
+        const draft=scheduleDraft(text,step.title)
+        tell(false,draft.repeats?'This demo adds one date at a time. Pick a date.':draft.ambiguous?'Check AM or PM before adding this once.':'What time would work? Check this one-off task first.')
+        edit({kind:action,...draft});break
+      }
+      case 'tasks':
+      case 'agenda': tell(false,[report(3,path,current,feedback,started),...agenda].join('\n'));break
+      case 'private': tell(false,'Nothing saved.');break
+      case 'journal': tell(false,'Only the words in this box go in the sample journal.'); edit({kind:action,text:journalText(text)});break
+      case 'notes': tell(false,entries.length?entries.join('\n\n'):'No sample entries yet.');break
+      case 'change':
+        if(!started || paused || step.done) {tell(false,!started?'Build the sample path first.':paused?'Resume your path before changing a step.':'That step is finished. Your work stays on the island.');break}
+        tell(false,`Try “${proposal.title}” instead? ${proposal.prompt} ${step.minutes} → ${proposal.minutes} min.`)
+        prompt([['accept',step.smaller?'Use original':'Use smaller step'],['cancel','Keep this step']]);break
+      case 'approach': tell(false,agent===0?`Here’s another way: ${step.tool}`:tip);break
+      case 'tools': tell(false,agent===2?`For “${step.title}”: ${step.prompt}`:step.tool);break
+      case 'undo': tell(false,'Use Undo beside the last build on your path.');break
+      case 'goal': case 'finish': case 'path':
+        if(!next) {tell(false,path.goal.after);break}
+        tell(false,`${!started?'In this example, start with':'Next up:'} “${next.title}”. ${next.prompt}`)
+        if(!paused) prompt([started?['step','Try this step']:['build','Build sample path'],['schedule','Choose a time']]);break
+      default:
+        if(/^(hi|hey|hello)\b/i.test(text)) tell(false,`Hi! We’re working on “${path.goal.name}”. ${who.job} with me, or try one of the choices below.`)
+        else if(/nervous|anxious|worried|overwhelmed|hard|stuck|tired/i.test(text)) {
+          tell(false,`We can take this slowly. ${tip}`); prompt([['change','Make it easier'],['journal','Write it down']])
+        } else if(agent===4) {tell(false,'Would you like to keep that thought, or give yourself a smaller step?');prompt([['journal','Write it down'],['change','Try less']])}
+        else answer(['approach','path','tools','agenda','journal','change'][agent])
+    }
+    const focus=preview.querySelector('input,textarea') || say
+    if(focus.isConnected) focus.focus()
+  }
+  $('reply').onsubmit=e=>{
+    e.preventDefault()
+    const text=say.value.trim()
+    if(!text) return
+    const action=requestFor(text,who.id)
+    thread.input=say.value=''
+    tell(true,action==='journal'?'Draft a journal entry':action==='private'?'Keep this private':text)
+    answer(action,text)
+  }
+  for(const el of [options,preview]) el.onclick=e=>{
+    const b=e.target.closest('[data-chat]')
+    if(!b) return
+    if(b.dataset.chat!=='cancel') tell(true,b.textContent)
+    answer(b.dataset.chat)
+  }
+}
 ;// CONCATENATED MODULE: ./demo.js
 
 
 
 
 
-const $ = id => document.getElementById(id)
+
+
+const demo_$ = id => document.getElementById(id)
 const demo_all = selector => [...document.querySelectorAll(selector)]
 const icon = id => `<svg class="symbol" aria-hidden="true"><use href="#i-${id}"/></svg>`
-const page=$('page'), stage=$('stage'), sheet=$('sheet'), panel=$('panel'), canvas=$('sea')
+const page=demo_$('page'), stage=demo_$('stage'), sheet=demo_$('sheet'), panel=demo_$('panel'), canvas=demo_$('sea')
 const illustrated=document.querySelector('.world'), demo_top=document.querySelector('.top')
 const pins=demo_all('[data-pin]'), stops=demo_all('.stop')
-$('space').dataset.mode='world'
-$('company').title='Quiet company · simulation'
-$('company').setAttribute('aria-label','Try quiet company (simulation)')
-$('reset').title='Restart the demo'
-$('fold').setAttribute('aria-label','Close panel and explore')
-$('crew').title='Meet the six simulated agents'
-$('guide-dialog').querySelector('button').onclick=()=>$('guide-dialog').close()
+demo_$('space').dataset.mode='world'
+demo_$('company').title='Quiet company · simulation'
+demo_$('company').setAttribute('aria-label','Try quiet company (simulation)')
+demo_$('reset').title='Restart the demo'
+demo_$('fold').setAttribute('aria-label','Close panel and explore')
+demo_$('crew').title='Chat with the six island robots'
+demo_$('guide-dialog').querySelector('button').onclick=()=>demo_$('guide-dialog').close()
 
 // Only indices of built-in examples and three booleans may survive a reload.
 // No account, free text, API, model, or production storage keys are used.
@@ -3035,9 +3330,9 @@ function save(next) {
       if(next) sessionStorage.setItem(key,JSON.stringify(next))
       else sessionStorage.removeItem(key)
     } catch {
-      $('problem').hidden=false
-      $('problem').textContent='The change couldn’t be saved in this tab. Your path is unchanged.'
-      $('problem').focus()
+      demo_$('problem').hidden=false
+      demo_$('problem').textContent='The change couldn’t be saved in this tab. Your path is unchanged.'
+      demo_$('problem').focus()
       return false
     }
   }
@@ -3055,11 +3350,11 @@ const demo_radio = (name,i,selected,symbol,title,detail='') => `<label class="op
 
 function setup() {
   return `${heading('Interactive prototype','Pick a sample goal')}
-    <p class="lead">You’re the hare. Six simulated agents help plan your path. Each step you finish builds part of the island.</p>
+    <p class="lead">Tap a robot to chat. Finish a step as the hare to build a library, a bridge or a lighthouse.</p>
     <fieldset class="choices" aria-labelledby="title">${goals.map((g,i)=>demo_radio('goal',i,choice,g.icon,g.name,g.obstacle)).join('')}</fieldset>
     ${primary('build','Build my path')}
-    <button class="meet" data-meet="1"><span class="faces">${team.map((_,i)=>portrait(i)).join('')}</span>Meet the agents</button>
-    <p class="fine">Sample data only · No live AI or account</p>`
+    <button class="meet" data-meet="1"><span class="faces">${team.map((_,i)=>portrait(i)).join('')}</span>Chat with the crew</button>
+    <p class="fine">Simulated conversations · No live AI or account</p>`
 }
 
 function routeList() {
@@ -3102,18 +3397,8 @@ function adjust() {
     <div class="under">${demo_link('keep','Keep my current step')}</div>`
 }
 
-function profile() {
-  const person=team[agent]
-  return `${heading('Simulated agent · '+(agent+1)+' of 6',person.name)}
-    <p class="role">${person.job}</p><p>${person.role}</p>
-    <p class="report">${report(agent,demo_path,current,feedback,!!plan)}</p>
-    <div class="roster" role="group" aria-label="Choose an agent">${team.map((member,i)=>
-      `<button data-meet="${i}" aria-pressed="${agent===i}">${portrait(i)}<span>${member.name}</span></button>`).join('')}</div>
-    ${primary('back',plan?(screen==='step'?'Back to step':screen==='adjust'?'Back to check-in':'Back to path'):'Back to goals')}`
-}
-
 function renderCard() {
-  if(agent>=0) return profile()
+  if(agent>=0) return conversation(agent,plan?(screen==='step'?'Back to step':screen==='adjust'?'Back to check-in':'Back to path'):'Back to goals')
   if(paused) return `${heading('On pause','Take a break')}<p>You won’t lose your work. Come back when you’re ready.</p>${primary('resume','Resume my step')}`
   if(screen==='goal') return setup()
   if(screen==='step') return task()
@@ -3128,13 +3413,13 @@ function refreshArtwork(animate) {
     site.style.display=show?'':'none'
     site.classList.toggle('reveal',show && mode==='island' && animate===slot && !site.parentElement.hasAttribute('data-site'))
   }
-  $('stripe').setAttribute('fill',demo_path.buildings.question==='tour'?'#225992':'#e15943')
-  $('eyes').style.display=paused?'none':''
-  $('sleep').style.display=paused?'':'none'
-  $('guideMap').style.display=company || demo_path.next<0?'':'none'
-  $('raft').style.display=company?'':'none'
+  demo_$('stripe').setAttribute('fill',demo_path.buildings.question==='tour'?'#225992':'#e15943')
+  demo_$('eyes').style.display=paused?'none':''
+  demo_$('sleep').style.display=paused?'':'none'
+  demo_$('guideMap').style.display=company || demo_path.next<0?'':'none'
+  demo_$('raft').style.display=company?'':'none'
   const [x,y]=company?[683,541]:!plan?[355,460]:[[346,463],[448,424],[738,331]][current]
-  $('guide').style.transform=`translate(${x}px, ${y}px) scale(${company?.83:1})`
+  demo_$('guide').style.transform=`translate(${x}px, ${y}px) scale(${company?.83:1})`
   for(const s of demo_path.steps) for(const button of [pins[s.i],stops[s.i]]) {
     button.hidden=!plan || paused || agent>=0
     button.dataset.label=s.title
@@ -3154,29 +3439,38 @@ function draw({animate='',focus=false,notice=''}={}) {
   stage.hidden=!spatial
   illustrated.hidden=spatial
   sheet.hidden=spatial && !demo_open
-  $('map').hidden=list
-  $('listView').hidden=!list
-  $('listView').innerHTML=plan?routeList():''
-  $('world-title').textContent=plan?demo_path.goal.name:'Plan with the island crew'
-  $('world-kicker').textContent=plan?`${demo_path.goal.island} · ${demo_path.count} of 3`:'Hurtle · Agent demo'
-  $('isle-name').querySelector('strong').textContent=plan?demo_path.goal.island:'Hurtle'
-  $('demo-tag').textContent=company?'Simulated company':'Simulated agents'
-  $('context').textContent=`Simulated agents · No live AI or account · ${keepInTab?'Sample choices stay in this tab.':'Choices last until reload.'}`
+  demo_$('map').hidden=list
+  demo_$('listView').hidden=!list
+  demo_$('listView').innerHTML=plan?routeList():''
+  demo_$('world-title').textContent=plan?demo_path.goal.name:'Plan with the island crew'
+  demo_$('world-kicker').textContent=plan?`${demo_path.goal.island} · ${demo_path.count} of 3`:'Hurtle · Agent demo'
+  demo_$('isle-name').querySelector('strong').textContent=plan?demo_path.goal.island:'Hurtle'
+  demo_$('demo-tag').textContent=company?'Simulated company':'Simulated agents'
+  demo_$('context').textContent=`Simulated agents · No live AI or account · ${keepInTab?'Sample choices stay in this tab.':'Choices last until reload.'}`
   for(const button of demo_all('[data-mode]')) button.setAttribute('aria-pressed',String(button.dataset.mode===mode))
-  $('walk').disabled=paused
-  $('crew').setAttribute('aria-pressed',String(agent>=0))
-  $('company').hidden=paused || !plan
-  $('company').setAttribute('aria-pressed',String(company))
-  $('companyLabel').textContent=company?'Leave preview':'Quiet company'
-  $('company').setAttribute('aria-label',company?'Leave quiet company':'Try quiet company (simulation)')
-  $('company').title=company?'Leave quiet company':'Quiet company · simulation'
-  $('reset').hidden=!plan
-  $('objective').hidden=demo_open
-  $('objective').setAttribute('aria-expanded',String(demo_open))
-  $('tally').textContent=plan?`${demo_path.count} / 3`:''
-  $('objective').querySelector('.kicker span').textContent=plan?demo_path.goal.name:'Hurtle · Prototype'
-  $('next-title').textContent=paused?'Resume my step':!plan?'Pick a sample goal':demo_path.next<0?'My sample plan':demo_path.steps[demo_path.next].title
+  demo_$('walk').disabled=paused
+  demo_$('crew').setAttribute('aria-pressed',String(agent>=0))
+  demo_$('company').hidden=paused || !plan
+  demo_$('company').setAttribute('aria-pressed',String(company))
+  demo_$('companyLabel').textContent=company?'Leave preview':'Quiet company'
+  demo_$('company').setAttribute('aria-label',company?'Leave quiet company':'Try quiet company (simulation)')
+  demo_$('company').title=company?'Leave quiet company':'Quiet company · simulation'
+  demo_$('reset').hidden=!plan
+  demo_$('objective').hidden=demo_open
+  demo_$('objective').setAttribute('aria-expanded',String(demo_open))
+  demo_$('tally').textContent=plan?`${demo_path.count} / 3`:''
+  demo_$('objective').querySelector('.kicker span').textContent=plan?demo_path.goal.name:'Hurtle · Prototype'
+  demo_$('next-title').textContent=paused?'Resume my step':!plan?'Pick a sample goal':demo_path.next<0?'My sample plan':demo_path.steps[demo_path.next].title
   panel.innerHTML=renderCard()+'<p id="problem" class="failure" role="alert" tabindex="-1" hidden></p>'
+  if(agent>=0) showChat({agent,path: demo_path,current,feedback,started:!!plan,paused,act,meet,redraw:draw,
+    resizeStep() {
+      const light=[...plan.light]
+      light[current]=!light[current]
+      if(!save({...plan,light})) return false
+      draft=null; undo=null; feedback=''
+      if(screen==='adjust') screen='step'
+      return true
+    }})
   if(!keepInTab) panel.insertAdjacentHTML('beforeend','<p class="fine">Choices last until reload.</p>')
   sheet.scrollTop=0
   refreshArtwork(animate)
@@ -3185,10 +3479,10 @@ function draw({animate='',focus=false,notice=''}={}) {
     world.update({answers:demo_path.buildings,paused,company},spatial,!!animate)
     layout()
   }
-  $('notice').textContent=notice
+  demo_$('notice').textContent=notice
   if(focus && !sheet.hidden) {
-    $('title').focus({preventScroll:true})
-    if(!spatial && $('title').getBoundingClientRect().bottom>innerHeight) panel.scrollIntoView({block:'start'})
+    ;(demo_$('say') || demo_$('title')).focus({preventScroll:true})
+    if(!spatial && demo_$('title').getBoundingClientRect().bottom>innerHeight) panel.scrollIntoView({block:'start'})
   }
 }
 
@@ -3201,7 +3495,7 @@ function show(screenName,notice='',animate='') {
 }
 function visit(i) {
   world?.stop()
-  if(!demo_open) backTo=Number.isInteger(i)?pins[i]:$('objective')
+  if(!demo_open) backTo=Number.isInteger(i)?pins[i]:demo_$('objective')
   if(world?.following || world?.scale!==1) world?.setFollow(false)
   if(!plan) return show('goal')
   if(paused) return show(screen)
@@ -3217,7 +3511,7 @@ function demo_close() {
   demo_open=false
   hint('')
   draw()
-  const target=backTo && !backTo.hidden?backTo:$('objective')
+  const target=backTo && !backTo.hidden?backTo:demo_$('objective')
   target.focus({preventScroll:true})
   backTo=null
 }
@@ -3252,16 +3546,17 @@ function download() {
 
 function demo_confirm(reset) {
   world?.stop()
-  const dialog=$('dialog')
+  const dialog=demo_$('dialog')
   dialog.innerHTML=`<div class="badge">${icon(reset?'reset':'people')}</div>
     <h3 id="dialogTitle">${reset?'Try another goal?':'Try quiet company?'}</h3>
     <p id="description">${reset?'Restarting clears only this sample path in this tab. Your real plan won’t change.':'Sit with a fox on the pier. This is a simulation. No other people, camera or microphone are connected.'}</p>
     <button class="cta" id="confirm">${reset?'Restart demo':'Try simulation'}</button><div class="under"><button id="cancel" autofocus>Cancel</button></div>`
-  $('cancel').onclick=()=>dialog.close()
-  $('confirm').onclick=()=>{
+  demo_$('cancel').onclick=()=>dialog.close()
+  demo_$('confirm').onclick=()=>{
     dialog.close()
     if(reset) {
       if(!save(null)) { if(mode==='world' && !demo_open) hint('Could not clear the sample. Your path is unchanged.'); return }
+      resetChats()
       undo=null; draft=null; current=0; paused=false; company=false; feedback=''; backTo=null
       show('goal','Demo reset.')
       world?.reset()
@@ -3289,7 +3584,7 @@ function act(action) {
     case 'back': return show(screen)
     case 'save': {
       if(draft===null) {
-        $('required').hidden=false
+        demo_$('required').hidden=false
         panel.querySelector('input')?.focus()
         return
       }
@@ -3330,11 +3625,12 @@ function act(action) {
 panel.onchange=event=>{
   const input=event.target
   if(input.name==='goal') {
+    if(choice!==Number(input.value)) resetChats()
     choice=Number(input.value)
     demo_path=pathFor(blank(choice))
   } else if(input.name==='pick') {
     draft=Number(input.value)
-    $('required').hidden=true
+    demo_$('required').hidden=true
   }
 }
 document.querySelector('main').addEventListener('click',event=>{
@@ -3346,15 +3642,15 @@ document.querySelector('main').addEventListener('click',event=>{
   else if(action) act(action)
 })
 for(const b of demo_all('[data-mode]')) b.onclick=()=>changeMode(b.dataset.mode)
-$('crew').onclick=()=>agent<0?meet(1):show(screen)
-$('company').onclick=()=>{
+demo_$('crew').onclick=()=>agent<0?meet(1):show(screen)
+demo_$('company').onclick=()=>{
   if(!company) return demo_confirm(false)
   company=false
   draw({notice:'Left the simulated session.'})
 }
-$('reset').onclick=()=>demo_confirm(true)
-$('fold').onclick=demo_close
-$('objective').onclick=()=>visit()
+demo_$('reset').onclick=()=>demo_confirm(true)
+demo_$('fold').onclick=demo_close
+demo_$('objective').onclick=()=>visit()
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape' && !document.querySelector('dialog[open]') && agent>=0) {
     e.preventDefault(); e.stopImmediatePropagation(); show(screen)
@@ -3366,7 +3662,7 @@ function layout() {
   if(!world || mode!=='world') return
   const rect=stage.getBoundingClientRect(), y=Math.ceil(demo_top.getBoundingClientRect().bottom-rect.top)
   if(page.style.getPropertyValue('--above')!==`${y}px`) page.style.setProperty('--above',`${y}px`)
-  const deck=$('deck').getBoundingClientRect()
+  const deck=demo_$('deck').getBoundingClientRect()
   let x=8, bottom=deck.height?deck.top-rect.top-6:rect.height-8
   if(demo_open) {
     const card=sheet.getBoundingClientRect()
@@ -3401,16 +3697,16 @@ function locate(points) {
 }
 function hint(text) {
   clearTimeout(hintTimer)
-  $('hint').hidden=!text
-  $('hint').textContent=text
+  demo_$('hint').hidden=!text
+  demo_$('hint').textContent=text
   if(text) hintTimer=setTimeout(()=>hint(''),4500)
 }
 function follow(on) {
-  const button=$('walk')
+  const button=demo_$('walk')
   button.setAttribute('aria-pressed',String(on))
   button.querySelector('span').textContent=on?'Overview':'Walk'
   button.title=on?'Show the whole island':'Follow the hare up close'
-  $('guide-line').textContent=on?'W A S D or tap land to walk':'Drag to orbit  ·  Tap land to walk'
+  demo_$('guide-line').textContent=on?'W A S D or tap land to walk':'Drag to orbit  ·  Tap land to walk'
   hint('')
 }
 function stopRendering() {
@@ -3423,8 +3719,8 @@ function stopRendering() {
 }
 function fallback() {
   stopRendering()
-  $('space').hidden=true
-  $('unavailable').hidden=false
+  demo_$('space').hidden=true
+  demo_$('unavailable').hidden=false
   if(mode!=='steps') mode='island'
   demo_open=true
   draw({notice:'Switched to the illustrated planner.'})
@@ -3439,17 +3735,17 @@ function init() {
   world=new CrewCove(canvas,gl,ui)
   controls(world,ui,listeners.signal)
   canvas.addEventListener('webglcontextlost',fallback,{signal:listeners.signal})
-  $('centre').onclick=()=>world.setFollow(false)
-  $('in').onclick=()=>world.zoom(1.21)
-  $('out').onclick=()=>world.zoom(1/1.21)
-  $('walk').onclick=()=>{
+  demo_$('centre').onclick=()=>world.setFollow(false)
+  demo_$('in').onclick=()=>world.zoom(1.21)
+  demo_$('out').onclick=()=>world.zoom(1/1.21)
+  demo_$('walk').onclick=()=>{
     if(demo_open) demo_close()
     world.setFollow(!world.following)
     canvas.focus({preventScroll:true})
   }
-  $('how').onclick=()=>{world.stop(); $('guide-dialog').showModal()}
+  demo_$('how').onclick=()=>{world.stop(); demo_$('guide-dialog').showModal()}
   resizeObserver=new ResizeObserver(layout)
-  for(const el of [stage,demo_top,$('deck'),sheet]) resizeObserver.observe(el)
+  for(const el of [stage,demo_top,demo_$('deck'),sheet]) resizeObserver.observe(el)
   window.addEventListener('pagehide',e=>e.persisted?world?.stop():stopRendering())
   window.addEventListener('pageshow',layout)
   mode='world'
@@ -3596,7 +3892,7 @@ try { init() } catch { fallback() }
 /******/ 	// startup
 /******/ 	// Load entry module and return exports
 /******/ 	// This entry module depends on other loaded chunks and execution need to be delayed
-/******/ 	var __webpack_exports__ = __webpack_require__.O(undefined, [542], () => (__webpack_require__(16)))
+/******/ 	var __webpack_exports__ = __webpack_require__.O(undefined, [542], () => (__webpack_require__(578)))
 /******/ 	__webpack_exports__ = __webpack_require__.O(__webpack_exports__);
 /******/
 /******/ })()

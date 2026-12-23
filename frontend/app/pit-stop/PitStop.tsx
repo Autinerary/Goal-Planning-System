@@ -7,7 +7,7 @@ import Link from 'next/link'
 import Relationships from '../hare-world/Relationships'
 import HareWorldSocial from '../hare-world/HareWorldSocial'
 import SameGoals from '../hare-world/SameGoals'
-import { Search, UserPlus, UserMinus, Users, UserCheck, Sparkles, Share2, Lock, Globe, MessageSquare, Bell, Trophy, Video, X, Filter, Heart, Star, Users2, Crown, Code, Eye, ChevronRight, ChevronLeft } from 'lucide-react'
+import { Search, UserPlus, UserMinus, Users, UserCheck, BookOpen, Compass, Share2, Lock, Globe, MessageSquare, Bell, Trophy, Video, X, Filter, Heart, Star, Users2, Crown, Code, Eye, ChevronRight, ChevronLeft } from 'lucide-react'
 import axios from 'axios'
 import AgentInsightsBanner from '../components/AgentInsightsBanner'
 import MerchantShopkeeper from '../components/MerchantShopkeeper'
@@ -981,7 +981,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                      <Sparkles className="w-5 h-5 text-cyan-600" aria-hidden="true" />
+                      <Compass className="w-5 h-5 text-indigo-700" aria-hidden="true" />
                     </div>
                     <h3 className="text-lg font-bold text-slate-900">Browse resources by life area</h3>
                     <p className="text-sm text-slate-600 mt-1">
@@ -1123,7 +1123,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
-                      <Sparkles className="w-5 h-5 text-emerald-600" aria-hidden="true" />
+                      <Compass className="w-5 h-5 text-emerald-600" aria-hidden="true" />
                       <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold uppercase tracking-wide">
                         Tidbits Community
                       </span>
@@ -1346,7 +1346,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
             {isSignedIn && suggestionInbox.length > 0 && (
               <div className="bg-white rounded-2xl border border-emerald-200 p-6 shadow-sm">
                 <h3 className="text-lg font-bold mb-1 flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-emerald-500" />
+                  <Share2 className="w-5 h-5 text-emerald-700" aria-hidden="true" />
                   Resources friends suggested ({suggestionInbox.length})
                 </h3>
                 <p className="text-sm text-slate-600 mb-4">Things people who know you thought you should check out.</p>
@@ -1687,7 +1687,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                   }}
                   className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-all text-left cursor-pointer"
                 >
-                  <Sparkles className="w-5 h-5 text-slate-600" aria-hidden="true" />
+                  <BookOpen className="w-5 h-5 text-slate-600" aria-hidden="true" />
                   {/* Not the Path's Journal: this one asks about your people. */}
                   <span>
                     <span className="block font-medium">Journal about your people</span>
@@ -1701,7 +1701,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                   aria-expanded={showSuggestPanel}
                   className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-all text-left cursor-pointer"
                 >
-                  <Sparkles className="w-5 h-5 text-slate-600" aria-hidden="true" />
+                  <Share2 className="w-5 h-5 text-slate-600" aria-hidden="true" />
                   <span>
                     <span className="block font-medium">Suggest</span>
                     <span className="block text-xs text-slate-700">A resource, a task or a note of support for one of your people</span>
@@ -2590,7 +2590,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
             <div className="bg-white rounded-2xl p-6 max-w-md w-full mx-4 shadow-xl">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-xl font-bold flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-pink-600" />
+                  <MessageSquare className="w-5 h-5 text-indigo-700" aria-hidden="true" />
                   Support Messages
                 </h3>
                 <button onClick={() => setShowFeatureModal(null)} className="p-2 hover:bg-slate-100 rounded-lg">

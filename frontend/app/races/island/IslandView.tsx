@@ -8,8 +8,8 @@
  *   areas not opened yet under cloud, and the Dream Self.
  * - Two drawings of it, one switch: the Map (IslandMap.tsx, flat, in the brand's Cloud Valley hand, first) and 3D
  *   (Island3D.tsx, three.js, loaded only when chosen). Both put real buttons on every step, island and robot.
- * - The agents are robots that go where their agents actually worked (lib/island/agents.ts, crew.ts), across the top
- *   with each one's model and power level (lib/island/agentPower.ts), which its card can change.
+ * - The robots go where their agents worked (lib/island/agents.ts, crew.ts). Map, Walk, and the crew bar all
+ *   open the same conversation, including the plan step when one was selected.
  * - The card beside the island does everything the island does, so the island is never the only way to anything.
  * - A step done here is saved by the page (onToggle), as in every other view; its building goes up on the island.
  */
@@ -20,13 +20,14 @@ import { ArrowRight, Box, CalendarPlus, Check, ChevronLeft, ChevronRight, Footpr
 import { isleName, isleWords, planWorld, type World } from '@/lib/island/world'
 import { ISLAND_AGENTS, STATUS_WORDS, agentNotes, type NotesInput } from '@/lib/island/agents'
 import type { AgentKey } from '@/lib/agentInsights'
-import { agentPowers, withEffort, KNOWN_EFFORTS, type Effort, type PowerCatalogue } from '@/lib/island/agentPower'
+import { agentPower, withEffort, KNOWN_EFFORTS, type Effort, type PowerCatalogue } from '@/lib/island/agentPower'
 import { workSpots } from '@/lib/island/crew'
 import { BUILT_IN_AGENTS } from '@/lib/builtInAgents'
 import { DEFAULT_PREFS, fetchCatalogue, loadModelPrefs, saveModelPrefs, type ModelPrefs } from '@/lib/modelPrefs'
 import { loadOwnModel } from '@/lib/localModel'
 import type { StonesLayout, StoneState } from '@/lib/steppingStones'
 import type { Near } from '@/lib/island3d/scene'
+import { useCrew } from '../../crew/Crew'
 import IslandMap from './IslandMap'
 import CrewBar, { PowerPips, StatusBadge } from './CrewBar'
 import RobotPortrait from './RobotPortrait'
@@ -58,7 +59,7 @@ export interface IslandViewProps {
   onHelp?: (id: string, name: string) => void
 }
 
-type Panel = { kind: 'isle' } | { kind: 'step'; site: number } | { kind: 'agent'; agent: number }
+type Panel = { kind: 'isle' } | { kind: 'step'; site: number } | { kind: 'agent'; agent: number; stepId?: string }
 type Mode = 'map' | '3d'
 
 const MODE_KEY = 'autinerary_island_mode'
@@ -90,10 +91,11 @@ function useReducedMotion() {
   return reduced
 }
 
-/** The server's list of models (GET /api/models), kept for the visit; null when it can't be reached. */
-function useCatalogue() {
+/** Only request the catalogue if someone actually opens the advanced planning controls. */
+function useCatalogue(enabled: boolean) {
   const [catalogue, setCatalogue] = useState<PowerCatalogue | null>(null)
   useEffect(() => {
+    if (!enabled) return
     let gone = false
     try {
       const kept = JSON.parse(sessionStorage.getItem(CATALOGUE_KEY) || 'null')
@@ -105,7 +107,7 @@ function useCatalogue() {
       try { sessionStorage.setItem(CATALOGUE_KEY, JSON.stringify({ at: Date.now(), data })) } catch {}
     })
     return () => { gone = true }
-  }, [])
+  }, [enabled])
   return catalogue
 }
 
@@ -118,11 +120,14 @@ export default function IslandView(props: IslandViewProps) {
   const areas = world.isles.map((isle) => (isle.land >= 0 ? layout.lands[isle.land]?.area ?? null : null))
   const reduced = useReducedMotion()
 
-  // ---- The agents: what they did, where they work, their models -----------------------------------------------------
+  // ---- The agents: what they did, where they work -------------------------------------------------------------------
 
+  const crew = useCrew()
+  const [advanced, setAdvanced] = useState(false)
   const [modelPrefs, setModelPrefs] = useState<ModelPrefs>(DEFAULT_PREFS)
   const [own, setOwn] = useState<{ enabled: boolean; model: string } | null>(null)
-  const catalogue = useCatalogue()
+  const tuning = advanced && !noAi && !crew?.manual
+  const catalogue = useCatalogue(tuning)
   useEffect(() => {
     const read = () => setModelPrefs(loadModelPrefs())
     read()
@@ -134,11 +139,10 @@ export default function IslandView(props: IslandViewProps) {
       window.removeEventListener('storage', read)
     }
   }, [])
-  const powers = agentPowers(ISLAND_AGENTS.map((a) => a.key), { prefs: modelPrefs, catalogue, own, noAi })
   // Pattern Recognition sends nothing to a model in No-AI mode, or while your own model is on (it then finds nobody).
   const paused: Partial<Record<AgentKey, string>> = noAi
     ? { pattern_recognition: 'Off in No-AI mode' }
-    : own?.enabled ? { pattern_recognition: 'Paused while your own model is on' } : {}
+    : own?.enabled ? { pattern_recognition: 'Paused during on-device planning' } : {}
   const notes = agentNotes({ ...notesInput, stepIds: world.sites.map((s) => s.id), paused })
   const workKey = notes.map((n) => n.workAt ?? '').join('|')
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -271,12 +275,16 @@ export default function IslandView(props: IslandViewProps) {
     return spot && spot.site !== null ? world.sites[spot.site].isle : 0
   }
 
-  const meet = (agent: number, walk = true) => {
-    setPanel({ kind: 'agent', agent })
+  const meet = (agent: number, walk = true, stepId = notes[agent]?.workAt ?? current?.id) => {
+    // The report stays on the island when chat closes. Only the semantic key and
+    // saved step ID cross into chat, never private agent notes or mesh indices.
+    setAdvanced(false)
+    setPanel({ kind: 'agent', agent, stepId })
     setOpen(true)
     setFocus(botIsle(agent))
     stage.current?.showAgent(agent, walk)
-    focusTitle()
+    if (crew?.available) crew.open(ISLAND_AGENTS[agent].key, undefined, stepId)
+    else focusTitle()
   }
 
   const showIsle = (index: number) => {
@@ -376,7 +384,7 @@ export default function IslandView(props: IslandViewProps) {
   if (panel.kind === 'agent') {
     const a = ISLAND_AGENTS[panel.agent]
     const note = notes[panel.agent]
-    const power = powers[panel.agent]
+    const power = tuning ? agentPower(a.key, { prefs: modelPrefs, catalogue, own, noAi }) : null
     const does = BUILT_IN_AGENTS.find((b) => b.id === a.key)?.does || a.job
     const at = note?.workAt ? world.sites.find((s) => s.id === note.workAt) : null
     const where = note?.status === 'paused' ? '' : at ? ` · at step ${at.n}` : ' · at home'
@@ -391,36 +399,15 @@ export default function IslandView(props: IslandViewProps) {
           </div>
         </div>
         {note && <p className="isl-status" data-status={note.status}><StatusBadge status={note.status} />{STATUS_WORDS[note.status]}{where}</p>}
-        {power && (
-          <section className="isl-brain" aria-label={`${a.name}’s model and power level`} data-model-kind={power.kind}>
-            <p className="isl-said-label">Model</p>
-            <p className="isl-model-name" data-agent-model>{power.model}{power.maker && <span> · {power.maker}</span>}</p>
-            <p className="isl-model-about">{power.about}</p>
-            <div className="isl-power-head">
-              <p className="isl-said-label">Power level</p>
-              <PowerPips power={power} big />
-              <strong data-agent-power>{power.powerWord}</strong>
-            </div>
-            {power.tunable ? (
-              <>
-                <div className="isl-power-set" role="group" aria-label={`${a.name}’s power level`}>
-                  {EFFORTS.map((e, n) => (
-                    <button key={e} type="button" aria-pressed={power.power === n + 1} onClick={() => setPower(panel.agent, e)} data-effort={e}>
-                      {catalogue?.efforts.find((x) => x.id === e)?.label ?? KNOWN_EFFORTS[e].label}
-                    </button>
-                  ))}
-                </div>
-                <p className="isl-model-about">{power.powerAbout} Higher power uses today’s allowance faster. A change applies the next time {a.name} runs.</p>
-              </>
-            ) : <p className="isl-model-about">{power.powerAbout}</p>}
-            <Link className="isl-model-link" href="/settings/models">Models in Settings<ArrowRight size={15} aria-hidden="true" /></Link>
-          </section>
-        )}
         <div className="isl-said" data-agent-says={note?.says ? 'yes' : 'no'}>
           <p className="isl-said-label">For your plan</p>
           <p>{note?.says || note?.bubble || a.job}</p>
         </div>
-        {note && (note.action.external
+        {crew?.available ? (
+          <button className="isl-cta" type="button" aria-haspopup="dialog" onClick={() => crew.open(a.key, undefined, panel.stepId)}>
+            {crew.manual ? 'Planning actions' : `Chat with ${a.name}`}<ArrowRight size={18} aria-hidden="true" />
+          </button>
+        ) : note && (note.action.external
           ? <a className="isl-cta" href={note.action.href} target="_blank" rel="noopener noreferrer">{note.action.label}<ArrowRight size={18} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a>
           : <Link className="isl-cta" href={note.action.href}>{note.action.label}<ArrowRight size={18} aria-hidden="true" /></Link>)}
         <p className="isl-model-about isl-does">{does}</p>
@@ -432,9 +419,30 @@ export default function IslandView(props: IslandViewProps) {
           ))}
         </div>
         <div className="isl-under">
+          {current && <button type="button" onClick={goToMyStep}>My step</button>}
           <button type="button" onClick={() => showIsle(0)}>Home island</button>
-          <Link href="/agents">About my agents</Link>
+          {!noAi && !crew?.manual && <button type="button" aria-expanded={tuning} onClick={() => setAdvanced(!advanced)}>Advanced settings</button>}
         </div>
+        {power && (
+          <section className="isl-brain" aria-label={`${a.name} planning settings`}>
+            {power.tunable && <>
+              <div className="isl-power-head">
+                <p className="isl-said-label">Power level</p>
+                <PowerPips power={power} big />
+                <strong data-agent-power>{power.powerWord}</strong>
+              </div>
+              <div className="isl-power-set" role="group" aria-label={`${a.name}’s power level`}>
+                {EFFORTS.map((e, n) => (
+                  <button key={e} type="button" aria-pressed={power.power === n + 1} onClick={() => setPower(panel.agent, e)} data-effort={e}>
+                    {catalogue?.efforts.find((x) => x.id === e)?.label ?? KNOWN_EFFORTS[e].label}
+                  </button>
+                ))}
+              </div>
+              <p className="isl-model-about">{power.powerAbout} Higher power uses today’s allowance faster. A change applies the next time {a.name} runs.</p>
+            </>}
+            <Link className="isl-model-link" href="/settings/models">All planning settings<ArrowRight size={15} aria-hidden="true" /></Link>
+          </section>
+        )}
       </>
     )
   } else if (panel.kind === 'step' && world.sites[panel.site]) {
@@ -444,7 +452,7 @@ export default function IslandView(props: IslandViewProps) {
     const note = stepNotes?.[s.id]
     const justDone = lastDone === s.id && state === 'done'
     const where = world.isles[s.isle]
-    const crew = notes.map((n, i) => (n.workAt === s.id ? i : -1)).filter((i) => i >= 0)
+    const agentsHere = notes.map((n, i) => (n.workAt === s.id ? i : -1)).filter((i) => i >= 0)
     card = (
       <>
         <p className="isl-eyebrow">Step {s.n} of {total} · {isleName(where)}</p>
@@ -473,24 +481,29 @@ export default function IslandView(props: IslandViewProps) {
         )}
         <div className="isl-actions">
           <button type="button" className="isl-secondary" onClick={() => onOpen(s.id)}>Open step<ArrowRight size={17} aria-hidden="true" /></button>
-          {state !== 'done' && (
+          {state !== 'done' && (crew?.available ? (
+            <button className="isl-secondary" type="button" aria-haspopup="dialog" data-bot="calendar_optimization"
+              onClick={() => crew.open('calendar_optimization', 'schedule', s.id)}>
+              <CalendarPlus size={17} aria-hidden="true" />Add to my calendar
+            </button>
+          ) : (
             <Link className="isl-secondary" href={`/calendar?suggestion=${encodeURIComponent(s.name)}&from=${encodeURIComponent('Your path')}`}>
               <CalendarPlus size={17} aria-hidden="true" />Add to my calendar
             </Link>
-          )}
+          ))}
         </div>
-        {crew.length > 0 ? (
+        {agentsHere.length > 0 ? (
           <div className="isl-support" aria-label="Agents working on this step" role="group">
-            {crew.map((i) => (
-              <button key={i} type="button" onClick={() => meet(i)} data-crew-here={ISLAND_AGENTS[i].key}>
+            {agentsHere.map((i) => (
+              <button key={i} type="button" onClick={() => meet(i, true, s.id)} data-crew-here={ISLAND_AGENTS[i].key}>
                 <RobotPortrait agent={i} size={30} />{notes[i]?.bubble || ISLAND_AGENTS[i].name}
               </button>
             ))}
           </div>
         ) : (
           <div className="isl-support">
-            <button type="button" onClick={() => meet(3)}><RobotPortrait agent={3} size={30} />{notes[3]?.bubble || 'Timekeeper'}</button>
-            <button type="button" onClick={() => meet(2)}><RobotPortrait agent={2} size={30} />{notes[2]?.bubble || 'Scout'}</button>
+            <button type="button" onClick={() => meet(3, true, s.id)}><RobotPortrait agent={3} size={30} />{notes[3]?.bubble || 'Timekeeper'}</button>
+            <button type="button" onClick={() => meet(2, true, s.id)}><RobotPortrait agent={2} size={30} />{notes[2]?.bubble || 'Scout'}</button>
           </div>
         )}
         <div className="isl-under">
@@ -512,7 +525,7 @@ export default function IslandView(props: IslandViewProps) {
         <h2 ref={titleRef} tabIndex={-1} id="isl-title">{isleName(isle)}</h2>
         {isle.kind === 'home' && (
           <>
-            <p className="isl-lead">Your six agents live here. Each goes to the step it worked on; choose one to see what it did, its model and its power level.</p>
+            <p className="isl-lead">Your crew lives here. Choose a robot to talk about your next step or make a change together.</p>
             <ul className="isl-list isl-agents">
               {ISLAND_AGENTS.map((a, i) => (
                 <li key={a.key}>
@@ -566,7 +579,7 @@ export default function IslandView(props: IslandViewProps) {
     <section className="isl" data-island data-mode={mode} data-open={open || undefined} data-following={following || undefined} aria-label="Your island">
       <div className="isl-stage" ref={stageRef}>
         {mode === 'map' ? (
-          <IslandMap ref={setStage} world={world} states={states} areas={areas} notes={notes} powers={powers} spots={spots}
+          <IslandMap ref={setStage} world={world} states={states} areas={areas} notes={notes} spots={spots}
             focus={focus} selected={selected} character={character} reduced={reduced}
             onVisitSite={(i) => visit(i, false)} onMeet={(i) => meet(i, false)} onShowIsle={showIsle} onFocus={setFocus} />
         ) : (
@@ -583,7 +596,8 @@ export default function IslandView(props: IslandViewProps) {
         <p id="isl-keys" className="sr-only">Every step and agent on the island is also in the card, and in List View.</p>
 
         <div className="isl-top" ref={topRef}>
-          <CrewBar notes={notes} powers={powers} selected={open && panel.kind === 'agent' ? panel.agent : null} onMeet={(i) => meet(i)} />
+          <CrewBar notes={notes} selected={open && panel.kind === 'agent' ? panel.agent : null}
+            onMeet={(i) => meet(i, true, open && panel.kind === 'step' ? world.sites[panel.site]?.id : undefined)} />
           <div className="isl-tools">
             <div className="isl-modes" role="group" aria-label="Draw the island as">
               <button type="button" aria-pressed={mode === 'map'} onClick={() => setMode('map')} data-mode-button="map">
@@ -637,7 +651,7 @@ export default function IslandView(props: IslandViewProps) {
         <h3 id="isl-help-title">Explore your island</h3>
         <ul>
           <li>Each life area in your plan is an island. Each step is a plot; finishing the step builds on it.</li>
-          <li>Your six agents are the robots. Each goes to the step it worked on, or stays home when there’s nothing to do yet. The bar across the top shows what each is doing, its model and its power level.</li>
+          <li>Choose a robot on the island or in the crew bar to talk about your plan. You can review changes before saving, right here.</li>
           <li><strong>Map:</strong> drag or use the arrow keys to look round; scroll, pinch or + and − to zoom.</li>
           <li><strong>3D:</strong> W A S D or tap the ground to walk; drag or the arrow keys to look round; Enter opens what you’re next to.</li>
           <li>Everything on the island is also in the card, and in List View.</li>

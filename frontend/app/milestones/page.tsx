@@ -9,6 +9,7 @@ import { useAgentPath } from '../context/AgentPathContext'
 import { goHubHref } from '@/lib/serviceHub'
 import { computeRaceProgress, fetchCompletedMilestoneIds } from '@/lib/raceProgress'
 import AgentInsightsBanner from '../components/AgentInsightsBanner'
+import { CrewButton, useProgressRevision } from '../crew/Crew'
 import MilestoneTools, { HubButton } from '../components/MilestoneTools'
 import TopMistakes from '../components/TopMistakes'
 import { toolsFromRecs, type PlanTool } from '@/lib/milestoneTools'
@@ -27,6 +28,7 @@ function MilestoneView() {
   const [showGif, setShowGif] = useState<string | null>(null)
   const [completedMilestoneIds, setCompletedMilestoneIds] = useState<Set<string>>(new Set())
   const [completedLoaded, setCompletedLoaded] = useState(false)
+  const progressRevision = useProgressRevision()
 
   // Real milestone completions (race_progress) for computing real progress.
   useEffect(() => {
@@ -45,7 +47,7 @@ function MilestoneView() {
       window.removeEventListener('focus', onFocus)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [])
+  }, [progressRevision])
 
   const unlockBarrier = (barrierId: string) => {
     setShowGif(barrierId)
@@ -121,10 +123,6 @@ function MilestoneView() {
       <style>{`@keyframes unlockPop{0%{transform:scale(1)}30%{transform:scale(1.3)}60%{transform:scale(0.9)}100%{transform:scale(1)}}`}</style>
       <div className="plan-shell relative z-10 space-y-4 pb-10 pt-5 sm:pt-7">
 
-        {/* Agent insights */}
-        <AgentInsightsBanner agent="path_planning" />
-        <AgentInsightsBanner agent="pattern_recognition" />
-
         {/* Header card */}
         <div>
           <div className="flex items-start justify-between gap-3">
@@ -152,14 +150,17 @@ function MilestoneView() {
         </div>
 
         {/* Current milestone + selector */}
-        <div className="surface grid items-center gap-5 rounded-2xl p-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] sm:p-6">
+        <div className="trail-heading grid items-center gap-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div>
             <div className="min-w-0">
               <p className="text-sm font-bold text-indigo-800">
                 {currentMilestone && !completedMilestoneIds.has(currentMilestone.id) ? 'Current milestone' : 'Milestone'}
               </p>
               <h2 className="mt-1 text-xl font-bold leading-snug text-slate-900 sm:text-2xl">{currentName || 'Your current milestone'}</h2>
-              <p className="mt-1 text-sm text-slate-600">Use the tools below to move this milestone forward.</p>
+              {currentMilestone && <div className="crew-choices mt-3">
+                <CrewButton id="tool_recommendation" stepId={currentMilestone.id} />
+                <CrewButton id="adaptation" action="change" stepId={currentMilestone.id}>Make it smaller</CrewButton>
+              </div>}
             </div>
           </div>
           {planMilestoneList.length > 1 && (
@@ -176,6 +177,11 @@ function MilestoneView() {
               </select>
             </label>
           )}
+        </div>
+
+        <div className="crew-notes">
+          <AgentInsightsBanner agent="path_planning" />
+          <AgentInsightsBanner agent="pattern_recognition" />
         </div>
 
         {/* Stuck? */}

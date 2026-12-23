@@ -26,6 +26,8 @@ import Paywall from './components/Paywall'
 import PageFooter from './components/PageFooter'
 import UserWay from './components/UserWay'
 import AssistantWidget from './components/AssistantWidget'
+import { CrewProvider } from './crew/Crew'
+import './crew/crew.css'
 import FloatingHomeButton from './components/FloatingHomeButton'
 
 /**
@@ -132,6 +134,7 @@ export default function RootLayout({
         <AuthProvider>
           <AgentPathProvider>
             <LanguageProvider>
+            <CrewProvider>
             <AccessibilityProvider />
             <NavTrail />
             <ServiceWorkerRegistrar />
@@ -157,6 +160,7 @@ export default function RootLayout({
             <UserWay />
             <FloatingHomeButton />
             <AssistantWidget />
+            </CrewProvider>
             </LanguageProvider>
           </AgentPathProvider>
         </AuthProvider>

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Sparkles, Target, Users } from 'lucide-react'
+import { ArrowLeft, BarChart3, UserRound, Target, Users } from 'lucide-react'
 import { useAgentPath } from '../context/AgentPathContext'
 import { useAuth } from '../context/AuthContext'
 import AvatarEditor, { type Appearance } from '../components/AvatarEditor'
@@ -128,7 +128,7 @@ export default function IdealSelfPage() {
           <button onClick={() => router.back()} aria-label="Back" className="p-1 rounded-lg hover:bg-slate-900/10 text-slate-800">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold text-slate-900 flex items-center gap-2"><Sparkles className="w-5 h-5 text-indigo-600" aria-hidden="true" />Ideal Self</h1>
+          <h1 className="text-lg font-bold text-slate-900 flex items-center gap-2"><UserRound className="w-5 h-5 text-indigo-600" aria-hidden="true" />Ideal Self</h1>
         </div>
       </header>
 
@@ -256,7 +256,7 @@ export default function IdealSelfPage() {
           {/* ③ Stats */}
           <div className="lg:col-span-2 border border-slate-200 rounded-2xl p-6 surface">
             <div className="flex items-center gap-2 mb-3">
-              <Sparkles className="w-5 h-5 text-amber-500" />
+              <BarChart3 className="w-5 h-5 text-indigo-700" aria-hidden="true" />
               <h3 className="font-bold text-slate-800">Stats</h3>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

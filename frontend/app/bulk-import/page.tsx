@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   AlertTriangle, ArrowLeft, Check, ChevronLeft, ChevronRight,
-  Loader2, Sparkles, Trash2,
+  Loader2, ListOrdered, Trash2,
 } from 'lucide-react'
 
 const DIMENSIONS = [
@@ -113,7 +113,7 @@ export default function BulkImportPage() {
         </Link>
 
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2">
-          <Sparkles className="w-6 h-6 text-purple-600" /> Recommend a batch
+          <ListOrdered className="w-6 h-6 text-indigo-700" aria-hidden="true" /> Recommend a batch
         </h1>
         <p className="text-sm text-slate-500 mb-6">
           Paste a list of milestones and resources however you have it: bullets, numbered,
@@ -145,7 +145,7 @@ export default function BulkImportPage() {
               disabled={busy || text.trim().length < 10}
               className="mt-3 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 text-white font-semibold text-sm hover:bg-purple-700 disabled:opacity-50"
             >
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              {busy ? <Loader2 className="w-4 h-4 motion-safe:animate-spin" aria-hidden="true" /> : <ListOrdered className="w-4 h-4" aria-hidden="true" />}
               {busy ? 'Reading…' : 'Sort this list'}
             </button>
           </>

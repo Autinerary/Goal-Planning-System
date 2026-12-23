@@ -18,6 +18,7 @@ import { AgentRuntime, lensWords, loadAgents, newAgentId, personData, saveAgents
 import { tagLabel } from '@/lib/sharedModels'
 import { SharedAgent, agentByLink, fromShared, listSharedAgents, rateSharedAgent, reportSharedAgent, sharedAgentsStatus } from '@/lib/sharedAgents'
 import { useAgentPath } from '../../context/AgentPathContext'
+import { useCrew } from '../../crew/Crew'
 import { AgentPlanReview } from '../AgentTalk'
 import { freshToken } from '../SharePanel'
 
@@ -30,6 +31,7 @@ function Card({ agent, signedIn, linkKey, onChanged }: {
   onChanged: (id: string, change: Partial<SharedAgent>) => void
 }) {
   const { payload, pathPlanning } = useAgentPath()
+  const crew = useCrew()
   const [trying, setTrying] = useState(false)
   const [runsOn, setRunsOn] = useState<AgentRuntime>('device')
   const [added, setAdded] = useState(false)
@@ -129,15 +131,15 @@ function Card({ agent, signedIn, linkKey, onChanged }: {
             <legend className="font-medium text-slate-800">Where it runs</legend>
             <label className="flex items-start gap-2">
               <input type="radio" name={`runs-${agent.id}`} className="mt-1" checked={runsOn === 'device'} onChange={() => setRunsOn('device')} />
-              <span>On my device, with my own small open model: nothing leaves this device.</span>
+              <span>On my device. Messages and replies stay here.</span>
             </label>
             <label className="flex items-start gap-2">
               <input type="radio" name={`runs-${agent.id}`} className="mt-1" checked={runsOn === 'cloud'} onChange={() => setRunsOn('cloud')} />
-              <span>On our cloud model: what it looks at goes to the AI company that runs that model.</span>
+              <span>Online. The information I allow is sent to the AI provider.</span>
             </label>
           </fieldset>
           <AgentPlanReview
-            key={runsOn}
+            key={`${crew?.scope}:${runsOn}`}
             agent={tryAgent}
             data={personData(payload, pathPlanning)}
             cantSee={`${agent.name} doesn’t look at plans. Add it to your agents to talk with it, or to change what it can see.`}

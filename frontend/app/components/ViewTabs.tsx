@@ -9,6 +9,7 @@ import { PARENT_TABS, parentTabFor, parentTabsShownOn, type ParentTabKey } from 
 import { TODAY_TABS, todayTabFor, todayTabsShownOn, type TodayTabKey } from '@/lib/todayView'
 import { useTodayView } from '../context/useTodayView'
 import { goHubHref } from '@/lib/serviceHub'
+import TrailStamp from './brand/TrailStamp'
 
 /**
  * ViewTabs — the "Tabs flow" navigation across the five main screens.
@@ -60,7 +61,7 @@ export default function ViewTabs() {
   const count = visibleTabs.length + Number(showCompare)
 
   return (
-    <div className="border-b border-slate-200 bg-white">
+    <div className="trail-rail border-b border-slate-200 bg-white">
       <div className="plan-shell plan-bar">
         {/* "Your plan": these are the pages of your plan, apart from the app's
             menu above (Riipen Labs, Group 32: no clear difference between the
@@ -76,7 +77,8 @@ export default function ViewTabs() {
                 data-info={`Opens ${tab.label}: ${tab.info}.`}
                 aria-current={isActive ? 'page' : undefined}
               >
-                <tab.Icon size={17} aria-hidden="true" />
+                <TrailStamp place={tab.href} />
+                <tab.Icon className="trail-plain" size={17} aria-hidden="true" />
                 <span>{tab.label}</span>
               </Link>
             )
@@ -89,7 +91,8 @@ export default function ViewTabs() {
               aria-current={pathname.startsWith('/paths/compare') ? 'page' : undefined}
               className="md:ml-auto"
             >
-              <GitCompare size={17} aria-hidden="true" />
+              <TrailStamp place="/paths/compare" />
+              <GitCompare className="trail-plain" size={17} aria-hidden="true" />
               <span>Compare</span>
             </Link>
           )}

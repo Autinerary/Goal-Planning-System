@@ -7,7 +7,7 @@
  */
 
 import { useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { CrewButton, member, useCrew } from '../crew/Crew'
 import { useAgentPath } from '../context/AgentPathContext'
 import SimilarGroupFeedback, { SIMILAR_GROUP_FEEDBACK_ENABLED } from './SimilarGroupFeedback'
 import { insightMessage, type AgentKey } from '@/lib/agentInsights'
@@ -41,6 +41,7 @@ export default function AgentInsightsBanner({
   className?: string
 }) {
   const ctx = useAgentPath()
+  const crew = useCrew()
   // Pattern Recognition only: the group summary and its question load when
   // the banner is opened, and only with the feature flag on.
   const [open, setOpen] = useState(false)
@@ -61,19 +62,12 @@ export default function AgentInsightsBanner({
   // request, but it no longer occupies the top of the page uninvited.
   return (
     <details
-      className={
-        'group rounded-xl border border-purple-200 bg-gradient-to-r from-purple-50 to-cyan-50 ' +
-        className
-      }
+      className={`crew-insight ${className}`}
       onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs font-medium text-purple-700">
-        <Sparkles className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
-        {LABELS[agent]}
-        <span className="ml-auto text-purple-400 group-open:hidden">Show</span>
-        <span className="ml-auto hidden text-purple-400 group-open:inline">Hide</span>
-      </summary>
-      <p className="border-t border-purple-100 px-4 py-3 text-sm text-slate-700">{message}</p>
+      <summary>{LABELS[agent]}</summary>
+      <p className="text-sm text-slate-700" data-no-i18n="true">{message}</p>
+      {crew?.available && !crew.manual && <CrewButton id={agent}>Talk with {member(agent).name}</CrewButton>}
       {agent === 'pattern_recognition' && SIMILAR_GROUP_FEEDBACK_ENABLED && open && <SimilarGroupFeedback />}
     </details>
   )

@@ -299,7 +299,7 @@ export default function TrainingSetPage() {
       })
   }
 
-  const useTuned = (model: TunedModel) => {
+  const activateTunedModel = (model: TunedModel) => {
     saveOwnModel({ ...loadOwnModel(), enabled: true, runtime: 'browser', browserModel: model.id })
     setUsing(true)
   }
@@ -559,7 +559,7 @@ export default function TrainingSetPage() {
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => useTuned(tuned)} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800">
+                    <button type="button" onClick={() => activateTunedModel(tuned)} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800">
                       Use it as my own model
                     </button>
                     <button type="button" onClick={() => forget(tuned)} className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-sm">
