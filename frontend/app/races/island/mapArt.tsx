@@ -483,7 +483,11 @@ export function MapRobot({ agent, paint }: { agent: number; paint: string }) {
       <g className="isl-robot-body">
         <path className="isl-leg-l" d="M-4.5-1v-7" stroke="#173646" strokeWidth="4.2" strokeLinecap="round" />
         <path className="isl-leg-r" d="M4.5-1v-7" stroke="#173646" strokeWidth="4.2" strokeLinecap="round" />
-        <path d="M-10-15l-4.5 6.5M10-15l4.5 6.5" stroke="#173646" strokeWidth="3.4" strokeLinecap="round" />
+        <path d="M10-15l4.5 6.5" stroke="#173646" strokeWidth="3.4" strokeLinecap="round" />
+        <g className="isl-greeting-arm">
+          <path d="M-10-15l-4.5 6.5" stroke="#173646" strokeWidth="3.4" strokeLinecap="round" />
+          <circle cx="-14.5" cy="-8.5" r="2.1" fill="#173646" />
+        </g>
         <rect x="-9.5" y="-20" width="19" height="14.5" rx="6.5" fill="#173646" />
         <rect x="-7.5" y="-18.6" width="15" height="11.8" rx="5" fill={paint} />
         <rect x="-15" y="-34" width="4" height="7" rx="2" fill={paint} /><rect x="11" y="-34" width="4" height="7" rx="2" fill={paint} />

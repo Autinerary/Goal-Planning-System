@@ -42,7 +42,7 @@ export function showChat({agent,path,current,feedback,started,paused,act,redraw,
   const og=path.goal.milestones[current]
   const proposal=step.smaller?og:step.shorter
   const talk=$('talk'), options=$('options'), say=$('say'), preview=$('preview')
-  $('hello').textContent=hello
+  $('hello').textContent=`Hi! I’m ${who.name}. ${hello}`
   const line=(user,text)=>{
     const el=document.createElement('p')
     el.textContent=text

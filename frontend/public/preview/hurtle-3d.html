@@ -529,6 +529,18 @@
 </style>
 <style>
 /* The illustrated shell is the template. scripts/island/build.cjs replaces only the two scripts below it. */
+#wave {
+  position:absolute; width:max-content; white-space:nowrap; pointer-events:none; z-index:2; transform-origin:50% 100%;
+  padding:.36em .94em; border-radius:2em; border:2px solid #263667; color:#20305d; background:#fffef5;
+  font-size:clamp(1rem,2.8vmin,1.55rem); font-weight:800; line-height:1.15; box-shadow:0 4px 0 #3c317739,0 8px 18px #3c31772b;
+}
+#wave::after {
+  content:''; position:absolute; top:100%; left:clamp(13px,50% + var(--tip-shift,0px),100% - 13px); width:13px; height:13px; background:inherit;
+  border:solid #263667; border-width:0 2px 2px 0; transform:translate(-50%,-48%) rotate(45deg);
+}
+#wave[data-below]::after { top:0; transform:translate(-50%,-52%) rotate(225deg) }
+#wave[data-beside]::after { top:50%; left:0; transform:translate(-52%,-50%) rotate(135deg) }
+#wave[data-left]::after { left:100%; transform:translate(-48%,-50%) rotate(-45deg) }
 .chat-head { align-items:center; gap:.62rem; flex-wrap:wrap }
 .chat-head>div { min-width:0; flex:1 1 8rem }
 .chat-head .bot { width:3rem; height:3rem }
@@ -607,6 +619,7 @@
   <main class="play">
     <section id="stage" hidden aria-label="Hurtle, Cloud Valley in 3D">
     <canvas id="sea" tabindex="0" aria-label="Lead Hare and Turtle along your cloud path in 3D" aria-describedby="keys">The same sample path is available in Steps.</canvas>
+    <div id="wave" aria-hidden="true" hidden>Hi!</div>
     <p class="sr" id="keys">Use W, A, S and D to walk. Arrow keys rotate the view. Plus and minus change the zoom. Home restores the view. Enter opens your next step. Three numbered buttons open the stops directly.</p>
     <div id="waypoints" role="group" aria-label="Your three milestones">
       <button data-pin="0" aria-controls="sheet"><span>1</span></button>
@@ -1007,9 +1020,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
  */
-"use strict";(self.webpackChunkHurtleIsland=self.webpackChunkHurtleIsland||[]).push([[542],{175:(t,e,n)=>{n.d(e,{$YQ:()=>na,BFQ:()=>Gt,BG$:()=>oe,BVF:()=>z,Bf4:()=>ot,Bgp:()=>nt,BtG:()=>ea,CaW:()=>Yt,CdI:()=>$,CtA:()=>zt,Cy:()=>O,D1R:()=>_t,D67:()=>Be,D9w:()=>Ft,Djp:()=>se,DvJ:()=>aa,E2K:()=>Vt,EcG:()=>Ns,EoG:()=>J,F1y:()=>ze,FIo:()=>Aa,FM8:()=>Mn,FUD:()=>pe,GG6:()=>ue,GUF:()=>Ne,Gih:()=>de,HTn:()=>Qt,HdW:()=>xe,HkE:()=>vs,Hy8:()=>L,I3e:()=>dn,IEO:()=>Zr,ILR:()=>Wt,INK:()=>te,IOt:()=>Ce,Ilk:()=>Ai,JOQ:()=>Rr,JQ4:()=>Et,JUT:()=>Xn,Jjb:()=>ke,KI_:()=>Ue,Kgo:()=>ca,KhW:()=>w,Kj0:()=>Yr,Kz5:()=>yt,LOc:()=>ia,LSk:()=>je,LY2:()=>tt,LgZ:()=>C,LsT:()=>St,Ltg:()=>Hn,Lun:()=>Pa,M$G:()=>Ve,M5h:()=>_,M6v:()=>j,M8C:()=>xn,N4l:()=>g,NDo:()=>K,NKc:()=>B,NYV:()=>le,NiX:()=>yi,Ns1:()=>q,O4K:()=>an,O5A:()=>Je,O78:()=>Ge,ORg:()=>it,OTo:()=>Lt,OoA:()=>ut,Ox3:()=>ms,PA7:()=>Pe,Pa4:()=>yn,PeU:()=>r,QO2:()=>ve,Qey:()=>sn,Rhp:()=>ya,RlZ:()=>I,S2y:()=>s,S9g:()=>ii,Se2:()=>V,Sm8:()=>E,SvJ:()=>me,T6w:()=>We,T95:()=>xt,TUj:()=>Us,TlE:()=>cr,TyD:()=>dt,UCm:()=>Ut,USm:()=>ni,UZH:()=>i,Vdb:()=>U,Vkp:()=>bn,
-VzW:()=>Tt,WMw:()=>m,Wbm:()=>M,Wl3:()=>h,Wpd:()=>N,Xaj:()=>v,XvJ:()=>Ma,YBi:()=>ee,YBo:()=>Ra,YGz:()=>Q,YLQ:()=>pt,YT8:()=>_a,ZK6:()=>nn,ZTh:()=>Se,Zen:()=>He,Zr5:()=>H,ZzF:()=>Xi,_12:()=>va,_AM:()=>Xt,_Li:()=>u,_RZ:()=>qe,_am:()=>_s,_fP:()=>Sn,_iA:()=>o,_wr:()=>D,a$l:()=>dr,aCh:()=>Le,aH4:()=>ft,av9:()=>Bt,b7q:()=>$t,bGH:()=>x,bdR:()=>f,brP:()=>Dt,bsb:()=>ge,c5S:()=>on,c8b:()=>T,cLu:()=>bt,cM7:()=>tn,cPb:()=>ds,cac:()=>Ze,dSO:()=>st,dVD:()=>Pt,dZ3:()=>et,dd2:()=>kn,dwf:()=>Sa,dwk:()=>c,eD:()=>k,eaV:()=>qt,ehD:()=>d,ekQ:()=>Jt,epp:()=>Pn,f2y:()=>_e,fHI:()=>oa,fSK:()=>P,fY$:()=>rt,fto:()=>Kt,g8_:()=>lt,ghN:()=>b,gi4:()=>ae,hEm:()=>Ot,iAb:()=>Mt,iKG:()=>ps,iMs:()=>As,iWC:()=>A,iWj:()=>ta,iiP:()=>fe,irR:()=>At,j17:()=>De,jFi:()=>p,jZA:()=>ie,jes:()=>F,jyz:()=>wa,k0A:()=>wt,k74:()=>R,ksN:()=>W,l0P:()=>Zt,l6D:()=>Ie,lCJ:()=>ur,lGU:()=>ye,lRF:()=>Ca,ntZ:()=>l,oDz:()=>Ta,p3g:()=>Wn,pBf:()=>ln,pKu:()=>he,ptH:()=>ne,qhX:()=>Y,qkB:()=>It,qlB:()=>hr,qyh:()=>gt,rDY:()=>ba,rOj:()=>S,r_:()=>y,rpg:()=>ct,tQZ:()=>Ct,tm_:()=>a,u9r:()=>Tr,uL9:()=>Z,uWy:()=>ht,v3W:()=>kt,vBJ:()=>Or,vCF:()=>G,
-vCx:()=>jt,vUy:()=>rn,vmT:()=>ts,vuL:()=>Me,vxC:()=>at,w$m:()=>X,wJv:()=>Rt,wem:()=>mt,wk1:()=>Nt,wuA:()=>Ht,xEZ:()=>Vn,xJs:()=>ce,xnb:()=>ra,xo$:()=>xa,xoQ:()=>Fe,xsS:()=>Pi,y2t:()=>re,yGw:()=>jn,ybr:()=>Ci,ywz:()=>vt,zf8:()=>sa})
+"use strict";(self.webpackChunkHurtleIsland=self.webpackChunkHurtleIsland||[]).push([[542],{175:(t,e,n)=>{n.d(e,{$YQ:()=>na,BFQ:()=>Gt,BG$:()=>oe,BVF:()=>z,Bf4:()=>ot,Bgp:()=>nt,BtG:()=>ea,CaW:()=>Yt,CdI:()=>$,CtA:()=>zt,Cy:()=>O,D1R:()=>_t,D67:()=>Be,D9w:()=>Ft,Djp:()=>se,DvJ:()=>aa,E2K:()=>Vt,EcG:()=>Ns,EoG:()=>J,F1y:()=>ze,FIo:()=>Aa,FM8:()=>Mn,FUD:()=>pe,GG6:()=>ue,GUF:()=>Ne,Gih:()=>de,HTn:()=>Qt,HdW:()=>xe,HkE:()=>vs,Hy8:()=>L,I3e:()=>dn,IEO:()=>Zr,ILR:()=>Wt,INK:()=>te,IOt:()=>Ce,Ilk:()=>Ai,JOQ:()=>Rr,JQ4:()=>Et,JUT:()=>Xn,Jjb:()=>ke,KI_:()=>Ue,Kgo:()=>ca,KhW:()=>w,Kj0:()=>Yr,Kz5:()=>yt,LOc:()=>ia,LSk:()=>je,LY2:()=>tt,LgZ:()=>C,LsT:()=>St,Ltg:()=>Hn,Lun:()=>Pa,M$G:()=>Ve,M5h:()=>_,M6v:()=>j,MathUtils:()=>xn,N4l:()=>g,NDo:()=>K,NKc:()=>B,NYV:()=>le,NiX:()=>yi,Ns1:()=>q,O4K:()=>an,O5A:()=>Je,O78:()=>Ge,ORg:()=>it,OTo:()=>Lt,OoA:()=>ut,Ox3:()=>ms,PA7:()=>Pe,Pa4:()=>yn,PeU:()=>r,QO2:()=>ve,Qey:()=>sn,Rhp:()=>ya,RlZ:()=>I,S2y:()=>s,S9g:()=>ii,Se2:()=>V,Sm8:()=>E,SvJ:()=>me,T6w:()=>We,T95:()=>xt,TUj:()=>Us,TlE:()=>cr,TyD:()=>dt,UCm:()=>Ut,USm:()=>ni,UZH:()=>i,Vdb:()=>U,Vkp:()=>bn,
+VzW:()=>Tt,WMw:()=>m,Wbm:()=>M,Wl3:()=>h,Wpd:()=>N,Xaj:()=>v,XvJ:()=>Ma,YBi:()=>ee,YBo:()=>Ra,YGz:()=>Q,YLQ:()=>pt,YT8:()=>_a,ZAu:()=>Mi,ZK6:()=>nn,ZTh:()=>Se,Zen:()=>He,Zr5:()=>H,ZzF:()=>Xi,_12:()=>va,_AM:()=>Xt,_Li:()=>u,_RZ:()=>qe,_am:()=>_s,_fP:()=>Sn,_iA:()=>o,_wr:()=>D,a$l:()=>dr,aCh:()=>Le,aH4:()=>ft,av9:()=>Bt,b7q:()=>$t,bGH:()=>x,bdR:()=>f,brP:()=>Dt,bsb:()=>ge,c5S:()=>on,c8b:()=>T,cLu:()=>bt,cM7:()=>tn,cPb:()=>ds,cac:()=>Ze,dSO:()=>st,dVD:()=>Pt,dZ3:()=>et,dd2:()=>kn,dwf:()=>Sa,dwk:()=>c,eD:()=>k,eaV:()=>qt,ehD:()=>d,ekQ:()=>Jt,epp:()=>Pn,f2y:()=>_e,fHI:()=>oa,fSK:()=>P,fY$:()=>rt,fto:()=>Kt,g8_:()=>lt,ghN:()=>b,gi4:()=>ae,hEm:()=>Ot,iAb:()=>Mt,iKG:()=>ps,iMs:()=>As,iWC:()=>A,iWj:()=>ta,iiP:()=>fe,irR:()=>At,j17:()=>De,jFi:()=>p,jZA:()=>ie,jes:()=>F,jyz:()=>wa,k0A:()=>wt,k74:()=>R,ksN:()=>W,l0P:()=>Zt,l6D:()=>Ie,lCJ:()=>ur,lGU:()=>ye,lRF:()=>Ca,ntZ:()=>l,oDz:()=>Ta,p3g:()=>Wn,pBf:()=>ln,pKu:()=>he,ptH:()=>ne,qhX:()=>Y,qkB:()=>It,qlB:()=>hr,qyh:()=>gt,rDY:()=>ba,rOj:()=>S,r_:()=>y,rpg:()=>ct,tQZ:()=>Ct,tm_:()=>a,u9r:()=>Tr,uL9:()=>Z,uWy:()=>ht,v3W:()=>kt,vBJ:()=>Or,
+vCF:()=>G,vCx:()=>jt,vUy:()=>rn,vmT:()=>ts,vuL:()=>Me,vxC:()=>at,w$m:()=>X,wJv:()=>Rt,wem:()=>mt,wk1:()=>Nt,wuA:()=>Ht,xEZ:()=>Vn,xJs:()=>ce,xnb:()=>ra,xo$:()=>xa,xoQ:()=>Fe,xsS:()=>Pi,y2t:()=>re,yGw:()=>jn,ybr:()=>Ci,ywz:()=>vt,zf8:()=>sa})
 ;const i="186",r=0,a=1,s=2,o=1,l=2,c=3,h=0,u=1,d=2,p=0,f=1,m=2,g=3,_=4,v=5,x=100,M=101,S=102,y=103,E=104,T=200,b=201,w=202,A=203,R=204,C=205,P=206,L=207,U=208,N=209,I=210,D=211,O=212,F=213,B=214,z=0,V=1,H=2,G=3,k=4,W=5,X=6,j=7,q=0,Y=1,K=2,Z=0,J=1,$=2,Q=3,tt=4,et=5,nt=6,it=7,rt=301,at=302,st=303,ot=304,lt=306,ct=1e3,ht=1001,ut=1002,dt=1003,pt=1004,ft=1005,mt=1006,gt=1007,_t=1008,vt=1009,xt=1010,Mt=1011,St=1012,yt=1013,Et=1014,Tt=1015,bt=1016,wt=1017,At=1018,Rt=1020,Ct=35902,Pt=35899,Lt=1021,Ut=1022,Nt=1023,It=1026,Dt=1027,Ot=1028,Ft=1029,Bt=1030,zt=1031,Vt=1033,Ht=33776,Gt=33777,kt=33778,Wt=33779,Xt=35840,jt=35841,qt=35842,Yt=35843,Kt=36196,Zt=37492,Jt=37496,$t=37488,Qt=37489,te=37490,ee=37491,ne=37808,ie=37809,re=37810,ae=37811,se=37812,oe=37813,le=37814,ce=37815,he=37816,ue=37817,de=37818,pe=37819,fe=37820,me=37821,ge=36492,_e=36494,ve=36495,xe=36283,Me=36284,Se=36285,ye=36286,Ee=2300,Te=2301,be=2302,we=2400,Ae=2401,Re=2402,Ce=0,Pe=1,Le="",Ue="srgb",Ne="srgb-linear",Ie="linear",De="srgb",Oe=7680,Fe=512,Be=513,ze=514,Ve=515,He=516,Ge=517,ke=518,We=519,Xe=35044,je="300 es",qe=2e3,Ye=2001
 ;Int8Array,Uint8Array,Uint8ClampedArray,Int16Array,Uint16Array,Int32Array,Uint32Array,Float32Array,Float64Array;function Ke(t){return ArrayBuffer.isView(t)&&!(t instanceof DataView)}function Ze(t){return document.createElementNS("http://www.w3.org/1999/xhtml",t)}function Je(){const t=Ze("canvas");return t.style.display="block",t}const $e={};let Qe=null;function tn(...t){const e="THREE."+t.shift();Qe?Qe("log",e,...t):console.log(e,...t)}function en(t){const e=t[0];if("string"==typeof e&&e.startsWith("TSL:")){const e=t[1];e&&e.isStackTrace?t[0]+=" "+e.getLocation():t[1]='Stack trace not available. Enable "THREE.Node.captureStackTrace" to capture stack traces.'}return t}function nn(...t){const e="THREE."+(t=en(t)).shift();if(Qe)Qe("warn",e,...t);else{const n=t[0];n&&n.isStackTrace?console.warn(n.getError(e)):console.warn(e,...t)}}function rn(...t){const e="THREE."+(t=en(t)).shift();if(Qe)Qe("error",e,...t);else{const n=t[0];n&&n.isStackTrace?console.error(n.getError(e)):console.error(e,...t)}}function an(...t){const e=t.join(" ");e in $e||($e[e]=!0,nn(...t))}function sn(t,e,n){
 return new Promise((function(i,r){setTimeout((function a(){switch(t.clientWaitSync(e,t.SYNC_FLUSH_COMMANDS_BIT,0)){case t.WAIT_FAILED:r();break;case t.TIMEOUT_EXPIRED:setTimeout(a,n);break;default:i()}}),n)}))}const on={[z]:V,[H]:X,[k]:j,[G]:W,[V]:z,[X]:H,[j]:k,[W]:G};class ln{addEventListener(t,e){void 0===this._listeners&&(this._listeners={});const n=this._listeners;void 0===n[t]&&(n[t]=[]),-1===n[t].indexOf(e)&&n[t].push(e)}hasEventListener(t,e){const n=this._listeners;return void 0!==n&&(void 0!==n[t]&&-1!==n[t].indexOf(e))}removeEventListener(t,e){const n=this._listeners;if(void 0===n)return;const i=n[t];if(void 0!==i){const t=i.indexOf(e);-1!==t&&i.splice(t,1)}}dispatchEvent(t){const e=this._listeners;if(void 0===e)return;const n=e[t.type];if(void 0!==n){t.target=this;const e=n.slice(0);for(let n=0,i=e.length;n<i;n++)e[n].call(this,t);t.target=null}}}
@@ -1475,7 +1488,7 @@ t.isCubeTexture?bt.setTextureCube(t,0):t.isData3DTexture?bt.setTexture3D(t,0):t.
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 541:
+/***/ 339:
 /***/ ((__unused_webpack_module, __unused_webpack___webpack_exports__, __webpack_require__) => {
 
 
@@ -1506,7 +1519,10 @@ function controls(world,ui,signal) {
     if(pointers.size===2) {
       const before=distance()
       pointers.set(e.pointerId,at)
-      if(before>5) world.zoom(distance()/before)
+      if(before>5) {
+        const [a,b]=pointers.values(), r=canvas.getBoundingClientRect()
+        world.zoom(distance()/before,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)
+      }
       return
     }
     if(!dragged && Math.hypot(origin.x-at.x,origin.y-at.y)<5) return
@@ -1530,7 +1546,8 @@ function controls(world,ui,signal) {
     if(e.ctrlKey || e.metaKey || (ui.embedded && document.activeElement!==canvas)) return
     e.preventDefault()
     const amount=e.deltaY*(e.deltaMode===1?14:1)
-    world.zoom(Math.exp(-Math.sign(amount)*Math.min(Math.abs(amount)*.0015,.34)))
+    const r=canvas.getBoundingClientRect()
+    world.zoom(Math.exp(-Math.sign(amount)*Math.min(Math.abs(amount)*.0015,.34)),e.clientX-r.left,e.clientY-r.top)
   },{passive:false,signal})
   window.addEventListener('keydown',e=>{
     if(!world.visible || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || document.querySelector('dialog[open]')) return
@@ -1718,7 +1735,7 @@ function flowers(k, x, y, z, s = 1, colour = '#ff835a') {
 
 
 const TAU = Math.PI * 2
-const clamp = three_core/* MathUtils */.M8C.clamp
+const clamp = three_core.MathUtils.clamp
 const vec = (x,y,z) => new three_core/* Vector3 */.Pa4(x,y,z)
 function dice(seed) {
   return () => {
@@ -2134,7 +2151,83 @@ function coast(scene) {
   scene.add(land)
   return {land,obstacles}
 }
+;// CONCATENATED MODULE: ../../lib/island/motion.js
+// The Path, walkthrough and Races use the same little articulated characters.
+// Bake once per joint. Walking never rewrites vertices or allocates geometry.
+
+
+
+/** Keep the drawing in the model's coordinates, but rotate it around a joint. */
+function joint(kit, name, x, y, z) {
+  const mesh = kit.bake(name, {cast:false})
+  mesh.geometry.translate(-x,-y,-z)
+  mesh.position.set(x,y,z)
+  return mesh
+}
+
+function turnToward(from, to, seconds) {
+  const delta = Math.atan2(Math.sin(to-from), Math.cos(to-from))
+  return from + delta * (1-Math.exp(-18*seconds))
+}
+
+// Only distance actually travelled advances the feet. Limit cadence on long
+// automatic routes, and ease into and out of a stride, even on key release.
+class Stride {
+  phase = 0
+  weight = 0
+  swing = 0
+  lift = 0
+  advance(distance, seconds) {
+    if (!seconds) this.weight = 0
+    else if (distance > .0001) {
+      this.weight = Math.min(1,this.weight + seconds*12)
+      this.phase = (this.phase + Math.min(distance*TAU/1.64,seconds*16)) % TAU
+    } else this.weight = Math.max(0,this.weight - seconds*9)
+    if (!this.weight) this.phase = 0
+    this.swing = Math.sin(this.phase)*this.weight
+    this.lift = Math.cos(this.phase)*this.weight
+  }
+}
+
+/** A short shin and boot pivot together. The returning foot lifts while the
+ * other rolls along the ground; account for the sole's radius as it tips. */
+function legPair(body, name, [x,y,z], [rx,ry,rz], paint, reach) {
+  const legs = [-1,1].map(side => {
+    const k = new Kit()
+    k.beam([0,0,-.04],[0,.34,-.06],rx*.58,paint,rx*.72)
+    k.ball(0,0,0,rx,ry,rz,paint)
+    const leg = k.bake(`${name} · ${side < 0 ? 'left' : 'right'}`,{cast:false})
+    leg.position.set(side*x,y,z)
+    body.add(leg)
+    return leg
+  })
+  return (swing, lift) => {
+    const angle = -swing*reach/.36
+    const sole = Math.hypot(ry*Math.cos(angle),rz*Math.sin(angle))
+    for (let i = 0; i < 2; i++) {
+      const side = i ? 1 : -1, leg = legs[i]
+      leg.rotation.x = side*angle
+      leg.position.z = z + side*reach*swing
+      leg.position.y = y + (sole-ry) + Math.max(0,side*lift)**2*reach*.66
+    }
+  }
+}
+
+// Include the moving boots, tools and ears, not just the parent torso, when
+// framing Walk and reserving space for the HTML controls over the scene.
+const motion_transform = new three_core/* Matrix4 */.yGw(), part = new three_core/* Box3 */.ZzF()
+function projectedBounds(actor, view, bounds) {
+  bounds.makeEmpty()
+  actor.traverseVisible(mesh => {
+    if (!mesh.isMesh) return
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+    motion_transform.multiplyMatrices(view,mesh.matrixWorld)
+    bounds.union(part.copy(mesh.geometry.boundingBox).applyMatrix4(motion_transform))
+  })
+  return bounds
+}
 ;// CONCATENATED MODULE: ../../lib/island/landmarks.js
+
 
 
 
@@ -2380,10 +2473,7 @@ function hare(scene) {
   k.box(0,.788,-.451,.668,.281,.183,'#d2904b')
   k.box(0,.679,-.564,.116,.144,.041,brass)
   for(const s of [-1,1]) {
-    k.ball(s*.216,.145,.137,.18,.158,.267,milk)
     k.ball(s*.384,.569,.08,.131,.234,.145,cream,.301*s)
-    k.ball(s*.241,1.91,-.052,.147,.547,.133,cream,-.172*s,-.086)
-    k.ball(s*.252,1.965,.045,.089,.388,.052,rose,-.172*s,-.086)
     k.ball(s*.329,1.102,.369,.076,.044,.021,rose)
     k.ball(s*.105,1.082,.453,.136,.106,.069,'#fff7db')
   }
@@ -2391,7 +2481,19 @@ function hare(scene) {
   k.ring(0,.86,0,.401,.095,pumpkin)
   k.ball(-.35,.831,.234,.141,.145,.123,'#eb4c23')
   k.box(-.481,.69,.154,.18,.457,.104,pumpkin,-.14,-.56,.42)
-  const body=k.bake('Hare · path companion',{cast:false})
+  const torso=k.bake('Hare · path companion',{cast:false})
+  const step=legPair(torso,'Paw',[.216,.16,.137],[.18,.158,.267],milk,.21)
+  for(const s of [-1,1]) {
+    k.ball(s*.241,1.91,-.052,.147,.547,.133,cream,-.172*s,-.086)
+    k.ball(s*.252,1.965,.045,.089,.388,.052,rose,-.172*s,-.086)
+  }
+  const ears=joint(k,'Hare · ears',0,1.49,0)
+  torso.add(ears)
+  const body=Object.assign(torso,{stride(swing,lift) {
+    step(swing,lift)
+    ears.rotation.x=-.33*Math.abs(lift)-.09*swing
+    ears.rotation.z=.08*swing
+  }})
   const faces=[]
   for(const sleeping of [false,true]) {
     const face=new Kit()
@@ -2515,20 +2617,18 @@ class Footpaths {
 
 
 
+
 const ink = '#292753', gold = '#ffbe37', violet = '#6952c2', cream = '#fff5d7'
 
 function traveller() {
   const k = new Kit()
-  k.drum(0,.63,0,.29,.46,.66,'#4b4d9b',12)
-  k.drum(0,.39,0,.45,.47,.085,'#91ceff',12)
+  k.drum(0,.67,0,.29,.46,.58,'#4b4d9b',12)
+  k.drum(0,.424,0,.45,.47,.085,'#91ceff',12)
   k.ball(0,1.35,-.04,.566,.568,.52,gold)
   k.ball(0,1.32,.19,.535,.487,.365,'#ffdb7c')
   k.ball(0,1.31,.282,.468,.414,.33,ink)
   for (const side of [-1,1]) {
     k.ball(side*.168,1.32,.59,.042,.094,.038,cream)
-    k.ball(side*.19,.16,.075,.169,.155,.248,ink)
-    k.ball(side*.394,.683,.021,.137,.279,.176,'#f29a34',side*.29)
-    k.ball(side*.445,.488,.061,.128,.138,.131,ink)
   }
   k.ring(0,.935,0,.422,.094,violet)
   k.rock(0,.887,.48,.117,.151,.068,gold)
@@ -2539,7 +2639,20 @@ function traveller() {
   // A wind feather on the hood makes the leader legible from behind, too.
   k.ball(.351,1.841,-.13,.093,.302,.076,cream,-.63,-.24)
   k.ball(.439,1.809,-.12,.094,.184,.067,'#a2d6ff',-1.1,-.24)
-  return k.bake('You · trail guide',{cast:false})
+  const body = k.bake('You · trail guide',{cast:false})
+  const step = legPair(body,'Boot',[.19,.16,.075],[.169,.155,.248],ink,.25)
+  const arms = [-1,1].map(side => {
+    k.ball(side*.394,.683,.021,.137,.279,.176,'#f29a34',side*.29)
+    k.ball(side*.445,.488,.061,.128,.138,.131,ink)
+    const arm = joint(k,side < 0 ? 'Left sleeve' : 'Right sleeve',side*.34,.87,0)
+    body.add(arm)
+    return arm
+  })
+  return Object.assign(body, { stride(swing, lift) {
+    step(swing,lift)
+    arms[0].rotation.x = -.76*swing
+    arms[1].rotation.x = .76*swing
+  } })
 }
 
 function turtle() {
@@ -2556,6 +2669,8 @@ function turtle() {
   k.drum(0,1.038,-.132,.214,.228,.034,ink,8)
   k.tri([0,1.06,.052],[-.069,1.06,-.134],[.069,1.06,-.134],'#ff7951')
   k.tri([0,1.06,-.315],[-.069,1.06,-.134],[.069,1.06,-.134],cream)
+  k.ball(0,.342,-.687,.108,.108,.197,mint)
+  const body = k.bake('Turtle · compass keeper',{cast:false})
   k.ball(0,.555,.4,.243,.36,.226,mint)
   k.ball(0,.84,.526,.406,.381,.392,mint)
   k.ball(0,.721,.705,.34,.198,.227,'#ccf2c1')
@@ -2564,10 +2679,17 @@ function turtle() {
     k.ball(side*.18-.012,.926,.895,.015,.019,.009,'#fffdf4')
     k.ball(side*.276,.781,.831,.059,.032,.018,'#ffac8e')
     k.beam([0,.712,.935],[side*.073,.737,.932],.013,ink)
-    for (const z of [-.436,.238]) k.ball(side*.347,.19,z,.152,.185,.193,mint)
   }
-  k.ball(0,.342,-.687,.108,.108,.197,mint)
-  return k.bake('Turtle · compass keeper',{cast:false})
+  const head = joint(k,'Turtle · head',0,.49,.34)
+  body.add(head)
+  const front = legPair(body,'Front foot',[.347,.19,.238],[.152,.185,.193],mint,.155)
+  const back = legPair(body,'Back foot',[.347,.19,-.436],[.152,.185,.193],mint,.155)
+  return Object.assign(body, { stride(swing, lift) {
+    front(swing,lift)
+    back(-swing,-lift)
+    head.rotation.y = .14*swing
+    head.rotation.x = -.1*Math.abs(lift)
+  } })
 }
 
 function shadow(scene, radius) {
@@ -2671,10 +2793,10 @@ function aroundBend(paths, from, target, stride, open, behind) {
   return closest ?? (open(x,z) ? from : target)
 }
 
-// Project the eight corners of each body at unit focal length. Reuse the
+// Project the articulated silhouettes at unit focal length. Reuse the
 // scratch space; the two scenes can have different cameras and card layouts.
 const lens = new three_core/* Matrix4 */.yGw().makePerspective(-1,1,1,-1,1,100)
-const view = new three_core/* Matrix4 */.yGw(), party_transform = new three_core/* Matrix4 */.yGw(), box = new three_core/* Box3 */.ZzF(), bounds = new three_core/* Box3 */.ZzF()
+const view = new three_core/* Matrix4 */.yGw(), box = new three_core/* Box3 */.ZzF(), bounds = new three_core/* Box3 */.ZzF()
 
 class TrailParty {
   constructor(scene, hare, scale = 1) {
@@ -2683,6 +2805,7 @@ class TrailParty {
     this.hare = hare
     this.turtle = turtle()
     this.members = [this.traveller, this.hare, this.turtle]
+    this.strides = this.members.map(() => new Stride())
     this.traveller.scale.setScalar(scale)
     this.hare.scale.setScalar(.73*scale)
     this.turtle.scale.setScalar(.94*scale)
@@ -2695,6 +2818,8 @@ class TrailParty {
   }
   reset() {
     this.feet = null
+    this.placed = false
+    this.moving = false
   }
   // Stay centred on the leader until someone would leave the picture. On a
   // stair or a tight bend, shift the framing first, widening only if needed.
@@ -2703,10 +2828,8 @@ class TrailParty {
     bounds.makeEmpty()
     for (const mesh of this.members) {
       if (!mesh.visible) continue
-      mesh.updateWorldMatrix(true,false)
-      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
-      party_transform.multiplyMatrices(view,mesh.matrixWorld)
-      bounds.union(box.copy(mesh.geometry.boundingBox).applyMatrix4(party_transform))
+      mesh.updateWorldMatrix(true,true)
+      bounds.union(projectedBounds(mesh,view,box))
     }
     const {min,max} = bounds
     const requested = Math.min(h*1.226,w*1.46)*Math.max(1,zoom)
@@ -2770,23 +2893,28 @@ class TrailParty {
     }
     return feet
   }
-  place(paths, foot, heading, hop, free) {
+  place(paths, foot, heading, seconds, free) {
     this.feet = this.formation(paths,foot,free)
-    const [x,y,z] = foot
-    this.traveller.position.set(x,y,z)
-    this.traveller.rotation.y = heading
-    this.shadows[0].position.set(x,y+.027,z)
-    for (let i = 0; i < 2; i++) {
-      const friend = i ? this.turtle : this.hare
-      const spot = this.feet[i+1]
-      const shade = this.shadows[i+1]
-      shade.visible = friend.visible = !!spot
+    this.moving = false
+    for (let i = 0; i < this.members.length; i++) {
+      const actor = this.members[i], shade = this.shadows[i], spot = this.feet[i]
+      const stride = this.strides[i]
+      const dt = this.placed && actor.visible ? seconds : 0
+      shade.visible = actor.visible = !!spot
       if (!spot) continue
-      const [u,h,v] = spot
-      friend.position.set(u,h+(i ? 0 : hop),v)
-      shade.position.set(u,h+.027,v)
-      friend.rotation.y = heading + (i ? -.34 : .29)
+      const [x,y,z] = spot
+      // Compare rendered poses, not the quarter-cell samples used for routing.
+      const distance = Math.hypot(x-actor.position.x,z-actor.position.z)/actor.scale.x
+      stride.advance(distance,dt)
+      if (stride.weight) this.moving = true
+      const facing = heading + (i === 1 ? .29 : i === 2 ? -.34 : 0)
+      actor.rotation.y = stride.weight ? turnToward(actor.rotation.y,facing,dt) : facing
+      const hop = i === 1 ? .085*this.scale*Math.abs(stride.lift) : 0
+      actor.position.set(x,y+hop,z)
+      actor.stride(stride.swing,stride.lift)
+      shade.position.set(x,y+.027,z)
     }
+    this.placed = true
   }
 }
 ;// CONCATENATED MODULE: ../../lib/island/scene.js
@@ -3010,7 +3138,7 @@ class Cove {
     camera.updateMatrixWorld()
     const {focal,cx,cy}=orbit?fit:this.party.walkView(camera,area,this.scale)
     const zoom=orbit?Math.sqrt(this.scale):1
-    camera.fov=three_core/* MathUtils */.M8C.radToDeg(2*Math.atan(this.h/(2*focal*zoom)))
+    camera.fov=three_core.MathUtils.radToDeg(2*Math.atan(this.h/(2*focal*zoom)))
     camera.setViewOffset(this.w,this.h,this.w/2-cx,this.h/2-cy,this.w,this.h)
   }
   pins() {
@@ -3050,7 +3178,7 @@ class Cove {
       this.party.reset()
       this.journey=null
     } else {
-      this.journey={path,index:0,start:performance.now(),duration:clamp(path.length*36,135,2100)}
+      this.journey={path,index:0,start:performance.now(),duration:clamp(path.length*60,220,3500)}
     }
     this.schedule()
   }
@@ -3091,9 +3219,7 @@ class Cove {
       this.heading=step.heading
       if(step.done) this.journey=null
     } else if(this.keys.size) this.advance(delta)
-    const hopping=(this.journey || this.keys.size) && !this.reduced
-    const hop=hopping ? .085*Math.abs(Math.sin(now*.016)) : 0
-    this.party.place(this.paths,this.foot,this.heading,hop,free)
+    this.party.place(this.paths,this.foot,this.heading,this.paused || this.reduced ? 0 : delta,free)
     if(this.reveal) {
       const t=clamp((now-this.reveal.start)/430,0,1)
       this.reveal.mesh.scale.y=1-this.reveal.amount*(1-t)**3
@@ -3103,10 +3229,10 @@ class Cove {
   draw(now) {
     if(!this.visible || !this.fit) return
     this.tick(now)
-    this.aim()
+    this.aim(now)
     this.renderer.render(this.scene,this.camera)
     this.ui.onPins(this.pins())
-    if(this.keys.size || this.journey || this.reveal) this.schedule()
+    if(this.keys.size || this.journey || this.party.moving || this.reveal) this.schedule()
   }
   schedule() {
     if(this.frameId || !this.visible) return
@@ -3156,40 +3282,54 @@ function portrait(i) {
     <rect x="6" y="21" width="44" height="13" rx="6" fill="#173646"/><rect x="10" y="12" width="36" height="27" rx="12" fill="#fff8dc"/>
     <rect x="14" y="17" width="28" height="18" rx="8" fill="#163447"/><path d="M22 24v5m12-5v5" stroke-width="4" stroke="#9ffff3" stroke-linecap="round"/>${tool}</svg>`
 }
-;// CONCATENATED MODULE: ../../lib/island/robots.js
+;// CONCATENATED MODULE: ../../lib/island/robot.js
+// Enamel field robots, in the same tool/colour order as the illustrated crew.
+// The stand stays level. The robot can step, turn, nod and wave independently.
 
 
 
 
 
+const navy='#16354b', porcelain='#fff3d3', robot_gold='#ffbe42', aqua='#8dfff4'
+const {smoothstep} = three_core.MathUtils
 
-// Small enamel field robots. Each carries the same tool as its illustrated portrait.
-const navy='#16354b', porcelain='#fff3d3', robots_gold='#ffbe42', aqua='#8dfff4'
-const stations = [
-  [-1.57,hillY+.03,-3.75,-.45], [-10.97,grassY+.04,2.32,.26],
-  [-7.34,grassY+.04,.57,-.34], [2.61,grassY+.15,3.57,-.52],
-  [12.06,grassY+.04,1.02,-.3], [10.22,grassY+.04,-1.48,-.84],
-]
-
-function robot(i) {
-  const {name,paint} = team[i], k = new Kit()
-  const [x,y,z,yaw] = stations[i]
-  k.drum(0,.035,0,.54,.59,.07,navy,24)
-  k.ring(0,.071,0,.51,.032,paint)
-  k.ball(0,.6,0,.408,.429,.35,paint)
-  k.drum(0,.835,0,.284,.333,.13,navy)
+function helmet(i, paint) {
+  const k = new Kit()
   k.ball(0,1.187,0,.627,.469,.484,porcelain)
   k.ball(0,1.18,.241,.548,.373,.354,navy)
   k.beam([.103,1.49,-.09],[.182,1.874,-.09],.032,navy)
   k.ball(.186,1.836,-.09,.101,.102,.1,paint)
-  for(const s of [-1,1]) {
-    k.ball(s*.2,.178,.091,.177,.138,.216,navy)
-    k.ball(s*.582,1.198,0,.121,.215,.191,paint)
-    k.ball(s*.195,1.206,.565,.071,.109,.04,aqua)
-    k.beam([s*.35,.734,0],[s*.447,.547,.301],.115,porcelain,.107,10)
-    k.ball(s*.441,.533,.333,.137,.123,.135,navy)
+  for (const s of [-1,1]) k.ball(s*.582,1.198,0,.121,.215,.191,paint)
+  if (i===1) {
+    k.ball(0,1.469,0,.595,.289,.472,paint)
+    k.ball(0,1.475,.212,.651,.048,.535,robot_gold)
+  } else if (i===4) {
+    k.ring(.195,1.199,.601,.184,.032,robot_gold,true)
+    k.beam([.329,1.06,.604],[.514,.783,.57],.037,robot_gold)
   }
-  k.beam([-.074,1.053,.569],[.074,1.053,.569],.016,aqua)
+  const neck=.875
+  const head=joint(k,'Helmet',0,neck,0)
+  head.castShadow=true
+  for (const s of [-1,1]) k.ball(s*.195,0,0,.071,.109,.04,aqua)
+  const eyes=k.bake('Eyes',{cast:false,unlit:true})
+  eyes.position.set(0,1.206-neck,.565)
+  for (const s of [-1,1]) {
+    k.beam([0,0,0],[s*.054,.009,0],.014,aqua)
+    k.beam([s*.05,.008,0],[s*.095,.039,0],.014,aqua)
+  }
+  const smile=k.bake('Smile',{cast:false,unlit:true})
+  smile.position.set(0,1.015-neck,.568)
+  head.add(eyes,smile)
+  return {head,eyes,smile}
+}
+
+function chest(i, paint) {
+  const k = new Kit()
+  k.ball(0,.6,0,.408,.429,.35,paint)
+  k.drum(0,.835,0,.284,.333,.13,navy)
+  // The tool stays with the holding arm. The other hand is free to wave.
+  k.beam([.35,.734,0],[.447,.547,.301],.115,porcelain,.107,10)
+  k.ball(.441,.533,.333,.137,.123,.135,navy)
   switch(i) {
     case 0: // binoculars
       for(const s of [-1,1]) {
@@ -3197,9 +3337,7 @@ function robot(i) {
         k.beam([s*.16,.627,.631],[s*.16,.627,.655],.098,aqua)
       }
       break
-    case 1: // hard hat and plan
-      k.ball(0,1.469,0,.595,.289,.472,paint)
-      k.ball(0,1.475,.212,.651,.048,.535,robots_gold)
+    case 1: // plan
       k.box(0,.573,.38,.68,.357,.082,'#196197',0,.116)
       for(const v of [.5,.602]) k.box(0,v,.436,.48,.026,.018,'#b4f8f2',0,.116)
       break
@@ -3210,66 +3348,365 @@ function robot(i) {
       }
       break
     case 3: // clock face
-      k.beam([0,.54,.29],[0,.54,.452],.237,robots_gold,.237,24)
+      k.beam([0,.54,.29],[0,.54,.452],.237,robot_gold,.237,24)
       k.beam([0,.54,.456],[0,.54,.477],.188,porcelain,.188,24)
       k.beam([0,.54,.489],[0,.684,.489],.019,navy)
       k.beam([0,.54,.489],[.116,.48,.489],.019,navy)
       break
-    case 4: // magnifier and notebook
-      k.ring(.195,1.199,.601,.184,.032,robots_gold,true)
-      k.beam([.329,1.06,.604],[.514,.783,.57],.037,robots_gold)
+    case 4: // notebook
       k.box(0,.543,.379,.49,.365,.074,'#70458b',0,-.136)
       k.box(0,.578,.417,.4,.21,.036,porcelain,0,-.136)
       break
     case 5: // spanner
       k.beam([.34,.238,.472],[.607,.865,.472],.058,'#89bfd2')
       for(const side of [-1,1]) k.beam([.6,.849,.47],[.68+side*.129,1.019-side*.051,.47],.067,'#acd6df')
-      for(const v of [.51,.65]) k.box(0,v,.333,.38,.061,.06,robots_gold)
+      for(const v of [.51,.65]) k.box(0,v,.333,.38,.061,.06,robot_gold)
   }
-  const mesh=k.bake(name)
-  mesh.position.set(x,y,z)
-  mesh.rotation.y=yaw
-  mesh.userData.bot=i
-  return mesh
+  return k.bake('Tool belt')
 }
+
+function wavingArm(paint) {
+  const k = new Kit()
+  k.ball(0,0,0,.108,.108,.108,porcelain)
+  k.beam([0,0,0],[0,-.31,0],.113,porcelain,.094,10)
+  const arm=k.bake('Shoulder',{cast:false})
+  arm.position.set(-.35,.734,0)
+  k.ball(0,0,0,.112,.112,.112,paint)
+  k.beam([0,0,0],[0,-.29,0],.086,porcelain,.103,10)
+  k.drum(0,-.19,0,.102,.108,.045,robot_gold)
+  k.ball(0,-.3,0,.135,.14,.128,navy)
+  k.ball(.104,-.264,.043,.061,.074,.068,navy)
+  k.ball(0,-.3,.116,.069,.071,.024,paint)
+  const hand=k.bake('Waving hand',{cast:false})
+  arm.add(hand)
+  return {arm,hand}
+}
+
+function robot(i) {
+  const {name,paint}=team[i], k=new Kit()
+  const root=new three_core/* Group */.ZAu(), figure=new three_core/* Group */.ZAu()
+  root.name=name
+  figure.name='Turning toward you'
+  k.drum(0,.035,0,.54,.59,.07,navy,24)
+  k.ring(0,.071,0,.51,.032,paint)
+  const stand=k.bake('Station')
+  const body=chest(i,paint)
+  const {head,eyes,smile}=helmet(i,paint)
+  const {arm,hand}=wavingArm(paint)
+  const step=legPair(figure,'Boot',[.2,.208,.091],[.177,.138,.216],navy,.225)
+  body.add(head,arm)
+  figure.add(body)
+  root.add(stand,figure)
+  root.traverse(part=>{part.userData.bot=i})
+  const gait=new Stride()
+
+  // A short, finite hello, layered on top of a possible walk to a work site.
+  // The helmet, visor and tool never drift apart. t is seconds since the wave began.
+  function pose(t=0, turn=0) {
+    const {swing,lift,weight}=gait
+    const wave=smoothstep(t,0,.38)*(1-smoothstep(t,1.42,1.88))
+    const beat=Math.sin((t-.38)*13)
+    const blink=1-smoothstep(Math.abs(t-.28),.012,.109)
+    stand.visible=weight<1
+    stand.scale.setScalar(Math.max(.001,1-weight))
+    figure.position.y=-.07*weight
+    figure.rotation.y=turn
+    step(swing,lift)
+    body.position.y=.055*Math.abs(lift)+.055*wave
+    body.rotation.z=.048*swing-.055*wave
+    // Extend the elbow, not the glove, to lift the palm beside the visor.
+    arm.position.x=-.35-.04*wave
+    arm.rotation.set(-.59+.23*wave-.5*swing*(1-wave),0,-.43-1.55*wave,'ZXY')
+    hand.position.y=-.31-.07*wave
+    hand.rotation.set(-1.17+.95*wave,0,(-.65+.5*beat)*wave,'ZXY')
+    head.rotation.z=(.16+.04*beat)*wave-.042*swing
+    head.rotation.x=.11*Math.sin(7*t)*wave-.07*Math.abs(lift)
+    eyes.scale.y=1-.93*blink
+    smile.scale.y=1+wave*(.5+.28*beat)
+  }
+  pose()
+  return Object.assign(root,{gait,pose})
+}
+;// CONCATENATED MODULE: ../../lib/island/visit.js
+// One response per encounter, shared by the 3D scenes. Zooming over a robot
+// gets a wave, but only an explicit visit opens a conversation.
+
+
+const {clamp: visit_clamp, lerp, smoothstep: visit_smoothstep, degToRad, radToDeg} = three_core.MathUtils
+const distance = 5.5
+
+class BotVisit {
+  centre = new three_core/* Vector3 */.Pa4()
+  anchor = new three_core/* Vector3 */.Pa4()
+  constructor(label) {
+    this.label = label
+    this.clear()
+  }
+
+  clear() {
+    this.restore?.()
+    this.restore = null
+    this.portrait = null
+    this.bot?.pose()
+    this.bot = null
+    this.from = null
+    this.bubble = null
+    this.beside = false
+    this.focused = false
+    this.playing = false
+    if (this.label) this.label.hidden = true
+    clearTimeout(this.hide)
+  }
+
+  // Don't restart the wave for every wheel event or re-render of the chat.
+  wave(bot) {
+    if (!bot || (this.bot === bot && this.playing)) return
+    if (bot !== this.bot) this.clear()
+    clearTimeout(this.hide)
+    this.bot = bot
+    this.facing = bot.rotation.y
+    this.turning = !this.focused
+    this.playing = true
+    this.start = null
+    this.delay = 0
+  }
+
+  focus(bot, view, angle, elevation=.19, scenery=[]) {
+    if (this.focused && bot === this.bot) return
+    const {camera, yaw, pitch, scale} = view
+    const near = camera.near
+    const last = this.focused && this.bot
+    this.clear()
+    if (!bot) return
+    this.wave(bot)
+    this.focused = true
+    this.angle = angle
+    this.elevation = elevation
+    this.orbit = {yaw,pitch,scale}
+    // A companion can stand directly in front of the speaker. In a close-up
+    // only, leave the other actors out of the camera and picking layer. Their
+    // visibility, walking routes, work assignments and positions never change.
+    const normalNear = camera.near, excluded = []
+    this.portrait = () => {
+      const omit = part => {
+        if (!part.layers.isEnabled(0)) return
+        part.layers.disable(0)
+        excluded.push(part.layers)
+      }
+      for (const actor of [...view.party.members,...view.party.shadows,...view.bots,...scenery]) {
+        if (actor !== bot) actor.traverse(omit)
+      }
+      view.renderer.shadowMap.needsUpdate = true
+    }
+    this.restore = () => {
+      camera.near = normalNear
+      for (const layers of excluded) layers.enable(0)
+      if (excluded.length) view.renderer.shadowMap.needsUpdate = true
+    }
+    this.near = normalNear
+    const v = camera.view
+    if (!v?.enabled) return
+    // Start at the actual previous view, including a manually rotated Walk
+    // or a half-finished visit to a different robot. Offsets use CSS pixels.
+    const depth = last ? distance*last.scale.x : Math.max(4,camera.position.distanceTo(bot.position))
+    this.from = {
+      near, eye:camera.position.clone(), target:camera.getWorldDirection(new three_core/* Vector3 */.Pa4()).multiplyScalar(depth).add(camera.position),
+      focal:.5/Math.tan(degToRad(camera.fov)/2), x:.5-v.offsetX/v.fullWidth, y:.5-v.offsetY/v.fullHeight,
+    }
+    this.delay = .33
+  }
+
+  aim({camera,area,w,h,yaw,pitch,scale}, elapsed) {
+    const size = this.bot.scale.x, centre = this.centre.copy(this.bot.position)
+    centre.y += .97*size
+    const angle = this.angle+yaw-this.orbit.yaw, tilt = visit_clamp(this.elevation+pitch-this.orbit.pitch,.08,1.22)
+    const radius = distance*size, side = radius*Math.cos(tilt)
+    const eye = camera.position.set(Math.sin(angle)*side,Math.sin(tilt)*radius,Math.cos(angle)*side).add(centre)
+    // Measure at the user's text size, including the tail and a little air.
+    // Keep this space even after the bubble fades so the lens doesn't jump.
+    if (this.label) this.label.hidden = false
+    const text = (this.label?.offsetHeight || 0) + 13
+    // At 200% text a short pane can leave only a few pixels for the actor.
+    // Spend spare width instead, on the side opposite the waving hand.
+    const width = this.label?.offsetWidth || 0
+    this.beside = width>0 && area.h-text<80 && area.w-width>=140
+    const space = this.beside ? 0 : Math.min(area.h*.7,Math.max(text,Math.min(60,area.h*.36)))
+    const room = this.beside ? area.w-width-16 : area.w
+    const zoom = visit_clamp(scale/this.orbit.scale,.65,1.23)
+    const fit = lerp(2.04,1.72,visit_smoothstep(area.h,220,420))
+    let focal = Math.min(room*1.68,(area.h-space)*fit)*zoom
+    let x = area.x+room/2, y = area.y+(area.h+space)/2
+    camera.near = this.near
+    if (this.from) {
+      const t = visit_smoothstep(elapsed,0,.68), a = this.from
+      const arch = Math.min(5,eye.distanceTo(a.eye)*.25)
+      eye.lerp(a.eye,1-t)
+      eye.y += arch*4*t*(1-t)
+      camera.near = lerp(a.near,this.near,t)
+      centre.lerp(a.target,1-t)
+      focal = lerp(a.focal*h,focal,t)
+      x = lerp(a.x*w,x,t)
+      y = lerp(a.y*h,y,t)
+      if (t===1) this.from = null
+    }
+    if (this.portrait && elapsed>=.44) {
+      this.portrait()
+      this.portrait = null
+    }
+    camera.lookAt(centre)
+    camera.fov = radToDeg(2*Math.atan(h/(2*focal)))
+    camera.setViewOffset(w,h,w/2-x,h/2-y,w,h)
+    camera.updateMatrixWorld()
+  }
+
+  positionLabel({camera,area,w,h}, amount) {
+    this.bubble = null
+    const el = this.label
+    if (!el) return
+    if (amount<=0) { el.hidden = true; return }
+    el.hidden = false
+    const half = el.offsetWidth/2, height = el.offsetHeight, size = this.bot.scale.x
+    const p = this.anchor.copy(this.bot.position)
+    // A pinch can bring an edge station right against the bezel or crew bar.
+    // Try above, then below, then beside the face without moving the camera.
+    let side = this.beside, below = false, offset = 0
+    if (!side) {
+      p.y += 2.08*size
+      p.project(camera)
+      if (!this.focused && (1-p.y)*h/2-9-height<area.y) {
+        p.copy(this.bot.position).project(camera)
+        below = (1-p.y)*h/2+9+height<=area.y+area.h
+        side = !below
+      }
+    }
+    if (side) {
+      p.copy(this.bot.position)
+      p.y += 1.2*size
+      p.applyMatrix4(camera.matrixWorldInverse)
+      // Leave one outstretched arm of clearance at this depth in CSS pixels.
+      offset = half+14+1.1*size*w*camera.projectionMatrix.elements[0]/(-2*p.z)
+      p.applyMatrix4(camera.projectionMatrix)
+    }
+    const tip = (1+p.x)*w/2
+    const min = area.x+half+2, max = area.x+area.w-half-2
+    const left = side && tip+offset>max
+    const x = side ? tip+(left ? -offset : offset) : visit_clamp(tip,min,max)
+    const y = (1-p.y)*h/2+(side ? height/2 : below ? height+9 : -9)
+    el.hidden = Math.abs(p.z)>1 || tip<area.x || tip>area.x+area.w || x<min || x>max || y-height<area.y || y>area.y+area.h
+    if (el.hidden) return
+    this.bubble = side ? {x:x-half-(left?0:9),y:y-height,w:half*2+9,h:height}
+      : {x:x-half,y:y-height-(below?9:0),w:half*2,h:height+9}
+    el.toggleAttribute('data-beside',side)
+    el.toggleAttribute('data-left',left)
+    el.toggleAttribute('data-below',below)
+    el.style.setProperty('--tip-shift',`${tip-x}px`)
+    el.style.left = `${x}px`
+    el.style.top = `${y}px`
+    el.style.opacity = String(amount)
+    el.style.transform = `translate(-50%,-100%) scale(${.78+.22*amount})`
+  }
+
+  // Return whether this encounter needs another frame. A still close-up
+  // and a Calm greeting cost no idle frames, even with the chat left open.
+  draw(view, now) {
+    const bot = this.bot
+    if (!bot) return false
+    const calm = view.reduced || view.paused
+    this.start ??= now
+    const elapsed = calm || !this.playing ? 3 : Math.max(0,(now-this.start)/1000)
+    const t = Math.max(0,elapsed-this.delay)
+    if (this.focused) this.aim(view,elapsed)
+    const {position} = view.camera
+    const toward = this.focused ? this.angle : Math.atan2(position.x-bot.position.x,position.z-bot.position.z)
+    const angle = toward-this.facing
+    const look = this.turning ? visit_smoothstep(elapsed,this.delay*.7,this.delay+.44) : 1
+    const returnToWork = this.focused ? 0 : visit_smoothstep(t,1.72,2.25)
+    const facing = this.facing+look*Math.atan2(Math.sin(angle),Math.cos(angle))
+    bot.pose(t,(facing-bot.rotation.y)*(1-returnToWork))
+    this.positionLabel(view,calm && (this.focused || this.playing || this.bubble) ? 1 : visit_smoothstep(t,.12,.34)*(1-visit_smoothstep(t,2.12,2.46)))
+    if (t>=2.46 && this.playing) {
+      this.playing = false
+      if (!this.focused && calm) this.hide = setTimeout(()=>this.clear(),2450)
+      else if (!this.focused) this.clear()
+    }
+    return this.playing
+  }
+}
+;// CONCATENATED MODULE: ../../lib/island/robots.js
+
+
+
+
+
+
+// Position, resting yaw, then the turn and optional higher view that keep
+// the waving hand clear of the cotton trees and the east bridge railing.
+const stations = [
+  [-1.57,hillY+.03,-3.75,-.45,.34], [-10.97,grassY+.04,2.32,.26,.39],
+  [-7.34,grassY+.04,.57,-.34,.48,.385], [2.61,grassY+.15,3.57,-.52,-.28],
+  [12.06,grassY+.04,1.02,-.3,.34], [10.22,grassY+.04,-1.48,-.84,1.28,.385],
+]
 
 class CrewCove extends Cove {
   constructor(canvas, gl, ui) {
     super(canvas,gl,ui)
-    this.bots=team.map((_,i)=>robot(i))
+    this.bots=stations.map(([x,y,z,yaw],i)=>{
+      const bot=robot(i)
+      bot.position.set(x,y,z)
+      bot.rotation.y=yaw
+      return bot
+    })
     this.scene.add(...this.bots)
     this.featured=-1
+    this.visit=new BotVisit(ui.hello)
     this.renderer.shadowMap.needsUpdate=true
   }
-  // A robot can be visited directly or from the keyboard-accessible Agents panel.
-  tap(x,y) {
-    if(this.paused || this.featured>=0) return
+  feature(index) {
+    if(index===this.featured) return
+    this.stop()
+    this.setFollow(false)
+    this.featured=index
+    const bot=this.bots[index]
+    if(bot) this.visit.focus(bot,this,bot.rotation.y+stations[index][4],stations[index][5])
+    else this.visit.clear()
+  }
+  botAt(x,y) {
     const ray=new three_core/* Raycaster */.iMs()
     ray.setFromCamera(new three_core/* Vector2 */.FM8(2*x/this.w-1,1-2*y/this.h),this.camera)
-    const [bot]=ray.intersectObjects(this.bots,false)
+    const [bot]=ray.intersectObjects(this.bots,true)
     if(bot) {
       const visible=Object.values(this.pieces.variants).flatMap(group=>Object.values(group).filter(mesh=>mesh.visible))
       const [front]=ray.intersectObjects([this.land,...visible],false)
-      if(!front || bot.distance<front.distance) return this.ui.meet(bot.object.userData.bot)
+      if(!front || bot.distance<front.distance) return this.bots[bot.object.userData.bot]
+    }
+  }
+  // A robot can be visited directly or from the keyboard-accessible Agents panel.
+  tap(x,y) {
+    if(this.paused) return
+    const bot=this.botAt(x,y)
+    if(bot && this.bots[this.featured]!==bot) return this.ui.meet(bot.userData.bot)
+    if(this.featured>=0) {
+      if(bot) { this.visit.wave(bot); this.schedule() }
+      return
     }
     super.tap(x,y)
+  }
+  zoom(factor,x,y) {
+    if(factor>1 && !this.paused && !this.visit.playing) {
+      this.visit.wave(this.bots[this.featured] || (x!==undefined && this.botAt(x,y)))
+    }
+    super.zoom(factor)
   }
   moveKey(key,down) {
     if(this.featured<0 || !down) super.moveKey(key,down)
   }
-  aim() {
-    if(this.featured<0) return super.aim()
-    // Frame the actual robot beside (or above) its conversation.
-    const bot=this.bots[this.featured], {camera,area}=this
-    const angle=bot.rotation.y+this.yaw, pitch=three_core/* MathUtils */.M8C.clamp(.19+this.pitch,.08,1.22)
-    const centre=bot.position.clone().add(vec(0,.99,0))
-    const dist=5.7/Math.sqrt(this.scale), horizontal=dist*Math.cos(pitch)
-    const focal=Math.min(area.w*.98,area.h*1.51)*Math.sqrt(this.scale)
-    camera.position.set(centre.x+Math.sin(angle)*horizontal,centre.y+Math.sin(pitch)*dist,centre.z+Math.cos(angle)*horizontal)
-    camera.lookAt(centre)
-    camera.fov=three_core/* MathUtils */.M8C.radToDeg(2*Math.atan(this.h/(2*focal)))
-    camera.setViewOffset(this.w,this.h,(this.w-area.w)/2-area.x,(this.h-area.h)/2-area.y,this.w,this.h)
-    camera.updateMatrixWorld()
+  aim(now) {
+    if(this.featured<0) super.aim()
+    if(this.visit.draw(this,now)) this.schedule()
+  }
+  dispose() {
+    this.visit.clear()
+    super.dispose()
   }
 }
 ;// CONCATENATED MODULE: ./plans.js
@@ -3513,7 +3950,7 @@ function showChat({agent,path,current,feedback,started,paused,act,redraw,resizeS
   const og=path.goal.milestones[current]
   const proposal=step.smaller?og:step.shorter
   const talk=$('talk'), options=$('options'), say=$('say'), preview=$('preview')
-  $('hello').textContent=hello
+  $('hello').textContent=`Hi! I’m ${who.name}. ${hello}`
   const line=(user,text)=>{
     const el=document.createElement('p')
     el.textContent=text
@@ -3813,7 +4250,8 @@ function draw({animate='',focus=false,notice=''}={}) {
   sheet.scrollTop=0
   refreshArtwork(animate)
   if(world) {
-    world.featured=agent
+    world.feature(spatial?agent:-1)
+    if(!spatial) world.visit.clear()
     world.update({answers:demo_path.buildings,paused,company,hasPlan:!!plan},spatial,!!animate)
     layout()
   }
@@ -3858,7 +4296,6 @@ function meet(i) {
   hint('')
   agent=i
   demo_open=true
-  world?.setFollow(false)
   draw({focus:true})
 }
 function changeMode(next) {
@@ -4067,7 +4504,7 @@ function init() {
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'default'})
   if(!gl) return fallback()
   listeners=new AbortController()
-  const ui={onVisit:visit,onPins:locate,onFollow:follow,meet,onError:fallback,
+  const ui={onVisit:visit,onPins:locate,onFollow:follow,meet,onError:fallback,hello:demo_$('wave'),
     onHelp:text=>hint(text.startsWith('Save your route')?'Finish step 2 to build the bridge.':text),
     close: demo_close,isOpen:()=>demo_open}
   world=new CrewCove(canvas,gl,ui)
@@ -4230,7 +4667,7 @@ try { init() } catch { fallback() }
 /******/ 	// startup
 /******/ 	// Load entry module and return exports
 /******/ 	// This entry module depends on other loaded chunks and execution need to be delayed
-/******/ 	var __webpack_exports__ = __webpack_require__.O(undefined, [542], () => (__webpack_require__(541)))
+/******/ 	var __webpack_exports__ = __webpack_require__.O(undefined, [542], () => (__webpack_require__(339)))
 /******/ 	__webpack_exports__ = __webpack_require__.O(__webpack_exports__);
 /******/
 /******/ })()

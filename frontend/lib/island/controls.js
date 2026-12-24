@@ -24,7 +24,10 @@ export function controls(world,ui,signal) {
     if(pointers.size===2) {
       const before=distance()
       pointers.set(e.pointerId,at)
-      if(before>5) world.zoom(distance()/before)
+      if(before>5) {
+        const [a,b]=pointers.values(), r=canvas.getBoundingClientRect()
+        world.zoom(distance()/before,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)
+      }
       return
     }
     if(!dragged && Math.hypot(origin.x-at.x,origin.y-at.y)<5) return
@@ -48,7 +51,8 @@ export function controls(world,ui,signal) {
     if(e.ctrlKey || e.metaKey || (ui.embedded && document.activeElement!==canvas)) return
     e.preventDefault()
     const amount=e.deltaY*(e.deltaMode===1?14:1)
-    world.zoom(Math.exp(-Math.sign(amount)*Math.min(Math.abs(amount)*.0015,.34)))
+    const r=canvas.getBoundingClientRect()
+    world.zoom(Math.exp(-Math.sign(amount)*Math.min(Math.abs(amount)*.0015,.34)),e.clientX-r.left,e.clientY-r.top)
   },{passive:false,signal})
   window.addEventListener('keydown',e=>{
     if(!world.visible || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || document.querySelector('dialog[open]')) return

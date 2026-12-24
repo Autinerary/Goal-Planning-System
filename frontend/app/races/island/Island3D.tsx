@@ -28,6 +28,7 @@ export interface Island3DProps {
   notes: AgentNote[]
   spots: Spot[]
   focus: number
+  featured: number
   character?: ReactNode
   /** What the card shows (so "Enter: open…" isn't offered for it). */
   card: { open: boolean; kind: 'isle' | 'step' | 'agent'; index: number }
@@ -50,6 +51,7 @@ const PIN_OFFSETS = [[0, 0], [0, -52], [56, 0], [-56, 0], [0, 52], [56, -52], [-
 export default function Island3D(props: Island3DProps) {
   const { handle, world, states, notes, spots, focus, card, onVisitSite, onMeet, onShowIsle, onEnter } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const helloRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<IslandScene | null>(null)
   const siteRefs = useRef<(HTMLButtonElement | null)[]>([])
   const botRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -180,6 +182,7 @@ export default function Island3D(props: Island3DProps) {
         const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'default' })
         if (!gl) return fail()
         const scene = new IslandScene(canvas, gl, world, live.current.states, {
+          hello: helloRef.current,
           reduceMotion: () => calls.current.reduced,
           onPins: (pins) => placeRef.current(pins),
           onVisitSite: (i) => calls.current.onVisitSite(i),
@@ -216,6 +219,9 @@ export default function Island3D(props: Island3DProps) {
 
   // A step done or undone: the right building on its site.
   useEffect(() => { sceneRef.current?.setStates(states, true) }, [statesKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A conversation can also switch to another crew member from inside the dialog.
+  useEffect(() => { if (ready) sceneRef.current?.feature(props.featured) }, [ready, props.featured])
 
   // Somewhere new to work: the robots walk there.
   const spotsKey = spots.map((s) => `${s.x},${s.z}`).join('|')
@@ -265,15 +271,18 @@ export default function Island3D(props: Island3DProps) {
     return spot && spot.site !== null ? world.sites[spot.site].isle : 0
   }
   const nearHere = !!near && (near.kind === 'bot' ? botIsle(near.index) === focus : world.sites[near.index]?.isle === focus)
-  const nearShown = nearHere && !!near && !(card.open && ((card.kind === 'step' && near.kind === 'site' && card.index === near.index) || (card.kind === 'agent' && near.kind === 'bot' && card.index === near.index)))
+  const nearShown = props.featured < 0 && nearHere && !!near && !(card.open && ((card.kind === 'step' && near.kind === 'site' && card.index === near.index) || (card.kind === 'agent' && near.kind === 'bot' && card.index === near.index)))
   useEffect(() => { sceneRef.current?.schedule() }, [nearShown, nearWords])
 
   return (
     <>
-      <canvas ref={canvasRef} className="isl-canvas" tabIndex={0} aria-label="Lead Hare and Turtle through the clouds. W A S D to walk, arrow keys to turn, Enter to open what you're next to."
-        aria-describedby="isl-keys">Your island in 3D needs WebGL. The map shows the same plan.</canvas>
+      <div className="island-lens" data-speaker={ready && props.featured >= 0 || undefined}>
+        <canvas ref={canvasRef} className="isl-canvas" tabIndex={0} aria-label="Lead Hare and Turtle through the clouds. W A S D to walk, arrow keys to turn, Enter to open what you're next to."
+          aria-describedby="isl-keys">Your island in 3D needs WebGL. The map shows the same plan.</canvas>
+        <div ref={helloRef} className="island-hello keep-colors" aria-hidden="true" hidden>Hi!</div>
+      </div>
       {!ready && <div className="isl-loading" aria-hidden="true"><span>Building your island…</span></div>}
-      <div className="isl-pins">
+      <div className="isl-pins" hidden={props.featured >= 0}>
         {props.character && <span className="isl-player keep-colors" ref={playerRef} aria-hidden="true" hidden>{props.character}</span>}
         {world.sites.map((s, i) => (
           <button key={s.id} type="button" hidden ref={(el) => { siteRefs.current[i] = el }} className="isl-pin keep-colors"

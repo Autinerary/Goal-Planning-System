@@ -2,21 +2,19 @@
 // compass. These are scenery characters, not other accounts or chat targets.
 import { Box3, CircleGeometry, Matrix4, Mesh, MeshBasicMaterial } from 'three'
 import { Kit, clamp } from './kit.js'
+import { joint, legPair, projectedBounds, Stride, turnToward } from './motion.js'
 
 const ink = '#292753', gold = '#ffbe37', violet = '#6952c2', cream = '#fff5d7'
 
 function traveller() {
   const k = new Kit()
-  k.drum(0,.63,0,.29,.46,.66,'#4b4d9b',12)
-  k.drum(0,.39,0,.45,.47,.085,'#91ceff',12)
+  k.drum(0,.67,0,.29,.46,.58,'#4b4d9b',12)
+  k.drum(0,.424,0,.45,.47,.085,'#91ceff',12)
   k.ball(0,1.35,-.04,.566,.568,.52,gold)
   k.ball(0,1.32,.19,.535,.487,.365,'#ffdb7c')
   k.ball(0,1.31,.282,.468,.414,.33,ink)
   for (const side of [-1,1]) {
     k.ball(side*.168,1.32,.59,.042,.094,.038,cream)
-    k.ball(side*.19,.16,.075,.169,.155,.248,ink)
-    k.ball(side*.394,.683,.021,.137,.279,.176,'#f29a34',side*.29)
-    k.ball(side*.445,.488,.061,.128,.138,.131,ink)
   }
   k.ring(0,.935,0,.422,.094,violet)
   k.rock(0,.887,.48,.117,.151,.068,gold)
@@ -27,7 +25,20 @@ function traveller() {
   // A wind feather on the hood makes the leader legible from behind, too.
   k.ball(.351,1.841,-.13,.093,.302,.076,cream,-.63,-.24)
   k.ball(.439,1.809,-.12,.094,.184,.067,'#a2d6ff',-1.1,-.24)
-  return k.bake('You · trail guide',{cast:false})
+  const body = k.bake('You · trail guide',{cast:false})
+  const step = legPair(body,'Boot',[.19,.16,.075],[.169,.155,.248],ink,.25)
+  const arms = [-1,1].map(side => {
+    k.ball(side*.394,.683,.021,.137,.279,.176,'#f29a34',side*.29)
+    k.ball(side*.445,.488,.061,.128,.138,.131,ink)
+    const arm = joint(k,side < 0 ? 'Left sleeve' : 'Right sleeve',side*.34,.87,0)
+    body.add(arm)
+    return arm
+  })
+  return Object.assign(body, { stride(swing, lift) {
+    step(swing,lift)
+    arms[0].rotation.x = -.76*swing
+    arms[1].rotation.x = .76*swing
+  } })
 }
 
 function turtle() {
@@ -44,6 +55,8 @@ function turtle() {
   k.drum(0,1.038,-.132,.214,.228,.034,ink,8)
   k.tri([0,1.06,.052],[-.069,1.06,-.134],[.069,1.06,-.134],'#ff7951')
   k.tri([0,1.06,-.315],[-.069,1.06,-.134],[.069,1.06,-.134],cream)
+  k.ball(0,.342,-.687,.108,.108,.197,mint)
+  const body = k.bake('Turtle · compass keeper',{cast:false})
   k.ball(0,.555,.4,.243,.36,.226,mint)
   k.ball(0,.84,.526,.406,.381,.392,mint)
   k.ball(0,.721,.705,.34,.198,.227,'#ccf2c1')
@@ -52,10 +65,17 @@ function turtle() {
     k.ball(side*.18-.012,.926,.895,.015,.019,.009,'#fffdf4')
     k.ball(side*.276,.781,.831,.059,.032,.018,'#ffac8e')
     k.beam([0,.712,.935],[side*.073,.737,.932],.013,ink)
-    for (const z of [-.436,.238]) k.ball(side*.347,.19,z,.152,.185,.193,mint)
   }
-  k.ball(0,.342,-.687,.108,.108,.197,mint)
-  return k.bake('Turtle · compass keeper',{cast:false})
+  const head = joint(k,'Turtle · head',0,.49,.34)
+  body.add(head)
+  const front = legPair(body,'Front foot',[.347,.19,.238],[.152,.185,.193],mint,.155)
+  const back = legPair(body,'Back foot',[.347,.19,-.436],[.152,.185,.193],mint,.155)
+  return Object.assign(body, { stride(swing, lift) {
+    front(swing,lift)
+    back(-swing,-lift)
+    head.rotation.y = .14*swing
+    head.rotation.x = -.1*Math.abs(lift)
+  } })
 }
 
 function shadow(scene, radius) {
@@ -159,10 +179,10 @@ function aroundBend(paths, from, target, stride, open, behind) {
   return closest ?? (open(x,z) ? from : target)
 }
 
-// Project the eight corners of each body at unit focal length. Reuse the
+// Project the articulated silhouettes at unit focal length. Reuse the
 // scratch space; the two scenes can have different cameras and card layouts.
 const lens = new Matrix4().makePerspective(-1,1,1,-1,1,100)
-const view = new Matrix4(), transform = new Matrix4(), box = new Box3(), bounds = new Box3()
+const view = new Matrix4(), box = new Box3(), bounds = new Box3()
 
 export class TrailParty {
   constructor(scene, hare, scale = 1) {
@@ -171,6 +191,7 @@ export class TrailParty {
     this.hare = hare
     this.turtle = turtle()
     this.members = [this.traveller, this.hare, this.turtle]
+    this.strides = this.members.map(() => new Stride())
     this.traveller.scale.setScalar(scale)
     this.hare.scale.setScalar(.73*scale)
     this.turtle.scale.setScalar(.94*scale)
@@ -183,6 +204,8 @@ export class TrailParty {
   }
   reset() {
     this.feet = null
+    this.placed = false
+    this.moving = false
   }
   // Stay centred on the leader until someone would leave the picture. On a
   // stair or a tight bend, shift the framing first, widening only if needed.
@@ -191,10 +214,8 @@ export class TrailParty {
     bounds.makeEmpty()
     for (const mesh of this.members) {
       if (!mesh.visible) continue
-      mesh.updateWorldMatrix(true,false)
-      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
-      transform.multiplyMatrices(view,mesh.matrixWorld)
-      bounds.union(box.copy(mesh.geometry.boundingBox).applyMatrix4(transform))
+      mesh.updateWorldMatrix(true,true)
+      bounds.union(projectedBounds(mesh,view,box))
     }
     const {min,max} = bounds
     const requested = Math.min(h*1.226,w*1.46)*Math.max(1,zoom)
@@ -258,22 +279,27 @@ export class TrailParty {
     }
     return feet
   }
-  place(paths, foot, heading, hop, free) {
+  place(paths, foot, heading, seconds, free) {
     this.feet = this.formation(paths,foot,free)
-    const [x,y,z] = foot
-    this.traveller.position.set(x,y,z)
-    this.traveller.rotation.y = heading
-    this.shadows[0].position.set(x,y+.027,z)
-    for (let i = 0; i < 2; i++) {
-      const friend = i ? this.turtle : this.hare
-      const spot = this.feet[i+1]
-      const shade = this.shadows[i+1]
-      shade.visible = friend.visible = !!spot
+    this.moving = false
+    for (let i = 0; i < this.members.length; i++) {
+      const actor = this.members[i], shade = this.shadows[i], spot = this.feet[i]
+      const stride = this.strides[i]
+      const dt = this.placed && actor.visible ? seconds : 0
+      shade.visible = actor.visible = !!spot
       if (!spot) continue
-      const [u,h,v] = spot
-      friend.position.set(u,h+(i ? 0 : hop),v)
-      shade.position.set(u,h+.027,v)
-      friend.rotation.y = heading + (i ? -.34 : .29)
+      const [x,y,z] = spot
+      // Compare rendered poses, not the quarter-cell samples used for routing.
+      const distance = Math.hypot(x-actor.position.x,z-actor.position.z)/actor.scale.x
+      stride.advance(distance,dt)
+      if (stride.weight) this.moving = true
+      const facing = heading + (i === 1 ? .29 : i === 2 ? -.34 : 0)
+      actor.rotation.y = stride.weight ? turnToward(actor.rotation.y,facing,dt) : facing
+      const hop = i === 1 ? .085*this.scale*Math.abs(stride.lift) : 0
+      actor.position.set(x,y+hop,z)
+      actor.stride(stride.swing,stride.lift)
+      shade.position.set(x,y+.027,z)
     }
+    this.placed = true
   }
 }

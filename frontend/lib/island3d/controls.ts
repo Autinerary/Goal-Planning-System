@@ -41,7 +41,11 @@ export function controls(world: IslandScene, ui: ControlsUI, signal: AbortSignal
     if (pointers.size === 2) {
       const before = distance()
       pointers.set(e.pointerId, at)
-      if (before > 5) world.zoom(distance() / before)
+      if (before > 5) {
+        const [a, b] = Array.from(pointers.values())
+        const r = canvas.getBoundingClientRect()
+        world.zoom(distance() / before, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top)
+      }
       return
     }
     if (!dragged && origin && Math.hypot(origin.x - at.x, origin.y - at.y) < 5) return
@@ -65,7 +69,8 @@ export function controls(world: IslandScene, ui: ControlsUI, signal: AbortSignal
     if (e.ctrlKey || e.metaKey) return
     e.preventDefault()
     const amount = e.deltaY * (e.deltaMode === 1 ? 14 : 1)
-    world.zoom(Math.exp(-Math.sign(amount) * Math.min(Math.abs(amount) * 0.0015, 0.34)))
+    const r = canvas.getBoundingClientRect()
+    world.zoom(Math.exp(-Math.sign(amount) * Math.min(Math.abs(amount) * 0.0015, 0.34)), e.clientX - r.left, e.clientY - r.top)
   }, { passive: false, signal })
   canvas.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return

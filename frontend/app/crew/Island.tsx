@@ -6,25 +6,11 @@ import type { CrewCove } from '@/lib/island/robots.js'
 import { team } from '@/lib/island/team.js'
 import TrailStamp from '../components/brand/TrailStamp'
 import { Roster, type Crew } from './Crew'
-
-// A featured robot belongs beside the conversation, not behind it. Work in
-// CSS pixels, like the pointer controls and the camera's view offset.
-function frame(canvas: HTMLCanvasElement, w: number, h: number) {
-  const whole = { x: 0, y: 0, w, h }
-  const panel = document.querySelector('dialog.crew-room[open]')?.getBoundingClientRect()
-  if (!panel) return whole
-  const rect = canvas.getBoundingClientRect()
-  const nav = document.querySelector('.trail-nav')?.getBoundingClientRect().bottom ?? 0
-  const y = Math.max(0, nav - rect.top)
-  const height = Math.min(innerHeight, rect.bottom) - rect.top - y
-  const beside = { x: 0, y, w: Math.min(w, panel.left - rect.left - 8), h: height }
-  const above = { x: 0, y, w, h: Math.min(height, panel.top - rect.top - y - 8) }
-  const best = beside.w * beside.h > above.w * above.h ? beside : above
-  return best.w >= 90 && best.h >= 90 ? best : whole
-}
+import { islandFrame } from './islandFrame'
 
 function Scene({ crew, unavailable }: { crew: Crew; unavailable: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const hello = useRef<HTMLDivElement>(null)
   const world = useRef<CrewCove>()
   const latest = useRef(crew)
   const [walking, setWalking] = useState(false)
@@ -47,7 +33,7 @@ function Scene({ crew, unavailable }: { crew: Crew; unavailable: () => void }) {
       const [{ CrewCove }, { controls }] = await Promise.all([import('@/lib/island/robots.js'), import('@/lib/island/controls.js')])
       if (signal.aborted) return
       const ui = {
-        embedded: true, reduceMotion: () => document.documentElement.dataset.reduceMotion === 'on',
+        embedded: true, hello: hello.current, reduceMotion: () => document.documentElement.dataset.reduceMotion === 'on',
         meet: (i: number) => { if (team[i]) latest.current.open(team[i].id) },
         onVisit: (i?: number) => {
           if (i === 1) latest.current.open('calendar_optimization')
@@ -62,12 +48,13 @@ function Scene({ crew, unavailable }: { crew: Crew; unavailable: () => void }) {
       world.current = scene
       controls(scene, ui, signal)
       element.addEventListener('webglcontextlost', fail, { signal })
+      const container = element.closest<HTMLElement>('.island-water')!
       const fit = () => {
-        const w = element.clientWidth, h = element.clientHeight
-        if (w && h) scene.resize(w, h, frame(element, w, h))
+        const { width, height, area } = islandFrame(container)
+        scene.resize(Math.round(width), Math.round(height), area)
       }
       observer = new ResizeObserver(fit)
-      observer.observe(element)
+      observer.observe(container)
       window.addEventListener('hurtle:crew-layout', fit, { signal })
       window.addEventListener('resize', fit, { signal })
       fit()
@@ -90,18 +77,17 @@ function Scene({ crew, unavailable }: { crew: Crew; unavailable: () => void }) {
     if (!scene || !ready) return
     const switched = goalId.current !== crew.goal?.id
     if (switched) { scene.reset(); goalId.current = crew.goal?.id }
-    if (scene.featured !== featured) {
-      scene.stop()
-      scene.setFollow(false)
-      scene.featured = featured
-    }
+    scene.feature(featured)
     scene.update({ answers: { start, route, question }, paused: false, company: false }, true, !switched && !crew.paused)
   }, [ready, featured, start, route, question, crew.goal?.id, crew.paused])
 
   return <>
     <div className="island-water">
-      <canvas ref={canvas} className="keep-colors" tabIndex={0} aria-label="You lead Hare and Turtle through Cloud Valley. Tap a robot, tap a path to walk, or use the crew buttons below."
-        aria-describedby="island-help">Use the crew buttons to chat and manage your plan.</canvas>
+      <div className="island-lens" data-speaker={ready && featured >= 0 || undefined}>
+        <canvas ref={canvas} className="keep-colors" tabIndex={0} aria-label="You lead Hare and Turtle through Cloud Valley. Tap a robot, tap a path to walk, or use the crew buttons below."
+          aria-describedby="island-help">Use the crew buttons to chat and manage your plan.</canvas>
+        <div ref={hello} className="island-hello keep-colors" aria-hidden="true" hidden>Hi!</div>
+      </div>
       {!ready && <span role="status">Opening your island…</span>}
     </div>
     <div className="island-controls" role="group" aria-label="Island camera">

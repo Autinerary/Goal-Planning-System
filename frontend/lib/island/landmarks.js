@@ -1,4 +1,5 @@
 import {Kit, TAU} from './kit.js'
+import {joint, legPair} from './motion.js'
 import {grassY, hillY, bridge, eastBridge, landings, flag, post} from './coast.js'
 import {flowers, tree, bush} from './clouds.js'
 
@@ -243,10 +244,7 @@ export function hare(scene) {
   k.box(0,.788,-.451,.668,.281,.183,'#d2904b')
   k.box(0,.679,-.564,.116,.144,.041,brass)
   for(const s of [-1,1]) {
-    k.ball(s*.216,.145,.137,.18,.158,.267,milk)
     k.ball(s*.384,.569,.08,.131,.234,.145,cream,.301*s)
-    k.ball(s*.241,1.91,-.052,.147,.547,.133,cream,-.172*s,-.086)
-    k.ball(s*.252,1.965,.045,.089,.388,.052,rose,-.172*s,-.086)
     k.ball(s*.329,1.102,.369,.076,.044,.021,rose)
     k.ball(s*.105,1.082,.453,.136,.106,.069,'#fff7db')
   }
@@ -254,7 +252,19 @@ export function hare(scene) {
   k.ring(0,.86,0,.401,.095,pumpkin)
   k.ball(-.35,.831,.234,.141,.145,.123,'#eb4c23')
   k.box(-.481,.69,.154,.18,.457,.104,pumpkin,-.14,-.56,.42)
-  const body=k.bake('Hare · path companion',{cast:false})
+  const torso=k.bake('Hare · path companion',{cast:false})
+  const step=legPair(torso,'Paw',[.216,.16,.137],[.18,.158,.267],milk,.21)
+  for(const s of [-1,1]) {
+    k.ball(s*.241,1.91,-.052,.147,.547,.133,cream,-.172*s,-.086)
+    k.ball(s*.252,1.965,.045,.089,.388,.052,rose,-.172*s,-.086)
+  }
+  const ears=joint(k,'Hare · ears',0,1.49,0)
+  torso.add(ears)
+  const body=Object.assign(torso,{stride(swing,lift) {
+    step(swing,lift)
+    ears.rotation.x=-.33*Math.abs(lift)-.09*swing
+    ears.rotation.z=.08*swing
+  }})
   const faces=[]
   for(const sleeping of [false,true]) {
     const face=new Kit()

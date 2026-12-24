@@ -28,6 +28,7 @@ import { loadOwnModel } from '@/lib/localModel'
 import type { StonesLayout, StoneState } from '@/lib/steppingStones'
 import type { Near } from '@/lib/island3d/scene'
 import { useCrew } from '../../crew/Crew'
+import { islandFrame } from '../../crew/islandFrame'
 import IslandMap from './IslandMap'
 import CrewBar, { PowerPips, StatusBadge } from './CrewBar'
 import RobotPortrait from './RobotPortrait'
@@ -249,7 +250,8 @@ export default function IslandView(props: IslandViewProps) {
     // The camera's buttons, standing at the right edge on a wide screen.
     const camera = cameraRef.current?.getBoundingClientRect()
     if (camera && camera.height > camera.width) right = Math.min(right, camera.left - rect.left - 10)
-    stage.current.setArea({ x, y: top, w: Math.max(1, right - x), h: Math.max(1, bottom - top) }, rect.width, rect.height)
+    const { area, width, height } = islandFrame(el, { x, y: top, w: Math.max(1, right - x), h: Math.max(1, bottom - top) })
+    stage.current.setArea(area, width, height)
   }, [])
 
   useEffect(() => {
@@ -257,7 +259,13 @@ export default function IslandView(props: IslandViewProps) {
     for (const el of [stageRef.current, topRef.current, cardRef.current, objectiveRef.current, cameraRef.current]) {
       if (el) ro.observe(el)
     }
-    return () => ro.disconnect()
+    window.addEventListener('hurtle:crew-layout', layoutStage)
+    window.addEventListener('resize', layoutStage)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('hurtle:crew-layout', layoutStage)
+      window.removeEventListener('resize', layoutStage)
+    }
   }, [layoutStage, open])
   const setStage = useCallback((handle: StageHandle | null) => {
     stage.current = handle
@@ -594,16 +602,19 @@ export default function IslandView(props: IslandViewProps) {
 
   const selected = open && panel.kind === 'agent' ? { kind: 'agent' as const, index: panel.agent }
     : open && panel.kind === 'step' ? { kind: 'site' as const, index: panel.site } : null
+  const featured = selected?.kind !== 'agent' ? -1 : crew?.available
+    ? ISLAND_AGENTS.findIndex((agent) => agent.key === crew.visit?.agent) : selected.index
 
   return (
     <section className="isl" data-island data-mode={mode} data-open={open || undefined} data-following={following || undefined} aria-label="Your island">
       <div className="isl-stage" ref={stageRef}>
         {mode === 'map' ? (
           <IslandMap ref={setStage} world={world} states={states} areas={areas} notes={notes} spots={spots}
-            focus={focus} selected={selected} character={character} reduced={reduced}
+            focus={focus} selected={selected} featured={featured} character={character} reduced={reduced}
             onVisitSite={(i) => visit(i, false)} onMeet={(i) => meet(i, false)} onShowIsle={showIsle} onFocus={setFocus} />
         ) : (
           <Island3D handle={setStage as (h: Island3DHandle | null) => void} world={world} states={states} notes={notes} spots={spots} focus={focus} character={character}
+            featured={featured}
             card={{ open, kind: panel.kind, index: panel.kind === 'step' ? panel.site : panel.kind === 'agent' ? panel.agent : focus }}
             reduced={reduced} onVisitSite={(i) => visit(i, false)} onMeet={(i) => meet(i, false)} onShowIsle={showIsle} onFocus={setFocus}
             onFollow={setFollowing} onHint={flash} onEnter={onEnter} onEscape={onEscape}

@@ -37,6 +37,8 @@ export interface IslandMapProps {
   focus: number
   /** What the card shows, so it's marked on the map. */
   selected: { kind: 'site' | 'agent'; index: number } | null
+  /** The conversation can switch robots without replacing the underlying report. */
+  featured: number
   /** You, beside the step you're on. */
   character?: ReactNode
   reduced: boolean
@@ -64,6 +66,24 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const ease = (t: number) => 1 - (1 - t) ** 3
 
 interface View { tx: number; ty: number; z: number }
+
+// Frame the real 40 × 54 SVG and its screen-sized caption together. On a
+// shallow phone put the caption beside it. The full report stays in the card.
+const GAP = 12
+function portraitFit(a: Area, label: HTMLElement) {
+  label.removeAttribute('data-brief')
+  const w = a.w - 20, h = a.h - 20
+  const above = w >= label.offsetWidth && h >= label.offsetHeight + GAP + 64
+  const beside = w >= label.offsetWidth + GAP + 55 && h >= label.offsetHeight
+  if (!above && !beside) label.setAttribute('data-brief', '')
+  const row = !above || (beside && h < label.offsetHeight + GAP + 100)
+  const dx = row ? label.offsetWidth + GAP : 0
+  const dy = row ? 0 : label.offsetHeight + GAP
+  const z = clamp(Math.min((w - dx) / (40 * ROBOT), (h - dy) / (54 * ROBOT)), Z_MIN, Z_MAX)
+  // The SVG's feet are at y=50, 23 units below its centre.
+  return { x: a.x + (a.w - dx) / 2, y: a.y + (a.h + dy) / 2 + 23 * ROBOT * z, z, row }
+}
+
 interface Robot {
   x: number
   z: number
@@ -86,7 +106,7 @@ function AreaIcon({ area, kind }: { area: string | null; kind: string }) {
 }
 
 const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(props, ref) {
-  const { world, states, areas, notes, spots, focus, selected, character, reduced, onVisitSite, onMeet, onShowIsle, onFocus } = props
+  const { world, states, areas, notes, spots, focus, selected, featured, character, reduced, onVisitSite, onMeet, onShowIsle, onFocus } = props
   const id = 'islmap'
   const f = useMemo(() => frame(world), [world])
   const things = useMemo(() => decor(world), [world])
@@ -105,11 +125,16 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
   const flight = useRef<{ from: View; to: View; start: number } | null>(null)
   const robots = useRef<Robot[]>([])
   const frameId = useRef(0)
-  const [speaker, setSpeaker] = useState<number | null>(null)
+  const portrait = useRef<ReturnType<typeof portraitFit> | null>(null)
+  const [report, setReport] = useState<number | null>(null)
+  const [zoomed, setZoomed] = useState<number | null>(null)
+  const chosen = featured >= 0 ? featured : selected?.kind === 'agent' ? selected.index : -1
+  const greeting = featured >= 0 ? featured : zoomed
+  const speaker = greeting ?? (chosen >= 0 ? chosen : report)
   /** The step you're on, which the view comes close to when an island doesn't fit. */
   const hereSite = world.sites.find((s) => states[s.index] === 'current')?.index
-  const live = useRef({ reduced, selected, onFocus, focus, here: hereSite })
-  live.current = { reduced, selected, onFocus, focus, here: hereSite }
+  const live = useRef({ reduced, selected, featured, onFocus, focus, here: hereSite })
+  live.current = { reduced, selected, featured, onFocus, focus, here: hereSite }
 
   // ---- The view: where the map is, and how near ---------------------------------------------------------------------
 
@@ -168,9 +193,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
     })
   }, [])
 
-  const flyTo = useCallback((target: () => View) => {
-    framing.current = target
-    const to = contain(target())
+  const glide = useCallback((to: View) => {
     if (live.current.reduced) {
       flight.current = null
       view.current = to
@@ -179,25 +202,62 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
     }
     flight.current = { from: { ...view.current }, to, start: performance.now() }
     schedule()
+  }, [apply, schedule])
+
+  const flyTo = useCallback((target: () => View) => {
+    framing.current = target
+    glide(contain(target()))
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apply, schedule, f])
+  }, [glide, f])
 
   const lookAround = (v: View) => {
     framing.current = null
     flight.current = null
     view.current = contain(v)
     apply()
+    schedule()
   }
 
   const zoomAt = (factor: number, sx: number, sy: number) => {
     const v = view.current
     const z = clamp(v.z * factor, Z_MIN, Z_MAX)
+    // A wheel or pinch over a robot is a hello, not a request to open chat.
+    const surface = surfaceRef.current
+    if (z > v.z && surface && live.current.featured < 0) {
+      const rect = surface.getBoundingClientRect()
+      const hit = document.elementFromPoint(rect.left + sx, rect.top + sy)?.closest('.isl-bot')
+      const i = hit ? botRefs.current.findIndex((bot) => bot === hit) : -1
+      if (i >= 0) setZoomed(i)
+    }
     const k = z / v.z
     lookAround({ z, tx: sx - (sx - v.tx) * k, ty: sy - (sy - v.ty) * k })
   }
 
+  useEffect(() => {
+    if (zoomed === null) return
+    if (featured >= 0) { setZoomed(null); return }
+    const timer = window.setTimeout(() => setZoomed(null), 2450)
+    return () => window.clearTimeout(timer)
+  }, [zoomed, featured])
+
   /** Map pixels for a point on the ground, hanging lower on a rope bridge. */
   const toMap = useCallback((x: number, z: number): P => [f.x(x), f.y(z) + sag(world, x, z)], [f, world])
+
+  // Follow the actual walker, not its destination. Leave framing.current
+  // alone so closing the conversation returns to the card's original view.
+  const followSpeaker = useCallback((): View | null => {
+    const fit = portrait.current, r = robots.current[live.current.featured]
+    if (!fit || !r) return null
+    const [X, Y] = toMap(r.x, r.z)
+    return { z: fit.z, tx: fit.x - X * fit.z, ty: fit.y - Y * fit.z }
+  }, [toMap])
+
+  const fitSpeaker = useCallback(() => {
+    const label = sayRef.current
+    portrait.current = label && live.current.featured >= 0 ? portraitFit(area.current, label) : null
+    if (!portrait.current) label?.removeAttribute('data-brief')
+    return followSpeaker()
+  }, [followSpeaker])
 
   // ---- The robots -------------------------------------------------------------------------------------------------
 
@@ -207,7 +267,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
     if (!el || !r) return
     const [X, Y] = toMap(r.x, r.z)
     el.style.transform = `translate(${(X - 20 * ROBOT).toFixed(1)}px, ${(Y - 50 * ROBOT).toFixed(1)}px) scale(${ROBOT})`
-    el.style.zIndex = String(Math.round(Y) + 1)
+    el.style.setProperty('--depth', String(Math.round(Y) + 1))
     el.toggleAttribute('data-left', r.left)
   }
 
@@ -231,16 +291,22 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
     const [X, Y] = toMap(r.x, r.z)
     const inv = 1 / view.current.z
     const W = el.offsetWidth * inv, H = el.offsetHeight * inv
-    const gap = 8 * inv, mid = Y - 27 * ROBOT - H / 2
+    const gap = GAP * inv, mid = Y - 23 * ROBOT - H / 2
     const at: Record<Side, number[]> = {
-      below: [X - W / 2, Y + gap, W, H],
+      below: [X - W / 2, Y + 4 * ROBOT + gap, W, H],
       right: [X + 20 * ROBOT + gap, mid, W, H],
       left: [X - 20 * ROBOT - gap - W, mid, W, H],
-      above: [X - W / 2, Y - 54 * ROBOT - gap - H, W, H],
+      above: [X - W / 2, Y - 50 * ROBOT - gap - H, W, H],
     }
-    const covers = (k: Side) => keepClear.reduce((sum, box) => sum + overlap(at[k], box(inv)), 0)
+    const a = area.current, v = view.current
+    const free = [(a.x - v.tx) * inv, (a.y - v.ty) * inv, a.w * inv, a.h * inv]
+    const covers = (k: Side) => {
+      const clipped = Math.max(0, W * H - overlap(at[k], free))
+      return clipped * 10 + keepClear.reduce((sum, box) => sum + overlap(at[k], box(inv)), 0)
+    }
     // Stay put while that side is clear, so a walking robot's bubble doesn't hop about.
-    if (covers(side.current) > 0) {
+    if (portrait.current) side.current = portrait.current.row ? 'right' : 'above'
+    else if (covers(side.current) > 0.01) {
       let best = side.current, least = covers(best)
       for (const k of SIDES) {
         const c = covers(k)
@@ -260,18 +326,6 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
   const tickRef = useRef<(now: number) => void>(() => {})
   tickRef.current = (now: number) => {
     let again = false
-    const fl = flight.current
-    if (fl) {
-      const t = live.current.reduced ? 1 : ease(clamp((now - fl.start) / 650, 0, 1))
-      view.current = {
-        z: fl.from.z + (fl.to.z - fl.from.z) * t,
-        tx: fl.from.tx + (fl.to.tx - fl.from.tx) * t,
-        ty: fl.from.ty + (fl.to.ty - fl.from.ty) * t,
-      }
-      apply()
-      if (t >= 1) flight.current = null
-      else again = true
-    }
     robots.current.forEach((r, i) => {
       if (!r.route) return
       const el = botRefs.current[i]
@@ -290,10 +344,26 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
         if (Math.abs(Math.sin(r.spot.face)) > 0.2) r.left = Math.sin(r.spot.face) < 0
         el?.setAttribute('data-act', 'work')
         // It reports what it did when it gets there.
-        if (!live.current.reduced && !live.current.selected) setSpeaker(i)
+        if (!live.current.reduced && !live.current.selected) setReport(i)
       } else again = true
       placeRobot(i)
     })
+    const fl = flight.current, target = followSpeaker()
+    if (fl) {
+      const to = target ?? fl.to
+      const t = live.current.reduced ? 1 : ease(clamp((now - fl.start) / 650, 0, 1))
+      view.current = {
+        z: fl.from.z + (to.z - fl.from.z) * t,
+        tx: fl.from.tx + (to.tx - fl.from.tx) * t,
+        ty: fl.from.ty + (to.ty - fl.from.ty) * t,
+      }
+      apply()
+      if (t >= 1) flight.current = null
+      else again = true
+    } else if (target) {
+      view.current = target
+      apply()
+    }
     placeSay()
     if (again) schedule()
   }
@@ -309,6 +379,11 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
     framing.current = () => viewOf(live.current.focus, live.current.here)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [world, viewOf])
+
+  useLayoutEffect(() => {
+    const to = fitSpeaker()
+    if (to) glide(to)
+  }, [featured, fitSpeaker, glide])
 
   // Somewhere new to work: walk there (or, for reduced motion, simply be there).
   const spotsKey = spots.map((s) => `${s.x},${s.z}`).join('|')
@@ -357,10 +432,9 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
   }, [reduced])
 
   // The bubbles take turns, among the robots you can see. Reduced motion: only the one whose card is open.
-  const chosen = selected?.kind === 'agent' ? selected.index : -1
   useEffect(() => {
     if (reduced || chosen >= 0) {
-      setSpeaker(chosen >= 0 ? chosen : null)
+      setReport(null)
       return
     }
     const timer = window.setInterval(() => {
@@ -372,7 +446,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
         const sy = Y * v.z + v.ty
         return sx > a.x + 30 && sx < a.x + a.w - 30 && sy > a.y + 70 && sy < a.y + a.h ? i : -1
       }).filter((i) => i >= 0)
-      setSpeaker((now) => {
+      setReport((now) => {
         if (!seen.length) return null
         const next = seen.find((i) => i > (now ?? -1))
         return next ?? seen[0]
@@ -487,12 +561,13 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
       area.current = a
       // After a drag or pinch, keep the same map point under the centre of the free space at the same zoom.
       const v = view.current
-      const to = contain(framing.current?.() ?? {
+      const to = fitSpeaker() ?? contain(framing.current?.() ?? {
         z: v.z, tx: v.tx + a.x - old.x + (a.w - old.w) / 2, ty: v.ty + a.y - old.y + (a.h - old.h) / 2,
       })
       if (flight.current) { flight.current.to = to; return }
       view.current = to
       apply()
+      placeSay()
     },
     flyTo(index) { flyTo(() => viewOf(index, live.current.here)) },
     zoom(factor) {
@@ -516,7 +591,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
     backTo(isle) { flyTo(() => viewOf(isle, live.current.here)) },
     focusSurface() { surfaceRef.current?.focus({ preventScroll: true }) },
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [world, viewOf, flyTo, toMap, apply])
+  }), [world, viewOf, flyTo, toMap, apply, fitSpeaker])
 
   // ---- What's drawn -----------------------------------------------------------------------------------------------
 
@@ -585,7 +660,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
   const sayNote = speaker === null ? null : notes[speaker]
 
   return (
-    <div className="isl-map keep-colors" ref={surfaceRef} tabIndex={0} data-island-map
+    <div className="isl-map island-lens keep-colors" ref={surfaceRef} tabIndex={0} data-island-map data-speaker={featured >= 0 || undefined}
       aria-label="Your cloud map with Hare and Turtle. Drag or use the arrow keys to look round, + and − to zoom. Tab to each step, island and agent."
       aria-describedby="isl-keys">
       <div className="isl-sky" aria-hidden="true">
@@ -600,8 +675,9 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
             const note = notes[i]
             return (
               <button key={a.key} type="button" ref={(el) => { botRefs.current[i] = el }} className="isl-bot" data-agent={a.key}
-                data-status={note?.status} data-act="work" aria-pressed={selected?.kind === 'agent' && selected.index === i}
-                aria-label={agentLabel(i, note)} title={`Talk to ${a.name}`} onClick={() => onMeet(i)} style={{ ['--paint' as string]: a.paint }}>
+                data-status={note?.status} data-act="work" aria-pressed={chosen === i} data-wave={greeting === i || undefined}
+                aria-label={agentLabel(i, note)} title={`Talk to ${a.name}`} onClick={() => onMeet(i)}
+                style={{ ['--paint' as string]: a.paint, zIndex: greeting === i ? Math.ceil(f.height) + 1 : 'var(--depth)' }}>
                 <MapRobot agent={i} paint={a.paint} />
                 {note?.status === 'done' && <span className="isl-bot-badge" data-badge="done"><Check size={11} strokeWidth={3.4} aria-hidden="true" /></span>}
                 {note?.status === 'waiting' && <span className="isl-bot-badge" data-badge="waiting" aria-hidden="true">!</span>}
@@ -649,9 +725,12 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
             )
           })}
           <div key={speaker ?? 'none'} className="isl-say" ref={sayRef} aria-hidden="true" hidden={!sayNote} data-speaker={speaker ?? undefined}
-            style={{ ['--paint' as string]: speaker === null ? undefined : ISLAND_AGENTS[speaker].paint }}
+            data-zoom={zoomed !== null && featured < 0 || undefined} style={{ ['--paint' as string]: speaker === null ? undefined : ISLAND_AGENTS[speaker].paint }}
             onClick={() => speaker !== null && onMeet(speaker)}>
-            {sayNote && speaker !== null && <><b>{ISLAND_AGENTS[speaker].name}</b><span>{sayNote.bubble}</span></>}
+            {sayNote && speaker !== null && <>
+              <b>{greeting === speaker ? <>Hi!<span> I’m {ISLAND_AGENTS[speaker].name}</span></> : ISLAND_AGENTS[speaker].name}</b>
+              <span>{sayNote.bubble}</span>
+            </>}
           </div>
         </div>
       </div>

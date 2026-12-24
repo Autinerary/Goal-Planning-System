@@ -362,11 +362,18 @@ body:has(.isl-stage[data-in-view]) :is(.path-launch, .crew-launch) { visibility:
 .isl-say[data-side="left"]::after { left: 100%; top: 50%; margin-top: -7px; width: 8px; height: 14px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .isl-say b { font: 700 .9rem/1.1 Georgia, 'Times New Roman', serif; }
 .isl-say[hidden] { display: none; }
+/* The native dialog already owns focus. Clear the annotations from the
+  portrait without moving the working robots or their sites. */
+body:has(dialog.crew-room[open]) .isl-map[data-speaker] :is(.isl-marks > :not(.isl-say), .isl-bot:not([aria-pressed="true"])) { visibility: hidden; }
+.isl-say:is([data-brief], [data-zoom]) { padding: .25em .7em; }
+.isl-say:is([data-brief], [data-zoom]) b { font-size: 1rem; }
+.isl-say:is([data-brief], [data-zoom]) span { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-reduce-motion="on"]) .isl-bot[data-act="walk"] .isl-robot-body { animation: isl-hop .3s ease-in-out infinite alternate; }
   html:not([data-reduce-motion="on"]) .isl-bot[data-act="walk"] .isl-leg-l { animation: isl-step .3s ease-in-out infinite alternate; }
   html:not([data-reduce-motion="on"]) .isl-bot[data-act="walk"] .isl-leg-r { animation: isl-step .3s ease-in-out infinite alternate-reverse; }
+  html:not([data-reduce-motion="on"]) .isl-bot[data-wave] .isl-greeting-arm { animation: isl-wave 1.8s ease-in-out; transform-box: fill-box; transform-origin: 100% 0; }
   html:not([data-reduce-motion="on"]) .isl-bot[data-act="work"][data-status="done"] .isl-tool { animation: isl-work 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
   html:not([data-reduce-motion="on"]) .isl-bot[data-act="work"][data-status="waiting"] .isl-robot-body { animation: isl-look 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
   html:not([data-reduce-motion="on"]) .isl-bot .isl-eyes { animation: isl-blink 4.8s infinite; transform-box: fill-box; transform-origin: center; }
@@ -375,6 +382,11 @@ body:has(.isl-stage[data-in-view]) :is(.path-launch, .crew-launch) { visibility:
   html:not([data-reduce-motion="on"]) .isl-say { animation: isl-pop .22s ease-out; }
 }
 @keyframes isl-hop { to { transform: translateY(-2.6px); } }
+@keyframes isl-wave {
+  0%, 100% { transform: rotate(0); }
+  22%, 48%, 74% { transform: rotate(117deg); }
+  35%, 61% { transform: rotate(78deg); }
+}
 @keyframes isl-step { to { transform: translateY(-2.2px); } }
 @keyframes isl-work { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-14deg); } 62% { transform: rotate(10deg); } }
 @keyframes isl-look { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
@@ -480,7 +492,9 @@ body:has(.isl-stage[data-in-view]) :is(.path-launch, .crew-launch) { visibility:
 @media (height < 38rem) {
   body:has(.isl-stage) .trail-nav { position: relative; }
   .isl-stage, .isl-stage :where(a, button, [tabindex]) { scroll-margin-block: 8px; }
-  .isl-stage { height: max(496px, 100svh - 16px); }
+  /* Let the portrait fill the space the nav vacated. The camera still
+     measures any part of the nav that remains visible. */
+  .isl-stage { height: max(496px, 100svh - 16px); --portrait-top: 0px; }
 }
 /* In landscape the step fits beside the drawing instead of leaving a thin strip above it. */
 @media (height < 31rem) {

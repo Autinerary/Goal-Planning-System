@@ -126,9 +126,9 @@
 
 /* On desktop the crew talks beside the island, never behind a full-screen
    page change. Native dialog supplies the focus boundary and Escape. */
-body:has(dialog.crew-room[open]) { overflow: hidden; }
+body:has(dialog.crew-room[open]) { overflow: hidden; --crew-width: min(28rem, 43vw); }
 dialog.crew-room {
-  position: fixed; inset: 0 0 var(--crew-bottom, 0); width: min(28rem, 43vw); max-width: none;
+  position: fixed; inset: 0 0 var(--crew-bottom, 0); width: var(--crew-width); max-width: none;
   height: min(50rem, calc(100dvh - 2rem)); max-height: var(--crew-vh, 100dvh); margin: auto 1rem auto auto;
   box-shadow: 0 .25rem 0 #1a372c33, 0 1.2rem 4rem #0e252f47;
 }
@@ -192,6 +192,7 @@ dialog.crew-room::backdrop { background: #112b3929; }
   .crew-head img { display: none; }
   .crew-head { gap: .25rem; }
   .crew-head h2 { font-size: 1rem; }
+  .crew-scroll { padding-block: .25rem; }
   .crew-head, .crew-room footer { padding: 4px .35rem; }
   .crew-room .crew-switch { margin-top: 4px; gap: .35rem; }
   .crew-room .crew-switch select, .crew-room .crew-composer textarea { padding: 3px .3rem; }
@@ -210,9 +211,49 @@ dialog.crew-room::backdrop { background: #112b3929; }
 .island-title > :first-child { flex: 1 1 10rem; }
 .island-title strong { font-size: 1.125rem; }
 .island-water { display: grid; position: relative; min-width: 0; height: clamp(16rem, 43dvh, 32rem); isolation: isolate; border-radius: 1.2rem; background: linear-gradient(#96d4ff, #e4f3ff 48%, #b2baf0); }
+.island-lens { position: absolute; inset: 0; border-radius: inherit; }
 .island-water canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; border-radius: inherit; }
 .island-water canvas.dragging { cursor: grabbing; }
 .island-water span { align-self: center; justify-self: center; z-index: 1; }
+/* A projected speech bubble in Path and Races. The dialog has the accessible greeting. */
+.island-hello {
+  position: absolute; width: max-content; white-space: nowrap; pointer-events: none; z-index: 2; transform-origin: 50% 100%;
+  padding: .36em .94em; border-radius: 2em; border: 2px solid #263667; color: #20305d; background: #fffef5;
+  font-size: clamp(1rem, 2.8vmin, 1.55rem); font-weight: 800; line-height: 1.15; box-shadow: 0 4px 0 #3c317739, 0 8px 18px #3c31772b;
+}
+.island-hello::after {
+  content: ''; position: absolute; top: 100%; left: clamp(13px, 50% + var(--tip-shift, 0px), 100% - 13px); width: 13px; height: 13px; background: inherit;
+  border: solid #263667; border-width: 0 2px 2px 0; transform: translate(-50%, -48%) rotate(45deg);
+}
+.island-hello[data-below]::after { top: 0; transform: translate(-50%, -52%) rotate(225deg); }
+.island-hello[data-beside]::after { top: 50%; left: 0; transform: translate(-52%, -50%) rotate(135deg); }
+.island-hello[data-left]::after { left: 100%; transform: translate(-48%, -50%) rotate(-45deg); }
+/* Lift the same drawing beside or above chat. Its original slot
+   stays in the page, so neither opening nor closing a visit scrolls the map.
+   Reviews, a software keyboard and short screens keep the full chat height. */
+@media (width > 56rem) and (min-height: 34rem) {
+  body:has(dialog.crew-room[open][data-chat]:not([data-compact])) :is(.island-water,.isl-stage):has(.island-lens[data-speaker][data-docked]) { z-index: 38; }
+  body:has(dialog.crew-room[open][data-chat]:not([data-compact])) .island-lens[data-speaker][data-docked] {
+    position: fixed; inset: calc(var(--nav-h, 4rem) + 1rem) calc(var(--crew-width) + 2rem) 1rem 1rem;
+    z-index: 6; overflow: hidden; pointer-events: none; border-radius: 1.5rem; box-shadow: 0 8px 24px #112b3940;
+  }
+}
+@media (max-width: 56rem) and (min-height: 34rem) {
+  body:has(dialog.crew-room[open][data-chat]:not([data-compact])):has(.island-lens[data-speaker]) {
+    /* Even at 200% text, leave the header, a usable scroll area and both rows of controls. */
+    --crew-portrait: min(clamp(168px, 25dvh, 20rem), max(0px, 100dvh - var(--nav-h, 4rem) - 230px));
+  }
+  body:has(.island-lens[data-speaker]) dialog.crew-room[open][data-chat]:not([data-compact]) {
+    height: max(230px, 100dvh - var(--nav-h, 4rem) - var(--crew-portrait));
+  }
+  body:has(dialog.crew-room[open][data-chat]:not([data-compact])) :is(.island-water,.isl-stage):has(.island-lens[data-speaker]) { z-index: 38; }
+  body:has(dialog.crew-room[open][data-chat]:not([data-compact])) .island-lens[data-speaker] {
+    position: fixed; inset: var(--portrait-top, var(--nav-h, 4rem)) 0 auto; z-index: 6; margin-inline: auto;
+    bottom: calc(100dvh - var(--nav-h, 4rem) - var(--crew-portrait) - 1.5rem);
+    width: min(100%, 34rem); border-radius: 0; pointer-events: none;
+  }
+  .island-lens[data-speaker] .island-hello { padding-block: .2em; }
+}
 .island-controls { justify-content: flex-end; gap: .4rem; }
 .island-controls button { padding: .25rem; }
 .island-controls button:first-child { margin-right: auto; padding-inline: .7rem; }

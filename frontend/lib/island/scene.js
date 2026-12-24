@@ -258,7 +258,7 @@ export class Cove {
       this.party.reset()
       this.journey=null
     } else {
-      this.journey={path,index:0,start:performance.now(),duration:clamp(path.length*36,135,2100)}
+      this.journey={path,index:0,start:performance.now(),duration:clamp(path.length*60,220,3500)}
     }
     this.schedule()
   }
@@ -299,9 +299,7 @@ export class Cove {
       this.heading=step.heading
       if(step.done) this.journey=null
     } else if(this.keys.size) this.advance(delta)
-    const hopping=(this.journey || this.keys.size) && !this.reduced
-    const hop=hopping ? .085*Math.abs(Math.sin(now*.016)) : 0
-    this.party.place(this.paths,this.foot,this.heading,hop,free)
+    this.party.place(this.paths,this.foot,this.heading,this.paused || this.reduced ? 0 : delta,free)
     if(this.reveal) {
       const t=clamp((now-this.reveal.start)/430,0,1)
       this.reveal.mesh.scale.y=1-this.reveal.amount*(1-t)**3
@@ -311,10 +309,10 @@ export class Cove {
   draw(now) {
     if(!this.visible || !this.fit) return
     this.tick(now)
-    this.aim()
+    this.aim(now)
     this.renderer.render(this.scene,this.camera)
     this.ui.onPins(this.pins())
-    if(this.keys.size || this.journey || this.reveal) this.schedule()
+    if(this.keys.size || this.journey || this.party.moving || this.reveal) this.schedule()
   }
   schedule() {
     if(this.frameId || !this.visible) return

@@ -11,7 +11,9 @@ import * as THREE from 'three'
 import { Kit, clamp, dice, vec, type P3 } from './kit'
 import { cloudBank, cloudNine, court, footbridge, gem, pier } from './scenery'
 import { BUILT_HEIGHT, built, currentSite, foundation, prop, site } from './buildings'
-import { robot } from './robots'
+import { robot } from '../island/robot.js'
+import { projectedBounds, turnToward } from '../island/motion.js'
+import { BotVisit } from '../island/visit.js'
 import { cloudSky } from '../island/sky.js'
 import { hare } from '../island/landmarks.js'
 import { beside, TrailParty } from '../island/party.js'
@@ -19,7 +21,7 @@ import { bush, cloudIsland, cloudTree, flowers, sunPath } from '../island/clouds
 import { Footpaths, type Obstacle, type Point } from './walking'
 import { GRASS_Y, cloudNineLit, coastShape, inland, isleAt, type World } from '../island/world'
 import { decor, obstacles as mapObstacles } from '../island/flat'
-import { along, crewRoute, routeLength, walkSeconds, type Spot } from '../island/crew'
+import { along, crewRoute, frontOf, routeLength, walkSeconds, type Spot } from '../island/crew'
 import type { StoneState } from '../steppingStones'
 
 /** Buildings, people and robots are drawn smaller than the prototype's, so six steps fit round an island. */
@@ -34,6 +36,7 @@ export interface Pins { sites: ScreenPoint[]; bots: ScreenPoint[]; isles: Screen
 export type Near = { kind: 'site' | 'bot'; index: number } | null
 
 export interface SceneUI {
+  hello?: HTMLElement | null
   /** The current browser and app preferences, including changes during travel. */
   reduceMotion(): boolean
   onPins(pins: Pins): void
@@ -108,7 +111,8 @@ export class IslandScene {
   private land: THREE.Mesh[] = []
   private siteMeshes: Record<StoneState, THREE.Mesh>[] = []
   private states: StoneState[]
-  private bots: THREE.Mesh[] = []
+  private bots: ReturnType<typeof robot>[] = []
+  private visit: BotVisit
   /** Where each robot is going and how far it has got (lib/island/crew.ts); null route when it's there. */
   private crew: { x: number; z: number; route: Point[] | null; length: number; start: number; duration: number; spot: Spot }[] = []
   private party: TrailParty
@@ -127,6 +131,7 @@ export class IslandScene {
     this.canvas = canvas
     this.world = world
     this.ui = ui
+    this.visit = new BotVisit(ui.hello)
     this.states = [...states]
     this.focus = world.focus
     this.renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true })
@@ -365,13 +370,12 @@ export class IslandScene {
   /** Project the actual silhouettes' bounds, including turns, hops and zoom. No pixel-sized guesses for Walk. */
   private keepClear(): Area[] {
     const clip = new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
-    const transform = new THREE.Matrix4()
     const box = new THREE.Box3()
     const areas: Area[] = []
+    if (this.visit.bubble) areas.push(this.visit.bubble)
     for (const mesh of [...this.party.members, ...this.bots, this.destination.digit]) {
       if (!mesh.visible) continue
-      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
-      box.copy(mesh.geometry.boundingBox!).applyMatrix4(transform.multiplyMatrices(clip, mesh.matrixWorld))
+      projectedBounds(mesh, clip, box)
       const { min, max } = box
       if (min.z > 1 || max.z < -1 || min.x > 1 || max.x < -1 || min.y > 1 || max.y < -1) continue
       areas.push({ x: (1 + min.x) * this.w / 2 - 2, y: (1 - max.y) * this.h / 2 - 2,
@@ -422,7 +426,7 @@ export class IslandScene {
   /** Show an island: the camera flies there in the overview (or jumps, for reduced motion). */
   flyTo(index: number) {
     if (index === this.focus || !this.world.isles[index]) return
-    if (!this.following && !this.reduced && this.w) {
+    if (!this.following && !this.visit.focused && !this.reduced && this.w) {
       const fit = this.fitFor(this.focus)
       this.flight = { from: { target: (this.targets.get(this.focus) as THREE.Vector3).clone(), fit }, start: performance.now() }
     }
@@ -496,12 +500,15 @@ export class IslandScene {
     c.route = null
     c.x = x
     c.z = z
-    this.bots[i].position.set(x, this.ground(x, z) + 0.143, z)
-    this.bots[i].rotation.y = face
+    const bot = this.bots[i]
+    bot.position.set(x, this.ground(x, z) + 0.143, z)
+    bot.rotation.y = face
+    bot.gait.advance(0, 0)
+    bot.pose()
     this.renderer.shadowMap.needsUpdate = true
   }
 
-  private moveCrew(now: number): boolean {
+  private moveCrew(now: number, delta: number): boolean {
     let walking = false
     this.crew.forEach((c, i) => {
       if (!c.route) return
@@ -512,10 +519,15 @@ export class IslandScene {
       const bot = this.bots[i]
       const t = clamp((now - c.start) / c.duration, 0, 1)
       const { at, heading } = along(c.route, t * c.length)
+      const distance = Math.hypot(at[0] - c.x, at[2] - c.z) / ROBOT_SCALE
+      const arriving = c.start + c.duration - now < 125
+      bot.gait.advance(arriving ? 0 : distance, delta)
       c.x = at[0]
       c.z = at[2]
-      bot.position.set(at[0], at[1] + 0.143 + 0.06 * Math.abs(Math.sin(now * 0.018 + i)), at[2])
-      bot.rotation.y = heading
+      // Step off the station instead of sliding along on top of it.
+      bot.position.set(at[0], at[1] + 0.143 * (1 - bot.gait.weight), at[2])
+      bot.rotation.y = turnToward(bot.rotation.y, arriving ? c.spot.face : heading, delta)
+      bot.pose()
     })
     return walking
   }
@@ -548,7 +560,7 @@ export class IslandScene {
       this.trackFocus()
       then?.()
     } else {
-      this.journey = { path: route, index: 0, start: performance.now(), duration: clamp(route.length * 36, 135, 3200), then, isle }
+      this.journey = { path: route, index: 0, start: performance.now(), duration: clamp(route.length * 65, 220, 4600), then, isle }
     }
     this.schedule()
   }
@@ -569,7 +581,32 @@ export class IslandScene {
     this.schedule()
   }
 
-  zoom(factor: number) {
+  /** Look squarely at the work row, even when four agents share a step. */
+  feature(index: number) {
+    const bot = this.bots[index]
+    if (!bot && !this.visit.focused) return
+    const spot = this.crew[index]?.spot
+    const row = spot && spot.site !== null ? frontOf(this.world, spot.site) : null
+    const angle = row ? Math.atan2(row.ux, row.uz) : (spot?.face ?? 0) + 0.38
+    // A neighbouring roof can extend through the work row. Keep the island
+    // itself, but move foreground plots and branches out of the portrait lens.
+    const plots = row ? this.siteMeshes.flatMap((group, i) => {
+      const site = this.world.sites[i]
+      const depth = (site.x - spot.x) * row.ux + (site.z - spot.z) * row.uz
+      return depth > -0.5 ? Object.values(group) : []
+    }) : []
+    this.visit.focus(bot, this, angle, 0.25, plots)
+    // Clip nearby foliage, leaving enough ground under the robot's feet.
+    if (bot) this.visit.near = 4 * ROBOT_SCALE
+    this.flight = null
+    this.schedule()
+  }
+
+  zoom(factor: number, x?: number, y?: number) {
+    if (factor > 1 && !this.paused && !this.visit.playing && x !== undefined && y !== undefined) {
+      const index = this.pick(x, y)?.object.userData.bot
+      if (index !== undefined) this.visit.wave(this.bots[index])
+    }
     this.scale = clamp(this.scale * factor, 0.45, this.following ? 1.74 : 2.65)
     this.schedule()
   }
@@ -582,13 +619,17 @@ export class IslandScene {
     this.schedule()
   }
 
-  /** A tap: an agent, a step or somewhere to walk to. */
-  tap(x: number, y: number) {
-    if (this.paused) return
+  private pick(x: number, y: number) {
     const ray = new THREE.Raycaster()
     ray.setFromCamera(new THREE.Vector2((x * 2) / this.w - 1, 1 - (y * 2) / this.h), this.camera)
     const shown = this.siteMeshes.flatMap((m) => STATES.map((s) => m[s]).filter((mesh) => mesh.visible))
-    const [hit] = ray.intersectObjects([...this.bots, ...shown, ...this.land], false)
+    return ray.intersectObjects([...this.bots, ...shown, ...this.land], true).find((h) => h.object.visible)
+  }
+
+  /** A tap: an agent, a step or somewhere to walk to. */
+  tap(x: number, y: number) {
+    if (this.paused) return
+    const hit = this.pick(x, y)
     if (!hit) return
     const { bot, site } = hit.object.userData as { bot?: number; site?: number }
     if (bot !== undefined) {
@@ -660,9 +701,7 @@ export class IslandScene {
     this.reveals = []
   }
 
-  private tick(now: number) {
-    const delta = this.lastTime ? clamp((now - this.lastTime) * 0.001, 0, 0.046) : 0
-    this.lastTime = now
+  private tick(now: number, delta: number) {
     const free = (x: number, z: number) => this.crew.every((bot) => Math.hypot(bot.x - x, bot.z - z) > 0.8)
     if (this.journey) {
       const { then, isle } = this.journey
@@ -679,9 +718,7 @@ export class IslandScene {
       this.advance(delta)
       this.trackFocus()
     }
-    const hopping = (this.journey || this.keys.size) && !this.reduced
-    const hop = hopping ? 0.065 * Math.abs(Math.sin(now * 0.016)) : 0
-    this.party.place(this.paths, this.foot, this.heading, hop, free)
+    this.party.place(this.paths, this.foot, this.heading, this.paused || this.reduced ? 0 : delta, free)
     for (const [index, bank] of this.mist) {
       const isle = this.world.isles[index]
       const distance = Math.hypot((this.foot[0] - isle.x) / isle.rx, (this.foot[2] - isle.z) / isle.rz)
@@ -700,12 +737,15 @@ export class IslandScene {
 
   private draw(now: number) {
     if (!this.visible || !this.w) return
-    const walking = this.moveCrew(now)
-    this.tick(now)
-    this.aim()
+    const delta = this.lastTime ? clamp((now - this.lastTime) * 0.001, 0, 0.046) : 0
+    this.lastTime = now
+    const walking = this.moveCrew(now, delta)
+    this.tick(now, delta)
+    if (!this.visit.focused) this.aim()
+    const greeting = this.visit.draw(this, now)
     this.renderer.render(this.scene, this.camera)
     this.ui.onPins(this.pins())
-    if (this.keys.size || this.journey || this.reveals.length || this.flight || walking) this.schedule()
+    if (this.keys.size || this.journey || this.party.moving || this.reveals.length || this.flight || walking || greeting) this.schedule()
   }
 
   schedule() {
@@ -724,6 +764,7 @@ export class IslandScene {
 
   dispose() {
     this.visible = false
+    this.visit.clear()
     cancelAnimationFrame(this.frameId)
     this.scene.traverse((piece) => {
       const mesh = piece as THREE.Mesh

@@ -186,7 +186,8 @@ function draw({animate='',focus=false,notice=''}={}) {
   sheet.scrollTop=0
   refreshArtwork(animate)
   if(world) {
-    world.featured=agent
+    world.feature(spatial?agent:-1)
+    if(!spatial) world.visit.clear()
     world.update({answers:path.buildings,paused,company,hasPlan:!!plan},spatial,!!animate)
     layout()
   }
@@ -231,7 +232,6 @@ function meet(i) {
   hint('')
   agent=i
   open=true
-  world?.setFollow(false)
   draw({focus:true})
 }
 function changeMode(next) {
@@ -440,7 +440,7 @@ function init() {
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'default'})
   if(!gl) return fallback()
   listeners=new AbortController()
-  const ui={onVisit:visit,onPins:locate,onFollow:follow,meet,onError:fallback,
+  const ui={onVisit:visit,onPins:locate,onFollow:follow,meet,onError:fallback,hello:$('wave'),
     onHelp:text=>hint(text.startsWith('Save your route')?'Finish step 2 to build the bridge.':text),
     close,isOpen:()=>open}
   world=new CrewCove(canvas,gl,ui)

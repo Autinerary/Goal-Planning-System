@@ -90,12 +90,16 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
       const bottom = Math.max(0, innerHeight - height - (viewport?.offsetTop || 0))
       panel.style.setProperty('--crew-vh', `${height}px`)
       panel.style.setProperty('--crew-bottom', `${bottom}px`)
+      panel.toggleAttribute('data-compact', height < innerHeight - 32 || (viewport?.scale ?? 1) !== 1)
       window.dispatchEvent(new Event('hurtle:crew-layout'))
     }
+    const observer = new ResizeObserver(layout)
+    observer.observe(panel)
     viewport?.addEventListener('resize', layout)
     viewport?.addEventListener('scroll', layout)
     layout()
     return () => {
+      observer.disconnect()
       viewport?.removeEventListener('resize', layout)
       viewport?.removeEventListener('scroll', layout)
       panel.close()
@@ -108,7 +112,13 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
     if (draftKind || board) {
       log.current?.scrollTo(0, 0)
       log.current?.querySelector<HTMLElement>('input:not([disabled]),textarea:not([disabled]),button:not([disabled])')?.focus({ preventScroll: true })
-    } else if (!busy) field.current?.focus({ preventScroll: true })
+    } else if (!busy) {
+      // Don't raise the phone keyboard over a greeting. Keep native dialog
+      // focus until the user taps the composer, not on every crew switch.
+      const panel = dialog.current
+      if (panel && matchMedia('(pointer: coarse)').matches && getComputedStyle(panel).getPropertyValue('--crew-portrait')) return
+      field.current?.focus({ preventScroll: true })
+    }
   }, [id, shown, draftKind, board, busy])
   useEffect(() => {
     if (shown && !draft && !board && log.current) log.current.scrollTop = messages.length ? log.current.scrollHeight : 0
@@ -262,8 +272,11 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
             <button type="button" disabled={!!busy} onClick={() => act('path')}>{stepTitle || 'Choose a step'} <b>Change</b></button>
           </div>}
           <div role="log" aria-label={`${bot.name} conversation`} aria-live="polite" aria-relevant="additions text">
-            {crew.settingsUnknown ? <p className="crew-bubble">I couldn’t check your chat settings. The planning controls still work. <button type="button" onClick={crew.checkSettings}>Check settings again</button></p>
-              : <p className="crew-bubble">{manual ? 'AI chat is off. You can still use these controls.' : welcome[id]}</p>}
+            <p className="crew-bubble">
+              <strong>Hi! I’m {bot.name}.</strong>{' '}
+              {crew.settingsUnknown ? <>I couldn’t check your chat settings. The planning controls still work. <button type="button" onClick={crew.checkSettings}>Check settings again</button></>
+                : manual ? 'AI chat is off. You can still use these controls.' : welcome[id]}
+            </p>
             {messages.map((m, i) => <div key={i} className="crew-turn">
               <p className={`crew-bubble ${m.role === 'user' ? 'crew-mine' : m.receipt ? 'crew-receipt' : ''}`} data-no-i18n="true">
                 <span className="sr-only">{m.role === 'user' ? 'You' : m.receipt ? 'Hurtle' : bot.name}: </span>
@@ -298,6 +311,6 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
     </footer>}
   </>
   return full ? <section className="crew-room crew-full" aria-labelledby="crew-name">{body}</section>
-    : <dialog ref={dialog} className="crew-room" aria-labelledby="crew-name" onCancel={e => { e.preventDefault(); crew.close() }}
+    : <dialog ref={dialog} className="crew-room" data-chat={!draft && !board || undefined} aria-labelledby="crew-name" onCancel={e => { e.preventDefault(); crew.close() }}
         onClick={e => { if (e.target === dialog.current) crew.close() }}>{body}</dialog>
 }

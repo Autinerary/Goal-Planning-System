@@ -103,8 +103,8 @@ function checkView(foot) {
   cove.foot = foot
   cove.aim()
   const p = new Vector3()
-  for (const mesh of members) {
-    mesh.updateMatrixWorld()
+  for (const actor of members) actor.traverseVisible(mesh => {
+    if (!mesh.isMesh) return
     const vertices = mesh.geometry.attributes.position
     for (let i = 0; i < vertices.count; i++) {
       p.fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrixWorld).project(cove.camera)
@@ -113,7 +113,7 @@ function checkView(foot) {
         assert.fail(`${mesh.name} leaves Walk view at ${foot}`)
       }
     }
-  }
+  })
 }
 
 function roundTrip(group, ground, start, end, clear, checkFrame) {
@@ -159,11 +159,13 @@ function roundTrip(group, ground, start, end, clear, checkFrame) {
     const index = journey.index
     const step = group.walk(ground, journey, frame * 250, false, clear)
     assert.ok(journey.index > index && journey.index - index <= 2 * group.scale, 'bounded catch-up')
-    group.place(ground, step.foot, step.heading, 0, clear)
+    group.place(ground, step.foot, step.heading, 1 / 30, clear)
     checkFrame?.(step.foot)
     members.forEach((m, i) => {
       const { x, y, z } = m.position
-      assert.ok(m.visible && Math.abs(y - ground.height(x, z)) < 1e-5 && (!i || clear(x, z)))
+      const hop = m === group.hare ? .085 * group.scale * Math.abs(group.strides[i].lift) : 0
+      assert.ok(m.visible && Math.abs(y - hop - ground.height(x, z)) < 1e-5 && (!i || clear(x, z)))
+      assert.ok(Math.abs(group.shadows[i].position.y - ground.height(x, z) - .027) < 1e-5)
       assert.ok(m.position.distanceTo(before[i]) <= 1.25 * group.scale, `slow frame: ${m.name}`)
       assert.equal(m.geometry, geometry[i])
       for (const other of members.slice(0, i)) assert.ok(m.position.distanceTo(other.position) > 0.89 * group.scale)
