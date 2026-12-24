@@ -1,6 +1,7 @@
 // Island solids. Batch by moving part, not by polygon or colour: a whole
 // grove, or one of the interchangeable buildings, takes a single draw call.
 import * as T from 'three'
+import {puffGeometry} from './clouds.js'
 
 export const TAU = Math.PI * 2
 export const clamp = T.MathUtils.clamp
@@ -49,6 +50,9 @@ export class Kit {
   ball(x,y,z,rx,ry,rz,col,roll=0,tip=0) {
     this.solid(sphere,col,transform(x,y,z,rotation(tip,0,roll),rx,ry,rz))
   }
+  puff(x,y,z,rx,ry,rz,col,yaw=0) {
+    this.solid(form('puff',puffGeometry),col,transform(x,y,z,rotation(0,yaw),rx,ry,rz))
+  }
   drum(x,y,z,top,bottom,height,col,n=16,yaw=0) {
     this.solid(cylinder(top/bottom,n),col,transform(x,y,z,rotation(0,yaw),bottom,height,bottom))
   }
@@ -76,14 +80,15 @@ export class Kit {
     const size = this.parts.reduce((n,part)=>n+part.geometry.attributes.position.count*3,0)
     const positions = new Float32Array(size), normals = new Float32Array(size), colours = new Float32Array(size)
     let offset = 0
-    const point = vec(0,0,0), normal = new T.Matrix3()
+    const point = vec(0,0,0), normal = new T.Matrix3(), tint = new T.Color()
     for (const {geometry,paint,matrix} of this.parts) {
       const attrs = geometry.attributes
       normal.getNormalMatrix(matrix)
       for (let i=0;i<attrs.position.count;i++) {
         point.fromBufferAttribute(attrs.position,i).applyMatrix4(matrix).toArray(positions,offset)
         point.fromBufferAttribute(attrs.normal,i).applyNormalMatrix(normal).toArray(normals,offset)
-        paint.toArray(colours,offset)
+        if (attrs.color) tint.fromBufferAttribute(attrs.color,i).multiply(paint).toArray(colours,offset)
+        else paint.toArray(colours,offset)
         offset += 3
       }
     }

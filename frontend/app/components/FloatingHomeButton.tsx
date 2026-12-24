@@ -29,7 +29,7 @@ export default function FloatingHomeButton() {
   if (HIDE_ON.some((p) => pathname === p || pathname.startsWith(p + '/'))) return null
 
   return (
-    <div className="fixed bottom-5 left-5 z-40 group">
+    <div className="path-launch fixed bottom-5 left-5 z-40 group">
       <Link
         href="/path"
         aria-label="Go to your Path"

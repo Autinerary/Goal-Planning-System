@@ -1,7 +1,7 @@
 /**
  * Your island in 3D (Races > Island; app/races/IslandView.tsx): the team's Hurtle 3D prototype
  * (public/preview/hurtle-3d.html) drawing a real plan. lib/island/world.ts says where everything goes; this draws it,
- * walks the hare about and tells the page where on screen each step, agent and island is, so the page can put real
+ * walks you, Hare and Turtle about and tells the page where on screen each step, agent and island is, so the page can put real
  * buttons there.
  *
  * As in the prototype: frames are drawn only when something moves (no render loop), nothing is fetched, and people
@@ -9,27 +9,33 @@
  */
 import * as THREE from 'three'
 import { Kit, clamp, dice, vec, type P3 } from './kit'
-import { bluff, bush, cloudBank, court, flowers, footbridge, gem, path, pier, pine, sailboat, skerry, tree } from './scenery'
-import { BUILT_HEIGHT, PROP_RADIUS, built, currentSite, foundation, hare, lighthouse, prop, site } from './buildings'
+import { cloudBank, cloudNine, court, footbridge, gem, pier } from './scenery'
+import { BUILT_HEIGHT, built, currentSite, foundation, prop, site } from './buildings'
 import { robot } from './robots'
-import { ocean } from './sea'
+import { cloudSky } from '../island/sky.js'
+import { hare } from '../island/landmarks.js'
+import { beside, TrailParty } from '../island/party.js'
+import { bush, cloudIsland, cloudTree, flowers, sunPath } from '../island/clouds.js'
 import { Footpaths, type Obstacle, type Point } from './walking'
-import { GRASS_Y, inland, isleAt, type Isle, type World } from '../island/world'
+import { GRASS_Y, cloudNineLit, coastShape, inland, isleAt, type World } from '../island/world'
+import { decor, obstacles as mapObstacles } from '../island/flat'
 import { along, crewRoute, routeLength, walkSeconds, type Spot } from '../island/crew'
 import type { StoneState } from '../steppingStones'
 
 /** Buildings, people and robots are drawn smaller than the prototype's, so six steps fit round an island. */
 export const SITE_SCALE = 0.68
-const HARE_SCALE = 0.66
+const PARTY_SCALE = 0.75
 const ROBOT_SCALE = 0.8
 const ORBIT = 26
 
 export interface Area { x: number; y: number; w: number; h: number }
 export interface ScreenPoint { x: number; y: number; front: boolean; isle?: number }
-export interface Pins { sites: ScreenPoint[]; bots: ScreenPoint[]; isles: ScreenPoint[] }
+export interface Pins { sites: ScreenPoint[]; bots: ScreenPoint[]; isles: ScreenPoint[]; player: ScreenPoint; keepClear: Area[] }
 export type Near = { kind: 'site' | 'bot'; index: number } | null
 
 export interface SceneUI {
+  /** The current browser and app preferences, including changes during travel. */
+  reduceMotion(): boolean
   onPins(pins: Pins): void
   onVisitSite(site: number): void
   onMeet(agent: number): void
@@ -61,7 +67,7 @@ function frameView(r: Area, envelope: P3[], target: THREE.Vector3): Fit {
   }
   const size = box.getSize(new THREE.Vector2())
   const mid = box.getCenter(new THREE.Vector2())
-  // Room round the island for the sea, the sky and the next islands, as in the team's prototype.
+  // Room round the island for the sky and the next islands.
   const focal = Math.min((0.82 * r.w) / size.x, (0.8 * r.h) / size.y)
   return { yaw, pitch, focal, cx: r.x + r.w / 2 - mid.x * focal, cy: r.y + r.h * 0.55 - mid.y * focal }
 }
@@ -82,7 +88,7 @@ export class IslandScene {
   world: World
   ui: SceneUI
   paths: Footpaths
-  reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+  private get reduced() { return this.ui.reduceMotion() }
   visible = true
   paused = false
   w = 0
@@ -105,15 +111,15 @@ export class IslandScene {
   private bots: THREE.Mesh[] = []
   /** Where each robot is going and how far it has got (lib/island/crew.ts); null route when it's there. */
   private crew: { x: number; z: number; route: Point[] | null; length: number; start: number; duration: number; spot: Spot }[] = []
-  private hero: THREE.Mesh
-  private shadow: THREE.Mesh
+  private party: TrailParty
   private sun: THREE.DirectionalLight
-  private beacon: THREE.Mesh | null = null
+  private readonly destination = cloudNine()
+  private readonly mist = new Map<number, ReturnType<typeof cloudBank>>()
   private fits = new Map<number, Fit>()
   private targets = new Map<number, THREE.Vector3>()
   private flight: { from: { target: THREE.Vector3; fit: Fit }; start: number } | null = null
-  /** A walk under way; `isle` is where it's going when the page sent the hare there (the camera is already there). */
-  private journey: { path: Point[]; start: number; duration: number; then?: () => void; isle?: number } | null = null
+  /** A walk under way; `isle` is where the page sent the party (the camera is already there). */
+  private journey: { path: Point[]; index: number; start: number; duration: number; then?: () => void; isle?: number } | null = null
   private reveals: { mesh: THREE.Mesh; start: number }[] = []
   private near: Near = null
 
@@ -127,13 +133,12 @@ export class IslandScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.debug.onShaderError = () => { throw new Error('Could not draw the island on this device') }
     this.sun = this.setSun()
-    ocean(this.scene, world)
+    cloudSky(this.scene, world.bounds, world.isles)
     const obstacles = this.build()
     this.paths = new Footpaths(world, obstacles)
-    this.hero = hare()
-    this.hero.scale.setScalar(HARE_SCALE)
-    this.scene.add(this.hero)
-    this.shadow = this.footprint()
+    const guide = hare(this.scene)
+    guide.folded.visible = world.sites.length > 0
+    this.party = new TrailParty(this.scene, guide.body, PARTY_SCALE)
     const { spawn } = world
     this.foot = [spawn.x, this.ground(spawn.x, spawn.z), spawn.z]
     this.heading = spawn.heading
@@ -143,8 +148,8 @@ export class IslandScene {
   // ---- Building the world -----------------------------------------------------------------------------------------
 
   private setSun() {
-    this.scene.add(new THREE.HemisphereLight(0xdaf4ff, 0xffd8be, 1.68))
-    const sun = new THREE.DirectionalLight(0xfff0d2, 2.37)
+    this.scene.add(new THREE.HemisphereLight(0xeff7ff, 0xc0b5fe, 1.5))
+    const sun = new THREE.DirectionalLight(0xfff2e7, 1.82)
     sun.castShadow = true
     const shadow = sun.shadow
     shadow.mapSize.set(2048, 2048)
@@ -153,7 +158,7 @@ export class IslandScene {
     shadow.bias = -0.00023
     shadow.normalBias = 0.026
     shadow.radius = 2.6
-    const rim = new THREE.DirectionalLight(0xc5eeff, 1.05)
+    const rim = new THREE.DirectionalLight(0xcadfff, 0.86)
     rim.position.set(7, 6, -14)
     this.scene.add(sun, sun.target, rim)
     this.renderer.shadowMap.type = THREE.PCFShadowMap
@@ -172,16 +177,6 @@ export class IslandScene {
     this.renderer.shadowMap.needsUpdate = true
   }
 
-  private footprint() {
-    const mesh = new THREE.Mesh(new THREE.CircleGeometry(0.557 * HARE_SCALE / 0.87, 24), new THREE.MeshBasicMaterial({
-      color: 0x392341, transparent: true, opacity: 0.28, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
-    }))
-    mesh.rotation.x = -Math.PI / 2
-    mesh.scale.y = 0.71
-    this.scene.add(mesh)
-    return mesh
-  }
-
   private ground(x: number, z: number) {
     const y = this.paths.height(x, z)
     return Number.isFinite(y) ? y : GRASS_Y + 0.027
@@ -189,62 +184,54 @@ export class IslandScene {
 
   private build(): Obstacle[] {
     const { world } = this
-    const obstacles: Obstacle[] = []
-    const rng = dice(175647 + Math.round(world.isles.reduce((t, i) => t + i.seed * 1000, 0)))
+    // The same planted positions and collision radii in Map and 3D. The map's
+    // placement rules already reserve the space in front of working robots.
+    const things = decor(world).filter((d) => world.isles[d.isle].kind !== 'clouded')
+    const obstacles = mapObstacles(world, things)
 
-    // Bridges first: their ends keep trees away.
     const bridges = new Kit()
     world.spans.forEach((span, i) => footbridge(bridges, span, i % 2 === 1))
     this.addLand(bridges.bake('Footbridges'))
 
     world.isles.forEach((isle) => {
       const k = new Kit()
-      bluff(k, isle, rng)
-      for (const line of world.paths) if (line.length > 1 && inland(isle, line[0][0], line[0][1], -0.5)) path(k, line, 1.3)
-      const keep: Obstacle[] = []
-      if (isle.kind === 'home') this.home(k, isle, keep, obstacles)
-      if (isle.kind === 'dream') {
-        k.at(isle.x, GRASS_Y, isle.z - 0.4, -0.26, 0.82, (b) => lighthouse(b, '#8b5cf6'))
-        obstacles.push([isle.x, isle.z - 0.4, 1.3])
-        keep.push([isle.x, isle.z - 0.4, 2.6])
-        for (const [dx, dz, c] of [[-1.6, 0.9, '#ff7866'], [1.5, 1.1, '#fff287'], [0.9, -1.9, '#ffc1e0']] as const) flowers(k, isle.x + dx, GRASS_Y, isle.z + dz, 1.2, c)
-      }
-      for (const s of isle.sites) {
-        const st = world.sites[s]
-        keep.push([st.x, st.z, 2.35])
-        obstacles.push([st.x, st.z, 1.05])
-      }
-      for (const span of world.spans) {
-        if (span.from === isle.index) keep.push([span.a[0], span.a[1], 2.2])
-        if (span.to === isle.index) keep.push([span.b[0], span.b[1], 2.2])
-      }
+      cloudIsland(k, isle, GRASS_Y, coastShape)
       for (const line of world.paths) {
-        if (!line.length || !inland(isle, line[0][0], line[0][1], -0.5)) continue
-        for (let i = 0; i < line.length - 1; i++) {
-          for (let t = 0; t <= 1; t += 0.2) keep.push([line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t, 1.25])
+        if (line.length > 1 && inland(isle, line[0][0], line[0][1], -0.5)) sunPath(k, line, 1.3, GRASS_Y + 0.018)
+      }
+      if (isle.kind === 'home') {
+        court(k, isle.x, isle.z)
+        pier(k, world.pier.x, world.pier.z, world.pier.length)
+        for (const p of world.props) k.at(p.x, GRASS_Y, p.z, p.yaw, 1, (b) => prop(b, p.kind))
+      }
+      if (isle.kind === 'dream') {
+        const { marker, beacon } = this.destination
+        marker.position.set(isle.x, GRASS_Y, isle.z - 0.4)
+        beacon.visible = cloudNineLit(world, this.states)
+        this.addLand(marker)
+        flowers(k, isle.x - 1.5, GRASS_Y, isle.z + 0.9, 1.2, '#ff9666')
+        flowers(k, isle.x + 1.5, GRASS_Y, isle.z + 1.1, 1.2, '#ffd467')
+      }
+      for (const d of things) {
+        if (d.isle !== isle.index) continue
+        const { x, z, s, look } = d
+        if (d.kind === 'pine') {
+          const blossom = look === 1 && s > 0.86
+          cloudTree(k, x, GRASS_Y, z, s, blossom ? 3 : look, blossom)
+          bush(k, x + s * 0.42, GRASS_Y, z + 0.19, s * 0.4)
+        } else if (d.kind === 'gem') gem(k, x, GRASS_Y, z, s)
+        else {
+          bush(k, x, GRASS_Y, z, s * 0.24)
+          flowers(k, x, GRASS_Y, z, s, ['#ffbd55', '#ff826d', '#ac7cde'][look])
         }
       }
-      this.grove(k, isle, keep, obstacles, rng)
-      if (isle.kind === 'clouded') cloudBank(k, isle, rng)
+      if (isle.kind === 'clouded') {
+        const mist = cloudBank(k, isle, dice(Math.round(isle.seed * 1000)))
+        this.scene.add(mist) // Scenery, never a hit target or a walking surface.
+        this.mist.set(isle.index, mist)
+      }
       this.addLand(k.bake(`${isle.label} island`))
     })
-
-    // Rocks in the shallows and a few boats.
-    const sea = new Kit()
-    world.isles.forEach((isle, n) => {
-      const a = rng() * Math.PI * 2
-      const d = Math.max(isle.rx, isle.rz) + 2.6 + rng() * 1.5
-      const x = isle.x + Math.cos(a) * d
-      const z = isle.z + Math.sin(a) * d
-      if (!world.isles.some((o) => Math.hypot(o.x - x, o.z - z) < Math.max(o.rx, o.rz) + 1.6)) skerry(sea, x, z, 0.5 + rng() * 0.5)
-      if (n % 2 === 0) {
-        const bx = isle.x + (rng() - 0.5) * isle.rx * 2
-        const bz = isle.z + (n % 4 === 0 ? 1 : -1) * (isle.rz + 4.2 + rng() * 2)
-        sailboat(sea, bx, bz, rng() * 2.6, 0.6 + rng() * 0.3, ['#f05a3c', '#ff714c', '#efb544', '#ff9d44'][n % 4])
-      }
-    })
-    const water = sea.bake('Rocks and boats')
-    this.scene.add(water)
 
     // The sites: a mesh for each state, one shown at a time; geometry is never made on a tick or an undo.
     world.sites.forEach((s) => {
@@ -279,77 +266,12 @@ export class IslandScene {
       obstacles.push([st.x, st.z, 0.55])
     }
 
-    // The Dream Self's light, lit when every step is done.
-    const dream = world.isles[world.isles.length - 1]
-    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff3ad }))
-    beacon.position.set(dream.x, GRASS_Y + 5.05 * 0.82, dream.z - 0.4)
-    beacon.scale.set(1, 1.05, 1)
-    beacon.visible = world.sites.length > 0 && this.states.every((s) => s === 'done')
-    this.beacon = beacon
-    this.scene.add(beacon)
     return obstacles
   }
 
   private addLand(mesh: THREE.Mesh) {
     this.land.push(mesh)
     this.scene.add(mesh)
-  }
-
-  /** The home island: the court, the pier, and each agent's prop. */
-  private home(k: Kit, isle: Isle, keep: Obstacle[], obstacles: Obstacle[]) {
-    court(k, isle.x, isle.z)
-    keep.push([isle.x, isle.z, 2.7])
-    pier(k, this.world.pier.x, this.world.pier.z, this.world.pier.length)
-    keep.push([this.world.pier.x, this.world.pier.z - 0.6, 1.8])
-    for (const p of this.world.props) {
-      k.at(p.x, GRASS_Y, p.z, p.yaw, 1, (b) => prop(b, p.kind))
-      obstacles.push([p.x, p.z, PROP_RADIUS[p.kind]])
-      keep.push([p.x, p.z, PROP_RADIUS[p.kind] + 1.2])
-    }
-    for (const st of this.world.stations) keep.push([st.x, st.z, 1.3])
-  }
-
-  /** Trees round the rim, flowers and grass between, gems now and then; never on a path, a site or a bridge's end. */
-  private grove(k: Kit, isle: Isle, keep: Obstacle[], obstacles: Obstacle[], rng: () => number) {
-    const clear = (x: number, z: number, r: number) => keep.every(([cx, cz, cr]) => (cx - x) ** 2 + (cz - z) ** 2 > (cr + r) ** 2)
-    const want = isle.kind === 'home' ? 9 : isle.kind === 'dream' ? 7 : isle.kind === 'clouded' ? 6 : isle.sites.length > 4 ? 11 : isle.sites.length > 2 ? 9 : 8
-    let placed = 0
-    for (let attempt = 0; attempt < 500 && placed < want; attempt++) {
-      const a = rng() * Math.PI * 2
-      const d = 0.45 + Math.sqrt(rng()) * 0.5
-      const x = isle.x + Math.cos(a) * isle.rx * d
-      const z = isle.z + Math.sin(a) * isle.rz * d
-      const s = 0.5 + rng() * 0.55
-      if (!inland(isle, x, z, 0.85 + s * 0.4) || !clear(x, z, s * 0.6)) continue
-      const kind = Math.floor(rng() * 5)
-      if (kind < 3) pine(k, x, GRASS_Y, z, s, kind)
-      else tree(k, x, GRASS_Y, z, s * 0.9, kind === 4)
-      bush(k, x + s * 0.42, GRASS_Y, z + 0.19, s * 0.4)
-      obstacles.push([x, z, s * 0.46 + 0.16])
-      keep.push([x, z, s * 0.7])
-      placed++
-    }
-    const count = Math.round(Math.max(isle.rx, isle.rz) * 4.2)
-    for (let i = 0; i < count; i++) {
-      const a = (i * Math.PI * 2) / count
-      const r = 0.7 + rng() * 0.18
-      const x = isle.x + Math.cos(a) * isle.rx * r
-      const z = isle.z + Math.sin(a) * isle.rz * r
-      if (!inland(isle, x, z, 0.28) || !clear(x, z, 0.25)) continue
-      const y = GRASS_Y + 0.02
-      if (i % 5 === 0) bush(k, x, y, z, 0.31 + 0.28 * rng(), i % 3 ? '#66b432' : '#7cba39')
-      else if (i % 3 === 1) flowers(k, x, y, z, 0.7 + 0.55 * rng(), ['#ffe058', '#fe8466', '#fffde6', '#f96986'][i % 4])
-      else for (let j = 0; j < 4; j++) k.rock(x + 0.09 * j, y + 0.09, z, 0.041, 0.09 + rng() * 0.12, 0.041, j % 2 ? '#60a642' : '#7eb731', j, 0.4 * (j - 2))
-    }
-    for (let g = 0; g < 2; g++) {
-      const a = rng() * Math.PI * 2
-      const x = isle.x + Math.cos(a) * isle.rx * 0.74
-      const z = isle.z + Math.sin(a) * isle.rz * 0.74
-      if (inland(isle, x, z, 0.6) && clear(x, z, 0.6)) {
-        gem(k, x, GRASS_Y, z, 0.5 + rng() * 0.3)
-        keep.push([x, z, 0.7])
-      }
-    }
   }
 
   // ---- What's on screen -------------------------------------------------------------------------------------------
@@ -400,7 +322,7 @@ export class IslandScene {
     let target = this.targets.get(this.focus) as THREE.Vector3
     let view = fit
     if (this.flight && orbit) {
-      const t = ease(clamp((performance.now() - this.flight.start) / 700, 0, 1))
+      const t = this.reduced ? 1 : ease(clamp((performance.now() - this.flight.start) / 700, 0, 1))
       view = mixFit(this.flight.from.fit, fit, t)
       target = this.flight.from.target.clone().lerp(target, t)
       if (t >= 1) this.flight = null
@@ -408,10 +330,8 @@ export class IslandScene {
     const yaw = view.yaw + this.yaw
     this.bearing = yaw
     let pitch = clamp((orbit ? view.pitch : 0.342) + this.pitch, 0.14, 1.29)
-    const distance = orbit ? ORBIT / Math.sqrt(this.scale) : 6.2 / this.scale
-    const focal = orbit ? view.focal * Math.sqrt(this.scale) : Math.min(area.h * 1.226, area.w * 1.46)
-    const cx = orbit ? view.cx : area.x + area.w * 0.5
-    const cy = orbit ? view.cy : area.y + area.h * 0.54
+    // Walk zooms in with the lens so the camera never cuts through a trailing companion.
+    const distance = orbit ? ORBIT / Math.sqrt(this.scale) : 6.2 / Math.min(1, this.scale)
     const centre = orbit ? target : vec(this.foot[0], this.foot[1] + 0.85, this.foot[2])
     // In Walk, lift the camera over a roof rather than inside it.
     if (!orbit) {
@@ -427,9 +347,13 @@ export class IslandScene {
     const side = distance * Math.cos(pitch)
     camera.position.set(centre.x + Math.sin(yaw) * side, centre.y + Math.sin(pitch) * distance, centre.z + Math.cos(yaw) * side)
     camera.lookAt(centre)
-    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(this.h / (2 * focal)))
-    camera.setViewOffset(this.w, this.h, this.w / 2 - cx, this.h / 2 - cy, this.w, this.h)
+    const { marker } = this.destination
+    marker.rotation.y = Math.atan2(camera.position.x - marker.position.x, camera.position.z - marker.position.z)
     camera.updateMatrixWorld()
+    const { focal, cx, cy } = orbit ? view : this.party.walkView(camera, area, this.scale)
+    const zoom = orbit ? Math.sqrt(this.scale) : 1
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(this.h / (2 * focal * zoom)))
+    camera.setViewOffset(this.w, this.h, this.w / 2 - cx, this.h / 2 - cy, this.w, this.h)
   }
 
   private project(x: number, y: number, z: number): ScreenPoint {
@@ -438,9 +362,29 @@ export class IslandScene {
     return { x: ((p.x + 1) * this.w) / 2, y: ((1 - p.y) * this.h) / 2, front: p.z > -1 && p.z < 1 && !far }
   }
 
+  /** Project the actual silhouettes' bounds, including turns, hops and zoom. No pixel-sized guesses for Walk. */
+  private keepClear(): Area[] {
+    const clip = new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
+    const transform = new THREE.Matrix4()
+    const box = new THREE.Box3()
+    const areas: Area[] = []
+    for (const mesh of [...this.party.members, ...this.bots, this.destination.digit]) {
+      if (!mesh.visible) continue
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+      box.copy(mesh.geometry.boundingBox!).applyMatrix4(transform.multiplyMatrices(clip, mesh.matrixWorld))
+      const { min, max } = box
+      if (min.z > 1 || max.z < -1 || min.x > 1 || max.x < -1 || min.y > 1 || max.y < -1) continue
+      areas.push({ x: (1 + min.x) * this.w / 2 - 2, y: (1 - max.y) * this.h / 2 - 2,
+        w: (max.x - min.x) * this.w / 2 + 4, h: (max.y - min.y) * this.h / 2 + 4 })
+    }
+    return areas
+  }
+
   private pins(): Pins {
     const { world } = this
     return {
+      keepClear: this.keepClear(),
+      player: this.project(this.foot[0], this.foot[1] + 2.65 * PARTY_SCALE, this.foot[2]),
       sites: world.sites.map((s) => {
         // Over the building when it's built, otherwise just over the site's sign.
         const height = this.states[s.index] === 'done' ? BUILT_HEIGHT[s.build] * SITE_SCALE + 0.55 : 1.35
@@ -462,10 +406,10 @@ export class IslandScene {
       const meshes = this.siteMeshes[i]
       if (!meshes || this.states[i] === state) return
       for (const s of STATES) meshes[s].visible = s === state
-      if (animate && state === 'done' && !this.reduced.matches) this.reveals.push({ mesh: meshes.done, start: performance.now() })
+      if (animate && state === 'done' && !this.reduced) this.reveals.push({ mesh: meshes.done, start: performance.now() })
     })
     this.states = [...states]
-    if (this.beacon) this.beacon.visible = this.world.sites.length > 0 && states.every((s) => s === 'done')
+    this.destination.beacon.visible = cloudNineLit(this.world, states)
     this.renderer.shadowMap.needsUpdate = true
     this.schedule()
   }
@@ -478,7 +422,7 @@ export class IslandScene {
   /** Show an island: the camera flies there in the overview (or jumps, for reduced motion). */
   flyTo(index: number) {
     if (index === this.focus || !this.world.isles[index]) return
-    if (!this.following && !this.reduced.matches && this.w) {
+    if (!this.following && !this.reduced && this.w) {
       const fit = this.fitFor(this.focus)
       this.flight = { from: { target: (this.targets.get(this.focus) as THREE.Vector3).clone(), fit }, start: performance.now() }
     }
@@ -516,19 +460,25 @@ export class IslandScene {
   setSpots(spots: Spot[]) {
     const now = performance.now()
     let order = 0
+    // Leave the work row visible when the first step and the crew share a path.
+    const { spawn } = this.world
+    if (this.party.fresh && this.foot[0] === spawn.x && this.foot[2] === spawn.z && !this.journey) {
+      const clear = (x: number, z: number) => spots.every((s) => Math.hypot(x - s.x, z - s.z) > 1.4)
+      if (!clear(spawn.x, spawn.z)) {
+        // Prefer the open shoulder of the work row, leaving room for all three travellers.
+        const start = beside(this.paths, this.foot, 3 * Math.PI / 8, 1.9, clear)
+        if (start) this.foot = [start[0], start[1], start[2]]
+      }
+    }
     spots.forEach((spot, i) => {
       const c = this.crew[i]
       const bot = this.bots[i]
       if (!c || !bot) return
       if (Math.hypot(c.spot.x - spot.x, c.spot.z - spot.z) < 0.01 && !c.route) { c.spot = spot; return }
       c.spot = spot
-      const route = this.reduced.matches ? null : crewRoute(this.paths, { x: c.x, z: c.z }, spot)
+      const route = this.reduced ? null : crewRoute(this.paths, { x: c.x, z: c.z }, spot)
       if (!route) {
-        c.route = null
-        c.x = spot.x
-        c.z = spot.z
-        bot.position.set(spot.x, this.ground(spot.x, spot.z) + 0.143, spot.z)
-        bot.rotation.y = spot.face
+        this.settleBot(i)
         return
       }
       c.route = route
@@ -540,10 +490,23 @@ export class IslandScene {
     this.schedule()
   }
 
+  private settleBot(i: number) {
+    const c = this.crew[i]
+    const { x, z, face } = c.spot
+    c.route = null
+    c.x = x
+    c.z = z
+    this.bots[i].position.set(x, this.ground(x, z) + 0.143, z)
+    this.bots[i].rotation.y = face
+    this.renderer.shadowMap.needsUpdate = true
+  }
+
   private moveCrew(now: number): boolean {
     let walking = false
     this.crew.forEach((c, i) => {
       if (!c.route) return
+      // Calm also applies to robots waiting for their staggered departure.
+      if (this.reduced || now >= c.start + c.duration) { this.settleBot(i); return }
       walking = true
       if (now < c.start) return
       const bot = this.bots[i]
@@ -551,23 +514,16 @@ export class IslandScene {
       const { at, heading } = along(c.route, t * c.length)
       c.x = at[0]
       c.z = at[2]
-      bot.position.set(at[0], at[1] + 0.143 + (t < 1 ? 0.06 * Math.abs(Math.sin(now * 0.018 + i)) : 0), at[2])
+      bot.position.set(at[0], at[1] + 0.143 + 0.06 * Math.abs(Math.sin(now * 0.018 + i)), at[2])
       bot.rotation.y = heading
-      if (t >= 1) {
-        c.route = null
-        c.x = c.spot.x
-        c.z = c.spot.z
-        bot.position.set(c.spot.x, this.ground(c.spot.x, c.spot.z) + 0.143, c.spot.z)
-        bot.rotation.y = c.spot.face
-        this.renderer.shadowMap.needsUpdate = true
-      }
     })
     return walking
   }
 
-  /** Put the hare somewhere at once (Home, or the step you're on). */
+  /** Put the party somewhere at once (Home, or the step you're on). */
   placeAt(x: number, z: number, heading: number) {
     this.stop()
+    this.party.reset()
     this.foot = [x, this.ground(x, z), z]
     this.heading = heading
     this.schedule()
@@ -585,13 +541,14 @@ export class IslandScene {
     if (isle !== undefined && isle !== this.focus) this.flyTo(isle)
     const end = route[route.length - 1]
     this.ui.onHelp('')
-    if (this.reduced.matches) {
+    if (this.reduced) {
       this.foot = end
+      this.party.reset()
       this.journey = null
       this.trackFocus()
       then?.()
     } else {
-      this.journey = { path: route, start: performance.now(), duration: clamp(route.length * 36, 135, 3200), then, isle }
+      this.journey = { path: route, index: 0, start: performance.now(), duration: clamp(route.length * 36, 135, 3200), then, isle }
     }
     this.schedule()
   }
@@ -706,32 +663,34 @@ export class IslandScene {
   private tick(now: number) {
     const delta = this.lastTime ? clamp((now - this.lastTime) * 0.001, 0, 0.046) : 0
     this.lastTime = now
+    const free = (x: number, z: number) => this.crew.every((bot) => Math.hypot(bot.x - x, bot.z - z) > 0.8)
     if (this.journey) {
-      const { start, duration, path: route, then } = this.journey
-      const t = this.reduced.matches ? 1 : clamp((now - start) / duration, 0, 1)
-      const index = t * (route.length - 1)
-      const n = Math.min(Math.floor(index), route.length - 2)
-      const a = route[n]
-      const b = route[n + 1]
-      this.foot = a.map((u, i) => u + (b[i] - u) * (index - n)) as Point
-      const ahead = route[Math.min(n + 3, route.length - 1)]
-      if (ahead[0] !== a[0] || ahead[2] !== a[2]) this.heading = Math.atan2(ahead[0] - a[0], ahead[2] - a[2])
-      if (t === 1) {
+      const { then, isle } = this.journey
+      const step = this.party.walk(this.paths, this.journey, now, this.reduced, free)
+      this.foot = step.foot as Point
+      this.heading = step.heading
+      // When sent to a site, the overview has already gone ahead and waits for us.
+      if (this.following || isle === undefined) this.trackFocus()
+      if (step.done) {
         this.journey = null
         then?.()
       }
-    } else if (this.keys.size) this.advance(delta)
-    // On your own feet (keys, Walk, a tap on the ground) the island in view is the one you're on. Sent to a step or an
-    // agent from the card, the camera has gone ahead and waits there for the hare.
-    if (this.keys.size || (this.journey && (this.following || this.journey.isle === undefined))) this.trackFocus()
-    const hopping = (this.journey || this.keys.size) && !this.reduced.matches
-    const [x, y, z] = this.foot
-    this.shadow.position.set(x, y + 0.027, z)
-    this.hero.position.set(x, y + (hopping ? 0.075 * Math.abs(Math.sin(now * 0.016)) : 0), z)
-    this.hero.rotation.y = this.heading
+    } else if (this.keys.size) {
+      this.advance(delta)
+      this.trackFocus()
+    }
+    const hopping = (this.journey || this.keys.size) && !this.reduced
+    const hop = hopping ? 0.065 * Math.abs(Math.sin(now * 0.016)) : 0
+    this.party.place(this.paths, this.foot, this.heading, hop, free)
+    for (const [index, bank] of this.mist) {
+      const isle = this.world.isles[index]
+      const distance = Math.hypot((this.foot[0] - isle.x) / isle.rx, (this.foot[2] - isle.z) / isle.rz)
+      bank.material.opacity = 0.055 + 0.945 * THREE.MathUtils.smoothstep(distance, 1.24, 1.78)
+      bank.material.depthWrite = distance >= 1.78
+    }
     this.reachNow()
     this.reveals = this.reveals.filter((r) => {
-      const t = clamp((now - r.start) / 520, 0, 1)
+      const t = this.reduced ? 1 : clamp((now - r.start) / 520, 0, 1)
       const grow = 1 - 0.46 * (1 - t) ** 3
       r.mesh.scale.set(SITE_SCALE, SITE_SCALE * grow, SITE_SCALE)
       if (t === 1) this.renderer.shadowMap.needsUpdate = true
@@ -741,8 +700,8 @@ export class IslandScene {
 
   private draw(now: number) {
     if (!this.visible || !this.w) return
-    this.tick(now)
     const walking = this.moveCrew(now)
+    this.tick(now)
     this.aim()
     this.renderer.render(this.scene, this.camera)
     this.ui.onPins(this.pins())

@@ -100,7 +100,7 @@ function Scene({ crew, unavailable }: { crew: Crew; unavailable: () => void }) {
 
   return <>
     <div className="island-water">
-      <canvas ref={canvas} className="keep-colors" tabIndex={0} aria-label="Your island. Tap a robot to talk, tap land to walk, or use the crew buttons below."
+      <canvas ref={canvas} className="keep-colors" tabIndex={0} aria-label="You lead Hare and Turtle through Cloud Valley. Tap a robot, tap a path to walk, or use the crew buttons below."
         aria-describedby="island-help">Use the crew buttons to chat and manage your plan.</canvas>
       {!ready && <span role="status">Opening your island…</span>}
     </div>
@@ -137,7 +137,7 @@ export default function Island({ crew }: { crew: Crew }) {
       </p>
       <progress aria-label="Steps on this island" value={progress.count} max={progress.total} />
     </div>}
-    <p className="crew-fine">{crew.manual ? 'Choose a robot for planning controls.' : map && !fallback && progress ? 'Tap a robot to chat. Drag to turn the island.' : 'Choose a robot to chat.'}</p>
+    <p className="crew-fine">{map && !fallback && progress && 'You’re in the yellow hood. Walk with Hare and Turtle or drag to look around. '}{crew.manual ? 'Choose a robot for planning controls.' : map && !fallback && progress ? 'Tap a robot to chat.' : 'Choose a robot to chat.'}</p>
     <Roster crew={crew} />
   </div>
 }

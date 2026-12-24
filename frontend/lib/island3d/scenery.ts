@@ -1,121 +1,6 @@
-/**
- * The islands' scenery, from the team's Hurtle 3D prototype (public/preview/hurtle-3d.html): cliffs and beaches,
- * sandy paths, trees, flowers, footbridges, the pier and the boats. The prototype placed each by hand on one island;
- * here they take an island or a bridge from lib/island/world.ts.
- */
-import * as THREE from 'three'
-import { Kit, TAU, vec, type P3 } from './kit'
-import { BRIDGE_RISE, GRASS_Y, bridgeY, coastShape, type Isle, type Span } from '../island/world'
-
-export { BRIDGE_RISE, bridgeY }
-
-/** An island's cliffs, beach and grass top (the prototype's bluff). */
-export function bluff(k: Kit, isle: Pick<Isle, 'x' | 'z' | 'rx' | 'rz' | 'seed'>, rng: () => number, y = GRASS_Y) {
-  const { x, z, rx, rz, seed } = isle
-  const count = 48
-  const contour: P3[][] = []
-  for (let i = 0; i < count; i++) {
-    const angle = (TAU * i) / count
-    const c = Math.cos(angle)
-    const s = Math.sin(angle)
-    const shape = coastShape(angle, seed)
-    const r = (plus: number, height: number): P3 => [x + c * (shape * rx + plus), height, z + s * (shape * rz + plus)]
-    const beach = 0.52 + 0.93 * Math.pow(0.5 + 0.5 * Math.sin(3 * angle + seed), 2) + rng() * 0.12
-    const slope = 0.46 + 0.17 * Math.sin(angle * 5 + seed)
-    const shin = 0.12 + 0.18 * rng()
-    const soil = 0.61 + 0.16 * rng()
-    contour.push([
-      r(beach + 1.05, 0.011), r(beach + 0.31, 0.018), r(beach + 0.23, 0.028), r(beach, 0.058),
-      r(beach * 0.78, 0.21 + rng() * 0.07), r(0.35, 0.32), r(0.2, y * slope), r(0.04, y * soil),
-      r(0.13, y - 0.32), r(0.09, y - 0.13), r(0, y), r(-0.28, y), r(-0.72, y),
-    ])
-    if (i % 3 === 0) {
-      const at = r(beach * 0.62, 0.26)
-      k.rock(at[0], at[1], at[2], shin + 0.1, shin, shin * 1.23, i % 6 ? '#dcac77' : '#d79665', angle)
-      k.rock(at[0] + 0.24, 0.27, at[2] + 0.27, 0.11, 0.07, 0.1, '#ffedaf')
-    }
-    if (i % 5 === 1) {
-      const a = r(0.17, 0.52)
-      k.rock(a[0], a[1], a[2], 0.27 + rng() * 0.19, 0.66 + rng() * 0.44, 0.42 + rng() * 0.35, i % 2 ? '#a16e60' : '#a48171', -angle, 0.19)
-    }
-  }
-  const colours = [
-    ['#41d2c7', '#54d9ca', '#4dd0c8'], ['#cdfff1', '#7ceadd', '#f8fff5', '#fcfff3'], ['#a2edcf', '#97efd3'],
-    ['#ffc87b', '#ffd58e', '#ffe2a3'], ['#f6b96c', '#ffce7f', '#ffd687'],
-    ['#ba795d', '#bb8269', '#a47260', '#cd8761'], ['#99635c', '#b37c67', '#ca8464', '#996351'],
-    ['#996450', '#a76751', '#8e604e'], ['#598d50', '#608c42', '#599450'],
-    ['#a4d858', '#acdf63', '#bee35e'], ['#acd758', '#a5d457', '#add961'], ['#9fd457', '#9cce53', '#9acf54'],
-  ]
-  for (let i = 0; i < count; i++) {
-    const a = contour[i]
-    const b = contour[(i + 1) % count]
-    for (let j = 0; j < colours.length; j++) {
-      const palette = colours[j]
-      k.quad(a[j], a[j + 1], b[j + 1], b[j], palette[Math.floor(palette.length * rng())])
-    }
-    k.tri([x, y, z], b[12], a[12], '#9cd155')
-  }
-}
-
-/** A sandy footpath along a smooth line. */
-export function path(k: Kit, coords: [number, number][], width: number, y = GRASS_Y + 0.018) {
-  if (coords.length < 2) return
-  const spline = new THREE.CatmullRomCurve3(coords.map(([x, z]) => vec(x, y, z)))
-  const count = Math.max(2, Math.ceil(spline.getLength() * 3.3))
-  let last: P3[] | undefined
-  for (let i = 0; i <= count; i++) {
-    const centre = spline.getPointAt(i / count)
-    const tangent = spline.getTangentAt(i / count)
-    const across = vec(-tangent.z, 0, tangent.x).multiplyScalar(width / 2)
-    const points = [-1.12, -1, 1, 1.12].map((s) => centre.clone().addScaledVector(across, s).toArray() as P3)
-    if (last) for (let j = 0; j < 3; j++) k.quad(last[j], last[j + 1], points[j + 1], points[j], j === 1 ? '#f9d481' : '#dfb768')
-    if (i % 2 === 0) {
-      const p = centre.clone().addScaledVector(across, 0.56 * Math.sin(i * 12.9))
-      k.rock(p.x, y + 0.016, p.z, 0.14, 0.025, 0.095, '#ffeca1', i)
-    }
-    last = points
-  }
-}
-
-export function pine(k: Kit, x: number, y: number, z: number, s: number, shade = 0) {
-  k.at(x, y, z, shade * 0.5, s, (b) => {
-    b.rock(0, 0.015, 0, 0.59, 0.047, 0.48, '#6bab49')
-    b.drum(0, 0.62, 0, 0.113, 0.18, 1.32, '#815036', 7)
-    const sets = [['#23694f', '#27835a', '#44a664'], ['#147568', '#209571', '#6cc863'], ['#18635c', '#27876e', '#399d79']]
-    const coats = sets[shade % sets.length]
-    for (let j = 0; j < 3; j++) b.drum(0, 1.26 + j * 0.57, 0, 0.045, 0.92 - j * 0.166, 1.42, coats[j], 8, j * 0.6)
-  })
-}
-
-export function tree(k: Kit, x: number, y: number, z: number, size: number, blossom = false) {
-  const tones = blossom ? ['#e86d73', '#f4818b', '#ffaca3', '#ffbdad'] : ['#418f45', '#5db241', '#7bc637', '#9bd53a']
-  k.at(x, y, z, 0.6, size, (b) => {
-    b.drum(0, 0.73, 0, 0.11, 0.18, 1.58, '#824c37', 7)
-    for (const dir of [-1, 1]) b.beam([0, 0.72, 0], [dir * 0.56, 1.43, 0.05], 0.1, '#794d37', 0.06)
-    b.rock(0.05, 1.53, -0.29, 1.08, 0.91, 0.92, tones[0])
-    b.rock(0.53, 1.81, 0.15, 0.75, 0.86, 0.76, tones[1], 0.43)
-    b.rock(-0.58, 1.72, 0.25, 0.78, 0.68, 0.79, tones[2], 1.84)
-    b.rock(-0.13, 2.25, -0.14, 0.9, 0.78, 0.84, tones[3], 2.11)
-    if (blossom) for (let i = 0; i < 7; i++) b.rock(0.74 * Math.cos(i * 4), 1.86 + 0.38 * Math.sin(i * 7), 0.8 * Math.sin(i * 4), 0.14, 0.13, 0.12, '#ffe2ba', i)
-  })
-}
-
-export function bush(k: Kit, x: number, y: number, z: number, r: number, col = '#66b636') {
-  k.rock(x, y + r * 0.29, z, r, r * 0.68, r * 0.82, '#368a4d', x)
-  k.rock(x + r * 0.45, y + r * 0.35, z + r * 0.1, r * 0.64, r * 0.72, r * 0.71, col, z)
-  k.rock(x - r * 0.3, y + r * 0.66, z - 0.07, r * 0.73, r * 0.66, r * 0.77, col, x + 2)
-}
-
-export function flowers(k: Kit, x: number, y: number, z: number, s = 1, colour = '#ff835a') {
-  for (let i = 0; i < 3; i++) {
-    const a = x + 0.17 * (i - 1) * s
-    const b = z + 0.11 * (i % 2) * s
-    const height = (i === 1 ? 0.36 : 0.21) * s
-    k.beam([a, y, b], [a, y + height, b], 0.023 * s, '#328357')
-    k.rock(a, y + height, b, 0.114 * s, 0.105 * s, 0.11 * s, i === 2 ? '#fff5d1' : colour, i)
-    k.rock(a, y + height + 0.072 * s, b, 0.052 * s, 0.05 * s, 0.06 * s, '#ffcf45')
-  }
-}
+/** Races-specific sky crossings and landmarks. Terrain and crowns are shared with Path in island/clouds.js. */
+import { Kit, TAU, type P3 } from './kit'
+import { GRASS_Y, bridgeY, type Isle, type Span } from '../island/world'
 
 export function flag(k: Kit, x: number, y: number, z: number, height: number, paint: string, dir = 1) {
   k.beam([x, y, z], [x, y + height, z], 0.041, '#7b4838')
@@ -153,7 +38,7 @@ export function rope(k: Kit, a: P3, b: P3) {
 }
 
 /**
- * A footbridge from grass to grass (the prototype's, which ran along x): built along local x, then turned to the span.
+ * A footbridge from cloud to cloud: built along local x, then turned to the span.
  * `lanterns` puts lamps on every other post, as the prototype's "lantern bridge" did.
  */
 export function footbridge(k: Kit, span: Span, lanterns = false) {
@@ -191,7 +76,7 @@ export function footbridge(k: Kit, span: Span, lanterns = false) {
   })
 }
 
-/** The pier, out to sea in +z from (x, z). */
+/** The lookout, extending into the sky in +z from (x, z). */
 export function pier(k: Kit, x: number, z: number, length: number) {
   const end = z + length
   const step = length / 14
@@ -207,8 +92,10 @@ export function pier(k: Kit, x: number, z: number, length: number) {
       if (j < 3) rope(k, [xx, GRASS_Y + 0.71, zz], [xx, GRASS_Y + 0.71, zz + (length - 0.3) / 3])
     }
   }
-  k.ring(x - 0.79, GRASS_Y - 0.28, end + 0.08, 0.3, 0.078, '#ea572a', true)
-  for (const dx of [-0.79, 0.79]) k.rock(x + dx, 0, end, 0.57, 0.09, 0.34, '#ccfff9')
+  for (const side of [-1, 1]) {
+    k.puff(x + side * 0.85, 0.04, end - 0.7, 1.21, 0.76, 1.44, '#c9d9ff')
+    k.puff(x + side * 1.37, 0.13, end, 0.64, 0.52, 0.69, '#f9fcff')
+  }
 }
 
 /** The paved court at the middle of the home island, where you start. */
@@ -223,32 +110,48 @@ export function court(k: Kit, x: number, z: number) {
   k.ring(x, GRASS_Y + 0.143, z, 1.24, 0.019, '#cd9454')
 }
 
-export function sailboat(k: Kit, x: number, z: number, yaw: number, scale: number, accent: string) {
-  k.at(x, 0, z, yaw, scale, (b) => {
-    b.rock(0, 0.025, 0, 2.1, 0.055, 0.96, '#65ded5')
-    b.rock(0, 0.11, 0, 1.62, 0.48, 0.68, '#24527a')
-    b.rock(0, 0.32, 0, 1.67, 0.33, 0.72, '#fff6d9')
-    b.rock(0, 0.46, 0, 1.42, 0.18, 0.57, '#bc7146')
-    b.beam([-0.28, 0.4, 0], [-0.28, 3.66, 0], 0.051, '#84533a')
-    b.tri([-0.3, 3.64, 0], [-0.3, 3.31, 0], [-0.95, 3.49, 0], accent)
-    b.tri([-0.36, 3.19, 0], [-1.37, 0.96, 0.05], [-0.36, 0.91, 0], accent)
-    b.tri([-0.2, 3.32, 0], [1.41, 0.82, 0], [0.46, 1.49, 0.35], '#fffbd8')
-    b.tri([-0.2, 3.32, 0], [0.46, 1.49, 0.35], [-0.2, 0.75, 0], '#ffffed')
-    b.tri([-0.2, 0.75, 0], [0.46, 1.49, 0.35], [1.41, 0.82, 0], '#ffe1a0')
-    b.beam([-1.65, 0.05, 0.58], [-3.4, 0.05, 0.94], 0.035, '#f0ffea', 0.015)
-    b.beam([-0.94, 0.05, -0.66], [-2.7, 0.05, -0.86], 0.05, '#e5ffff', 0.01)
-  })
+/** The illustrated map's Cloud 9. The gold sunburst is an earned part, not an idle animation. */
+export function cloudNine() {
+  const k = new Kit()
+  k.drum(0, 0.13, 0, 1.32, 1.48, 0.26, '#7052ac', 32)
+  k.ring(0, 0.25, 0, 1.26, 0.075, '#ffc952')
+  k.drum(0, 0.29, 0, 1.15, 1.24, 0.1, '#fff6d9', 32)
+  for (let i = 0; i < 12; i++) {
+    const a = i * TAU / 12
+    k.puff(0.75 * Math.cos(a), 0.49 + i * 0.11, 0.64 * Math.sin(a), 0.58, 0.35, 0.52, '#ffffff')
+  }
+  k.puff(0, 2.07, 0, 2.1, 0.81, 0.96, '#8855d9')
+  k.puff(-1.35, 2.52, 0, 1.02, 1.05, 0.87, '#5399ff')
+  k.puff(1.5, 2.39, 0, 0.98, 0.91, 0.83, '#b172f3')
+  k.puff(0.84, 3, -0.06, 1.08, 1.08, 1, '#936aef')
+  k.puff(-0.46, 3.24, 0, 1.32, 1.35, 1.03, '#7673ee')
+  const marker = k.bake('Dream Self · Cloud 9', { cast: false })
+  // Keep the whole numeral above the arriving party. Its own bounds protect
+  // it from the portrait and labels without reserving the entire cloud.
+  const nine = new Kit()
+  const white = '#fffdfa'
+  nine.ring(0, 3.88, 1.07, 0.45, 0.135, white, true)
+  const tail: P3[] = [[0.45, 3.88, 1.07], [0.38, 3.41, 1.07], [0.11, 3.07, 1.07], [-0.3, 2.94, 1.07]]
+  for (let i = 1; i < tail.length; i++) {
+    nine.beam(tail[i - 1], tail[i], 0.135, white)
+    nine.ball(...tail[i], 0.135, 0.135, 0.135, white)
+  }
+  const digit = nine.bake('Cloud 9 · numeral', { cast: false, receive: false, unlit: true })
+  const rays = new Kit()
+  rays.ring(0, 2.88, -0.6, 2.25, 0.083, '#ffcf56', true)
+  for (let i = 0; i < 13; i++) {
+    const a = (i * Math.PI) / 12
+    rays.rock(2.67 * Math.cos(a), 2.88 + 2.67 * Math.sin(a), -0.6, 0.09, i % 2 ? 0.22 : 0.35, 0.08, '#ffbd46', 0, a - Math.PI / 2)
+  }
+  const beacon = rays.bake('Cloud 9 · every step complete', { cast: false, receive: false, unlit: true })
+  beacon.visible = false
+  marker.add(digit, beacon)
+  return { marker, digit, beacon }
 }
 
-/** Rocks standing in the shallows. */
-export function skerry(k: Kit, x: number, z: number, r: number) {
-  k.rock(x, 0.04, z, r * 1.45, 0.082, r * 1.3, '#bbfae7')
-  k.rock(x, 0.11, z, r * 1.21, r * 0.77, r, '#697786', x, 0.16)
-  k.rock(x - 0.15 * r, 0.3 * r, z - 0.08, r * 0.92, r * 0.7, r * 0.86, '#929089', z, -0.1)
-}
-
-/** A bank of cloud resting on an island that hasn't opened yet (Autinerary's clouds: soft, white, a little violet). */
-export function cloudBank(k: Kit, isle: Pick<Isle, 'x' | 'z' | 'rx' | 'rz'>, rng: () => number) {
+/** The mist can thin around the party without removing the lock or revealing any sites. */
+export function cloudBank(land: Kit, isle: Pick<Isle, 'x' | 'z' | 'rx' | 'rz'>, rng: () => number) {
+  const k = new Kit()
   const puffs = 9
   for (let i = 0; i < puffs; i++) {
     const a = (i / puffs) * TAU + rng() * 0.4
@@ -256,7 +159,17 @@ export function cloudBank(k: Kit, isle: Pick<Isle, 'x' | 'z' | 'rx' | 'rz'>, rng
     const x = isle.x + Math.cos(a) * isle.rx * d
     const z = isle.z + Math.sin(a) * isle.rz * d
     const s = 1.6 + rng() * 1.5
-    k.ball(x, GRASS_Y + 1.1 + rng() * 1.4, z, s * 1.35, s * 0.72, s, i % 3 ? '#fbfaff' : '#eee9ff')
+    k.puff(x, GRASS_Y + 0.7 + rng() * 0.5, z, s * 1.18, s * 0.58, s, i % 3 ? '#ac9ddf' : '#8377ba')
   }
-  k.ball(isle.x, GRASS_Y + 2.3, isle.z, isle.rx * 0.55, 1.5, isle.rz * 0.5, '#ffffff')
+  k.puff(isle.x, GRASS_Y + 1.85, isle.z, isle.rx * 0.55, 1.3, isle.rz * 0.5, '#9387d2')
+  land.at(isle.x, GRASS_Y + 3.65, isle.z, -0.28, 1, (b) => {
+    b.ring(0, 0.44, 0, 0.44, 0.12, '#fff6d2', true)
+    b.box(0, 0, 0, 1.36, 1.06, 0.43, '#ffbf63')
+    b.ball(0, 0.09, 0.23, 0.145, 0.145, 0.035, '#433467')
+    b.box(0, -0.13, 0.23, 0.13, 0.3, 0.05, '#433467')
+  })
+  const mist = k.bake('Violet mist', { cast: false, receive: false })
+  mist.material.transparent = true
+  mist.material.forceSinglePass = true
+  return mist
 }

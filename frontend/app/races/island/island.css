@@ -1,15 +1,16 @@
 /* Races > Island (IslandView.tsx). The cards are the team's Hurtle 3D prototype's (public/preview/hurtle-3d.html):
-   paper over the island, Georgia for names, deep green for actions, sun gold for the step you're on. The map
+   paper over the island, Georgia for names, indigo for actions, sun gold for the step you're on. The map
    (IslandMap.tsx) is in the brand's Cloud Valley hand (public/brand/cloud-valley.svg), as the stepping stones are. */
 .isl {
+  container: island / inline-size;
   --isl-edge: clamp(10px, 1.6vw, 22px);
-  --isl-surface: #fffef5f5;
-  --isl-hud: #0d353af2;
+  --isl-surface: #fffefff5;
+  --isl-hud: #252458f2;
   --isl-sun: #ffd276;
-  --isl-type: #112f31;
-  --isl-quiet: #40605b;
-  --isl-pine: #125c46;
-  --isl-line: #c7d8cf;
+  --isl-type: #222549;
+  --isl-quiet: #4f5676;
+  --isl-pine: #41469b;
+  --isl-line: #c9d2e9;
   --isl-shade: 0 7px 24px #0a3b522a, 0 1px 3px #063b462e;
   color: var(--isl-type);
   overflow-wrap: anywhere;
@@ -21,13 +22,16 @@
 .isl :focus-visible { outline: 4px solid #6632c0; outline-offset: 3px; }
 .isl h2:focus, .isl h3:focus { outline: none; }
 
+body:has(.isl-stage[data-in-view]) :is(.path-launch, .crew-launch) { visibility: hidden; }
+
 .isl-stage {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  scroll-margin-block: calc(var(--nav-h, 0px) + 8px) 5rem;
   height: clamp(30rem, calc(100svh - var(--nav-h, 4rem) - 9.5rem), 54rem);
   border-radius: 1.5rem;
-  background: linear-gradient(180deg, #d9f2fb 0%, #81cfeb 55%, #3fb5c9 100%);
+  background: linear-gradient(180deg, #95d5ff, #e4f3ff 48%, #b2baf0);
   box-shadow: 0 10px 40px #0b3b4a22;
 }
 .isl-canvas {
@@ -61,25 +65,31 @@
   background: transparent; font-size: .92rem; font-weight: 650; cursor: pointer;
 }
 .isl-camera button { padding: 0; }
-.isl-tools button:hover, .isl-camera button:hover { background: #cde5da; }
-.isl-tools button[aria-pressed="true"] { background: #155a46; color: #fff; }
+.isl-tools button:hover, .isl-camera button:hover { background: #e0eaff; }
+.isl-tools button[aria-pressed="true"] { background: var(--isl-pine); color: #fff; }
 .isl-rule { width: 22px; height: 1px; margin: 2px 0; background: #21493b36; }
 /* Standing at the right edge, like a map's: clear of the corner, where the app's own floating buttons are. */
 .isl-camera { position: absolute; z-index: 3; right: var(--isl-edge); top: 50%; transform: translateY(-50%); flex-direction: column; }
 
 /* Buttons on the island: the steps' numbers, the agents' bubbles, the other islands' names. */
 .isl-pins { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-/* Placed by IslandView (placePins), which hides what is off screen, behind the card or on another island. */
+/* Placed by Island3D (placePins), which hides what is off screen, behind the card or on another island. */
 .isl-pins > [hidden] { display: none !important; }
+.isl-player {
+  position: absolute; top: 0; left: 0; display: grid; place-items: center; pointer-events: none;
+  width: 36px; height: 36px; border-radius: 50%; background: var(--isl-sun); box-shadow: 0 0 0 2px #3a2d60, var(--isl-shade);
+}
+.isl-player::after { content: ''; position: absolute; top: 100%; border: 5px solid transparent; border-top-color: #3a2d60; }
 .isl-pin, .isl-bubble, .isl-name { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; border: 0; will-change: transform; }
 .isl-pin {
   width: 44px; height: 48px; margin: -48px 0 0 -22px; padding: 0 0 8px; background: transparent;
   display: grid; place-items: center; font-weight: 800; font-size: 1.02rem; filter: drop-shadow(0 4px 3px #09293652);
 }
+/* Enlarge the digits within the fixed marker, never into a second line or a smaller tap target. */
 .isl-pin > span {
   position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
   color: var(--isl-type); background: var(--isl-surface); border: 2px solid #164e47; box-shadow: 0 1px 0 2px #fff9da;
-  font-variant-numeric: tabular-nums;
+  font-size: min(1em, 28px, 42px / var(--digits)); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .isl-pin > span::after {
   content: ''; position: absolute; top: 100%; width: 12px; height: 9px; background: #15483f;
@@ -97,7 +107,7 @@
   background: var(--isl-hud); color: #fff; border-radius: 9px; padding: .44rem .67rem; font-size: .83rem; font-weight: 600;
 }
 .isl-bubble {
-  display: grid; gap: .05rem; text-align: left; max-width: 12.5rem; padding: .42rem .7rem .48rem .62rem;
+  display: grid; gap: .05rem; text-align: left; max-width: 12.5rem; min-height: 44px; padding: .42rem .7rem .48rem .62rem;
   background: #fffef6; border-radius: .9rem; box-shadow: var(--isl-shade); border-left: 5px solid var(--paint, #27b3b8);
   font-size: .8rem; line-height: 1.25; color: var(--isl-type);
 }
@@ -108,14 +118,14 @@
 .isl-bubble b { font: 700 .92rem/1.1 Georgia, 'Times New Roman', serif; }
 .isl-bubble:hover, .isl-bubble:focus-visible { background: #fff; outline-offset: 2px; }
 .isl-name {
-  display: grid; gap: .12rem; justify-items: center; padding: .35rem .8rem .4rem; border-radius: 1rem;
-  background: #0d353ad9; color: #fffdf3; box-shadow: var(--isl-shade); backdrop-filter: blur(8px);
+  display: grid; gap: .12rem; min-height: 44px; justify-items: center; padding: .35rem .8rem .4rem; border-radius: 1rem;
+  background: var(--isl-hud); color: #fffdf3; box-shadow: var(--isl-shade); backdrop-filter: blur(8px);
 }
 .isl-name strong { font: 700 .98rem/1.05 Georgia, 'Times New Roman', serif; white-space: nowrap; }
-.isl-name small { font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: #c1ebe0; font-weight: 700; white-space: nowrap; }
+.isl-name small { font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: #d8e5ff; font-weight: 700; white-space: nowrap; }
 .isl-name[data-isle="clouded"] { background: #ffffffe6; color: #3b3560; }
 .isl-name[data-isle="clouded"] small { color: #6a6290; }
-.isl-name:hover { background: #0d483e; }
+.isl-name:not([data-isle="clouded"]):hover { background: var(--isl-pine); }
 /* An island off to one side: its name waits at the edge, pointing the way. */
 .isl-name[data-edge="left"] { padding-left: 1.75rem; }
 .isl-name[data-edge="right"] { padding-right: 1.75rem; }
@@ -133,17 +143,20 @@
   position: absolute; z-index: 3; left: var(--isl-edge); bottom: var(--isl-edge);
   top: calc(var(--isl-edge) + 4.6rem);
   width: clamp(20rem, 29vw, 25.5rem); max-width: calc(100% - var(--isl-edge) * 2);
-  overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  overflow: auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: thin;
   padding: .7rem 1.2rem 1rem; border-radius: 1.4rem; background: var(--isl-surface);
   box-shadow: var(--isl-shade); backdrop-filter: blur(12px);
 }
 .isl-card[data-panel] { height: max-content; max-height: calc(100% - var(--isl-edge) * 2 - 4.6rem); top: auto; }
+/* This panel scrolls independently. The page's navigation margin can exceed the entire panel at 200% text. */
+.isl-card :where(a, button, [tabindex]) { scroll-margin-block: 8px; }
 .isl-fold {
   position: absolute; top: .55rem; right: .55rem; display: grid; place-items: center;
   width: 44px; height: 44px; border: 0; border-radius: 50%; background: #e4f0e7; cursor: pointer;
 }
 .isl-fold:hover { background: #cce4d6; }
-.isl-eyebrow { font-size: .74rem; line-height: 1.4; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: #29534d; min-height: 44px; display: flex; align-items: center; margin-right: 2.6rem; }
+.isl-eyebrow { font-size: .74rem; line-height: 1.4; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: #29534d; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; margin-right: 2.6rem; }
+.isl-where::before { content: '·'; margin-inline: .4em; }
 .isl-card h2 { font: 700 1.75rem/1.08 Georgia, 'Times New Roman', serif; letter-spacing: -.03em; margin: .1rem 0 .5rem; text-wrap: balance; }
 .isl-lead { color: var(--isl-quiet); font-size: .96rem; margin-bottom: .8rem; text-wrap: pretty; }
 .isl-role { color: var(--isl-quiet); font-size: .88rem; font-weight: 650; margin-top: -.25rem; }
@@ -157,7 +170,7 @@
   background: #fff; border: 1.5px solid var(--isl-line); border-radius: 1rem; font-weight: 650; line-height: 1.3; cursor: pointer;
 }
 .isl-entry:hover { background: #f3f8ee; border-color: #739785; }
-.isl-entry[aria-current="step"] { background: #e7f5e7; border-color: var(--isl-pine); box-shadow: inset 0 0 0 1px var(--isl-pine); }
+.isl-entry[aria-current="step"] { background: #eef3ff; border-color: var(--isl-pine); box-shadow: inset 0 0 0 1px var(--isl-pine); }
 .isl-entry[data-state="locked"] { color: #48635a; }
 .isl-stamp {
   display: grid; place-items: center; flex-shrink: 0; width: 2.2rem; aspect-ratio: 1; border-radius: .8rem;
@@ -171,9 +184,9 @@
 .isl-cta {
   display: flex; align-items: center; justify-content: center; gap: .55rem; width: 100%; min-height: 48px; margin-top: .8rem;
   border: 0; border-radius: 1rem; background: var(--isl-pine); color: #fff !important; font-weight: 700;
-  box-shadow: 0 3px 0 #073b2f; cursor: pointer; text-decoration: none; padding: 0 1rem;
+  box-shadow: 0 3px 0 #292753; cursor: pointer; text-decoration: none; padding: 0 1rem;
 }
-.isl-cta:not(:disabled):hover { background: #0b4637; }
+.isl-cta:not(:disabled):hover { background: #313575; }
 .isl-cta:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
 .isl-cta:disabled { background: #6f8f84; cursor: default; }
 .isl-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .6rem; }
@@ -219,21 +232,21 @@
   padding: .9rem 1rem .9rem 1.2rem; border: 1px solid #bad8c760; border-radius: 1.4rem;
   background: var(--isl-hud); color: #fffdf3; text-align: left; box-shadow: var(--isl-shade); cursor: pointer; backdrop-filter: blur(15px);
 }
-.isl-objective:hover { background: #0d483e; }
+.isl-objective:hover { background: var(--isl-pine); }
 .isl-task { display: grid; gap: .25rem; min-width: 0; }
-.isl-kicker { font-size: .68rem; text-transform: uppercase; letter-spacing: .075em; color: #c1ebe0; font-weight: 750; }
+.isl-kicker { font-size: .68rem; text-transform: uppercase; letter-spacing: .075em; color: #d8e5ff; font-weight: 750; }
 .isl-next { font: 700 1.3rem/1.12 Georgia, 'Times New Roman', serif; letter-spacing: -.018em; text-wrap: balance; }
 .isl-go { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--isl-sun); color: #153b3a; }
 
 /* "Enter: talk to Timekeeper", when you're next to something. And short messages. */
 .isl-near, .isl-hint-chip {
   position: absolute; z-index: 3; left: 50%; transform: translateX(-50%);
-  font-size: .88rem; font-weight: 650; color: #fffef4; background: #073c45e6; border: 1px solid #ceeaff33;
+  font-size: .88rem; font-weight: 650; color: #fffef4; background: var(--isl-hud); border: 1px solid #ceeaff33;
   border-radius: 2rem; box-shadow: 0 3px 15px #11474b24; max-width: min(28rem, 90%);
 }
 .isl-near { bottom: calc(var(--isl-edge) + 4.4rem); display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding: .4rem 1rem .4rem .45rem; cursor: pointer; }
 .isl-near kbd { flex-shrink: 0; white-space: nowrap; font: 700 .72rem/1 system-ui, sans-serif; background: var(--isl-sun); color: #153b3a; border-radius: .5rem; padding: .35rem .45rem; }
-.isl-near:hover { background: #0b4c57; }
+.isl-near:hover { background: var(--isl-pine); }
 .isl[data-open] .isl-near { left: auto; right: var(--isl-edge); transform: none; }
 .isl-hint-chip { top: 5.2rem; padding: .5rem 1rem; text-align: center; pointer-events: none; }
 
@@ -251,7 +264,7 @@
 .isl-map {
   position: absolute; inset: 0; z-index: 0; overflow: hidden; outline-offset: -5px; cursor: grab;
   touch-action: none; user-select: none; -webkit-user-select: none;
-  background: linear-gradient(180deg, #8acfe9 0%, #e2f7ff 48%, #94c4ed 100%);
+  background: linear-gradient(180deg, #88cdff 0%, #d6edff 48%, #a0b6f1 100%);
 }
 .isl-map.dragging { cursor: grabbing; }
 .isl-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -300,7 +313,7 @@
 }
 .isl-stop-mark {
   position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
-  font: 800 1.08rem/1 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  font: 800 min(1.08rem, 32px, 52px / var(--digits))/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
   background: var(--territory); border: 3px solid #fffdf3; box-shadow: inset 0 3px 0 #ffffff38, 0 5px 0 var(--ledge), 0 8px 7px #47336038;
 }
 .isl-stop[data-state="locked"] .isl-stop-mark { background: var(--wash); color: var(--ledge); }
@@ -311,9 +324,11 @@
   color: #fff; border: 2px solid #fff; background: var(--ledge);
 }
 .isl-stop-badge[data-done] { background: #086243; }
-.isl-stop-here { position: absolute; top: 50%; right: calc(100% + 7px); transform: translateY(-50%); display: flex; align-items: center; gap: 3px; white-space: nowrap; pointer-events: none; }
+.isl-stop-here { position: absolute; top: 42%; right: calc(100% + 9px); transform: translateY(-50%); display: grid; justify-items: center; white-space: nowrap; pointer-events: none; }
 .isl-stop-here > span:last-child { background: #ffda67; color: #362749; border: 2px solid #362749; padding: 2px 8px; border-radius: 1rem; font: 800 .82rem/1.15 system-ui, sans-serif; }
-.isl-stop-you { display: grid; filter: drop-shadow(0 2px 2px #36274955); }
+.isl-party { display: block; position: relative; width: 90px; height: 42px; filter: drop-shadow(0 2px 1px #46356240); pointer-events: none; }
+.isl-stop-you { display: grid; position: absolute; top: 8px; left: 29px; width: 30px; height: 30px; overflow: hidden; border-radius: 50%; }
+.isl-marks > .isl-at-rest { pointer-events: none; transform: translate(-50%, -50%) scale(var(--inv, 1)); }
 .isl-stop:is(:hover, :focus-visible)::before {
   content: attr(data-label); position: absolute; bottom: calc(100% + 9px); left: 50%; transform: translateX(-50%);
   width: max-content; max-width: 15rem; white-space: normal; text-align: center;
@@ -416,10 +431,13 @@
 .isl-power-set button[aria-pressed="true"] { background: #3c2f7a; border-color: #3c2f7a; color: #fff; }
 .isl-model-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; font-size: .88rem; font-weight: 650; text-decoration: underline; text-underline-offset: .2rem; }
 
-/* Phones: the card comes up from the bottom; the camera buttons go to the top right. */
-@media (max-width: 47.99rem) {
-  /* The whole stage on the first screen, under the page's title and the view switch. */
-  .isl-stage { height: clamp(31rem, calc(100svh - var(--nav-h, 4rem) - 13rem), 46rem); border-radius: 1.1rem; }
+/* Allow for enlarged text on tablets too. The card and camera share the bottom edge. */
+@container island (width < 44em) {
+  .isl-stage {
+    --min-stage: min(31rem, max(496px, 100svh - var(--nav-h, 4rem) - 5rem));
+    height: clamp(var(--min-stage), calc(100svh - var(--nav-h, 4rem) - 13rem), 46rem);
+    border-radius: 1.1rem;
+  }
   .isl-top { gap: 6px; }
   /* The words go, the names stay (for a screen reader). */
   .isl-tools span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -434,9 +452,42 @@
   .isl-objective { right: var(--isl-edge); max-width: none; bottom: calc(var(--isl-edge) + 3.6rem); }
   .isl-camera { left: 50%; right: auto; top: auto; bottom: var(--isl-edge); transform: translateX(-50%); flex-direction: row; }
   .isl-rule { width: 1px; height: 22px; margin: 0 2px; }
-  .isl-near { bottom: calc(var(--isl-edge) + 9.2rem); }
-  .isl[data-open] .isl-near { right: auto; left: 50%; transform: translateX(-50%); bottom: auto; top: 4.8rem; }
+  .isl-near { width: max-content; bottom: calc(var(--isl-edge) + 9.2rem); }
+  /* The card already offers these actions. Keep the small window above it clear for the party. */
+  .isl[data-open] .isl-near { display: none; }
   .isl-bubble { max-width: 9.5rem; font-size: .74rem; }
+}
+
+/* Give the text room before breaking a word. The close button and arrow stay full size. */
+@container island (width < 15em) {
+  .isl-card[data-panel], .isl-objective { padding: 10px 12px; border-radius: 22px; }
+  .isl-card[data-panel] { max-height: 56%; }
+  .isl-fold { top: 10px; right: 10px; }
+  .isl-card > .isl-eyebrow, .isl-isle-nav { margin-right: 48px; }
+  .isl-eyebrow { letter-spacing: .035em; }
+  .isl-where { flex-basis: 100%; }
+  .isl-where::before { content: none; }
+  .isl-card h2 { font-size: min(1.45rem, 14cqw); margin-bottom: .25rem; }
+  .isl-lead { margin-bottom: .4rem; }
+  .isl-receipt { padding: 10px; line-height: 1.25; }
+  .isl-cta { margin-top: .4rem; line-height: 1.25; text-wrap: balance; }
+  .isl-cta, .isl-secondary, .isl-under button, .isl-under a { padding-inline: 6px; gap: 4px; }
+  .isl-objective { gap: 6px; }
+  .isl-next { font-size: min(1.3rem, 12cqw); }
+}
+
+/* Let the app bar scroll away on short screens so it can't cover the island controls. */
+@media (height < 38rem) {
+  body:has(.isl-stage) .trail-nav { position: relative; }
+  .isl-stage, .isl-stage :where(a, button, [tabindex]) { scroll-margin-block: 8px; }
+  .isl-stage { height: max(496px, 100svh - 16px); }
+}
+/* In landscape the step fits beside the drawing instead of leaving a thin strip above it. */
+@media (height < 31rem) {
+  @container island (width >= 30em) {
+    .isl-stage { height: max(344px, 100svh - 16px); }
+    .isl-card[data-panel] { right: auto; width: 45%; max-height: calc(100% - 2 * var(--isl-edge) - 68px); }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -17,13 +17,13 @@ import { Bot, Briefcase, Check, Cloud, Flag, GraduationCap, HeartPulse, Lock, Pa
 import { ISLAND_AGENTS, agentLabel, type AgentNote } from '@/lib/island/agents'
 import { along, crewRoute, routeLength, walkSeconds, type Spot } from '@/lib/island/crew'
 import { decor, frame, obstacles, rockDepth, sag, SQUASH } from '@/lib/island/flat'
-import { isleName, isleWords, reach, type World } from '@/lib/island/world'
+import { cloudNineLit, isleName, isleWords, reach, type World } from '@/lib/island/world'
 import { Footpaths, type Point } from '@/lib/island3d/walking'
 import type { StoneState } from '@/lib/steppingStones'
 import type { Area } from '@/lib/island3d/scene'
 import {
-  Building, CloudCover, CloudNine, Court, Crystal, Flowers, Footpath, IslandGround, MapDefs, MapRobot, Pine, Plot,
-  PropArt, RopeBridge, SiteMarker, inkFor, type P,
+  Building, CloudCover, CloudNine, CottonTree, Court, Crystal, Flowers, Footpath, IslandGround, MapDefs, MapRobot, Plot,
+  PropArt, RopeBridge, SiteMarker, TrailBadge, inkFor, type P,
 } from './mapArt'
 import type { StageHandle } from './stage'
 
@@ -91,7 +91,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
   const f = useMemo(() => frame(world), [world])
   const things = useMemo(() => decor(world), [world])
   const paths = useMemo(() => new Footpaths(world, obstacles(world, things)), [world, things])
-  const allDone = world.sites.length > 0 && states.every((s) => s === 'done')
+  const allDone = cloudNineLit(world, states)
 
   const surfaceRef = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
@@ -99,8 +99,9 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
   const botRefs = useRef<(HTMLButtonElement | null)[]>([])
   const sayRef = useRef<HTMLDivElement>(null)
   const view = useRef<View>({ tx: 0, ty: 0, z: 1 })
-  const area = useRef<Area & { W: number; H: number }>({ x: 0, y: 0, w: 1, h: 1, W: 1, H: 1 })
-  const framed = useRef(false)
+  const area = useRef<Area>({ x: 0, y: 0, w: 1, h: 1 })
+  // Keep a destination, not the pixels it occupied before a rotation. Null means the user is looking around.
+  const framing = useRef<(() => View) | null>(null)
   const flight = useRef<{ from: View; to: View; start: number } | null>(null)
   const robots = useRef<Robot[]>([])
   const frameId = useRef(0)
@@ -115,6 +116,10 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
   const apply = useCallback(() => {
     const layer = layerRef.current
     if (!layer) return
+    // Tab can scroll the overflow-hidden map to an outlying button. Its
+    // transform alone must determine the view after choosing that island.
+    const surface = surfaceRef.current
+    if (surface && (surface.scrollLeft || surface.scrollTop)) surface.scrollTo(0, 0)
     const { tx, ty, z } = view.current
     layer.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${z.toFixed(4)})`
     layer.style.setProperty('--inv', (1 / z).toFixed(4))
@@ -163,8 +168,9 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
     })
   }, [])
 
-  const flyTo = useCallback((target: View) => {
-    const to = contain(target)
+  const flyTo = useCallback((target: () => View) => {
+    framing.current = target
+    const to = contain(target())
     if (live.current.reduced) {
       flight.current = null
       view.current = to
@@ -176,13 +182,18 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apply, schedule, f])
 
+  const lookAround = (v: View) => {
+    framing.current = null
+    flight.current = null
+    view.current = contain(v)
+    apply()
+  }
+
   const zoomAt = (factor: number, sx: number, sy: number) => {
     const v = view.current
     const z = clamp(v.z * factor, Z_MIN, Z_MAX)
     const k = z / v.z
-    flight.current = null
-    view.current = contain({ z, tx: sx - (sx - v.tx) * k, ty: sy - (sy - v.ty) * k })
-    apply()
+    lookAround({ z, tx: sx - (sx - v.tx) * k, ty: sy - (sy - v.ty) * k })
   }
 
   /** Map pixels for a point on the ground, hanging lower on a rope bridge. */
@@ -204,7 +215,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
   const keepClear = useMemo(() => [
     ...world.sites.map((s) => {
       const x = f.x(s.x), y = f.y(s.z) - liftOf(states[s.index]), here = states[s.index] === 'current'
-      return (inv: number) => [x - (here ? 135 : 25) * inv, y - 48 * inv, (here ? 160 : 50) * inv, 56 * inv]
+      return (inv: number) => [x - (here ? 125 : 25) * inv, y - (here ? 64 : 48) * inv, (here ? 150 : 50) * inv, (here ? 77 : 56) * inv]
     }),
     ...world.isles.map((isle) => {
       const x = f.x(isle.x), y = f.y(isle.z + reach(isle, Math.PI / 2)) + 16
@@ -251,7 +262,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
     let again = false
     const fl = flight.current
     if (fl) {
-      const t = ease(clamp((now - fl.start) / 650, 0, 1))
+      const t = live.current.reduced ? 1 : ease(clamp((now - fl.start) / 650, 0, 1))
       view.current = {
         z: fl.from.z + (fl.to.z - fl.from.z) * t,
         tx: fl.from.tx + (fl.to.tx - fl.from.tx) * t,
@@ -294,9 +305,10 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
       return { x: st.x, z: st.z, heading: 0, left: Math.sin(st.yaw) < 0, route: null, length: 0, start: 0, duration: 1, spot: { x: st.x, z: st.z, face: st.yaw, site: null } }
     })
     robots.current.forEach((_, i) => placeRobot(i))
-    framed.current = false
+    flight.current = null
+    framing.current = () => viewOf(live.current.focus, live.current.here)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [world])
+  }, [world, viewOf])
 
   // Somewhere new to work: walk there (or, for reduced motion, simply be there).
   const spotsKey = spots.map((s) => `${s.x},${s.z}`).join('|')
@@ -406,7 +418,6 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
       }
       if (!dragged) return
       pointers.set(e.pointerId, p)
-      flight.current = null
       if (pointers.size === 2) {
         const [a, b] = Array.from(pointers.values())
         const d = Math.hypot(a.x - b.x, a.y - b.y)
@@ -415,8 +426,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
         return
       }
       const v = view.current
-      view.current = contain({ z: v.z, tx: v.tx + p.x - old.x, ty: v.ty + p.y - old.y })
-      apply()
+      lookAround({ z: v.z, tx: v.tx + p.x - old.x, ty: v.ty + p.y - old.y })
     }, { signal })
     const release = (e: PointerEvent) => {
       if (!pointers.delete(e.pointerId)) return
@@ -442,9 +452,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
       const step = 70
       const moves: Record<string, [number, number]> = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }
       if (moves[e.key]) {
-        flight.current = null
-        view.current = contain({ z: v.z, tx: v.tx + moves[e.key][0], ty: v.ty + moves[e.key][1] })
-        apply()
+        lookAround({ z: v.z, tx: v.tx + moves[e.key][0], ty: v.ty + moves[e.key][1] })
         settle()
       } else if (e.key === '+' || e.key === '=' || e.key === '-') {
         const a = area.current
@@ -474,33 +482,38 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
   useEffect(() => () => cancelAnimationFrame(frameId.current), [])
 
   useImperativeHandle(ref, () => ({
-    setArea(a, W, H) {
-      area.current = { ...a, W, H }
-      if (!framed.current) {
-        framed.current = true
-        view.current = contain(viewOf(live.current.focus, live.current.here))
-        apply()
-      }
+    setArea(a) {
+      const old = area.current
+      area.current = a
+      // After a drag or pinch, keep the same map point under the centre of the free space at the same zoom.
+      const v = view.current
+      const to = contain(framing.current?.() ?? {
+        z: v.z, tx: v.tx + a.x - old.x + (a.w - old.w) / 2, ty: v.ty + a.y - old.y + (a.h - old.h) / 2,
+      })
+      if (flight.current) { flight.current.to = to; return }
+      view.current = to
+      apply()
     },
-    flyTo(index) { flyTo(viewOf(index, live.current.here)) },
+    flyTo(index) { flyTo(() => viewOf(index, live.current.here)) },
     zoom(factor) {
       const a = area.current
       zoomAt(factor, a.x + a.w / 2, a.y + a.h / 2)
     },
     showSite(i) {
       const s = world.sites[i]
-      if (s) flyTo(viewOf(s.isle, i))
+      if (s) flyTo(() => viewOf(s.isle, i))
     },
     showAgent(i) {
       const r = robots.current[i]
       if (!r) return
-      const a = area.current
-      const v = view.current
-      const [X, Y] = toMap(r.spot.x, r.spot.z)
-      const z = Math.max(v.z, 1)
-      flyTo({ z, tx: a.x + a.w / 2 - X * z, ty: a.y + a.h * 0.6 - Y * z })
+      const z = Math.max(view.current.z, 1)
+      flyTo(() => {
+        const a = area.current
+        const [X, Y] = toMap(r.spot.x, r.spot.z)
+        return { z, tx: a.x + a.w / 2 - X * z, ty: a.y + a.h * 0.6 - Y * z }
+      })
     },
-    backTo(isle) { flyTo(viewOf(isle, live.current.here)) },
+    backTo(isle) { flyTo(() => viewOf(isle, live.current.here)) },
     focusSurface() { surfaceRef.current?.focus({ preventScroll: true }) },
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [world, viewOf, flyTo, toMap, apply])
@@ -545,7 +558,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
     for (const d of things) {
       // Nothing pokes out of the clouds.
       if (world.isles[d.isle]?.kind === 'clouded') continue
-      if (d.kind === 'pine') out.push(thing(`d${d.x},${d.z}`, d.x, d.z, [-17, -57], d.s * 1.12, <Pine look={d.look} />))
+      if (d.kind === 'pine') out.push(thing(`d${d.x},${d.z}`, d.x, d.z, [-24, -64], d.s * 1.12, <CottonTree id={id} look={d.look} blossom={d.look === 1 && d.s > 0.86} />))
       else if (d.kind === 'gem') out.push(thing(`d${d.x},${d.z}`, d.x, d.z, [-25, -46], d.s * 0.72, <Crystal id={id} />))
       else out.push(thing(`d${d.x},${d.z}`, d.x, d.z, [-10, -19], d.s, <Flowers look={d.look} />))
     }
@@ -568,11 +581,12 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
   })
 
   const here = world.sites.find((s) => states[s.index] === 'current')
+  const resting = world.isles[allDone ? world.isles.length - 1 : 0]
   const sayNote = speaker === null ? null : notes[speaker]
 
   return (
     <div className="isl-map keep-colors" ref={surfaceRef} tabIndex={0} data-island-map
-      aria-label="Your island map. Drag or use the arrow keys to look round, + and − to zoom. Tab to each step, island and agent."
+      aria-label="Your cloud map with Hare and Turtle. Drag or use the arrow keys to look round, + and − to zoom. Tab to each step, island and agent."
       aria-describedby="isl-keys">
       <div className="isl-sky" aria-hidden="true">
         <div className="isl-sky-far" ref={skyRef} />
@@ -597,6 +611,9 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
           })}
         </div>
         <div className="isl-marks">
+          {!here && <span className="isl-at-rest" style={{ left: f.x(resting.x), top: f.y(resting.z) + (allDone ? 30 : 0) }}>
+            <TrailBadge>{character}</TrailBadge>
+          </span>}
           {world.isles.map((isle) => {
             const X = f.x(isle.x)
             const Y = f.y(isle.z + reach(isle, Math.PI / 2)) + 16
@@ -622,11 +639,11 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
                 aria-label={`Step ${s.n}, ${STATE_WORDS[state]}: ${s.name}`} data-label={s.name}
                 style={{ left: f.x(s.x), top: f.y(s.z) - lift, ['--territory' as string]: ink.territory, ['--ledge' as string]: ink.ledge, ['--wash' as string]: ink.wash }}
                 onClick={() => onVisitSite(s.index)}>
-                <span className="isl-stop-mark">{s.n}</span>
+                <span className="isl-stop-mark" style={{ ['--digits' as string]: String(s.n).length }}>{s.n}</span>
                 {state === 'done' && <span className="isl-stop-badge" data-done><Check size={13} strokeWidth={3.2} aria-hidden="true" /></span>}
                 {state === 'locked' && <span className="isl-stop-badge"><Lock size={12} strokeWidth={2.8} aria-hidden="true" /></span>}
                 {state === 'current' && (
-                  <span className="isl-stop-here" aria-hidden="true">{character && <span className="isl-stop-you">{character}</span>}<span>Next</span></span>
+                  <span className="isl-stop-here" aria-hidden="true"><TrailBadge>{character}</TrailBadge><span>Next</span></span>
                 )}
               </button>
             )
@@ -638,7 +655,7 @@ const IslandMap = forwardRef<StageHandle, IslandMapProps>(function IslandMap(pro
           </div>
         </div>
       </div>
-      {!here && world.sites.length > 0 && allDone && <p className="sr-only">Every step is done. Cloud 9 is lit.</p>}
+      {allDone && <p className="sr-only">Every step is done. Cloud 9 is lit.</p>}
     </div>
   )
 })

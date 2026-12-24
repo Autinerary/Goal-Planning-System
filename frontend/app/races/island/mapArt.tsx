@@ -1,12 +1,10 @@
 /**
- * The pieces the island map (IslandMap.tsx) is drawn with, in the brand's Cloud Valley hand
- * (public/brand/cloud-valley.svg, the stepping stones' scenery): pastel land with a cream rim and dust, mauve rock
- * underneath with lighter and darker facets, the same teal pines, crystals, flowers and puffs, the observatory from
- * the same picture, and the stepping stones' area colours. Nothing is a picture from elsewhere; George's final art
- * can replace any piece one at a time.
+ * Cloud Valley in ink: the same rolling cloud edges, cotton trees and sunlit paths as the 3D islands.
+ * Keep the stepping stones' area colours on the signs and buildings rather than dyeing a whole cloud.
  *
  * Decorative only: every step, island and agent drawn here also has a real button and words (IslandMap, the card).
  */
+import type { ReactNode } from 'react'
 import { CLOUD_D, CLOUD_H, CLOUD_W, DASHES, INK_SHIFT, STAR_D } from '@/app/components/brand/BrandCloud'
 import { coast, rockDepth, SAG, SQUASH, UNIT, type Frame } from '@/lib/island/flat'
 import { dice, type BuildKind, type Isle, type PropKind, type Span } from '@/lib/island/world'
@@ -49,12 +47,26 @@ export function smooth(points: P[], closed: boolean): string {
 export function MapDefs({ id }: { id: string }) {
   return (
     <defs>
-      <linearGradient id={`${id}-land`} x1=".1" y1="0" x2=".78" y2="1">
-        <stop stopColor="#ffe2c8" /><stop offset=".44" stopColor="#fae1ea" /><stop offset="1" stopColor="#dbd3f6" />
+      <radialGradient id={`${id}-land`} cx=".48" cy=".55" r=".53">
+        <stop stopColor="#dcefff" /><stop offset=".75" stopColor="#eff8ff" /><stop offset="1" stopColor="#fffefe" />
+      </radialGradient>
+      <radialGradient id={`${id}-roll`} cx=".38" cy=".12" r=".91">
+        <stop stopColor="#fffefe" /><stop offset=".49" stopColor="#e4f4ff" /><stop offset=".8" stopColor="#c5d9ff" /><stop offset="1" stopColor="#aba3eb" />
+      </radialGradient>
+      <linearGradient id={`${id}-shade`} x1="0" y1="0" x2=".18" y2="1">
+        <stop stopColor="#d9f1ff" /><stop offset=".65" stopColor="#a7c7fa" /><stop offset="1" stopColor="#9484d8" />
       </linearGradient>
-      <linearGradient id={`${id}-rock`} x1="0" y1="0" x2=".2" y2="1">
-        <stop stopColor="#937a93" /><stop offset="1" stopColor="#756898" />
+      <linearGradient id={`${id}-mist`} x1=".1" y1="0" x2=".3" y2="1">
+        <stop stopColor="#c4b7f5" /><stop offset="1" stopColor="#7666b0" />
       </linearGradient>
+      {[
+        ['#779dec', '#9ddaff', '#e7faff'], ['#9375db', '#c1abff', '#f0e7ff'],
+        ['#6378cf', '#88bcff', '#c9eeff'], ['#ac85e2', '#f1bce3', '#fff0fb'],
+      ].map(([low, mid, high], i) => (
+        <linearGradient key={low} id={`${id}-cotton-${i}`} x2=".24" y2="1">
+          <stop stopColor={high} /><stop offset=".56" stopColor={mid} /><stop offset="1" stopColor={low} />
+        </linearGradient>
+      ))}
       <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2=".8">
         <stop stopColor="#f2ffea" /><stop offset=".52" stopColor="#72e8e5" /><stop offset="1" stopColor="#498bce" />
       </linearGradient>
@@ -65,62 +77,37 @@ export function MapDefs({ id }: { id: string }) {
         <stop stopColor="#fff6c2" /><stop offset=".55" stopColor="#ffe98a" stopOpacity=".55" /><stop offset="1" stopColor="#ffe98a" stopOpacity="0" />
       </radialGradient>
       <pattern id={`${id}-dust`} width="130" height="90" patternUnits="userSpaceOnUse">
-        <path d="M13 70l8-1m67-42h3m-11 4h2" stroke="#c188a7" strokeWidth="3" strokeLinecap="round" opacity=".14" />
+        <path d="M13 70l8-1m67-42h3m-11 4h2" stroke="#7b9ddf" strokeWidth="3" strokeLinecap="round" opacity=".16" />
         <path d="M39 18h4m45 58h7" stroke="white" opacity=".6" strokeLinecap="round" strokeWidth="3" />
         <circle cx="116" cy="55" r="1.8" fill="white" opacity=".72" />
       </pattern>
-      <path id={`${id}-puff`} d="M0 0q-4-18 18-18c-1-31 51-42 62-8 19-13 37 0 36 14q21-2 24 12Z" />
+      <path id={`${id}-puff`} d="M-67 0q-6-23 19-25c-2-34 50-48 62-13 17-16 39-1 36 16q29 1 18 24c-10 14-31 13-39 8q-26 22-53 3Q-60 22-67 0Z" />
     </defs>
   )
 }
 
-/** The front edge's height at x (the coast's south half runs east to west). */
-function edgeAt(front: P[], x: number): number {
-  for (let i = 1; i < front.length; i++) {
-    const [ax, ay] = front[i - 1]
-    const [bx, by] = front[i]
-    if ((x <= ax && x >= bx) || (x >= ax && x <= bx)) return ax === bx ? ay : ay + ((by - ay) * (x - ax)) / (bx - ax)
-  }
-  return front[0][1]
-}
-
-/** An island: the rock hanging under it, its land with the cream rim, its area's wash, the dust. */
+/** Two overlapping layers of billows hang below the walkable outline. */
 export function IslandGround({ isle, f, id, wash, faded }: { isle: Isle; f: Frame; id: string; wash: string; faded?: boolean }) {
-  const n = 56
-  const top = coast(isle, f, n)
-  // Angles 0 to π: east, round the south (towards you), to the west.
-  const front = top.slice(0, n / 2 + 1)
-  const east = front[0]
-  const west = front[front.length - 1]
+  const land = smooth(coast(isle, f), true)
   const depth = rockDepth(isle)
   const roll = dice(Math.round(isle.seed * 1000) + 17)
-  const cuts = 7
-  const bottom: P[] = []
-  for (let i = 1; i < cuts; i++) {
-    const t = i / cuts
-    const x = west[0] + (east[0] - west[0]) * t + (roll() - 0.5) * 14
-    const k = Math.sin(Math.PI * t) ** 1.15
-    bottom.push([x, edgeAt(front, x) + depth * (0.3 + 0.7 * k) * (0.84 + roll() * 0.28)])
-  }
-  // The tip hangs a little to one side of the middle, as rocks do.
-  const tip = 2 + Math.floor(roll() * 2)
-  bottom[tip] = [bottom[tip][0], bottom[tip][1] + depth * 0.32]
-  const body = `M${pt(east)}${front.slice(1).map((p) => `L${pt(p)}`).join('')}${bottom.map((p) => `L${pt(p)}`).join('')}Z`
-  const quarter = front[Math.round(front.length * 0.78)]
-  const threeQ = front[Math.round(front.length * 0.22)]
-  const light = `M${pt(west)}L${pt(bottom[0])}L${pt(bottom[1])}L${pt(quarter)}Z`
-  const dark = `M${pt(east)}L${pt(bottom[cuts - 2])}L${pt(bottom[cuts - 3])}L${pt(threeQ)}Z`
-  const seam = `M${pt([bottom[tip][0] - 6, edgeAt(front, bottom[tip][0]) + 10])}L${pt([bottom[tip][0] + 4, bottom[tip][1] - depth * 0.35])}`
-  const land = smooth(top, true)
-  const inner = smooth(coast(isle, f, n, -1.25), true)
+  const rim = coast(isle, f, 24, -0.2)
   return (
     <g opacity={faded ? 0.92 : 1}>
-      <path d={body} fill={`url(#${id}-rock)`} />
-      <path d={light} fill="#ad8e9c" opacity=".85" />
-      <path d={dark} fill="#5e547f" opacity=".75" />
-      <path d={seam} stroke="#ffffff" strokeOpacity=".16" strokeWidth="5" strokeLinecap="round" />
-      <path d={land} fill={`url(#${id}-land)`} stroke="#fff6db" strokeWidth="9" strokeLinejoin="round" />
-      <path d={inner} fill={wash} opacity={faded ? 0.25 : 0.45} />
+      <path d={land} transform={`translate(0 ${depth * 0.42})`} fill={`url(#${id}-shade)`} />
+      <g fill={`url(#${id}-shade)`}>
+        {coast(isle, f, 14, -0.84).slice(0, 8).map(([x, y], i) => (
+          <ellipse key={i} cx={x} cy={y + depth * 0.38} rx={isle.rx * UNIT * 0.32} ry={depth * (0.32 + roll() * 0.39)} />
+        ))}
+      </g>
+      <g fill={`url(#${id}-roll)`}>
+        {rim.map(([x, y], i) => {
+          const r = 17 + depth * (0.12 + 0.23 * roll())
+          return <ellipse key={i} cx={x} cy={y + (i <= 12 ? 10 : 0)} rx={r} ry={r * 0.83} />
+        })}
+      </g>
+      <path d={land} fill={`url(#${id}-land)`} stroke="#fffdfd" strokeWidth="4" />
+      <path d={smooth(coast(isle, f, 48, -1.25), true)} fill={wash} opacity={faded ? 0.05 : 0.11} />
       <path d={land} fill={`url(#${id}-dust)`} />
     </g>
   )
@@ -161,13 +148,14 @@ export function RopeBridge({ span, f }: { span: Span; f: Frame }) {
   )
 }
 
-/** A footpath: a cream way with the stepping stones' dotted line along it. */
+/** Golden paths, with the stepping stones' dotted line along them. */
 export function Footpath({ points }: { points: P[] }) {
   const d = smooth(points, false)
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} stroke="#fff9ec" strokeWidth="15" opacity=".92" />
-      <path d={d} stroke="#9c86b5" strokeWidth="3.6" strokeDasharray="0.1 10" />
+      <path d={d} stroke="#efb876" strokeWidth="18" />
+      <path d={d} stroke="#ffe2a9" strokeWidth="15" />
+      <path d={d} stroke="#fffcdf" strokeWidth="3.6" strokeDasharray="0.1 10" />
     </g>
   )
 }
@@ -197,37 +185,58 @@ export function Court({ x, y }: { x: number; y: number }) {
   )
 }
 
-/** Puffs over an island that hasn't opened yet. */
+/** Violet mist and a closed lock distinguish unrevealed areas from ordinary white clouds. */
 export function CloudCover({ isle, f, id }: { isle: Isle; f: Frame; id: string }) {
   const cx = f.x(isle.x)
   const cy = f.y(isle.z)
-  const w = isle.rx * UNIT
-  const puffs: [number, number, number][] = [[-0.95, 0.1, 1.25], [-0.15, -0.35, 1.55], [0.55, 0.05, 1.3], [-0.5, 0.55, 1.1], [0.3, 0.6, 1.2]]
+  const puffs = [[-42, -5, 0.76], [34, -11, 0.86], [-2, 0, 1], [-34, 29, 0.65], [32, 25, 0.73]]
   return (
-    <g>
-      {puffs.map(([px, py, s], i) => (
-        <use key={`s${i}`} href={`#${id}-puff`} fill="#dfe8f6" transform={`translate(${f1(cx + px * w - 70 * s * 0.5)} ${f1(cy + py * w * SQUASH + 10)}) scale(${s * 0.62})`} />
-      ))}
-      {puffs.map(([px, py, s], i) => (
-        <use key={i} href={`#${id}-puff`} fill="#fffdf7" transform={`translate(${f1(cx + px * w - 70 * s * 0.5)} ${f1(cy + py * w * SQUASH)}) scale(${s * 0.62})`} />
-      ))}
+    <g transform={`translate(${cx} ${cy})`}>
+      <g transform={`scale(${isle.rx * UNIT / 100} ${isle.rz * UNIT * SQUASH / 60})`}>
+        {puffs.map(([x, y, s], i) => (
+          <use key={i} href={`#${id}-puff`} fill={`url(#${id}-mist)`} transform={`translate(${x} ${y}) scale(${s})`} />
+        ))}
+      </g>
+      <path d="M-11-20v-13a11 11 0 0 1 22 0v13" fill="none" stroke="#fff8df" strokeWidth="7" />
+      <rect x="-21" y="-25" width="42" height="33" rx="7" fill="#ffd26d" stroke="#684882" strokeWidth="3" />
+      <path d="M0-13v10" stroke="#493765" strokeWidth="5" strokeLinecap="round" /><circle cy="-13" r="5" fill="#493765" />
     </g>
   )
 }
 
 // ---- Upright things, each its own small picture, standing on its point (bottom centre) ------------------------------
 
-/** Cloud Valley's pine, in three shades. */
-export function Pine({ look }: { look: number }) {
-  const [dark, light] = [['#508785', '#84c8a8'], ['#3f7473', '#73b99a'], ['#4f7c94', '#8cc4c8']][look % 3]
+/** A forked trunk, a hanging drop of sunlight and cotton instead of leaves. */
+export function CottonTree({ id, look, blossom }: { id: string; look: number; blossom: boolean }) {
   return (
-    <svg viewBox="-17 -57 34 63" width="34" height="63" aria-hidden="true">
-      <ellipse rx="15" ry="4.5" fill="#4d6477" opacity=".18" />
-      <path d="M0 0v-23" stroke="#6d4e57" strokeLinecap="round" strokeWidth="4" />
-      <path d="M-15-12l9-15h-6L0-55l12 28H6l9 15q-13 6-30 0Z" fill={dark} />
-      <path d="M-15-12l9-15h-6L0-55v47Z" fill={light} />
-      <path d="M-6-27l6-8 6 8M-10-17l6-7" stroke="#f9ffce" strokeWidth="2.4" strokeLinecap="round" />
+    <svg viewBox="-24 -64 48 70" width="48" height="70" aria-hidden="true">
+      <ellipse rx="16" ry="4.5" fill="#74599f" opacity=".19" />
+      <path d="M0 0v-29M-6 0l6-6 6 6M-12-27 0-14l11-12" stroke="#805570" fill="none" strokeLinecap="round" strokeWidth="4" />
+      <path d="M-12-24v9M-3-13h6" stroke="#d08a43" strokeWidth="1.7" /><path d="M-12-17l3 5-3 4-3-4Z" fill="#ffbe46" />
+      <g transform={blossom ? 'translate(0 -3) scale(1.17 .92)' : undefined}>
+        <path d="M-18-20c-10-5-6-21 2-22-2-21 24-28 29-6 10-1 13 12 9 16 7 14-9 19-16 14q-8 7-15 0-5 2-9-2Z" fill={`url(#${id}-cotton-${blossom ? 3 : look})`} stroke="#7767b6" strokeOpacity=".32" />
+        <path d="M-16-38Q-23-30-15-27c3 2 6 1 9 0q9 4 11-4Q4-40-5-37q-5-6-11-1M-14-48q9-4 11-1c5-6 9-4 13-3q-13-17-24 4" fill="white" opacity=".63" />
+      </g>
+      <path d="M3 0q-2-6 4-6c0-10 14-8 13 0q8 1 4 6Z" fill={`url(#${id}-roll)`} />
     </svg>
+  )
+}
+
+/** The existing avatar fits between Hare and Turtle. The yellow hood also works without an avatar. */
+export function TrailBadge({ children }: { children?: ReactNode }) {
+  return (
+    <span className="isl-party" aria-hidden="true">
+      <svg width="90" height="42" viewBox="0 0 90 42" stroke="#382d54" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M8 20C-4-4 12-5 13 17h4C15-4 31 1 21 19c15 19-21 23-19 9q0-5 6-8Z" fill="#fff9e9" />
+        <path d="M9 15 7 9m13 6 1-5" stroke="#f3a290" strokeWidth="2.5" />
+        <path d="M9 26v2m11-2v2m-6 1h1" /><path d="M8 35q8 3 14-1l-1 5-13 1Z" fill="#ff7542" />
+        <circle cx="44" cy="23" r="18" fill="#ffc250" /><circle cx="44" cy="23" r="14" fill="#302858" />
+        <path d="M39 21v5m10-5v5" stroke="#fff8d4" strokeWidth="2.6" />
+        <path d="M63 37c-2-16 24-23 25-1q-10 6-25 1Z" fill="#239c9f" /><path d="M75 21l7 8-6 7m6-7 4 1" stroke="#ffd989" fill="none" />
+        <ellipse cx="70" cy="30" rx="10" ry="9" fill="#87e6c0" /><path d="M65 28v2m9-2v2m-7 3q2 2 4 0" fill="none" />
+      </svg>
+      {children && <span className="isl-stop-you">{children}</span>}
+    </span>
   )
 }
 
@@ -248,7 +257,7 @@ export function Flowers({ look }: { look: number }) {
   const [a, b, c] = [['#f2a352', '#ffbd64', '#fff1ba'], ['#ef7f9e', '#ffadc4', '#fff1ba'], ['#9d8cf0', '#c4b8ff', '#fffbe0']][look % 3]
   return (
     <svg viewBox="-10 -19 24 24" width="24" height="24" aria-hidden="true">
-      <path d="M0 2l-5-9m5 9 7-13M2 3l9-4" stroke="#699a88" strokeWidth="3" strokeLinecap="round" />
+      <path d="M0 2l-5-9m5 9 7-13M2 3l9-4" stroke="#7562ae" strokeWidth="3" strokeLinecap="round" />
       <circle cx="-5" cy="-9" r="4" fill={a} /><circle cx="8" cy="-12" r="5" fill={b} /><circle cx="10" cy="-1" r="3" fill={c} />
     </svg>
   )
@@ -323,7 +332,7 @@ export function Building({ kind, roof, ledge }: { kind: BuildKind; roof: string;
     default:
       body = (
         <>
-          <ellipse cy="-6" rx="25" ry="9.5" fill="#6fb597" /><ellipse cy="-9" rx="19" ry="6.5" fill="#afd8ad" />
+          <ellipse cy="-6" rx="25" ry="9.5" fill="#a59ce5" /><ellipse cy="-9" rx="19" ry="6.5" fill="#c9e7ff" />
           <path d="M-8-7V-22a8 8 0 0 1 16 0V-7" stroke={roof} strokeWidth="3.2" fill="none" strokeLinecap="round" />
           <circle cx="-16" cy="-12" r="3.2" fill="#ffbd64" /><circle cx="15" cy="-13" r="3.6" fill="#ef7f9e" />
           <circle cx="11" cy="-4" r="2.6" fill="#fff1ba" /><circle cx="-12" cy="-3" r="2.6" fill="#c4b8ff" />

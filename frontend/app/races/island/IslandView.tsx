@@ -17,7 +17,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { ArrowRight, Box, CalendarPlus, Check, ChevronLeft, ChevronRight, Footprints, HelpCircle, LocateFixed, Map as MapIcon, Minus, Plus, Undo2, X } from 'lucide-react'
-import { isleName, isleWords, planWorld, type World } from '@/lib/island/world'
+import { cloudNineLit, isleName, isleWords, planWorld, type World } from '@/lib/island/world'
 import { ISLAND_AGENTS, STATUS_WORDS, agentNotes, type NotesInput } from '@/lib/island/agents'
 import type { AgentKey } from '@/lib/agentInsights'
 import { agentPower, withEffort, KNOWN_EFFORTS, type Effort, type PowerCatalogue } from '@/lib/island/agentPower'
@@ -157,15 +157,19 @@ export default function IslandView(props: IslandViewProps) {
   useEffect(() => {
     try { if (can3d && localStorage.getItem(MODE_KEY) === '3d') setModeState('3d') } catch {}
   }, [can3d])
+  const stageRef = useRef<HTMLDivElement>(null)
   const setMode = (next: Mode) => {
     setModeState(next)
     setFollowing(false)
+    // On a short phone only the switch may be visible. Bring the drawing into view on request, not on load.
+    const el = stageRef.current
+    if (el && el.getBoundingClientRect().bottom > window.innerHeight) el.scrollIntoView({ block: 'nearest' })
     try { localStorage.setItem(MODE_KEY, next) } catch {}
   }
 
-  const stageRef = useRef<HTMLDivElement>(null)
   const topRef = useRef<HTMLDivElement>(null)
-  const cardRef = useRef<HTMLElement | null>(null)
+  const cardRef = useRef<HTMLElement>(null)
+  const resultRef = useRef<HTMLDivElement>(null)
   const cameraRef = useRef<HTMLDivElement>(null)
   const objectiveRef = useRef<HTMLButtonElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -217,6 +221,16 @@ export default function IslandView(props: IslandViewProps) {
 
   // ---- The free part of the stage ----------------------------------------------------------------------------------
 
+  // While the island is on screen its own crew bar and the Path link in navigation
+  // take the place of the floating shortcuts, which would intercept taps on the map.
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(([entry]) => el.toggleAttribute('data-in-view', entry.isIntersecting))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
   const layoutStage = useCallback(() => {
     const el = stageRef.current
     if (!el || !stage.current) return
@@ -225,12 +239,12 @@ export default function IslandView(props: IslandViewProps) {
     let x = 8
     let right = rect.width - 8
     let bottom = rect.height - 8
-    // The card (or, folded, your step's bar) takes the left side on a wide screen and the bottom on a phone.
+    // The folded objective always sits at the bottom, even when it doesn't span the screen.
     const side = cardRef.current ?? objectiveRef.current
     if (side) {
       const c = side.getBoundingClientRect()
-      if (c.width > rect.width * 0.56) bottom = c.top - rect.top - 8
-      else if (cardRef.current) x = c.right - rect.left + 10
+      if (objectiveRef.current || c.width > rect.width * 0.56) bottom = c.top - rect.top - 8
+      else x = c.right - rect.left + 10
     }
     // The camera's buttons, standing at the right edge on a wide screen.
     const camera = cameraRef.current?.getBoundingClientRect()
@@ -238,27 +252,32 @@ export default function IslandView(props: IslandViewProps) {
     stage.current.setArea({ x, y: top, w: Math.max(1, right - x), h: Math.max(1, bottom - top) }, rect.width, rect.height)
   }, [])
 
-  const observer = useRef<ResizeObserver | null>(null)
   useEffect(() => {
     const ro = new ResizeObserver(() => layoutStage())
-    observer.current = ro
-    for (const el of [stageRef.current, topRef.current]) if (el) ro.observe(el)
+    for (const el of [stageRef.current, topRef.current, cardRef.current, objectiveRef.current, cameraRef.current]) {
+      if (el) ro.observe(el)
+    }
     return () => ro.disconnect()
-  }, [layoutStage])
-  const setCard = useCallback((el: HTMLElement | null) => {
-    if (cardRef.current) observer.current?.unobserve(cardRef.current)
-    cardRef.current = el
-    if (el) observer.current?.observe(el)
-  }, [])
+  }, [layoutStage, open])
   const setStage = useCallback((handle: StageHandle | null) => {
     stage.current = handle
     if (handle) requestAnimationFrame(() => layoutStage())
   }, [layoutStage])
   useLayoutEffect(() => { layoutStage() }, [open, panel, mode, layoutStage])
 
+  // Start a new card at its title. After saving, keep the receipt and next action together even in a short sheet.
+  const justDone = panel.kind === 'step' && states[panel.site] === 'done' && lastDone === world.sites[panel.site]?.id
+  const shownIsle = panel.kind === 'isle' ? focus : null
+  useLayoutEffect(() => {
+    const el = cardRef.current
+    if (!el) return
+    const result = resultRef.current
+    el.scrollTop = result && result.offsetTop + result.offsetHeight + 8 > el.clientHeight ? result.offsetTop - 8 : 0
+  }, [open, panel, shownIsle, justDone])
+
   // ---- What you can do ----------------------------------------------------------------------------------------------
 
-  /** Open a step's card; `walk` sends the hare there too, in 3D. */
+  /** Open a step's card; `walk` sends the party there too, in 3D. */
   const visit = (i: number, walk = true) => {
     const s = world.sites[i]
     if (!s) return
@@ -450,34 +469,35 @@ export default function IslandView(props: IslandViewProps) {
     const stone = layout.stones[s.stone]
     const state = states[panel.site]
     const note = stepNotes?.[s.id]
-    const justDone = lastDone === s.id && state === 'done'
     const where = world.isles[s.isle]
     const agentsHere = notes.map((n, i) => (n.workAt === s.id ? i : -1)).filter((i) => i >= 0)
     card = (
       <>
-        <p className="isl-eyebrow">Step {s.n} of {total} · {isleName(where)}</p>
+        <p className="isl-eyebrow">Step {s.n} of {total} <span className="isl-where">{isleName(where)}</span></p>
         <h2 ref={titleRef} tabIndex={-1} id="isl-title">{s.name}</h2>
         {stone?.goal && <p className="isl-lead">For: {stone.goal}</p>}
         {state === 'locked' && <p className="isl-callout">This step opens when you finish the island before it. You can still look at it.</p>}
         {note && note.items.length > 0 && (
           <p className="isl-callout" data-step-notes={note.tone}><strong>{note.tone === 'avoid' ? 'Avoid' : 'Try'}: </strong>{note.items.join(' · ')}</p>
         )}
-        {justDone ? (
-          <div className="isl-receipt" data-step-done={s.id}>
-            <p><Check size={17} aria-hidden="true" /> Step {s.n} done. You built the {s.build === 'hall' ? 'library' : s.build}.</p>
-            <div className="isl-under isl-under-left">
-              {onCapture && <button type="button" onClick={() => onCapture(s.id, s.name)}>Capture this moment</button>}
-              {onHelp && <button type="button" onClick={() => onHelp(s.id, s.name)}>Help someone at this step</button>}
+        {justDone && (
+          <div ref={resultRef}>
+            <div className="isl-receipt" data-step-done={s.id}>
+              <p><Check size={17} aria-hidden="true" /> Step {s.n} done. You built the {s.build === 'hall' ? 'library' : s.build}.</p>
             </div>
+            {current && <button type="button" className="isl-cta" onClick={() => visit(current.index)}>Next: step {current.n}<ArrowRight size={18} aria-hidden="true" /></button>}
           </div>
-        ) : null}
+        )}
         {state !== 'done' && state !== 'locked' && (
           <button type="button" className="isl-cta" data-did-this onClick={() => toggle(panel.site)} disabled={busy === s.id}>
             <Check size={18} aria-hidden="true" />{busy === s.id ? 'Saving…' : 'I did this'}
           </button>
         )}
-        {justDone && current && (
-          <button type="button" className="isl-cta" onClick={() => visit(current.index)}>Next: step {current.n}<ArrowRight size={18} aria-hidden="true" /></button>
+        {justDone && (onCapture || onHelp) && (
+          <div className="isl-under isl-under-left">
+            {onCapture && <button type="button" onClick={() => onCapture(s.id, s.name)}>Capture this moment</button>}
+            {onHelp && <button type="button" onClick={() => onHelp(s.id, s.name)}>Help someone at this step</button>}
+          </div>
         )}
         <div className="isl-actions">
           <button type="button" className="isl-secondary" onClick={() => onOpen(s.id)}>Open step<ArrowRight size={17} aria-hidden="true" /></button>
@@ -548,14 +568,14 @@ export default function IslandView(props: IslandViewProps) {
         )}
         {isle.kind === 'clouded' && (
           <>
-            <p className="isl-lead">This island is still under the clouds. It opens after your first step, so you can start with one thing.</p>
+            <p className="isl-lead">This island is hidden in violet mist. It opens after your first step, so you can start with one thing.</p>
             {onReveal && <button type="button" className="isl-cta" onClick={onReveal}>Show all areas now<ArrowRight size={18} aria-hidden="true" /></button>}
           </>
         )}
         {isle.kind === 'dream' && (
           <>
             <p className="isl-lead">{dreamText ? <>Where your path leads: <strong>{dreamText}</strong></> : 'Where your path leads. Cloud 9 lights up when every step is done.'}</p>
-            <p className="isl-callout">{layout.doneCount} of {total} steps done{layout.current < 0 && total ? '. Cloud 9 is lit.' : '.'}</p>
+            <p className="isl-callout">{layout.doneCount} of {total} steps done{cloudNineLit(world, states) ? '. Cloud 9 is lit.' : '.'}</p>
             <Link className="isl-secondary" href="/ideal-self">Dream Self<ArrowRight size={17} aria-hidden="true" /></Link>
           </>
         )}
@@ -583,7 +603,7 @@ export default function IslandView(props: IslandViewProps) {
             focus={focus} selected={selected} character={character} reduced={reduced}
             onVisitSite={(i) => visit(i, false)} onMeet={(i) => meet(i, false)} onShowIsle={showIsle} onFocus={setFocus} />
         ) : (
-          <Island3D handle={setStage as (h: Island3DHandle | null) => void} world={world} states={states} notes={notes} spots={spots} focus={focus}
+          <Island3D handle={setStage as (h: Island3DHandle | null) => void} world={world} states={states} notes={notes} spots={spots} focus={focus} character={character}
             card={{ open, kind: panel.kind, index: panel.kind === 'step' ? panel.site : panel.kind === 'agent' ? panel.agent : focus }}
             reduced={reduced} onVisitSite={(i) => visit(i, false)} onMeet={(i) => meet(i, false)} onShowIsle={showIsle} onFocus={setFocus}
             onFollow={setFollowing} onHint={flash} onEnter={onEnter} onEscape={onEscape}
@@ -609,7 +629,7 @@ export default function IslandView(props: IslandViewProps) {
               </button>
             </div>
             {mode === '3d' && (
-              <button type="button" aria-pressed={following} onClick={toggleFollow} title={following ? 'Show the whole island' : 'Follow the hare up close'}>
+              <button type="button" aria-pressed={following} onClick={toggleFollow} title={following ? 'Show the whole island' : 'Walk with Hare and Turtle'}>
                 <Footprints size={19} aria-hidden="true" /><span>{following ? 'Overview' : 'Walk'}</span>
               </button>
             )}
@@ -617,7 +637,7 @@ export default function IslandView(props: IslandViewProps) {
         </div>
 
         {open ? (
-          <section className="isl-card" ref={setCard} aria-labelledby="isl-title" data-panel={panel.kind}
+          <section className="isl-card" ref={cardRef} aria-labelledby="isl-title" data-panel={panel.kind}
             onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onEscape() } }}>
             <button type="button" className="isl-fold" onClick={fold} aria-label="Close the card and explore" title="Close (Esc)">
               <X size={18} aria-hidden="true" />
@@ -648,8 +668,9 @@ export default function IslandView(props: IslandViewProps) {
       <p role="status" className="sr-only">{notice}</p>
 
       <dialog ref={helpRef} className="isl-dialog" aria-labelledby="isl-help-title">
-        <h3 id="isl-help-title">Explore your island</h3>
+        <h3 id="isl-help-title">Explore Cloud Valley</h3>
         <ul>
+          <li>You lead the way to Cloud 9 in the yellow hood. Hare brings your plan and Turtle brings the compass.</li>
           <li>Each life area in your plan is an island. Each step is a plot; finishing the step builds on it.</li>
           <li>Choose a robot on the island or in the crew bar to talk about your plan. You can review changes before saving, right here.</li>
           <li><strong>Map:</strong> drag or use the arrow keys to look round; scroll, pinch or + and − to zoom.</li>

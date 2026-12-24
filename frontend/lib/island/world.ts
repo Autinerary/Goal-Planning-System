@@ -7,7 +7,7 @@
  * - Then one island per life area, in plan order, with a building site for each of its steps around a footpath.
  *   An area with more than SITES_PER_ISLE steps carries on to a second island.
  * - Areas not opened yet (one life area first, lib/lifeAreas.ts) are islands under the clouds, with no sites.
- * - Last, the Dream Self island with its lighthouse.
+ * - Last, the Dream Self island with Cloud 9.
  * - A footbridge joins each island to the next.
  *
  * Pure layout from the stepping stones' layout (lib/steppingStones.ts), which already says which step is done, which
@@ -18,9 +18,9 @@ import type { StonesLayout, StoneState } from '../steppingStones'
 
 /** The most sites around one island's footpath. */
 export const SITES_PER_ISLE = 6
-/** The height of the grass, as in the prototype. */
+/** Original walking elevation, now the flat tops of the clouds. */
 export const GRASS_Y = 1.78
-/** Open water between two islands' grass, crossed by a footbridge. */
+/** Open sky between cloud islands, crossed by a footbridge. */
 export const GAP = 5.2
 
 /** How high a footbridge's deck rises in the middle, and its height a fraction t of the way across (the 3D scene and
@@ -62,7 +62,7 @@ export interface Isle {
   kind: IsleKind
   x: number
   z: number
-  /** The grass's half-widths, before the coast's wobble (coastShape). */
+  /** The deck's half-widths, before the coast's wobble (coastShape). */
   rx: number
   rz: number
   seed: number
@@ -86,7 +86,7 @@ export interface Isle {
 }
 
 export interface Span {
-  /** Where the bridge leaves the grass of `from` and arrives on the grass of `to`. */
+  /** Where the bridge leaves `from` and arrives on `to`. */
   a: [number, number]
   b: [number, number]
   from: number
@@ -116,13 +116,19 @@ export interface World {
   props: Prop[]
   /** The footpaths drawn on each island: lists of [x, z] for a smooth line. */
   paths: [number, number][][]
-  /** The pier on the home island, out to sea. */
+  /** The lookout on the home island. */
   pier: { x: number; z: number; length: number }
   /** Where you stand when the island opens, and which way you face. */
   spawn: { x: number; z: number; heading: number }
   /** The island the camera starts on: the one with your step on it. */
   focus: number
   bounds: { x0: number; x1: number; z0: number; z1: number }
+}
+
+/** A visit alone never lights the destination. Use current progress, not the layout's initial states. */
+export function cloudNineLit(world: World, states: readonly StoneState[]): boolean {
+  return world.sites.length > 0 && world.sites.every((site) => states[site.index] === 'done') &&
+    !world.isles.some((isle) => isle.kind === 'clouded')
 }
 
 const TAU = Math.PI * 2
@@ -135,14 +141,14 @@ export const turn = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.c
 export const coastShape = (angle: number, seed: number) =>
   1 + 0.052 * Math.cos(3 * angle + seed) + 0.044 * Math.cos(5 * angle + seed * 3) + 0.021 * Math.sin(8 * angle + seed * 2)
 
-/** Whether a point is on an island's grass, at least `margin` from its edge. */
+/** Whether a point is on an island, at least `margin` from its edge. */
 export function inland(isle: Pick<Isle, 'x' | 'z' | 'rx' | 'rz' | 'seed'>, x: number, z: number, margin = 0.38): boolean {
   const dx = (x - isle.x) / isle.rx
   const dz = (z - isle.z) / isle.rz
   return Math.hypot(dx, dz) < coastShape(Math.atan2(dz, dx), isle.seed) - margin / Math.min(isle.rx, isle.rz)
 }
 
-/** How far from an island's middle its grass reaches in a direction. */
+/** How far from an island's middle the walking surface reaches in a direction. */
 export function reach(isle: Pick<Isle, 'rx' | 'rz' | 'seed'>, angle: number): number {
   const c = Math.cos(angle)
   const s = Math.sin(angle)
@@ -269,7 +275,7 @@ export function planWorld(layout: StonesLayout, seedText = ''): World {
       sites.push(site)
     })
 
-    // The way out: between two sites, towards open water ahead (east), drifting back towards z = 0.
+    // The way out: between two sites, towards open sky ahead (east), drifting back towards z = 0.
     if (index < drafts.length - 1) {
       const target = clamp(-z / 14, -0.62, 0.62) + (index % 2 ? -0.18 : 0.18)
       let gaps: number[]
@@ -283,7 +289,7 @@ export function planWorld(layout: StonesLayout, seedText = ''): World {
     isles.push(isle)
   })
 
-  // Footbridges, from grass to grass.
+  // Footbridges, from cloud to cloud.
   for (let i = 1; i < isles.length; i++) {
     const a = isles[i - 1]
     const b = isles[i]
@@ -344,7 +350,8 @@ export function planWorld(layout: StonesLayout, seedText = ''): World {
 
   // You stand on the path in front of the step you're on; with every step done, by the Dream Self; with no steps, home.
   const current = layout.current >= 0 ? sites.find((s) => s.stone === layout.current) : undefined
-  let spawn = { x: home.x - 0.2, z: home.z + 1.1, heading: -0.21 }
+  // Face the arriving player until they start walking, including at Cloud 9.
+  let spawn = { x: home.x - 0.2, z: home.z + 1.1, heading: -0.28 }
   let focus = 0
   if (current) {
     const isle = isles[current.isle]
@@ -352,11 +359,11 @@ export function planWorld(layout: StonesLayout, seedText = ''): World {
     const r = Math.max(0, isle.ring - 1.75)
     const sx = isle.sites.length >= 2 ? isle.x + Math.cos(a) * r : isle.x
     const sz = isle.sites.length >= 2 ? isle.z + Math.sin(a) * r : isle.z + 0.4
-    spawn = { x: round(sx), z: round(sz), heading: round(Math.atan2(current.x - sx, current.z - sz)) }
+    spawn = { ...spawn, x: round(sx), z: round(sz) }
     focus = current.isle
   } else if (sites.length) {
     const dream = isles[isles.length - 1]
-    spawn = { x: dream.x - 0.9, z: round(dream.z + 1.2), heading: round(Math.atan2(0.9, -1.2)) }
+    spawn = { ...spawn, x: dream.x - 0.9, z: round(dream.z + 1.2) }
     focus = dream.index
   }
 
@@ -372,7 +379,7 @@ function nearestOf(points: [number, number][], to: [number, number]): [number, n
   return points.reduce((a, b) => (Math.hypot(a[0] - to[0], a[1] - to[1]) <= Math.hypot(b[0] - to[0], b[1] - to[1]) ? a : b))
 }
 
-/** Which island a point is on (its grass, or a bridge's), -1 for the water. */
+/** Which island a point is on, or -1 in the gap between islands. */
 export function isleAt(world: World, x: number, z: number): number {
   return world.isles.findIndex((isle) => inland(isle, x, z, 0))
 }

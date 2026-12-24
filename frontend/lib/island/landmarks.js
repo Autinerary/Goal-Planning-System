@@ -1,5 +1,6 @@
 import {Kit, TAU} from './kit.js'
-import {grassY, hillY, bridge, eastBridge, landings, flowers, flag, post, tree, bush} from './coast.js'
+import {grassY, hillY, bridge, eastBridge, landings, flag, post} from './coast.js'
+import {flowers, tree, bush} from './clouds.js'
 
 // Shared palette for the buildings and their foundations.
 const bronze='#d58937', brass='#ffbe42', milk='#fff1ce', blue='#285078', timber='#8a4f33'
@@ -74,7 +75,7 @@ function startPlot(k) {
 }
 function site(k) {
   startPlot(k)
-  k.drum(0,.22,0,1.77,1.82,.057,'#a2cf64',26)
+  k.drum(0,.22,0,1.77,1.82,.057,'#9dcafa',26)
   for(let i=0;i<9;i++) {
     const a=i*TAU/9
     k.box(1.38*Math.sin(a),.264,1.38*Math.cos(a),.46,.042,.14,'#fff9d2',a)
@@ -124,7 +125,7 @@ function hall(k) {
 }
 function garden(k) {
   startPlot(k)
-  k.drum(0,.23,0,1.84,1.85,.093,'#77b643',28)
+  k.drum(0,.23,0,1.84,1.85,.093,'#a59ce5',28)
   for(const side of [-1,1]) {
     tree(k,side*1.17,.25,-.71,side>0?1.25:.89,true)
     k.box(side*.83,1.18,.66,.11,1.9,.14,milk)
@@ -135,7 +136,7 @@ function garden(k) {
   k.ring(0,2.083,.665,.83,.09,'#fff4c6',true)
   for(let i=0;i<11;i++) {
     const a=i*.316
-    k.rock(.824*Math.cos(a),2.07+.826*Math.sin(a),.674,.192,.19,.189,i%2?'#60a344':'#318957',a)
+    k.puff(.824*Math.cos(a),2.07+.826*Math.sin(a),.674,.192,.19,.189,i%2?'#abc8ff':'#c2acff',a)
     k.rock(.824*Math.cos(a),2.15+.826*Math.sin(a),.812,.11,.118,.112,i%2?'#ffad80':'#fff8df',a)
   }
   for(let i=0;i<5;i++) k.rock(Math.sin(i*4)*.13,.3,.2+i*.354,.34,.13,.225,'#ffe2a9',1.25)
@@ -253,7 +254,7 @@ export function hare(scene) {
   k.ring(0,.86,0,.401,.095,pumpkin)
   k.ball(-.35,.831,.234,.141,.145,.123,'#eb4c23')
   k.box(-.481,.69,.154,.18,.457,.104,pumpkin,-.14,-.56,.42)
-  const body=k.bake('Hurtle hare',{cast:false})
+  const body=k.bake('Hare · path companion',{cast:false})
   const faces=[]
   for(const sleeping of [false,true]) {
     const face=new Kit()
@@ -271,11 +272,15 @@ export function hare(scene) {
     body.add(eyes); faces.push(eyes)
   }
   const plan=new Kit()
-  for(const s of [-1,1]) plan.box(s*.185,.547,.367,.399,.381,.053,'#f6c24a',s*.436,s*.137)
+  for(const s of [-1,1]) {
+    plan.box(s*.185,.547,.367,.399,.381,.053,'#f6c24a',s*.436,s*.137)
+    plan.box(s*.185,.56,.401,.334,.31,.022,'#fff5cf',s*.436,s*.137)
+    plan.beam([s*.08,.49,.487],[s*.251,.62,.413],.018,'#697acd')
+  }
+  plan.rock(.25,.62,.419,.041,.04,.035,'#ff7762')
   plan.box(0,.548,.43,.082,.382,.062,cream)
   const folded=plan.bake('Visit plan',{cast:false})
   body.add(folded)
-  body.scale.setScalar(.87)
   scene.add(body)
   return {body,faces,folded}
 }

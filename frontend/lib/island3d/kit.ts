@@ -3,6 +3,7 @@
  * not by polygon or colour: a whole grove, or one of the interchangeable buildings, takes a single draw call.
  */
 import * as THREE from 'three'
+import { puffGeometry } from '../island/clouds.js'
 
 export type P3 = [number, number, number]
 
@@ -60,6 +61,9 @@ export class Kit {
   ball(x: number, y: number, z: number, rx: number, ry: number, rz: number, col: string, roll = 0, tip = 0) {
     this.solid(sphere(), col, transform(x, y, z, rotation(tip, 0, roll), rx, ry, rz))
   }
+  puff(x: number, y: number, z: number, rx: number, ry: number, rz: number, col: string, yaw = 0) {
+    this.solid(form('puff', puffGeometry), col, transform(x, y, z, rotation(0, yaw), rx, ry, rz))
+  }
   drum(x: number, y: number, z: number, top: number, bottom: number, height: number, col: string, n = 16, yaw = 0) {
     this.solid(cylinder(top / bottom, n), col, transform(x, y, z, rotation(0, yaw), bottom, height, bottom))
   }
@@ -86,7 +90,7 @@ export class Kit {
   tri(a: P3, b: P3, c: P3, col: string) { this.faces([a, b, c], col) }
   quad(a: P3, b: P3, c: P3, d: P3, col: string) { this.faces([a, b, c, a, c, d], col) }
 
-  bake(name: string, { cast = true, receive = true, unlit = false } = {}): THREE.Mesh {
+  bake(name: string, { cast = true, receive = true, unlit = false } = {}) {
     const size = this.parts.reduce((n, part) => n + part.geometry.attributes.position.count * 3, 0)
     const positions = new Float32Array(size)
     const normals = new Float32Array(size)
@@ -94,13 +98,15 @@ export class Kit {
     let offset = 0
     const point = vec(0, 0, 0)
     const normal = new THREE.Matrix3()
+    const tint = new THREE.Color()
     for (const { geometry, paint, matrix } of this.parts) {
       const attrs = geometry.attributes
       normal.getNormalMatrix(matrix)
       for (let i = 0; i < attrs.position.count; i++) {
         point.fromBufferAttribute(attrs.position as THREE.BufferAttribute, i).applyMatrix4(matrix).toArray(positions, offset)
         point.fromBufferAttribute(attrs.normal as THREE.BufferAttribute, i).applyNormalMatrix(normal).toArray(normals, offset)
-        paint.toArray(colours, offset)
+        if (attrs.color) tint.fromBufferAttribute(attrs.color as THREE.BufferAttribute, i).multiply(paint).toArray(colours, offset)
+        else paint.toArray(colours, offset)
         offset += 3
       }
     }

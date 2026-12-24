@@ -1,11 +1,12 @@
 /**
  * What stands on the islands. From the team's Hurtle 3D prototype (public/preview/hurtle-3d.html): the observatory,
- * the building plot, the hall (library), the garden, the foundation, the lighthouse, the hare and the reading buddy.
+ * the building plot, the hall (library), the garden, the foundation and the lighthouse.
  * Drawn the same way for this plan of any length: the cottage, the windmill and the gazebo (more things a finished
  * step can build), and the agents' props on the home island.
  */
 import { Kit, TAU } from './kit'
-import { bush, flag, flowers, post, tree } from './scenery'
+import { flag, post } from './scenery'
+import { bush, flowers, tree } from '../island/clouds.js'
 import { PROP_RADIUS, type BuildKind, type PropKind } from '../island/world'
 
 const bronze = '#d58937'
@@ -86,7 +87,7 @@ function plot(k: Kit) {
 /** A step not done yet: the plot with its sign and a flag (the prototype's "site"). */
 export function site(k: Kit) {
   plot(k)
-  k.drum(0, 0.22, 0, 1.77, 1.82, 0.057, '#a2cf64', 26)
+  k.drum(0, 0.22, 0, 1.77, 1.82, 0.057, '#9dcafa', 26)
   for (let i = 0; i < 9; i++) {
     const a = (i * TAU) / 9
     k.box(1.38 * Math.sin(a), 0.264, 1.38 * Math.cos(a), 0.46, 0.042, 0.14, '#fff9d2', a)
@@ -159,7 +160,7 @@ function hall(k: Kit) {
 
 function garden(k: Kit) {
   plot(k)
-  k.drum(0, 0.23, 0, 1.84, 1.85, 0.093, '#77b643', 28)
+  k.drum(0, 0.23, 0, 1.84, 1.85, 0.093, '#a59ce5', 28)
   for (const side of [-1, 1]) {
     tree(k, side * 1.17, 0.25, -0.71, side > 0 ? 1.25 : 0.89, true)
     k.box(side * 0.83, 1.18, 0.66, 0.11, 1.9, 0.14, milk)
@@ -170,7 +171,7 @@ function garden(k: Kit) {
   k.ring(0, 2.083, 0.665, 0.83, 0.09, '#fff4c6', true)
   for (let i = 0; i < 11; i++) {
     const a = i * 0.316
-    k.rock(0.824 * Math.cos(a), 2.07 + 0.826 * Math.sin(a), 0.674, 0.192, 0.19, 0.189, i % 2 ? '#60a344' : '#318957', a)
+    k.puff(0.824 * Math.cos(a), 2.07 + 0.826 * Math.sin(a), 0.674, 0.192, 0.19, 0.189, i % 2 ? '#abc8ff' : '#c2acff', a)
     k.rock(0.824 * Math.cos(a), 2.15 + 0.826 * Math.sin(a), 0.812, 0.11, 0.118, 0.112, i % 2 ? '#ffad80' : '#fff8df', a)
   }
   for (let i = 0; i < 5; i++) k.rock(Math.sin(i * 4) * 0.13, 0.3, 0.2 + i * 0.354, 0.34, 0.13, 0.225, '#ffe2a9', 1.25)
@@ -347,8 +348,8 @@ function bench(k: Kit) {
     const a = (i * TAU) / 9
     k.rock(1.55 + Math.cos(a) * 0.9, 0.06, 0.35 + Math.sin(a) * 0.8, 0.16, 0.09, 0.13, i % 2 ? '#d4c7b8' : '#bfb2a4', a)
   }
-  k.drum(1.4, 0.07, 0.28, 0.17, 0.17, 0.02, '#4caf50', 10)
-  k.drum(1.75, 0.07, 0.5, 0.13, 0.13, 0.02, '#66bb6a', 10)
+  k.puff(1.4, 0.07, 0.28, 0.17, 0.07, 0.17, '#f4f5ff')
+  k.puff(1.75, 0.07, 0.5, 0.13, 0.08, 0.13, '#dce5ff')
   flowers(k, 1.72, 0.07, 0.47, 0.5, '#ffc1e0')
 }
 
@@ -381,40 +382,7 @@ export function prop(k: Kit, kind: PropKind) {
 /** How much room each prop takes, so nobody walks through it (kept in lib/island/world.ts for the map and routes). */
 export { PROP_RADIUS }
 
-// ---- People ------------------------------------------------------------------------------------------------------
 
-/** You: the hare, from the prototype. */
-export function hare() {
-  const k = new Kit()
-  const cream = '#fffae6'
-  const rose = '#fe9e86'
-  const dark = '#392937'
-  const pumpkin = '#f46627'
-  k.ball(0, 0.563, 0, 0.41, 0.494, 0.333, cream)
-  k.ball(0, 1.2, 0, 0.538, 0.484, 0.484, cream)
-  k.ball(0, 0.397, -0.43, 0.179, 0.183, 0.172, cream)
-  k.box(0, 0.607, -0.345, 0.632, 0.642, 0.333, '#b46834')
-  k.box(0, 0.788, -0.451, 0.668, 0.281, 0.183, '#d2904b')
-  k.box(0, 0.679, -0.564, 0.116, 0.144, 0.041, brass)
-  for (const s of [-1, 1]) {
-    k.ball(s * 0.216, 0.145, 0.137, 0.18, 0.158, 0.267, milk)
-    k.ball(s * 0.384, 0.569, 0.08, 0.131, 0.234, 0.145, cream, 0.301 * s)
-    k.ball(s * 0.241, 1.91, -0.052, 0.147, 0.547, 0.133, cream, -0.172 * s, -0.086)
-    k.ball(s * 0.252, 1.965, 0.045, 0.089, 0.388, 0.052, rose, -0.172 * s, -0.086)
-    k.ball(s * 0.329, 1.102, 0.369, 0.076, 0.044, 0.021, rose)
-    k.ball(s * 0.105, 1.082, 0.453, 0.136, 0.106, 0.069, '#fff7db')
-  }
-  k.ball(0, 1.148, 0.529, 0.056, 0.042, 0.034, '#713d39')
-  k.ring(0, 0.86, 0, 0.401, 0.095, pumpkin)
-  k.ball(-0.35, 0.831, 0.234, 0.141, 0.145, 0.123, '#eb4c23')
-  k.box(-0.481, 0.69, 0.154, 0.18, 0.457, 0.104, pumpkin, -0.14, -0.56, 0.42)
-  const body = k.bake('You, the hare', { cast: false })
-  const face = new Kit()
-  for (const s of [-1, 1]) {
-    face.ball(s * 0.214, 1.25, 0.445, 0.062, 0.087, 0.034, dark)
-    face.ball(s * 0.214 - 0.012, 1.272, 0.479, 0.019, 0.021, 0.008, '#ffffff')
-  }
-  body.add(face.bake('Eyes', { cast: false }))
-  body.scale.setScalar(0.87)
-  return body
-}
+
+
+

@@ -209,7 +209,7 @@ dialog.crew-room::backdrop { background: #112b3929; }
 .island-title { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .island-title > :first-child { flex: 1 1 10rem; }
 .island-title strong { font-size: 1.125rem; }
-.island-water { display: grid; position: relative; min-width: 0; height: clamp(16rem, 43dvh, 32rem); isolation: isolate; border-radius: 1.2rem; background: #91cee3; }
+.island-water { display: grid; position: relative; min-width: 0; height: clamp(16rem, 43dvh, 32rem); isolation: isolate; border-radius: 1.2rem; background: linear-gradient(#96d4ff, #e4f3ff 48%, #b2baf0); }
 .island-water canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; border-radius: inherit; }
 .island-water canvas.dragging { cursor: grabbing; }
 .island-water span { align-self: center; justify-self: center; z-index: 1; }

@@ -1,11 +1,11 @@
 /**
  * Your island as a flat map (Races > Island > Map): the same archipelago as the 3D view (lib/island/world.ts), drawn
  * as islands floating in the sky in the brand's Cloud Valley style (public/brand/cloud-valley.svg, the stepping
- * stones' scenery): pastel land with a cream rim, mauve rock hanging underneath, teal pines, crystals and flowers.
+ * stones' scenery): blue-white cloud tops, lavender shadows, cotton trees, crystals and flowers.
  *
  * This file says where things go on the map, so the page only draws: how world units become map pixels (seen from
  * a little above, so the ground is squashed and upright things stand up), where the trees, crystals and flowers
- * are, and what the robots walk round. Pure; tested by lib/island/flat.test.mjs.
+ * are, and what the robots walk round. Both views use the same decorations. Pure; tested by lib/island/flat.test.mjs.
  */
 import type { Obstacle } from '../island3d/walking'
 import { frontOf } from './crew'
@@ -15,7 +15,7 @@ import { PROP_RADIUS, coastShape, dice, hash, inland, type Isle, type World } fr
 export const UNIT = 28
 /** The ground seen from above at an angle: a unit north–south is this much of a unit across. */
 export const SQUASH = 0.6
-/** Room above the top island for tall things and labels, and below the bottom one for the rock underneath. */
+/** Room above the top island for tall things and labels, and below the bottom one for the billows. */
 const TOP = 150
 const BOTTOM = 230
 const SIDE = 60
@@ -48,7 +48,7 @@ export function coast(isle: Pick<Isle, 'x' | 'z' | 'rx' | 'rz' | 'seed'>, f: Fra
   })
 }
 
-/** How deep an island's rock hangs below its front edge, in map pixels. */
+/** How deep an island's cloud base hangs below its front edge, in map pixels. */
 export function rockDepth(isle: Pick<Isle, 'rx' | 'rz' | 'kind'>): number {
   const base = (isle.rx + isle.rz) * UNIT * 0.3
   return Math.round(isle.kind === 'dream' ? base * 0.7 : base)

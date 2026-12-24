@@ -3,6 +3,7 @@ import {clamp,vec} from './kit.js'
 import {coast,grassY,home,hill,plaza,cape,meadow,eastBridge} from './coast.js'
 import {landmarks,hare} from './landmarks.js'
 import {Footpaths} from './walking.js'
+import {TrailParty} from './party.js'
 
 const envelope=[[1.6,0,10.44],[-4.35,9.63,-5.7],[-10,6,.25],[12.4,8.6,-1.85]]
 for(const island of [meadow,plaza,cape,hill]) {
@@ -35,8 +36,8 @@ function frameView(r) {
 }
 
 function setSun(scene,renderer) {
-  scene.add(new T.HemisphereLight(0xdaf4ff,0xffd8be,1.68))
-  const sun=new T.DirectionalLight(0xfff0d2,2.37)
+  scene.add(new T.HemisphereLight(0xeff7ff,0xc0b5fe,1.5))
+  const sun=new T.DirectionalLight(0xfff2e7,1.82)
   sun.position.set(-14,23,13)
   sun.castShadow=true
   const shadow=sun.shadow
@@ -46,23 +47,13 @@ function setSun(scene,renderer) {
   shadow.bias=-.00023
   shadow.normalBias=.026
   shadow.radius=2.6
-  const rim=new T.DirectionalLight(0xc5eeff,1.05)
+  const rim=new T.DirectionalLight(0xcadfff,.86)
   rim.position.set(7,6,-14)
   scene.add(sun,rim)
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.enabled=true
   renderer.shadowMap.autoUpdate=false
   renderer.shadowMap.needsUpdate=true
-}
-
-function footprint(scene) {
-  const shadow=new T.Mesh(new T.CircleGeometry(.557,24),new T.MeshBasicMaterial({
-    color:0x392341,transparent:true,opacity:.28,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
-  }))
-  shadow.rotation.x=-Math.PI/2
-  shadow.scale.y=.71
-  scene.add(shadow)
-  return shadow
 }
 
 export class Cove {
@@ -95,12 +86,15 @@ export class Cove {
     this.paths.setCrossing(false)
     this.pieces=landmarks(this.scene)
     this.hero=hare(this.scene)
-    this.shadow=footprint(this.scene)
+    this.party=new TrailParty(this.scene,this.hero.body)
     this.spawn()
   }
   spawn() {
-    this.foot=[home[0],this.paths.height(...home),home[1]]
+    // Stand just left of the court centre so Timekeeper doesn't hide Turtle.
+    const x=home[0]-.56, z=home[1]
+    this.foot=[x,this.paths.height(x,z),z]
     this.heading=-.21
+    this.party.reset()
   }
   resize(w,h,area) {
     if(w<=0 || h<=0 || area.w<=0 || area.h<=0) return
@@ -114,7 +108,7 @@ export class Cove {
     this.fit=frameView(area)
     this.schedule()
   }
-  update({answers,paused,company},visible,changes=true) {
+  update({answers,paused,company,hasPlan=true},visible,changes=true) {
     this.visible=visible
     if(!visible || paused) this.stop()
     this.paused=paused
@@ -122,6 +116,7 @@ export class Cove {
     this.paths.setCrossing(!!answers.route)
     if (wasConnected && !answers.route) {
       this.stop()
+      this.party.reset()
       if(this.foot[0]>=eastBridge.start) this.spawn()
     }
     for (const slot of slots) {
@@ -139,16 +134,21 @@ export class Cove {
     this.saved={...answers}
     this.hero.faces[0].visible=!paused
     this.hero.faces[1].visible=paused
-    this.hero.folded.visible=company || slots.every(key=>answers[key])
+    this.hero.folded.visible=hasPlan
     if(company!==this.pieces.buddy.visible) {
       this.stop()
+      this.party.reset()
       this.pieces.buddy.visible=company
       this.renderer.shadowMap.needsUpdate=true
       if(company) {
         this.beforeCompany={foot:this.foot,heading:this.heading,following:this.following}
-        this.foot=[1.974,this.paths.height(1.974,8.74),8.74]
-        this.heading=-.47
+        // Two rows on the narrow lookout, with the fox and Turtle in front.
+        this.foot=[2.12,this.paths.height(2.12,7.42),7.42]
+        this.heading=-.12
         this.setFollow(true)
+        this.pitch=.39
+        this.yaw=-(this.fit?.yaw ?? -.21)
+        this.scale=.86
       } else {
         const old=this.beforeCompany
         this.setFollow(old?.following || false)
@@ -200,9 +200,8 @@ export class Cove {
     const yaw=fit.yaw+this.yaw, orbit=!this.following
     this.bearing=yaw
     let pitch=clamp((orbit ? fit.pitch : .342)+this.pitch,.14,1.29)
-    const distance=orbit?orbitDistance/Math.sqrt(this.scale):7.16/this.scale
-    const focal=orbit?fit.focal*Math.sqrt(this.scale):Math.min(area.h*1.226,area.w*1.46)
-    const cx=orbit?fit.cx:area.x+area.w*.5, cy=orbit?fit.cy:area.y+area.h*.54
+    // Zoom in with the lens rather than moving the camera through the party.
+    const distance=orbit?orbitDistance/Math.sqrt(this.scale):7.16/Math.min(1,this.scale)
     const centre=orbit?target:vec(this.foot[0],this.foot[1]+1.08,this.foot[2])
     // When the camera would be inside a roof in Walk, lift it above the roof.
     if(!orbit) {
@@ -216,9 +215,11 @@ export class Cove {
     const side=distance*Math.cos(pitch)
     camera.position.set(centre.x+Math.sin(yaw)*side,centre.y+Math.sin(pitch)*distance,centre.z+Math.cos(yaw)*side)
     camera.lookAt(centre)
-    camera.fov=T.MathUtils.radToDeg(2*Math.atan(this.h/(2*focal)))
-    camera.setViewOffset(this.w,this.h,this.w/2-cx,this.h/2-cy,this.w,this.h)
     camera.updateMatrixWorld()
+    const {focal,cx,cy}=orbit?fit:this.party.walkView(camera,area,this.scale)
+    const zoom=orbit?Math.sqrt(this.scale):1
+    camera.fov=T.MathUtils.radToDeg(2*Math.atan(this.h/(2*focal*zoom)))
+    camera.setViewOffset(this.w,this.h,this.w/2-cx,this.h/2-cy,this.w,this.h)
   }
   pins() {
     const anchors=[[-9.76,this.saved.start?5.9:5.17,-.2],[7.1,this.saved.route?3.55:2.43,-.5],[12.37,this.saved.question?8.79:4.6,-1.85]]
@@ -254,9 +255,10 @@ export class Cove {
     this.ui.onHelp('')
     if(this.reduced) {
       this.foot=end
+      this.party.reset()
       this.journey=null
     } else {
-      this.journey={path,start:performance.now(),duration:clamp(path.length*36,135,2100)}
+      this.journey={path,index:0,start:performance.now(),duration:clamp(path.length*36,135,2100)}
     }
     this.schedule()
   }
@@ -286,21 +288,20 @@ export class Cove {
   tick(now) {
     const delta=this.lastTime ? clamp((now-this.lastTime)*.001,0,.046) : 0
     this.lastTime=now
+    const free=(x,z)=>{
+      const {buddy}=this.pieces
+      return !(buddy.visible && Math.hypot(buddy.position.x-x,buddy.position.z-z)<.9) &&
+        !this.bots?.some(bot=>Math.hypot(bot.position.x-x,bot.position.z-z)<1.03)
+    }
     if(this.journey) {
-      const {start,duration,path}=this.journey
-      const t=this.reduced?1:clamp((now-start)/duration,0,1)
-      const index=t*(path.length-1), n=Math.min(Math.floor(index),path.length-2)
-      const a=path[n],b=path[n+1]
-      this.foot=a.map((u,i)=>u+(b[i]-u)*(index-n))
-      const ahead=path[Math.min(n+3,path.length-1)]
-      this.heading=Math.atan2(ahead[0]-a[0],ahead[2]-a[2])
-      if(t===1) this.journey=null
+      const step=this.party.walk(this.paths,this.journey,now,this.reduced,free)
+      this.foot=step.foot
+      this.heading=step.heading
+      if(step.done) this.journey=null
     } else if(this.keys.size) this.advance(delta)
     const hopping=(this.journey || this.keys.size) && !this.reduced
-    const [x,y,z]=this.foot
-    this.shadow.position.set(x,y+.027,z)
-    this.hero.body.position.set(x,y+(hopping?.099*Math.abs(Math.sin(now*.016)):0),z)
-    this.hero.body.rotation.y=this.heading
+    const hop=hopping ? .085*Math.abs(Math.sin(now*.016)) : 0
+    this.party.place(this.paths,this.foot,this.heading,hop,free)
     if(this.reveal) {
       const t=clamp((now-this.reveal.start)/430,0,1)
       this.reveal.mesh.scale.y=1-this.reveal.amount*(1-t)**3

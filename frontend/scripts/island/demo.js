@@ -61,7 +61,7 @@ const radio = (name,i,selected,symbol,title,detail='') => `<label class="option"
 
 function setup() {
   return `${heading('Interactive prototype','Pick a sample goal')}
-    <p class="lead">Tap a robot to chat. Finish a step as the hare to build a library, a bridge or a lighthouse.</p>
+    <p class="lead">You lead the way through Cloud Valley. Hare has the plan. Turtle has the compass. Finish a step to build on your island.</p>
     <fieldset class="choices" aria-labelledby="title">${goals.map((g,i)=>radio('goal',i,choice,g.icon,g.name,g.obstacle)).join('')}</fieldset>
     ${primary('build','Build my path')}
     <button class="meet" data-meet="1"><span class="faces">${team.map((_,i)=>portrait(i)).join('')}</span>Chat with the crew</button>
@@ -127,10 +127,10 @@ function refreshArtwork(animate) {
   $('stripe').setAttribute('fill',path.buildings.question==='tour'?'#225992':'#e15943')
   $('eyes').style.display=paused?'none':''
   $('sleep').style.display=paused?'':'none'
-  $('guideMap').style.display=company || path.next<0?'':'none'
+  $('guideMap').style.display=plan?'':'none'
   $('raft').style.display=company?'':'none'
-  const [x,y]=company?[683,541]:!plan?[355,460]:[[346,463],[448,424],[738,331]][current]
-  $('guide').style.transform=`translate(${x}px, ${y}px) scale(${company?.83:1})`
+  const [x,y]=company?[676,550]:!plan?[366,462]:[[352,466],[438,417],[746,329]][current]
+  $('guide').style.transform=`translate(${x}px, ${y}px) scale(${company ? .59 : .8})`
   for(const s of path.steps) for(const button of [pins[s.i],stops[s.i]]) {
     button.hidden=!plan || paused || agent>=0
     button.dataset.label=s.title
@@ -153,7 +153,7 @@ function draw({animate='',focus=false,notice=''}={}) {
   $('map').hidden=list
   $('listView').hidden=!list
   $('listView').innerHTML=plan?routeList():''
-  $('world-title').textContent=plan?path.goal.name:'Plan with the island crew'
+  $('world-title').textContent=plan?path.goal.name:'Explore Cloud Valley'
   $('world-kicker').textContent=plan?`${path.goal.island} · ${path.count} of 3`:'Hurtle · Agent demo'
   $('isle-name').querySelector('strong').textContent=plan?path.goal.island:'Hurtle'
   $('demo-tag').textContent=company?'Simulated company':'Simulated agents'
@@ -187,7 +187,7 @@ function draw({animate='',focus=false,notice=''}={}) {
   refreshArtwork(animate)
   if(world) {
     world.featured=agent
-    world.update({answers:path.buildings,paused,company},spatial,!!animate)
+    world.update({answers:path.buildings,paused,company,hasPlan:!!plan},spatial,!!animate)
     layout()
   }
   $('notice').textContent=notice
@@ -260,7 +260,7 @@ function confirm(reset) {
   const dialog=$('dialog')
   dialog.innerHTML=`<div class="badge">${icon(reset?'reset':'people')}</div>
     <h3 id="dialogTitle">${reset?'Try another goal?':'Try quiet company?'}</h3>
-    <p id="description">${reset?'Restarting clears only this sample path in this tab. Your real plan won’t change.':'Sit with a fox on the pier. This is a simulation. No other people, camera or microphone are connected.'}</p>
+    <p id="description">${reset?'Restarting clears only this sample path in this tab. Your real plan won’t change.':'Read with a fox at the cloud lookout. This is a simulation. No other people, camera or microphone are connected.'}</p>
     <button class="cta" id="confirm">${reset?'Restart demo':'Try simulation'}</button><div class="under"><button id="cancel" autofocus>Cancel</button></div>`
   $('cancel').onclick=()=>dialog.close()
   $('confirm').onclick=()=>{
@@ -416,8 +416,8 @@ function follow(on) {
   const button=$('walk')
   button.setAttribute('aria-pressed',String(on))
   button.querySelector('span').textContent=on?'Overview':'Walk'
-  button.title=on?'Show the whole island':'Follow the hare up close'
-  $('guide-line').textContent=on?'W A S D or tap land to walk':'Drag to orbit  ·  Tap land to walk'
+  button.title=on?'Show the whole island':'Walk with Hare and Turtle'
+  $('guide-line').textContent=on?'W A S D or tap a path to walk':'Drag to orbit  ·  Tap a path to walk'
   hint('')
 }
 function stopRendering() {

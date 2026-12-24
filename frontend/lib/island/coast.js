@@ -1,9 +1,9 @@
-import {CatmullRomCurve3} from 'three'
-import {Kit, vec, TAU, dice} from './kit.js'
-import {ocean, sailboat} from './sea.js'
+import {Kit, TAU, dice} from './kit.js'
+import {cloudIsland, sunPath, cloudTree, tree, bush, flowers} from './clouds.js'
+import {cloudSky} from './sky.js'
 
-// Y is up. The coast contours and arched deck profiles also define the ground
-// the hare can stand on. The water and the high ledges aren't walkable.
+// Y is up. Keep the original footprints, ledges and arched deck profiles for
+// walking. The old grassY is now the height of the flat cloud tops.
 export const grassY = 1.78, hillY = 4.06
 export const home = [1.6,2.12]
 export const westBridge = {start:-6.55,end:.12,z:2.1,rise:.63}
@@ -20,101 +20,10 @@ export function inland(isle,x,z,margin=.38) {
   return Math.hypot(dx,dz) < coastShape(Math.atan2(dz,dx),isle.seed)-margin/Math.min(isle.rx,isle.rz)
 }
 
-function bluff(k,isle,rng) {
-  const {x,z,rx,rz,y,seed}=isle
-  const count=48, contour=[]
-  for(let i=0;i<count;i++) {
-    const angle=TAU*i/count, c=Math.cos(angle), s=Math.sin(angle)
-    const shape=coastShape(angle,seed)
-    const r=(plus,height)=>[x+c*(shape*rx+plus),height,z+s*(shape*rz+plus)]
-    const beach=.52+.93*Math.pow(.5+.5*Math.sin(3*angle+seed),2)+rng()*.12
-    const slope=.46+.17*Math.sin(angle*5+seed)
-    const shin=.12+.18*rng(), soil=.61+.16*rng()
-    contour.push([
-      r(beach+1.05,.011), r(beach+.31,.018), r(beach+.23,.028), r(beach,.058),
-      r(beach*.78,.21+rng()*.07),r(.35,.32),r(.2,y*slope),r(.04,y*soil),
-      r(.13,y-.32),r(.09,y-.13), r(0,y),r(-.28,y),r(-.72,y),
-    ])
-    if (i%3===0) {
-      const at=r(beach*.62,.26)
-      k.rock(...at,shin+.1,shin,shin*1.23,i%6 ? '#dcac77' : '#d79665',angle)
-      k.rock(at[0]+.24,.27,at[2]+.27,.11,.07,.1,'#ffedaf')
-    }
-    if (i%5===1) {
-      const a=r(.17,.52)
-      k.rock(...a,.27+rng()*.19,.66+rng()*.44,.42+rng()*.35, i%2 ? '#a16e60' : '#a48171',-angle,.19)
-    }
-  }
-  const colours=[
-    ['#41d2c7','#54d9ca','#4dd0c8'],['#cdfff1','#7ceadd','#f8fff5','#fcfff3'],['#a2edcf','#97efd3'],
-    ['#ffc87b','#ffd58e','#ffe2a3'],['#f6b96c','#ffce7f','#ffd687'],
-    ['#ba795d','#bb8269','#a47260','#cd8761'],['#99635c','#b37c67','#ca8464','#996351'],
-    ['#996450','#a76751','#8e604e'],['#598d50','#608c42','#599450'],
-    ['#a4d858','#acdf63','#bee35e'],['#acd758','#a5d457','#add961'],['#9fd457','#9cce53','#9acf54'],
-  ]
-  for(let i=0;i<count;i++) {
-    const a=contour[i], b=contour[(i+1)%count]
-    for (let j=0;j<colours.length;j++) {
-      const palette=colours[j]
-      k.quad(a[j],a[j+1],b[j+1],b[j],palette[Math.floor(palette.length*rng())])
-    }
-    k.tri([x,y,z],b[12],a[12],'#9cd155')
-  }
-}
-
 function path(k,coords,width,y=grassY+.018) {
-  const spline=new CatmullRomCurve3(coords.map(([x,z])=>vec(x,y,z)))
-  const count=Math.ceil(spline.getLength()*3.3)
-  let last
-  for (let i=0;i<=count;i++) {
-    const centre=spline.getPointAt(i/count), tangent=spline.getTangentAt(i/count)
-    const across=vec(-tangent.z,0,tangent.x).multiplyScalar(width/2)
-    const points=[-1.12,-1,1,1.12].map(s=>centre.clone().addScaledVector(across,s).toArray())
-    if (last) for(let j=0;j<3;j++) k.quad(last[j],last[j+1],points[j+1],points[j],j===1 ? '#f9d481' : '#dfb768')
-    if (i%2===0) {
-      const p=centre.clone().addScaledVector(across,.56*Math.sin(i*12.9))
-      k.rock(p.x,y+.016,p.z,.14,.025,.095,'#ffeca1',i)
-    }
-    last=points
-  }
+  sunPath(k,coords,width,y)
 }
 
-export function pine(k,x,y,z,s,shade=0) {
-  k.at(x,y,z,shade*.5,s,b=>{
-    b.rock(0,.015,0,.59,.047,.48,'#6bab49')
-    b.drum(0,.62,0,.113,.18,1.32,'#815036',7)
-    const sets=[['#23694f','#27835a','#44a664'],['#147568','#209571','#6cc863'],['#18635c','#27876e','#399d79']]
-    const coats=sets[shade%sets.length]
-    for(let j=0;j<3;j++) {
-      b.drum(0,1.26+j*.57,0,.045,.92-j*.166,1.42,coats[j],8,j*.6)
-    }
-  })
-}
-export function tree(k,x,y,z,size,blossom=false) {
-  const tones=blossom ? ['#e86d73','#f4818b','#ffaca3','#ffbdad'] : ['#418f45','#5db241','#7bc637','#9bd53a']
-  k.at(x,y,z,.6,size,b=>{
-    b.drum(0,.73,0,.11,.18,1.58,'#824c37',7)
-    for(const dir of [-1,1]) b.beam([0,.72,0],[dir*.56,1.43,.05],.1,'#794d37',.06)
-    b.rock(.05,1.53,-.29,1.08,.91,.92,tones[0])
-    b.rock(.53,1.81,.15,.75,.86,.76,tones[1],.43)
-    b.rock(-.58,1.72,.25,.78,.68,.79,tones[2],1.84)
-    b.rock(-.13,2.25,-.14,.9,.78,.84,tones[3],2.11)
-    if(blossom) for(let i=0;i<7;i++) b.rock(.74*Math.cos(i*4),1.86+.38*Math.sin(i*7),.8*Math.sin(i*4),.14,.13,.12,'#ffe2ba',i)
-  })
-}
-export function bush(k,x,y,z,r,col='#66b636') {
-  k.rock(x,y+r*.29,z,r,r*.68,r*.82,'#368a4d',x)
-  k.rock(x+r*.45,y+r*.35,z+r*.1,r*.64,r*.72,r*.71,col,z)
-  k.rock(x-r*.3,y+r*.66,z-.07,r*.73,r*.66,r*.77,col,x+2)
-}
-export function flowers(k,x,y,z,s=1,colour='#ff835a') {
-  for(let i=0;i<3;i++) {
-    const a=x+.17*(i-1)*s, b=z+.11*(i%2)*s, height=(i===1?.36:.21)*s
-    k.beam([a,y,b],[a,y+height,b],.023*s,'#328357')
-    k.rock(a,y+height,b,.114*s,.105*s,.11*s,i===2?'#fff5d1':colour,i)
-    k.rock(a,y+height+.072*s,b,.052*s,.05*s,.06*s,'#ffcf45')
-  }
-}
 export function flag(k,x,y,z,height,paint,dir=1) {
   k.beam([x,y,z],[x,y+height,z],.041,'#7b4838')
   k.rock(x,y+height,z,.09,.09,.09,'#ffbf52')
@@ -180,11 +89,8 @@ export function landings(k) {
       k.drum(x+sign*.84,grassY*.5,z+s*.93,.15,.18,grassY,'#855437',8)
     }
   }
-  for(let i=0;i<5;i++) {
-    const x=5.79+i*.68
-    k.drum(x,.085,z,.13,.15,.2,'#fff7d7',10)
-    k.drum(x,.23,z,.07,.13,.14,'#f67a43',10)
-  }
+  // Little wisps low in the gap hint where the earned bridge will go.
+  for(let i=0;i<5;i++) k.puff(5.79+i*.68,.23,z,.19,.12,.16,'#fffbef')
 }
 function pier(k) {
   const {x,z,end}=jetty
@@ -201,8 +107,10 @@ function pier(k) {
       if(j<3) rope(k,[xx,grassY+.71,zz],[xx,grassY+.71,zz+1.326])
     }
   }
-  k.ring(x-.79,grassY-.28,end+.08,.3,.078,'#ea572a',true)
-  for(const dx of [-.79,.79]) k.rock(x+dx,0,end,.57,.09,.34,'#ccfff9')
+  for(const side of [-1,1]) {
+    k.puff(x+side*.85,.04,end-.7,1.21,.76,1.44,'#c9d9ff')
+    k.puff(x+side*1.37,.13,end,.64,.52,.69,'#f9fcff')
+  }
 }
 
 // Level out before the cliff lip: the last half is a timber landing.
@@ -229,19 +137,18 @@ function slope(k) {
 function cascade(k,rng) {
   const x=-3.35
   k.rock(x,hillY+.04,-2.79,1.21,.13,1.27,'#5edcea')
+  // Contiguous silk ribbons curl over the lip, then disappear into mist.
+  const lip=(i,t)=>[x-1.03+i*.147,hillY+.09-t*t*hillY,-2.16+1.44*(1-(1-t)**5)+.065*Math.sin(i*.71+t*6)]
   for(let i=0;i<14;i++) {
-    const xx=x-1+i*.147, zz=-1.35+.12*Math.sin(.71*i)
-    const paint=['#85f2f0','#51c7e3','#c3fcfb','#57cfdf','#64d9ed'][i%5]
-    k.box(xx,hillY,-2.01,.17,.17,1.35,paint)
-    k.box(xx,hillY-.13,zz,.18,.52,.19,paint,0,0,-.55)
-    k.box(xx,hillY*.47,zz+.41,.17,hillY,.2,paint,0,0,-.138)
-    k.rock(xx,hillY+.065,zz-.03,.14,.076,.14,'#efffff')
-    k.rock(xx,.14,zz+.84,.23,.13+rng()*.35,.52,'#d4fffc')
-    k.rock(xx,.055,zz+1.17,.27,.09,.56,'#91ecf2')
+    const xx=x-.96+i*.147, zz=-1.35+.12*Math.sin(.71*i)
+    const paint=['#b6eaff','#7ab9ff','#ddfaff','#a59ffa','#85daff'][i%5]
+    for(let j=0;j<9;j++) k.quad(lip(i,j/9),lip(i,(j+1)/9),lip(i+1,(j+1)/9),lip(i+1,j/9),paint)
+    k.puff(xx,hillY+.09,zz-.03,.15,.081,.17,'#efffff')
+    k.puff(xx,.14,zz+.84,.39,.19+rng()*.35,.56,'#edfbff')
     if(i%3===1) k.rock(xx,.59+rng()*.43,zz+1.06,.072,.105,.072,'#f8ffff')
   }
   for(const s of [-1,1]) for(let j=0;j<4;j++) {
-    k.rock(x+s*(1.15+.18*rng()),.52+j*1.04,-1.65,.42,.88,.54,j%2?'#7f7781':'#967768',j)
+    k.puff(x+s*(1.15+.18*rng()),.52+j*.94,-1.65,.59,.66,.61,j%2?'#e6eeff':'#b4c4ff',j)
   }
 }
 function court(k) {
@@ -256,10 +163,11 @@ function court(k) {
   k.ring(x,grassY+.143,z,1.24,.019,'#cd9454')
 }
 export function coast(scene) {
-  ocean(scene)
+  const isles=[meadow,plaza,cape,hill]
+  cloudSky(scene,{x0:-15,x1:17,z0:-9,z1:11},isles)
   const k=new Kit(), rng=dice(175647)
   const obstacles=[]
-  for(const island of [meadow,plaza,cape,hill]) bluff(k,island,rng)
+  for(const island of isles) cloudIsland(k,island,island.y,coastShape)
   path(k,[[-6.55,2.1],[-7.45,2.03],[-9.5,2.44],[-10,1.47]],1.33)
   path(k,[[1.6,2.1],[1.26,4.3],[1.58,5.94]],1.43)
   path(k,[[1.6,2.1],[1.35,.05],[1.24,-.73]],1.49)
@@ -280,7 +188,7 @@ export function coast(scene) {
   ]
   for (const [x,z,s,t,high] of grove) {
     const y=high?hillY:grassY
-    if(t<3) pine(k,x,y,z,s,t); else tree(k,x,y,z,s,t===4)
+    if(t<3) cloudTree(k,x,y,z,s,t); else tree(k,x,y,z,s,t===4)
     obstacles.push([x,z,s*.46+.16])
     bush(k,x+s*.42,y,z+.19,s*.46)
   }
@@ -292,25 +200,14 @@ export function coast(scene) {
         Math.abs(x-1.6)<1.25 && z>4 || Math.abs(x-.64)<1.58 && z<-1.34 ||
         z>-3.34 && z<-1.16 && Math.abs(x+3.35)<1.56 || !inland(island,x,z,.28)) continue
       const y=island.y+.02
-      if(i%5===0) bush(k,x,y,z,.31+.28*rng(),i%3?'#66b432':'#7cba39')
-      else if(i%3===1) flowers(k,x,y,z,.7+.55*rng(),['#ffe058','#fe8466','#fffde6','#f96986'][i%4])
-      else for(let j=0;j<4;j++) {
-        k.rock(x+.09*j,y+.09,z,.041,.09+rng()*.12,.041,j%2?'#60a642':'#7eb731',j,.4*(j-2))
-      }
+      if(i%5===0) bush(k,x,y,z,.31+.28*rng())
+      else if(i%3===1) flowers(k,x,y,z,.7+.55*rng(),['#ffe058','#fe8466','#fffde6','#cd88c9'][i%4])
+      else k.puff(x,y+.03,z,.18,.08,.14,'#bbcaff')
     }
   }
   for(const [x,z,s] of [[-12.88,.52,.86],[-8.75,4.54,.55],[3.69,2.74,.87],[13.82,.96,.51],[10.67,1.22,.7]]) gem(k,x,grassY,z,s)
   for(const [x,z] of [[-.16,3.98],[.42,-1.07],[2.92,3.9],[-7.73,1.17],[11.5,.96],[-12.4,2.8]]) flowers(k,x,grassY,z,1.02,'#ff8461')
-  for(const [x,z,r] of [[-15.35,3.5,.88],[-14.41,4,.57],[-4.12,5.07,.52],[-4.87,5.61,.39],[-1.8,6.46,.74],[-.92,6.65,.47],[6.34,4.04,.68],[6.69,4.75,.44],[10.82,3.21,.65],[16.12,.9,1.04],[17.14,.72,.5],[4.02,-8.6,1.04],[-13.01,-8,.85]]) {
-    k.rock(x,.04,z,r*1.45,.082,r*1.3,'#bbfae7')
-    k.rock(x,.11,z,r*1.21,r*.77,r,'#697786',x,.16)
-    k.rock(x-.15*r,.3*r,z-.08,r*.92,r*.7,r*.86,'#929089',z,-.1)
-  }
-  sailboat(k,-16.22,-7.22,.55,.98,'#f05a3c')
-  sailboat(k,9.25,7.12,-.56,.75,'#ff714c')
-  sailboat(k,1.4,-18,2.18,.71,'#efb544')
-  sailboat(k,-10,16,2.62,.66,'#ff9d44')
-  const land=k.bake('Campus Cove · cliffs, trees, waterfall and pier')
+  const land=k.bake('Cloud Valley · cotton trees, skyfall and lookout')
   scene.add(land)
   return {land,obstacles}
 }

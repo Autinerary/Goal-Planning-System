@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Hurtle · Chat with the island crew — 3D prototype</title>
+<title>Hurtle · Cloud Valley — 3D prototype</title>
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Explore a sample goal with six simulated Hurtle agents. A self-contained 3D prototype, not a live plan.">
 <link rel="icon" href="data:,">
 <style>
-  :root { color-scheme:light; --ink:#143d37; --quiet:#40605b; --pine:#125c46; --paper:#fffef8; --line:#c7d8cf; --soft:#e5f3e8; --gold:#ffcb68; --ring:#542f9b }
+  :root { color-scheme:light; --ink:#222549; --quiet:#4f5676; --pine:#41469b; --paper:#fffeff; --line:#c9d2e9; --soft:#e7eeff; --gold:#ffcb68; --ring:#542f9b }
   * { box-sizing:border-box }
-  body { margin:0; color:var(--ink); background:#c5eeeb; font:1rem/1.45 'Segoe UI',system-ui,sans-serif; overflow-wrap:anywhere; container:frame / inline-size }
+  body { margin:0; color:var(--ink); background:#cfebff; font:1rem/1.45 'Segoe UI',system-ui,sans-serif; overflow-wrap:anywhere; container:frame / inline-size }
   h1,h2,h3,p,fieldset,ol { margin:0; padding:0 }
   h1,h2,h3,.brand { font:700 2.25rem/1.08 Georgia,'Times New Roman',serif; letter-spacing:-.035em; text-wrap:balance }
   h1 { font-size:clamp(2.25rem,4.3vw,4.6rem) }
@@ -31,18 +31,18 @@
   .row { display:flex; align-items:center; gap:.65rem }
   .spread { justify-content:space-between }
   .small { font-size:.875rem }
-  .eyebrow { font-size:.76rem; line-height:1.4; font-weight:750; letter-spacing:.105em; text-transform:uppercase; color:#29534d }
+  .eyebrow { font-size:.76rem; line-height:1.4; font-weight:750; letter-spacing:.105em; text-transform:uppercase; color:#394587 }
   .top { background:var(--paper); border-bottom:1px solid #315d492b; position:relative; z-index:1 }
   .bar { max-width:1660px; padding:.85rem clamp(1rem,4vw,4.25rem); margin:auto; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:.8rem }
   .bar>button { justify-self:end }
   .brand { font-size:1.85rem; display:flex; gap:.55rem; align-items:center }
   .brand svg { width:2.65rem; height:2.65rem }
   .edition { border-left:1px solid #bacfc0; padding-left:.95rem; margin-left:.3rem; font-size:.85rem; line-height:1.2; font-weight:600 }
-  .modes { border-radius:2rem; padding:4px; background:#e7eee6; gap:2px }
+  .modes { border-radius:2rem; padding:4px; background:var(--soft); gap:2px }
   .modes button { padding:.6rem 1.22rem; border-radius:2rem; font-size:.95rem }
-  .modes [aria-pressed=true] { background:white; box-shadow:0 2px 5px #203b3026; color:#0c573c }
-  .page { position:relative; isolation:isolate; min-height:100svh; display:flex; flex-direction:column; background:linear-gradient(166deg,#edf9e9 0,#c8f1ec 30%,#8edbd8 70%,#69c9c6) }
-  .waves { z-index:-1; position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+  .modes [aria-pressed=true] { background:white; box-shadow:0 2px 5px #203b3026; color:var(--pine) }
+  .page { position:relative; isolation:isolate; min-height:100svh; display:flex; flex-direction:column; background:linear-gradient(168deg,#a2d9ff,#e1f3ff 38%,#a6cafa 78%,#bdbaeb) }
+  .drifts { z-index:-1; position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
   .play { flex:1; width:min(100%,1660px); margin:auto; display:grid; grid-template-columns:minmax(0,1fr) clamp(23rem,32vw,30rem); gap:clamp(1rem,2.2vw,3rem); align-items:center; padding:clamp(1.4rem,4vh,4rem) clamp(1rem,4vw,4.25rem) }
   .world { min-width:0; align-self:center }
   .world-head { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; position:relative; z-index:1 }
@@ -71,16 +71,16 @@
   .lead { margin-bottom:1.2rem }
   .option,.entry { display:flex; gap:.85rem; border:1.5px solid var(--line); background:white; border-radius:1rem; align-items:center; padding:.8rem; font-weight:650; line-height:1.32; text-align:left; cursor:pointer; width:100%; position:relative }
   .choices,.list { display:grid; gap:.65rem; min-width:0; border:0; list-style:none }
-  .option:hover,.entry:hover { background:#f3f8ee; border-color:#739785 }
-  .option:has(:checked),.entry[aria-current=step] { background:#e7f5e7; border-color:var(--pine); box-shadow:inset 0 0 0 1px var(--pine) }
+  .option:hover,.entry:hover { background:#f3f6ff; border-color:#8293c4 }
+  .option:has(:checked),.entry[aria-current=step] { background:#eef3ff; border-color:var(--pine); box-shadow:inset 0 0 0 1px var(--pine) }
   .option .stamp,.entry .stamp { display:grid; place-items:center; flex-shrink:0; width:2.7rem; aspect-ratio:1; border-radius:.85rem; color:#144d46; background:#c6ede7 }
   .option:nth-of-type(2) .stamp,.entry.tone2 .stamp { color:#754423; background:#ffe4bf }
   .entry.tone3 .stamp { color:#513872; background:#e6ddff }
   .stamp .symbol { width:1.55rem; height:1.55rem }
   .option input { accent-color:var(--pine); flex:none; width:1.2rem; height:1.2rem; margin:0 0 0 auto }
   .option input:focus-visible { outline:none }
-  .cta { margin-top:1.1rem; width:100%; background:var(--pine); color:white; min-height:3.4rem; font-weight:700; box-shadow:0 3px 0 #073b2f }
-  .cta:not(:disabled):hover { background:#0b4637 }
+  .cta { margin-top:1.1rem; width:100%; background:var(--pine); color:white; min-height:3.4rem; font-weight:700; box-shadow:0 3px 0 #292753 }
+  .cta:not(:disabled):hover { background:#313575 }
   .cta:not(:disabled):active { transform:translateY(2px); box-shadow:none }
   .under { margin-top:.7rem; display:flex; justify-content:center; gap:.2rem; flex-wrap:wrap; align-items:center }
   .under button,.receipt button { font-size:.92rem; text-decoration:underline; text-underline-offset:.2rem; padding:.45rem .7rem }
@@ -99,7 +99,7 @@
   .badge { display:grid; width:3rem; height:3rem; background:#ffdf9b; border-radius:50%; place-items:center; margin-bottom:1.2rem }
   .badge .symbol { width:1.7rem; height:1.7rem }
   .page.plain { background:#f2f5ec }
-  .plain .waves { display:none }
+  .plain .drifts { display:none }
   .plain .play { align-items:start; max-width:78rem; gap:3rem }
   .plain .world { align-self:start }
   .plain .world-head { padding-top:1.3rem }
@@ -200,13 +200,13 @@
   .page:not(.spatial) .modes button {flex:1;padding-inline:.44rem}
 }
 .page.spatial {
-  --edge:clamp(12px,1.8vw,30px); --surface:#fffef5f5; --hud:#0d353af2; --sun:#ffd276;
-  --type:#112f31; --border:1px solid #ffffffbe;
+  --edge:clamp(12px,1.8vw,30px); --surface:#fffefff5; --hud:#252458f2; --sun:#ffd276;
+  --type:var(--ink); --border:1px solid #ffffffbe;
   --shade:0 7px 24px #0a3b522a,0 1px 3px #063b462e;
   background:#81cfeb; color:var(--type); display:block; height:100svh; height:100dvh;
   min-height:clamp(344px,23rem,650px); overflow:hidden; isolation:isolate;
 }
-.spatial .waves,.spatial #context,.spatial .edition,.spatial #resetLabel {display:none}
+.spatial .drifts,.spatial #context,.spatial .edition,.spatial #resetLabel {display:none}
 .spatial .top {background:none;border:0;z-index:4;pointer-events:none}
 .spatial .bar {max-width:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:var(--edge);flex-wrap:nowrap}
 .spatial .bar>*,.spatial #camera,.spatial #objective,.spatial #sheet {pointer-events:auto}
@@ -220,11 +220,11 @@
 .spatial .modes {margin-left:auto}
 .spatial .modes button,.spatial #company,.spatial #reset,.spatial #camera button {color:var(--type);border-radius:2rem;font-size:.916rem;gap:.45rem}
 .spatial .modes button {padding:.56rem 1rem;flex:none}
-.spatial .modes button[aria-pressed=true],.spatial #walk[aria-pressed=true] {background:#155a46;color:white;box-shadow:0 2px 4px #22493a21}
+.spatial .modes button[aria-pressed=true],.spatial #walk[aria-pressed=true] {background:var(--pine);color:white;box-shadow:0 2px 4px #22493a21}
 .spatial #reset,.spatial #camera button:not(#walk) {padding:0}
 .spatial #company {border:0;box-shadow:none;background:transparent;padding:.55rem .94rem}
-.spatial #company:hover,.spatial #camera button:hover,.spatial #reset:hover {background:#cde5da}
-.spatial #camera #walk[aria-pressed=true]:hover {background:#174f42;color:#fff}
+.spatial #company:hover,.spatial #camera button:hover,.spatial #reset:hover {background:#e0eaff}
+.spatial #camera #walk[aria-pressed=true]:hover {background:#313575;color:#fff}
 .spatial #company[aria-pressed=true] {color:#56360f;background:#ffdf96}
 .spatial #utilities .symbol,.spatial .modes .symbol,.spatial #camera .symbol {width:20px;height:20px;display:block}
 .spatial #company::after {content:'';display:block;position:relative;left:.9rem;width:1px;height:20px;background:#21493b36}
@@ -369,7 +369,7 @@
 #utilities { display:flex; align-items:center; justify-self:end; gap:2px }
 #utilities button { border-radius:2rem; font-size:.91rem; padding:0 .8rem }
 #utilities #crew { color:#104f40; gap:.42rem }
-#utilities #crew[aria-pressed=true] { background:#155a46; color:#fff }
+#utilities #crew[aria-pressed=true] { background:var(--pine); color:#fff }
 #utilities #crew:hover:not([aria-pressed=true]) { background:#d8f0df }
 #utilities :is(#company,#reset) { padding:0; box-shadow:none; border:0 }
 #utilities #company::after, #utilities :is(#companyLabel,#resetLabel) { display:none }
@@ -598,15 +598,15 @@
     </div>
   </div></header>
   <p id="unavailable" role="status" hidden>3D needs WebGL 2. Your sample path still works in Map and Steps.</p>
-  <svg class="waves" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <defs><pattern id="tide" width="290" height="154" patternUnits="userSpaceOnUse" patternTransform="rotate(-6)">
-      <path d="M25 30h30m9-1h9M169 89q9 5 16 0t17 0m-98 32h17m7 0h16m90-96h8M4 96h18" stroke="white" fill="none" stroke-width="3" stroke-linecap="round" opacity=".43"/>
-      <path d="M189 113h27M33 76h38m90-57h10" stroke="#288f93" fill="none" stroke-width="2.5" stroke-linecap="round" opacity=".12"/>
-    </pattern></defs><rect width="100%" height="100%" fill="url(#tide)"/>
+  <svg class="drifts" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs><pattern id="sky-banks" width="720" height="476" patternUnits="userSpaceOnUse">
+      <path d="M29 152q8-27 42-24c4-56 78-71 96-13 26-20 65-5 69 22q34-6 44 15ZM383 380q3-16 30-16c3-30 46-39 59-12 22-8 41 10 42 17q22-2 25 11Z" fill="white" opacity=".58"/>
+      <path d="M122 169h79m12 0h24m332-68h48m15 0h12M415 401h40" stroke="white" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+    </pattern></defs><rect width="100%" height="100%" fill="url(#sky-banks)"/>
   </svg>
   <main class="play">
-    <section id="stage" hidden aria-label="Hurtle, 3D island">
-    <canvas id="sea" tabindex="0" aria-label="Explore your path in 3D" aria-describedby="keys">The same sample path is available in Steps.</canvas>
+    <section id="stage" hidden aria-label="Hurtle, Cloud Valley in 3D">
+    <canvas id="sea" tabindex="0" aria-label="Lead Hare and Turtle along your cloud path in 3D" aria-describedby="keys">The same sample path is available in Steps.</canvas>
     <p class="sr" id="keys">Use W, A, S and D to walk. Arrow keys rotate the view. Plus and minus change the zoom. Home restores the view. Enter opens your next step. Three numbered buttons open the stops directly.</p>
     <div id="waypoints" role="group" aria-label="Your three milestones">
       <button data-pin="0" aria-controls="sheet"><span>1</span></button>
@@ -622,9 +622,9 @@
         </span>
         <span class="go"><svg class="symbol" aria-hidden="true"><use href="#i-arrow"/></svg></span>
       </button>
-      <p id="guide-line">Drag to orbit &nbsp;·&nbsp; Tap land to walk</p>
+      <p id="guide-line">Drag to orbit &nbsp;·&nbsp; Tap a path to walk</p>
       <div id="camera" role="group" aria-label="Explore the island">
-        <button id="walk" aria-pressed="false" title="Follow the hare up close">
+        <button id="walk" aria-pressed="false" title="Walk with Hare and Turtle">
           <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2c-4 0-5 6-4 10h6c1-4 1-10-2-10ZM5 15h5v2a2.5 2.5 0 0 1-5 0ZM16 6c4 0 5 6 4 10h-6c-1-4-1-10 2-10Zm3 13h-5v1a2.5 2.5 0 0 0 5 0Z"/></svg><span>Walk</span>
         </button>
         <span class="rule"></span>
@@ -642,50 +642,61 @@
         <div><p class="eyebrow" id="world-kicker">Sample goal</p><h1 id="world-title">Your island</h1></div>
 
       </div>
-      <div class="map" id="map" role="group" aria-label="Sample path. Choose a numbered stop to plan or review it.">
+      <div class="map" id="map" role="group" aria-label="Your sample cloud path with Hare and Turtle. Choose a numbered stop to plan or review it.">
         <svg class="diorama" viewBox="0 0 960 660" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
           <!-- The island is an original illustration. The three sites are populated from the same plan as Steps. -->
           <defs>
-            <linearGradient id="shelf" x2=".24" y2="1"><stop stop-color="#b9f6e5"/><stop offset="1" stop-color="#45bcb8"/></linearGradient>
-            <linearGradient id="cliffs" x2=".9" y2=".25"><stop stop-color="#c47a5c"/><stop offset=".5" stop-color="#9d6d64"/><stop offset="1" stop-color="#655372"/></linearGradient>
-            <linearGradient id="sand" x2=".4" y2="1"><stop stop-color="#fff4b6"/><stop offset="1" stop-color="#ffc880"/></linearGradient>
-            <linearGradient id="meadow" x2=".6" y2="1"><stop stop-color="#e5ef90"/><stop offset=".7" stop-color="#a9d762"/><stop offset="1" stop-color="#79c47b"/></linearGradient>
-            <linearGradient id="pine" x2=".9" y2=".35"><stop stop-color="#64bc76"/><stop offset=".51" stop-color="#33a778"/><stop offset="1" stop-color="#218071"/></linearGradient>
-            <linearGradient id="fall" x2=".2" y2="1"><stop stop-color="#63dbe7"/><stop offset=".68" stop-color="#93f6ed"/><stop offset="1" stop-color="#e1fff5"/></linearGradient>
+            <radialGradient id="cloud-deck" cx=".45" cy=".48" r=".55"><stop stop-color="#d9ecff"/><stop offset=".75" stop-color="#f0f9ff"/><stop offset="1" stop-color="#fffefe"/></radialGradient>
+            <radialGradient id="billow" cx=".38" cy=".12" r=".92"><stop stop-color="#fffefe"/><stop offset=".55" stop-color="#e5f5ff"/><stop offset=".8" stop-color="#c0d9ff"/><stop offset="1" stop-color="#aba3eb"/></radialGradient>
+            <linearGradient id="under-cloud" x2=".14" y2="1"><stop stop-color="#daf1ff"/><stop offset=".57" stop-color="#a6caff"/><stop offset="1" stop-color="#9686d7"/></linearGradient>
+            <linearGradient id="blue-cotton" x2=".28" y2="1"><stop stop-color="#fff"/><stop offset=".51" stop-color="#a6e0ff"/><stop offset="1" stop-color="#728cde"/></linearGradient>
+            <linearGradient id="lilac-cotton" x2=".36" y2="1"><stop stop-color="#fff"/><stop offset=".58" stop-color="#c6b6ff"/><stop offset="1" stop-color="#8875d9"/></linearGradient>
+            <linearGradient id="fall" x2=".2" y2="1"><stop stop-color="#648bec"/><stop offset=".68" stop-color="#99dcff"/><stop offset="1" stop-color="#eaf8ff"/></linearGradient>
             <linearGradient id="dome" x2=".85" y2=".45"><stop stop-color="#adaffc"/><stop offset=".6" stop-color="#6a70c6"/><stop offset="1" stop-color="#3d468d"/></linearGradient>
             <linearGradient id="shell" x2=".66" y2=".85"><stop stop-color="#fffdf3"/><stop offset=".6" stop-color="#fff5d6"/><stop offset="1" stop-color="#ead1ae"/></linearGradient>
             <linearGradient id="beam" x2="1" y2="0"><stop stop-color="#fff582" stop-opacity=".9"/><stop offset="1" stop-color="#fff5af" stop-opacity="0"/></linearGradient>
-            <pattern id="grass" width="64" height="58" patternUnits="userSpaceOnUse">
-              <path d="M3 32l4 4 5-6m22-18 5-1m8 39 5 1" fill="none" stroke="#5b9f5b" opacity=".32" stroke-width="3" stroke-linecap="round"/>
-              <path d="M16 5l5 1m18 24 8-2" stroke-width="3" stroke="#fff8aa" stroke-linecap="round" opacity=".8"/>
+            <pattern id="breeze" width="109" height="88" patternUnits="userSpaceOnUse">
+              <path d="M3 32h8m7 0h3m26 19q9 1 14-3" fill="none" stroke="#8298dc" opacity=".2" stroke-width="3" stroke-linecap="round"/>
+              <path d="M16 9h9m36 60 13-1" stroke-width="4" stroke="#fff" stroke-linecap="round" opacity=".9"/>
             </pattern>
             <path id="mainland" d="M60 340Q66 303 115 287L171 260Q173 215 233 205L281 162 419 140 500 171Q524 189 548 191 591 203 587 248L543 319Q588 370 535 402L519 441Q495 466 446 471L392 502Q352 520 316 515L249 503Q195 511 166 480L119 453Q102 442 102 414 56 399 60 340Z"/>
             <path id="lookout" d="M646 258Q640 210 684 201L699 172Q710 147 758 145L814 154Q870 142 888 184L897 220Q944 250 909 290L861 306Q856 332 827 344L737 351 682 330Q644 317 646 258Z"/>
             <path id="bluff" d="M216 176Q216 137 252 121L287 110Q322 68 362 74L427 81 461 105Q519 104 515 140L491 175 452 184 414 205 313 201 266 186Z"/>
-            <g id="stone">
-              <ellipse cx="4" cy="3" rx="24" ry="8" fill="#264a63" opacity=".22"/>
-              <path d="M-19 1l2-13 12-10L9-19 20-9 18 0 4 6Z" fill="#646384"/><path d="M-19 1l2-13L0-9 4 6Z" fill="#a79eaa"/>
-              <path d="M-17-12l12-10L9-19 17-13 0-9Z" fill="#d6c9b8"/>
+            <g id="wisp">
+              <ellipse cy="1" rx="26" ry="6.5" fill="#8782d3" opacity=".32"/>
+              <path d="M-25 1q-5-12 7-14c0-18 24-23 28-5 11-7 21 1 18 15Q11 8-25 1Z" fill="url(#billow)"/>
             </g>
-            <g id="waterstone"><ellipse rx="31" ry="10" stroke="#e1fff3" stroke-width="4" fill="#379f9f"/><use href="#stone"/></g>
+            <g id="cloud-roll" fill="url(#billow)">
+              <ellipse cx="-48" cy="-4" rx="37" ry="33"/><ellipse cx="-2" rx="51" ry="43"/><ellipse cx="44" cy="-5" rx="39" ry="31"/>
+            </g>
+            <g id="balloon" stroke-linecap="round">
+              <path d="M-13-35-9-7M13-35 9-7" stroke="#745374" stroke-width="3"/>
+              <path d="M-12-32C-34-63-46-72-46-95a46 46 0 0 1 92 0c0 23-12 32-34 63Z" fill="currentColor"/>
+              <path d="M-6-32C-41-103-20-136 0-141q-17 63 0 109Zm12 0C41-103 20-136 0-141q17 63 0 109Z" fill="#fff6e1"/>
+              <path d="M-12-13H12L9 3H-9Z" fill="#a96950"/><path d="M-13-14H13M-13-32H13M-3-141H3" stroke="#ffba57" stroke-width="6"/>
+            </g>
+            <g id="cotton-trunk" stroke-linecap="round">
+              <ellipse cx="5" cy="2" rx="33" ry="10" fill="#6b6ab0" opacity=".23"/>
+              <path d="M0 0V-52M-12 0 0-11 12 0M-23-49 0-24 23-49" stroke="#805570" stroke-width="8" fill="none"/>
+              <path d="M-5-22H5M-23-47v19" stroke="#e09845" stroke-width="3"/><path d="M-23-32l5 9-5 8-5-8Z" fill="#ffbe46"/>
+              <use href="#wisp" transform="translate(20 2) scale(.57)"/>
+            </g>
             <g id="fir">
-              <ellipse cx="10" cy="2" rx="32" ry="10" fill="#155d54" opacity=".23"/>
-              <path d="M0 0V-46" stroke="#854e43" stroke-linecap="round" stroke-width="10"/>
-              <path d="M-33-24-16-55H-26L-10-81H-18L0-122 19-81H11L26-55H16L34-24Q5-4-33-24" fill="url(#pine)"/>
-              <path d="M-33-24-16-55H-26L-10-81H-18L0-122-6-82 3-84-8-58 4-62-15-29Z" fill="#a1d56a"/>
-              <path d="M-16-55Q-2-46 16-55l6 10-19 9 4-12Zm6-26q10 7 21 0l6 9-15 6 2-10Z" fill="#176f61" opacity=".55"/>
-              <path d="M-14-27l7-4m2-32 6-2" fill="none" stroke="#def096" stroke-width="4" stroke-linecap="round"/>
+              <use href="#cotton-trunk"/>
+              <path d="M-32-39c-22-10-16-37 1-41-3-45 47-57 56-15 20 0 24 25 16 32 13 25-15 34-28 27q-15 12-31 0-8 3-14-3Z" fill="url(#blue-cotton)" stroke="#7191db" stroke-width="2"/>
+              <path d="M-35-72Q-42-50-25-51q11 5 17 0c21 6 25-21 2-21q-10-14-19-2Z" fill="url(#billow)"/>
+              <path d="M-26-92q13-10 22-5c7-10 15-10 23-7Q-6-138-26-92" fill="#fff"/>
             </g>
             <g id="oak">
-              <ellipse cx="14" cy="2" rx="41" ry="12" fill="#14583d" opacity=".2"/>
-              <path d="M-1 0 2-55m-2 38L-20-39M2-23 25-43" fill="none" stroke="#804c39" stroke-width="10" stroke-linecap="round"/>
-              <path d="M-35-42Q-57-58-35-82q-5-22 23-27 17-19 38 3 24-1 22 27 21 34-11 43-17 18-36 0-25 11-36-6" fill="#298869"/>
-              <path d="M-35-42Q-57-58-35-82q-5-22 23-27 17-19 38 3 24-1 22 27-9 22-22 16-10 16-32 8-5 20-29 13Z" fill="currentColor"/>
-              <path d="M-31-81q-7-18 20-23 17-17 34 0-24-1-28 17-15-6-26 6" fill="#fff2a2" opacity=".75"/>
-              <circle cx="-18" cy="-64" r="5" fill="#fff0a4"/><circle cx="15" cy="-86" r="6" fill="#fff1b7"/>
+              <use href="#cotton-trunk"/>
+              <path d="M-48-39c-19-9-15-46 12-45 1-34 45-44 59-9 32-6 44 20 34 37 2 27-29 31-43 21q-20 11-34 0-19 4-28-4Z" fill="url(#lilac-cotton)" stroke="#8670ce" stroke-width="2"/>
+              <ellipse cx="27" cy="-68" rx="25" ry="23" fill="currentColor"/>
+              <path d="M-30-91c15-4 23 1 23 1q12-11 27 0c-9-27-40-27-50-1Z" fill="#fff"/>
+              <use href="#cloud-roll" transform="translate(-12 -57) scale(.46 .42)"/>
             </g>
             <g id="flowers">
-              <path d="M-13 1Q-22-6-18-14L-4-5 2-25Q12-16 7-4L22-10 15 2Z" fill="#309360"/>
+              <path d="M0 0-14-13M0 0 2-19M0 0 13-10" stroke="#7562ae" stroke-width="4"/>
+              <use href="#wisp" transform="translate(2 1) scale(.62 .4)"/>
               <circle cx="-14" cy="-13" r="6.5" fill="#fffddd"/><circle cx="2" cy="-20" r="8" fill="currentColor"/><circle cx="13" cy="-10" r="5" fill="currentColor"/>
               <circle cx="2" cy="-20" r="2.6" fill="#ffe698"/>
             </g>
@@ -708,8 +719,32 @@
               <rect width="84" height="11" rx="3" fill="#e9a35f"/><path d="M3 2h77M19 7h19" stroke="#ffd689" stroke-width="3" stroke-linecap="round"/>
             </g>
             <g id="libraryWindow"><path d="M-7 0v-23a7 7 0 0 1 14 0V0Z" fill="#467c93" stroke="#fff9dc" stroke-width="3"/><path d="M-4-12h9m-5-14v24" stroke="#91d8df" stroke-width="2"/></g>
+            <g id="traveller" stroke="#35294e" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cy="2" rx="40" ry="11" fill="#74599f" opacity=".27" stroke="none"/>
+              <ellipse cx="-14" cy="-6" rx="12" ry="10" fill="#292753"/><ellipse cx="15" cy="-6" rx="12" ry="10" fill="#292753"/>
+              <path d="M-18-53-32-14Q-6-2 31-15L19-53Z" fill="#6056b4"/><path d="M-25-20Q-5-11 26-20" stroke="#9edfff" fill="none"/>
+              <path d="M-25-48q-26 27-7 28l15-23m39-3q23 30 8 26l-12-23" fill="#f5ae40"/>
+              <path d="M-24-59-49-35l11 5 28-20M-24-48q25 14 49 0" stroke="#7255cc" stroke-width="11"/>
+              <path d="m0-48 6 8-6 8-6-8Z" fill="#ffcc59" stroke-width="2.4"/>
+              <path d="M17-103q8-30 28-31-2 21-28 31Z" fill="#fffbe3"/><path d="M22-102q18-18 30-12-10 14-30 12Z" fill="#b5dcff"/>
+              <ellipse cy="-79" rx="39" ry="37" fill="#ffbb38"/><ellipse cy="-75" rx="33" ry="29" fill="#ffd774" stroke="none"/>
+              <ellipse cy="-74" rx="29" ry="25" fill="#292753"/><path d="M-10-78v9m21-9v9" stroke="#fff5d7" stroke-width="5.7"/>
+              <path d="M-28-98q8-10 19-10" stroke="#fff0bf" stroke-width="5" fill="none"/>
+            </g>
+            <g id="guideTurtle" stroke="#253952" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+              <ellipse cy="2" rx="50" ry="11" fill="#74599f" opacity=".23" stroke="none"/>
+              <path d="M35-17q16-1 19-7-3 14-18 16M-19-19q-9 21 5 21 10 1 10-19M18-17q-6 20 8 18 9 0 6-19" fill="#80ddbd"/>
+              <path d="M-27-17Q-27-56 9-56T44-17Q20-2-27-17Z" fill="#157589"/>
+              <path d="M1-53 19-36 13-21m6-15 18-4m0 18-7-12" stroke="#4cbfbc" fill="none"/>
+              <path d="M-21-19Q8-11 43-21l-1 8Q8-3-22-12Z" fill="#ffd269"/>
+              <ellipse cx="10" cy="-55" rx="18" ry="8" fill="#292753" stroke="#ffca5d" stroke-width="4"/>
+              <path d="M0-52l10-5 10-1-10 5Z" fill="#ff865b" stroke="none"/>
+              <circle cx="-23" cy="-37" r="27" fill="#80e4bf"/><ellipse cx="-25" cy="-26" rx="19" ry="11" fill="#cff4c7" stroke="none"/>
+              <path d="M-36-42v4m21-4v4" stroke-width="6"/><path d="M-30-29q5 6 10 0" fill="none" stroke-width="2.7"/>
+              <path d="M-44-32h4m31 0h5" stroke="#ffa788" stroke-width="4.5"/>
+            </g>
             <g id="guideBunny" stroke="#653e3b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-              <ellipse cx="3" cy="2" rx="46" ry="12" fill="#30503b" stroke="none" opacity=".24"/>
+              <ellipse cx="3" cy="2" rx="46" ry="12" fill="#74599f" stroke="none" opacity=".24"/>
               <circle cx="-30" cy="-14" r="13" fill="#fffdf3"/>
               <rect x="-36" y="-51" width="35" height="41" rx="11" fill="#c27542"/><path d="M-34-36h15" stroke="#ffa960"/>
               <path d="M-17-48Q-41-5-14-4H19Q36-8 18-46Z" fill="url(#shell)"/>
@@ -723,54 +758,55 @@
             </g>
           </defs>
 
-          <!-- Coastal shallows, striated rock shelves and a sail at the edge of the cove. -->
-          <g fill="#238897" opacity=".23">
-            <ellipse cx="333" cy="419" rx="297" ry="185"/><ellipse cx="788" cy="306" rx="167" ry="106"/>
+          <!-- A valley in the sky. The lower layer drifts far below the walkable clouds. -->
+          <g opacity=".57" fill="white">
+            <path d="M-8 600q13-30 58-26c-4-70 103-81 115-30q56-25 80 36 52-4 70 20ZM457 630q3-28 44-28c15-42 63-59 100-15q14-14 46-10c4-79 114-123 167-43q66-24 77 29c33-14 58-1 72 18v49Z"/>
+            <path d="M482 152q16-36 61-26c4-41 71-51 91-19q40-15 58 26 33-3 49 19Z"/>
           </g>
-          <path d="M61 312Q37 323 27 367T12 454Q5 524 122 533L190 572Q227 600 286 597L333 620Q407 637 449 595L560 549Q630 515 579 414L605 304Q640 240 592 202T445 134L316 140 186 186Z" fill="url(#shelf)" stroke="#dbfff6" stroke-width="4" stroke-dasharray="64 19 17 10"/>
-          <path d="M640 275Q592 319 646 373T744 419Q824 451 880 391L941 348Q969 306 919 264L826 232Z" fill="url(#shelf)" stroke="#dcfff6" stroke-width="4" stroke-dasharray="80 12 35"/>
           <g fill="none" stroke-linecap="round">
-            <path d="M84 518q72 69 132 75m15 11 34 2m116 32q58-9 77-28m14-4 45-22m64-41q45-36 33-71M673 409q73 48 152 25m46-11 26-19" stroke="#effff7" stroke-width="5"/>
             <path d="M82 223h38m432-106h89m-50 9h32m62 354h57m81-9h70M60 554h39m-11 9h39m604 15h76" stroke="white" stroke-width="5" opacity=".85"/>
-            <path d="M111 97q14-10 29 5 14-15 27-5m20-32q10-7 20 3 9-10 19-4M862 48q8-5 18 4 8-10 18-4" stroke="#3a7b87" stroke-width="4.5"/>
+            <path d="M154 97q14-10 29 5 14-15 27-5m20-32q10-7 20 3 9-10 19-4M862 48q8-5 18 4 8-10 18-4" stroke="#5a65a2" stroke-width="4"/>
           </g>
-          <g transform="translate(110 196) rotate(-7)">
-            <ellipse cy="12" rx="51" ry="7" fill="#388b9a" opacity=".36"/>
-            <path d="M-43-7H42L29 10H-27Z" fill="#995c4c"/><path d="M-45-6h88" stroke="#fff6df" stroke-width="7"/>
-            <path d="M1-8V-85" stroke="#965b42" stroke-width="5"/>
-            <path d="M-4-76Q-31-61-40-16H-4Z" fill="#fffdf0"/><path d="M7-66 36-16H7Z" fill="#f98c60"/>
-            <path d="M2-85 30-81 2-72Z" fill="#ed674b"/>
+          <use href="#balloon" transform="translate(92 199) rotate(-6) scale(.92)" color="#8267da"/>
+          <use href="#balloon" transform="translate(584 107) rotate(6) scale(.5)" color="#f48d6e"/>
+          <use href="#mainland" y="52" fill="url(#under-cloud)"/>
+          <g fill="url(#under-cloud)">
+            <ellipse cx="178" cy="475" rx="103" ry="60"/><ellipse cx="270" cy="506" rx="81" ry="75"/>
+            <ellipse cx="361" cy="523" rx="96" ry="80"/><ellipse cx="464" cy="475" rx="80" ry="63"/>
           </g>
-          <use href="#waterstone" transform="translate(71 247) scale(.65)"/><use href="#waterstone" transform="translate(174 575) scale(.8)"/>
-          <use href="#waterstone" transform="translate(597 165) scale(1.05)"/><use href="#waterstone" transform="translate(632 172) scale(.5)"/>
-          <use href="#waterstone" transform="translate(877 387) scale(.8)"/><use href="#waterstone" transform="translate(905 391) scale(.45)"/>
-          <use href="#waterstone" transform="translate(568 547) scale(.84)"/>
-          <path d="M49 365Q16 400 39 456 65 505 137 504L182 540 246 571 297 570Q365 616 443 564L534 521Q592 481 545 413L514 357Z" fill="url(#sand)" stroke="#fffde2" stroke-width="7"/>
-          <use href="#mainland" y="55" fill="url(#cliffs)"/>
-          <path d="M61 348 91 366 105 474 75 452 61 425ZM106 394 149 446 167 532 117 507 99 479Zm75 67 48 22-7 69-33-11-24-26Zm78 29 60-6-8 77-43-10ZM329 493l64-14-7 70-39 19ZM466 449l55-42-19 93-35 19Z" fill="#e6a475"/>
-          <path d="M147 464 174 484 166 518ZM218 493l19 6-8 49-12 8Zm95 16 20 6-9 55-16-8Zm75-17 40-3-11 50-29 13Zm115-55 27-34-8 72-24 29Z" fill="#815556"/>
-          <use href="#mainland" y="19" fill="#477e52"/><use href="#mainland" y="11" fill="#6baf50"/><use href="#mainland" fill="url(#meadow)" stroke="#e0e989" stroke-width="5"/>
-          <use href="#mainland" fill="url(#grass)"/>
-          <path d="M111 397q24 19 38 7t25 16m18 52 32 6m232-35 20-13" stroke="#b9e58a" stroke-width="13" fill="none" stroke-linecap="round"/>
-          <path d="M626 284Q621 357 684 376L741 396Q812 423 859 373L915 335Q940 309 916 262Z" fill="url(#sand)" stroke="#fffde0" stroke-width="7"/>
-          <use href="#lookout" y="42" fill="url(#cliffs)"/>
-          <path d="m653 299 43 29 3 50-21-9-21-15Zm65 39 58 8-6 44-41-3Zm80-12 36 6-11 57-20 6Zm65-38 32-4-6 55-28 9Z" fill="#c78c6e"/>
-          <use href="#lookout" y="15" fill="#55874e"/><use href="#lookout" y="9" fill="#80bc53"/><use href="#lookout" fill="url(#meadow)" stroke="#d9ee91" stroke-width="4"/>
-          <use href="#lookout" fill="url(#grass)"/>
+          <use href="#cloud-roll" transform="translate(116 302) rotate(-27)"/>
+          <use href="#cloud-roll" transform="translate(96 404) rotate(51) scale(1.23)"/>
+          <use href="#cloud-roll" transform="translate(185 487) rotate(18) scale(1.28)"/>
+          <use href="#cloud-roll" transform="translate(337 513) scale(1.42 1.58)"/>
+          <use href="#cloud-roll" transform="translate(453 476) rotate(-25) scale(1.17)"/>
+          <use href="#cloud-roll" transform="translate(534 408) rotate(-56) scale(.94)"/>
+          <use href="#cloud-roll" transform="translate(554 258) rotate(-63) scale(1.15)"/>
+          <use href="#mainland" fill="url(#cloud-deck)" stroke="#fff" stroke-width="5"/>
+          <use href="#mainland" fill="url(#breeze)"/>
+          <use href="#lookout" y="39" fill="url(#under-cloud)"/>
+          <ellipse cx="780" cy="346" rx="88" ry="68" fill="url(#under-cloud)"/>
+          <use href="#cloud-roll" transform="translate(674 317) rotate(43) scale(.9)"/>
+          <use href="#cloud-roll" transform="translate(772 351) scale(1.23)"/>
+          <use href="#cloud-roll" transform="translate(888 299) rotate(-48) scale(.94)"/>
+          <use href="#cloud-roll" transform="translate(747 154) rotate(-11) scale(.95)"/>
+          <use href="#lookout" fill="url(#cloud-deck)" stroke="#fff" stroke-width="4"/>
+          <use href="#lookout" fill="url(#breeze)"/>
 
           <!-- Cloud Valley observatory and its stream. -->
           <use href="#fir" transform="translate(224 197) scale(.83)"/><use href="#fir" transform="translate(267 148) scale(.82)"/>
           <use href="#fir" transform="translate(470 161) scale(1.05)"/><use href="#fir" transform="translate(510 175) scale(.72)"/>
-          <use href="#bluff" y="50" fill="url(#cliffs)"/>
-          <path d="M217 173 265 177 271 238 238 231 218 223ZM281 181l44 9-2 61-39-14Zm57 8 30 13-7 50-22-3Zm64 10-21 53 36 1 21-67Zm66-35 27-7-9 67-37 9Z" fill="#cb9578"/>
-          <use href="#bluff" y="13" fill="#559852"/><use href="#bluff" fill="url(#meadow)" stroke="#ddf094" stroke-width="4"/>
-          <path d="M421 147Q477 141 461 175 441 187 443 196L403 205Q410 187 433 178 448 165 416 161Z" fill="#44bfcc" stroke="#f7eeb6" stroke-width="5"/>
-          <path d="M423 198Q467 247 504 248T564 270L547 318Q539 299 501 300T435 304Q376 293 403 263Z" fill="#42bacc" stroke="#ffedab" stroke-width="7"/>
-          <path d="M436 270Q467 294 491 289m22-27h14" fill="none" stroke="#c4f9ec" stroke-width="5" stroke-linecap="round"/>
+          <use href="#bluff" y="37" fill="url(#under-cloud)"/>
+          <use href="#cloud-roll" transform="translate(269 191) rotate(16) scale(.97)"/>
+          <use href="#cloud-roll" transform="translate(368 209) scale(1 .89)"/>
+          <use href="#cloud-roll" transform="translate(467 189) rotate(-22) scale(.78)"/>
+          <use href="#bluff" fill="url(#cloud-deck)" stroke="white" stroke-width="4"/>
+          <path d="M421 147Q477 141 461 175 441 187 443 196L403 205Q410 187 433 178 448 165 416 161Z" fill="#91cafa" stroke="white" stroke-width="5"/>
+          <path d="M423 198Q467 247 504 248T564 270L547 318Q539 299 501 300T435 304Q376 293 403 263Z" fill="#96c4ff" stroke="white" stroke-width="7"/>
+          <path d="M436 270Q467 294 491 289m22-27h14" fill="none" stroke="#dcefff" stroke-width="5" stroke-linecap="round"/>
           <path d="M405 194Q436 190 451 180 444 239 466 267 436 277 398 270 414 228 405 194Z" fill="url(#fall)"/>
           <path d="M418 198q7 31-1 55m17-31 2 29m7-56v16" fill="none" stroke="#effff9" stroke-width="5" stroke-linecap="round"/>
           <path d="M391 272q-9-16 9-13 9-17 24-1 17-16 24 0 23-7 22 12-40 13-79 2" fill="#eafffa"/>
-          <ellipse cx="352" cy="155" rx="77" ry="28" fill="#376441" opacity=".28"/>
+          <ellipse cx="352" cy="155" rx="77" ry="28" fill="#645492" opacity=".25"/>
           <path d="M285 95h117v57q-58 31-117 0Z" fill="url(#shell)"/>
           <path d="M372 113 402 98V151Q390 160 373 161Z" fill="#d8a076"/>
           <path d="M285 143q56 24 117 0v10q-55 29-117 0Z" fill="#be7050"/>
@@ -783,13 +819,13 @@
           <g transform="translate(368 69) rotate(-28)"><circle r="18" fill="#3b3976"/><path d="M0-10 58-16V16L0 11Z" fill="#eb9052"/><path d="M0-10 58-16V-3L0-2Z" fill="#ffd172"/><rect x="45" y="-20" width="19" height="40" rx="5" fill="#4b4b86"/><ellipse cx="62" rx="6" ry="16" fill="#84e6ed"/></g>
           <path d="M339 32V2" stroke="#895541" stroke-width="5"/><path d="M341 0Q358 7 375 1L370 19Q352 22 341 16Z" fill="#ff704c"/>
           <use href="#crystal" transform="translate(261 177) scale(.75)"/><use href="#flowers" color="#fa9472" x="378" y="188"/>
-          <use href="#oak" transform="translate(525 219) scale(.87)" color="#89c758"/><use href="#fir" transform="translate(561 246) scale(.67)"/>
-          <use href="#stone" x="479" y="250"/><use href="#stone" transform="translate(494 257) scale(.54)"/>
-          <use href="#stone" transform="translate(396 282) scale(.67)"/><use href="#flowers" color="#f58887" transform="translate(382 293) scale(.8)"/>
-          <use href="#fir" transform="translate(190 262) scale(.85)"/><use href="#oak" color="#fa9679" transform="translate(233 268) scale(.87)"/>
+          <use href="#oak" transform="translate(525 219) scale(.87)" color="#ddd4ff"/><use href="#fir" transform="translate(561 246) scale(.67)"/>
+          <use href="#wisp" x="479" y="250"/><use href="#wisp" transform="translate(494 257) scale(.54)"/>
+          <use href="#wisp" transform="translate(396 282) scale(.67)"/><use href="#flowers" color="#f58887" transform="translate(382 293) scale(.8)"/>
+          <use href="#fir" transform="translate(190 262) scale(.85)"/><use href="#oak" color="#f2c3e8" transform="translate(233 268) scale(.87)"/>
           <use href="#fir" transform="translate(296 276) scale(.73)"/><use href="#fir" transform="translate(327 293) scale(.54)"/>
           <use href="#flowers" color="#ff9f3a" x="288" y="283"/>
-          <use href="#oak" transform="translate(846 215) scale(.88)" color="#ff9f77"/><use href="#fir" transform="translate(881 244) scale(.69)"/>
+          <use href="#oak" transform="translate(846 215) scale(.88)" color="#dccaff"/><use href="#fir" transform="translate(881 244) scale(.69)"/>
           <use href="#fir" transform="translate(682 240) scale(.95)"/><use href="#fir" transform="translate(658 260) scale(.63)"/>
           <use href="#crystal" transform="translate(870 277) scale(.7)"/>
           <use href="#flowers" color="#ff9270" x="688" y="263"/><use href="#flowers" color="#ff9675" x="826" y="299"/>
@@ -805,22 +841,21 @@
           <use href="#flowers" color="#ff9265" x="193" y="446"/><use href="#crystal" transform="translate(362 333) scale(.68)"/>
           <use href="#flowers" color="#ff7160" x="407" y="356"/><use href="#flowers" color="#ffb83c" x="542" y="342"/>
           <use href="#flowers" color="#ff7859" x="221" y="478"/><use href="#flowers" color="#fff8d0" x="357" y="496"/>
-          <use href="#fir" transform="translate(498 362) scale(.48)"/><use href="#stone" transform="translate(467 365) scale(.65)"/>
-          <use href="#oak" color="#77cb66" transform="translate(109 347) scale(.89)"/>
+          <use href="#fir" transform="translate(498 362) scale(.48)"/><use href="#wisp" transform="translate(467 365) scale(.65)"/>
+          <use href="#oak" color="#c9e8fc" transform="translate(109 347) scale(.89)"/>
           <g transform="translate(261 499) skewX(-12) scale(.87)">
             <use href="#plank"/><use href="#plank" y="12"/><use href="#plank" y="24"/><use href="#plank" y="36"/>
             <use href="#plank" y="48"/><use href="#plank" y="60"/><use href="#plank" y="72"/><use href="#plank" y="84"/>
             <use href="#bollard" y="18"/><use href="#bollard" x="84" y="18"/><use href="#bollard" y="92"/><use href="#bollard" x="84" y="92"/>
           </g>
-          <use href="#stone" transform="translate(195 540) scale(.7)"/><use href="#stone" transform="translate(211 545) scale(.48)"/>
-          <use href="#stone" transform="translate(452 542) scale(.88)"/><use href="#stone" transform="translate(471 538) scale(.63)"/>
+          <use href="#cloud-roll" transform="translate(278 586) scale(.65 .37)"/>
 
           <!-- 1. The same clearing grows into the particular place chosen, not a generic level reward. -->
           <g transform="translate(227 370)">
-            <ellipse rx="103" ry="48" fill="#5f9a57"/>
+            <ellipse rx="103" ry="48" fill="#8f81d7"/>
             <ellipse cy="-8" rx="104" ry="46" fill="#ffe6a9" stroke="#fff6d4" stroke-width="4"/>
             <g data-site="start" data-value="">
-              <ellipse rx="87" ry="35" cy="-9" fill="#c5dc78" stroke="#80a351" stroke-width="4" stroke-dasharray="9 6"/>
+              <ellipse rx="87" ry="35" cy="-9" fill="#c6e5ff" stroke="#708aca" stroke-width="4" stroke-dasharray="9 6"/>
               <g transform="translate(23 13) rotate(7)"><path d="M0 0V-60" stroke="#83483a" stroke-width="10" stroke-linecap="round"/><path d="M-35-64H22L43-49 23-34H-35Z" fill="#ffbd59" stroke="#9f593b" stroke-width="4" stroke-linejoin="round"/><path d="M-12-49h26m-6-8 9 8-9 8" stroke="#865036" fill="none" stroke-width="4" stroke-linecap="round"/></g>
               <use href="#flowers" color="#ec867b" transform="translate(-34 11) scale(.93)"/>
             </g>
@@ -840,23 +875,22 @@
               <use href="#flowers" color="#ed7747" x="-65" y="14"/><use href="#flowers" color="#f06766" x="49" y="15"/>
             </g>
             <g data-site="start" data-value="garden" style="display:none">
-              <ellipse cy="-12" rx="89" ry="31" fill="#74b462"/>
-              <use href="#oak" color="#ffacb2" transform="translate(42 -19) scale(1.06)"/>
-              <use href="#oak" color="#ff8888" transform="translate(-50 -20) scale(.86)"/>
+              <ellipse cy="-12" rx="89" ry="31" fill="#babaef"/>
+              <use href="#oak" color="#f2c3e8" transform="translate(42 -19) scale(1.06)"/>
+              <use href="#oak" color="#b6e1ff" transform="translate(-50 -20) scale(.86)"/>
               <path d="M-36 9V-58a34 34 0 0 1 68 0V9" fill="none" stroke="#fff9d7" stroke-width="10"/>
-              <path d="M-36-36V-58a34 34 0 0 1 68 0v6" stroke="#379f75" stroke-width="14" stroke-dasharray="13 4" fill="none"/>
+              <path d="M-36-36V-58a34 34 0 0 1 68 0v6" stroke="#a2d4ff" stroke-width="18" stroke-dasharray="2 12" stroke-linecap="round" fill="none"/>
               <path d="M-22-12H17M-22-3H17" stroke="#9e5b46" stroke-width="7" stroke-linecap="round"/>
               <use href="#flowers" color="#ff675c" x="-27" y="-60"/><use href="#flowers" color="#ff7676" x="12" y="-70"/>
               <use href="#flowers" color="#f4986e" x="-54" y="16"/><use href="#flowers" color="#f1dc58" x="44" y="19"/>
             </g>
           </g>
           <use href="#fir" transform="translate(92 397) scale(.85)"/><use href="#fir" transform="translate(133 422) scale(.76)"/>
-          <use href="#crystal" transform="translate(158 453) scale(.73)"/><use href="#stone" x="121" y="437"/>
+          <use href="#crystal" transform="translate(158 453) scale(.73)"/><use href="#wisp" x="121" y="437"/>
           <use href="#flowers" color="#fb866e" x="96" y="413"/>
 
           <!-- 2. Two landings and a choice of crossings. -->
           <g transform="matrix(1 -.41 0 1 516 380)">
-            <path d="M0 46Q89 25 186 51" fill="none" stroke="#256278" stroke-width="24" opacity=".23"/>
             <path d="M0-22H34V21H0ZM156-22H186V21H156Z" fill="#e49050" stroke="#994f35" stroke-width="5" stroke-linejoin="round"/>
             <path data-site="route" data-value="" d="M43 0H151" stroke="#f4fffc" stroke-width="9" stroke-linecap="round" stroke-dasharray="3 19"/>
             <g data-site="route" data-value="map,desk" style="display:none">
@@ -880,7 +914,7 @@
           <g transform="translate(762 245)">
             <ellipse cx="11" cy="4" rx="70" ry="23" fill="#3d7162" opacity=".33"/>
             <ellipse rx="64" ry="21" fill="#907678"/><ellipse cy="-8" rx="64" ry="21" fill="#fff2d3"/>
-            <g data-site="question" data-value=""><ellipse cy="-9" rx="49" ry="15" fill="#c8b395"/><path d="M-30-12v-64" stroke="#805449" stroke-width="6"/><path d="M-28-76q16 8 38 2v24q-12 7-38-2Z" fill="#ea7e52"/><use href="#stone" x="17" y="-10"/></g>
+            <g data-site="question" data-value=""><ellipse cy="-9" rx="49" ry="15" fill="#c6e5ff"/><path d="M-30-12v-64" stroke="#805449" stroke-width="6"/><path d="M-28-76q16 8 38 2v24q-12 7-38-2Z" fill="#ea7e52"/><use href="#wisp" x="17" y="-10"/></g>
             <g data-site="question" data-value="break,tour" style="display:none">
               <path d="M12-118 221-190V-94L12-107Z" fill="url(#beam)"/>
               <path d="M-41-6-24-93H24L41-6Q0 14-41-6" fill="url(#shell)"/>
@@ -897,11 +931,11 @@
             </g>
           </g>
           <use href="#fir" transform="translate(836 325) scale(.63)"/><use href="#flowers" color="#f75268" x="787" y="333"/>
-          <use href="#stone" transform="translate(814 333) scale(.71)"/>
+          <use href="#wisp" transform="translate(814 333) scale(.71)"/>
 
-          <!-- The shared raft is an explicit illustration, never a presence feed. -->
+          <!-- The opt-in reading platform is an illustration, never a presence feed. -->
           <g id="raft" transform="translate(728 556)" style="display:none">
-            <ellipse cy="21" rx="134" ry="35" fill="#267a83" opacity=".35"/>
+            <use href="#cloud-roll" transform="translate(0 28) scale(1.66 .92)"/>
             <ellipse cy="7" rx="129" ry="38" fill="#834c43" stroke="#dffbf0" stroke-width="5"/>
             <ellipse cy="-3" rx="125" ry="36" fill="#d58b4e"/><ellipse cy="-14" rx="116" ry="31" fill="#ffda90"/>
             <path d="M-99-16H95M-86-5H93M-81-29H90M-53 5H49" stroke="#d58b4e" stroke-width="3"/>
@@ -916,10 +950,14 @@
             </g>
           </g>
           <g id="guide">
-            <use href="#guideBunny"/>
-            <g id="eyes" fill="#493339"><ellipse cx="-8" cy="-66" rx="4.1" ry="6.3"/><ellipse cx="25" cy="-66" rx="4.1" ry="6.3"/></g>
-            <path id="sleep" d="M-14-65q5 6 11 0m22 0q6 6 11 0" fill="none" stroke="#653e3b" stroke-width="4.5" stroke-linecap="round" style="display:none"/>
-            <path id="guideMap" d="M-8-25 2-21 12-26 22-23 21-9 12-12 2-7-8-10Z" fill="#f3c866" stroke="#653e3b" stroke-width="2.8" stroke-linejoin="round" style="display:none"/>
+            <g transform="translate(-70 -6) scale(.78)">
+              <use href="#guideBunny"/>
+              <g id="eyes" fill="#493339"><ellipse cx="-8" cy="-66" rx="4.1" ry="6.3"/><ellipse cx="25" cy="-66" rx="4.1" ry="6.3"/></g>
+              <path id="sleep" d="M-14-65q5 6 11 0m22 0q6 6 11 0" fill="none" stroke="#653e3b" stroke-width="4.5" stroke-linecap="round" style="display:none"/>
+              <path id="guideMap" d="M-8-25 2-21 12-26 22-23 21-9 12-12 2-7-8-10Z" fill="#f3c866" stroke="#653e3b" stroke-width="2.8" stroke-linejoin="round" style="display:none"/>
+            </g>
+            <use href="#traveller"/>
+            <use href="#guideTurtle" transform="translate(74 -5) scale(.86)"/>
           </g>
         </svg>
         <button class="stop" style="--x:15.5%;--y:48%" data-index="0" aria-controls="panel"><span>1</span></button>
@@ -936,10 +974,10 @@
 <div id="notice" class="sr" role="status"></div>
 <dialog id="dialog" aria-labelledby="dialogTitle" aria-describedby="description"></dialog>
 <dialog id="guide-dialog" aria-labelledby="guide-heading">
-    <h3 id="guide-heading">Explore your path</h3>
-    <p><b>Pick a sample goal.</b> Six simulated agents help turn a goal into milestones. Each numbered stop has a small task. Only your saved choices build the island.</p>
+    <h3 id="guide-heading">Explore Cloud Valley</h3>
+    <p><b>Pick a sample goal.</b> You’re the traveller in the yellow hood. Hare and Turtle join you at each numbered stop. Only your saved choices build the island.</p>
     <p><b>Meet the team.</b> Tap a robot or choose Agents. Try “Schedule practice on Friday at 3”, “Write a journal entry” or “Make it easier”. Replies are scripted. Use sample details only.</p>
-    <p><b>Move.</b> Tap the ground or use W A S D. Choose Walk to follow the hare. You can open a stop without walking to it.</p>
+    <p><b>Move.</b> Tap the ground or use W A S D. Choose Walk to see your companions up close. You can open a stop without walking to it.</p>
     <p><b>Look around.</b> Drag or use the arrow keys. Pinch, scroll or use + and − to zoom. Home resets the camera.</p>
     <p><b>Prefer a list?</b> Steps keeps your choices. This is a prototype with sample data. No live AI, calendar or Hurtle account is connected.</p>
     <button class="cta" autofocus>Back to my island</button>
@@ -970,8 +1008,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
  */
 "use strict";(self.webpackChunkHurtleIsland=self.webpackChunkHurtleIsland||[]).push([[542],{175:(t,e,n)=>{n.d(e,{$YQ:()=>na,BFQ:()=>Gt,BG$:()=>oe,BVF:()=>z,Bf4:()=>ot,Bgp:()=>nt,BtG:()=>ea,CaW:()=>Yt,CdI:()=>$,CtA:()=>zt,Cy:()=>O,D1R:()=>_t,D67:()=>Be,D9w:()=>Ft,Djp:()=>se,DvJ:()=>aa,E2K:()=>Vt,EcG:()=>Ns,EoG:()=>J,F1y:()=>ze,FIo:()=>Aa,FM8:()=>Mn,FUD:()=>pe,GG6:()=>ue,GUF:()=>Ne,Gih:()=>de,HTn:()=>Qt,HdW:()=>xe,HkE:()=>vs,Hy8:()=>L,I3e:()=>dn,IEO:()=>Zr,ILR:()=>Wt,INK:()=>te,IOt:()=>Ce,Ilk:()=>Ai,JOQ:()=>Rr,JQ4:()=>Et,JUT:()=>Xn,Jjb:()=>ke,KI_:()=>Ue,Kgo:()=>ca,KhW:()=>w,Kj0:()=>Yr,Kz5:()=>yt,LOc:()=>ia,LSk:()=>je,LY2:()=>tt,LgZ:()=>C,LsT:()=>St,Ltg:()=>Hn,Lun:()=>Pa,M$G:()=>Ve,M5h:()=>_,M6v:()=>j,M8C:()=>xn,N4l:()=>g,NDo:()=>K,NKc:()=>B,NYV:()=>le,NiX:()=>yi,Ns1:()=>q,O4K:()=>an,O5A:()=>Je,O78:()=>Ge,ORg:()=>it,OTo:()=>Lt,OoA:()=>ut,Ox3:()=>ms,PA7:()=>Pe,Pa4:()=>yn,PeU:()=>r,QO2:()=>ve,Qey:()=>sn,Rhp:()=>ya,RlZ:()=>I,S2y:()=>s,S9g:()=>ii,Se2:()=>V,Sm8:()=>E,SvJ:()=>me,T6w:()=>We,T95:()=>xt,TUj:()=>Us,TlE:()=>cr,TyD:()=>dt,UCm:()=>Ut,USm:()=>ni,UZH:()=>i,Vdb:()=>U,Vkp:()=>bn,
-VzW:()=>Tt,WMw:()=>m,Wbm:()=>M,Wl3:()=>h,Wpd:()=>N,Xaj:()=>v,XvJ:()=>Ma,YBi:()=>ee,YBo:()=>Ra,YGz:()=>Q,YLQ:()=>pt,YT8:()=>_a,ZK6:()=>nn,ZTh:()=>Se,Zen:()=>He,Zr5:()=>H,_12:()=>va,_AM:()=>Xt,_Li:()=>u,_RZ:()=>qe,_am:()=>_s,_fP:()=>Sn,_iA:()=>o,_wr:()=>D,a$l:()=>dr,aCh:()=>Le,aH4:()=>ft,av9:()=>Bt,b7q:()=>$t,bGH:()=>x,bdR:()=>f,brP:()=>Dt,bsb:()=>ge,c5S:()=>on,c8b:()=>T,cLu:()=>bt,cM7:()=>tn,cPb:()=>ds,cac:()=>Ze,dSO:()=>st,dVD:()=>Pt,dZ3:()=>et,dd2:()=>kn,dwf:()=>Sa,dwk:()=>c,eD:()=>k,eaV:()=>qt,ehD:()=>d,ekQ:()=>Jt,epp:()=>Pn,f2y:()=>_e,fHI:()=>oa,fSK:()=>P,fY$:()=>rt,fto:()=>Kt,g8_:()=>lt,ghN:()=>b,gi4:()=>ae,hEm:()=>Ot,iAb:()=>Mt,iKG:()=>ps,iMs:()=>As,iWC:()=>A,iWj:()=>ta,iiP:()=>fe,irR:()=>At,j17:()=>De,jFi:()=>p,jZA:()=>ie,jes:()=>F,jyz:()=>wa,k0A:()=>wt,k74:()=>R,ksN:()=>W,l0P:()=>Zt,l6D:()=>Ie,lCJ:()=>ur,lGU:()=>ye,lRF:()=>Ca,ntZ:()=>l,oDz:()=>Ta,p3g:()=>Wn,pBf:()=>ln,pKu:()=>he,ptH:()=>ne,qhX:()=>Y,qkB:()=>It,qlB:()=>hr,qyh:()=>gt,rDY:()=>ba,rOj:()=>S,r_:()=>y,rpg:()=>ct,tQZ:()=>Ct,tm_:()=>a,u9r:()=>Tr,uL9:()=>Z,uWy:()=>ht,v3W:()=>kt,vBJ:()=>Or,vCF:()=>G,vCx:()=>jt,
-vUy:()=>rn,vmT:()=>ts,vuL:()=>Me,vxC:()=>at,w$m:()=>X,wJv:()=>Rt,wem:()=>mt,wk1:()=>Nt,wuA:()=>Ht,xEZ:()=>Vn,xJs:()=>ce,xnb:()=>ra,xo$:()=>xa,xoQ:()=>Fe,xsS:()=>Pi,y2t:()=>re,yGw:()=>jn,ybr:()=>Ci,ywz:()=>vt,zf8:()=>sa})
+VzW:()=>Tt,WMw:()=>m,Wbm:()=>M,Wl3:()=>h,Wpd:()=>N,Xaj:()=>v,XvJ:()=>Ma,YBi:()=>ee,YBo:()=>Ra,YGz:()=>Q,YLQ:()=>pt,YT8:()=>_a,ZK6:()=>nn,ZTh:()=>Se,Zen:()=>He,Zr5:()=>H,ZzF:()=>Xi,_12:()=>va,_AM:()=>Xt,_Li:()=>u,_RZ:()=>qe,_am:()=>_s,_fP:()=>Sn,_iA:()=>o,_wr:()=>D,a$l:()=>dr,aCh:()=>Le,aH4:()=>ft,av9:()=>Bt,b7q:()=>$t,bGH:()=>x,bdR:()=>f,brP:()=>Dt,bsb:()=>ge,c5S:()=>on,c8b:()=>T,cLu:()=>bt,cM7:()=>tn,cPb:()=>ds,cac:()=>Ze,dSO:()=>st,dVD:()=>Pt,dZ3:()=>et,dd2:()=>kn,dwf:()=>Sa,dwk:()=>c,eD:()=>k,eaV:()=>qt,ehD:()=>d,ekQ:()=>Jt,epp:()=>Pn,f2y:()=>_e,fHI:()=>oa,fSK:()=>P,fY$:()=>rt,fto:()=>Kt,g8_:()=>lt,ghN:()=>b,gi4:()=>ae,hEm:()=>Ot,iAb:()=>Mt,iKG:()=>ps,iMs:()=>As,iWC:()=>A,iWj:()=>ta,iiP:()=>fe,irR:()=>At,j17:()=>De,jFi:()=>p,jZA:()=>ie,jes:()=>F,jyz:()=>wa,k0A:()=>wt,k74:()=>R,ksN:()=>W,l0P:()=>Zt,l6D:()=>Ie,lCJ:()=>ur,lGU:()=>ye,lRF:()=>Ca,ntZ:()=>l,oDz:()=>Ta,p3g:()=>Wn,pBf:()=>ln,pKu:()=>he,ptH:()=>ne,qhX:()=>Y,qkB:()=>It,qlB:()=>hr,qyh:()=>gt,rDY:()=>ba,rOj:()=>S,r_:()=>y,rpg:()=>ct,tQZ:()=>Ct,tm_:()=>a,u9r:()=>Tr,uL9:()=>Z,uWy:()=>ht,v3W:()=>kt,vBJ:()=>Or,vCF:()=>G,
+vCx:()=>jt,vUy:()=>rn,vmT:()=>ts,vuL:()=>Me,vxC:()=>at,w$m:()=>X,wJv:()=>Rt,wem:()=>mt,wk1:()=>Nt,wuA:()=>Ht,xEZ:()=>Vn,xJs:()=>ce,xnb:()=>ra,xo$:()=>xa,xoQ:()=>Fe,xsS:()=>Pi,y2t:()=>re,yGw:()=>jn,ybr:()=>Ci,ywz:()=>vt,zf8:()=>sa})
 ;const i="186",r=0,a=1,s=2,o=1,l=2,c=3,h=0,u=1,d=2,p=0,f=1,m=2,g=3,_=4,v=5,x=100,M=101,S=102,y=103,E=104,T=200,b=201,w=202,A=203,R=204,C=205,P=206,L=207,U=208,N=209,I=210,D=211,O=212,F=213,B=214,z=0,V=1,H=2,G=3,k=4,W=5,X=6,j=7,q=0,Y=1,K=2,Z=0,J=1,$=2,Q=3,tt=4,et=5,nt=6,it=7,rt=301,at=302,st=303,ot=304,lt=306,ct=1e3,ht=1001,ut=1002,dt=1003,pt=1004,ft=1005,mt=1006,gt=1007,_t=1008,vt=1009,xt=1010,Mt=1011,St=1012,yt=1013,Et=1014,Tt=1015,bt=1016,wt=1017,At=1018,Rt=1020,Ct=35902,Pt=35899,Lt=1021,Ut=1022,Nt=1023,It=1026,Dt=1027,Ot=1028,Ft=1029,Bt=1030,zt=1031,Vt=1033,Ht=33776,Gt=33777,kt=33778,Wt=33779,Xt=35840,jt=35841,qt=35842,Yt=35843,Kt=36196,Zt=37492,Jt=37496,$t=37488,Qt=37489,te=37490,ee=37491,ne=37808,ie=37809,re=37810,ae=37811,se=37812,oe=37813,le=37814,ce=37815,he=37816,ue=37817,de=37818,pe=37819,fe=37820,me=37821,ge=36492,_e=36494,ve=36495,xe=36283,Me=36284,Se=36285,ye=36286,Ee=2300,Te=2301,be=2302,we=2400,Ae=2401,Re=2402,Ce=0,Pe=1,Le="",Ue="srgb",Ne="srgb-linear",Ie="linear",De="srgb",Oe=7680,Fe=512,Be=513,ze=514,Ve=515,He=516,Ge=517,ke=518,We=519,Xe=35044,je="300 es",qe=2e3,Ye=2001
 ;Int8Array,Uint8Array,Uint8ClampedArray,Int16Array,Uint16Array,Int32Array,Uint32Array,Float32Array,Float64Array;function Ke(t){return ArrayBuffer.isView(t)&&!(t instanceof DataView)}function Ze(t){return document.createElementNS("http://www.w3.org/1999/xhtml",t)}function Je(){const t=Ze("canvas");return t.style.display="block",t}const $e={};let Qe=null;function tn(...t){const e="THREE."+t.shift();Qe?Qe("log",e,...t):console.log(e,...t)}function en(t){const e=t[0];if("string"==typeof e&&e.startsWith("TSL:")){const e=t[1];e&&e.isStackTrace?t[0]+=" "+e.getLocation():t[1]='Stack trace not available. Enable "THREE.Node.captureStackTrace" to capture stack traces.'}return t}function nn(...t){const e="THREE."+(t=en(t)).shift();if(Qe)Qe("warn",e,...t);else{const n=t[0];n&&n.isStackTrace?console.warn(n.getError(e)):console.warn(e,...t)}}function rn(...t){const e="THREE."+(t=en(t)).shift();if(Qe)Qe("error",e,...t);else{const n=t[0];n&&n.isStackTrace?console.error(n.getError(e)):console.error(e,...t)}}function an(...t){const e=t.join(" ");e in $e||($e[e]=!0,nn(...t))}function sn(t,e,n){
 return new Promise((function(i,r){setTimeout((function a(){switch(t.clientWaitSync(e,t.SYNC_FLUSH_COMMANDS_BIT,0)){case t.WAIT_FAILED:r();break;case t.TIMEOUT_EXPIRED:setTimeout(a,n);break;default:i()}}),n)}))}const on={[z]:V,[H]:X,[k]:j,[G]:W,[V]:z,[X]:H,[j]:k,[W]:G};class ln{addEventListener(t,e){void 0===this._listeners&&(this._listeners={});const n=this._listeners;void 0===n[t]&&(n[t]=[]),-1===n[t].indexOf(e)&&n[t].push(e)}hasEventListener(t,e){const n=this._listeners;return void 0!==n&&(void 0!==n[t]&&-1!==n[t].indexOf(e))}removeEventListener(t,e){const n=this._listeners;if(void 0===n)return;const i=n[t];if(void 0!==i){const t=i.indexOf(e);-1!==t&&i.splice(t,1)}}dispatchEvent(t){const e=this._listeners;if(void 0===e)return;const n=e[t.type];if(void 0!==n){t.target=this;const e=n.slice(0);for(let n=0,i=e.length;n<i;n++)e[n].call(this,t);t.target=null}}}
@@ -1437,7 +1475,7 @@ t.isCubeTexture?bt.setTextureCube(t,0):t.isData3DTexture?bt.setTexture3D(t,0):t.
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 578:
+/***/ 541:
 /***/ ((__unused_webpack_module, __unused_webpack___webpack_exports__, __webpack_require__) => {
 
 
@@ -1520,9 +1558,163 @@ function controls(world,ui,signal) {
 }
 // EXTERNAL MODULE: ../../node_modules/three/build/three.core.js
 var three_core = __webpack_require__(175);
+;// CONCATENATED MODULE: ../../lib/island/clouds.js
+// The same Cloud Valley artwork is baked into the hand-placed Path world and
+// the generated Races islands. Each supplies its own contours and walking floor.
+
+
+const turn = Math.PI * 2
+
+// A small smooth solid used many times in a single batch. Bake the cool bounce
+// light into its vertices once, so even the white clouds have lavender bellies.
+function puffGeometry() {
+  const geo = new three_core/* SphereGeometry */.xo$(1, 12, 8)
+  const {position} = geo.attributes
+  const colours = []
+  const shade = new three_core/* Color */.Ilk('#b6aeed'), sky = new three_core/* Color */.Ilk('#d6ecff'), light = new three_core/* Color */.Ilk('#fffdfd')
+  const tint = new three_core/* Color */.Ilk()
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i)
+    if (y < 0) tint.lerpColors(shade, sky, 1 + y)
+    else tint.lerpColors(sky, light, Math.min(1, y * 1.5))
+    tint.toArray(colours, i * 3)
+  }
+  geo.setAttribute('color', new three_core/* Float32BufferAttribute */.a$l(colours, 3))
+  return geo
+}
+
+// A continuous, exactly level walking surface with a soft rolled edge. The
+// scallops hang DOWN from that edge, not up through the paths and bridge ends.
+function cloudIsland(k, isle, y, coastShape) {
+  const {x, z, rx, rz, seed} = isle
+  const outline = []
+  const count = 48
+  for (let i = 0; i < count; i++) {
+    const a = i * turn / count, c = Math.cos(a), s = Math.sin(a)
+    const radius = coastShape(a, seed)
+    const at = (edge, down) => [x + c * (rx * radius + edge), y - down, z + s * (rz * radius + edge)]
+    outline.push([at(-.88, 0), at(0, 0), at(.23, .19), at(.22, .62), at(-.42, 1.35)])
+
+    if (i % 2 !== 0) continue
+    const wave = .5 + .3 * Math.sin(5 * a + seed) + .2 * Math.cos(9 * a - seed)
+    const span = (rx + rz) * .084 + wave * .48
+    const h = .56 + .52 * wave
+    k.puff(...at(-.08, h - .06), .66 + wave * .47, h, span, i % 6 ? '#fdfeff' : '#ebf6ff', -a)
+    if (i % 4 === 0) {
+      const roll = .73 + .8 * wave
+      k.puff(...at(-.84, Math.max(1.16, roll + .04)), 1.28, roll, span * 1.78, i % 8 ? '#dbcfff' : '#bddbff', -a)
+    } else if (wave > .42) {
+      k.puff(...at(.72, .5 + wave * .58), .47, .35, .53, '#f4f4ff', -a)
+    }
+  }
+  k.puff(x, y - 1.18, z, rx * .91, 1.08, rz * .91, '#b1b5f4')
+  const positions = [], colours = []
+  const palette = ['#e2f3ff', '#fafcff', '#fefbff', '#d6eaff', '#a6b2ec', '#9383d6'].map(c => new three_core/* Color */.Ilk(c))
+  function vertex(p, band) {
+    positions.push(...p)
+    palette[band].toArray(colours, colours.length)
+  }
+  for (let i = 0; i < count; i++) {
+    const a = outline[i], b = outline[(i + 1) % count]
+    vertex([x,y,z], 0); vertex(b[0], 1); vertex(a[0], 1)
+    for (let j = 0; j < a.length - 1; j++) {
+      vertex(a[j], j+1); vertex(b[j], j+1); vertex(b[j+1], j+2)
+      vertex(a[j], j+1); vertex(b[j+1], j+2); vertex(a[j+1], j+2)
+    }
+    vertex([x,y-1.92,z], 5); vertex(a[4], 5); vertex(b[4], 5)
+  }
+  const cap = new three_core/* BufferGeometry */.u9r()
+  cap.setAttribute('position', new three_core/* Float32BufferAttribute */.a$l(positions, 3))
+  cap.setAttribute('color', new three_core/* Float32BufferAttribute */.a$l(colours, 3))
+  cap.computeVertexNormals()
+  k.solid(cap, '#ffffff', new three_core/* Matrix4 */.yGw())
+}
+
+// Warm strips of light sewn into the cloud tops. They still trace the same
+// centre lines at both elevations in Path and across every island in Races.
+function sunPath(k, coords, width, y) {
+  if (coords.length < 2) return
+  const spline = new three_core/* CatmullRomCurve3 */.YT8(coords.map(([x,z]) => new three_core/* Vector3 */.Pa4(x,y,z)))
+  const count = Math.max(2, Math.ceil(spline.getLength() * 3.3))
+  let last
+  for (let i = 0; i <= count; i++) {
+    const centre = spline.getPointAt(i/count), tangent = spline.getTangentAt(i/count)
+    const across = new three_core/* Vector3 */.Pa4(-tangent.z, 0, tangent.x).multiplyScalar(width/2)
+    const points = [-1.1,-1,1,1.1].map(s => centre.clone().addScaledVector(across,s).toArray())
+    if (last) for (let j = 0; j < 3; j++) {
+      k.quad(last[j],last[j+1],points[j+1],points[j],j === 1 ? '#ffe2a9' : '#edb375')
+    }
+    if (i % 2 === 0) {
+      const p = centre.clone().addScaledVector(across, .56 * Math.sin(i * 12.9))
+      k.rock(p.x,y+.016,p.z,.14,.025,.095,'#fff9de',i)
+    }
+    last = points
+  }
+}
+
+// Trunks fork under the cloud line. Tall, wind-swept and blossoming crowns
+// keep different silhouettes even when seen at a distance or without colour.
+const crowns = [
+  ['#779dec', '#9ddaff', '#e7faff'],
+  ['#9375db', '#c1abff', '#f0e7ff'],
+  ['#6378cf', '#88bcff', '#c9eeff'],
+  ['#ac85e2', '#f1bce3', '#fff0fb'],
+]
+
+function cloudTree(k, x, y, z, size, look = 0, broad = false) {
+  const [low, mid, high] = crowns[look]
+  k.at(x, y, z, .45 * Math.sin(x+z), size, b => {
+    b.drum(0,.52,0,.096,.197,1.09,'#785070',8)
+    b.beam([0,.81,0],[-.14,1.78,0],.127,'#915971',.074)
+    for (const side of [-1,1]) {
+      b.beam([0,.77,0],[side*.57,1.36,.09],.089,'#744969',.048)
+      b.beam([0,.27,0],[side*.37,.035,.08],.113,'#785070',.057)
+    }
+    b.drum(0,.75,0,.141,.151,.085,'#ffc75e',8)
+    if (broad) {
+      b.puff(0,1.63,-.21,1.14,.62,.88,low)
+      b.puff(-.64,1.74,.11,.71,.61,.72,mid)
+      b.puff(.62,1.89,.02,.73,.75,.79,mid)
+      b.puff(-.18,2.25,-.07,.85,.85,.76,high)
+      b.puff(.18,1.69,.55,.6,.47,.52,high)
+    } else {
+      b.puff(0,1.5,-.06,.91,.46,.74,low)
+      b.puff(-.45,1.68,.12,.56,.52,.6,mid)
+      b.puff(.42,1.83,.02,.58,.58,.64,mid)
+      b.puff(-.11,2.13,-.1,.7,.66,.65,mid)
+      b.puff(-.22,1.79,.46,.45,.33,.36,high)
+      b.puff(.22,1.78,.52,.31,.25,.28,high)
+      b.puff(look === 1 ? -.28 : .08,2.44,-.04,.61,look === 2 ? .72 : .56,.55,high)
+      b.puff(look === 1 ? .21 : -.39,2.3,.21,.4,.35,.39,high)
+    }
+    // A little drop of sunlight hanging from the branch.
+    b.beam([-.61,1.41,.22],[-.61,.86,.22],.014,'#d7884b')
+    b.rock(-.61,.85,.22,.081,.153,.081,'#ffcc64')
+  })
+}
+
+function tree(k, x, y, z, size, blossom = false) {
+  cloudTree(k,x,y,z,size,blossom ? 3 : 0,true)
+}
+
+function bush(k, x, y, z, r) {
+  k.puff(x, y+r*.28, z, r, r*.49, r*.76, '#a9a0ed')
+  k.puff(x+r*.48, y+r*.45, z+r*.1, r*.65, r*.59, r*.64, '#b2deff')
+  k.puff(x-r*.27, y+r*.62, z-r*.04, r*.68, r*.7, r*.7, '#f7f8ff')
+}
+
+function flowers(k, x, y, z, s = 1, colour = '#ff835a') {
+  for (let i = 0; i < 3; i++) {
+    const a = x + .17*(i-1)*s, b = z + .11*(i%2)*s, height = (i === 1 ? .36 : .21)*s
+    k.beam([a,y,b],[a,y+height,b],.023*s,'#7562ae')
+    k.rock(a,y+height,b,.114*s,.105*s,.11*s,i === 2 ? '#fff5d1' : colour,i)
+    k.rock(a,y+height+.072*s,b,.052*s,.05*s,.06*s,'#ffcf45')
+  }
+}
 ;// CONCATENATED MODULE: ../../lib/island/kit.js
 // Island solids. Batch by moving part, not by polygon or colour: a whole
 // grove, or one of the interchangeable buildings, takes a single draw call.
+
 
 
 const TAU = Math.PI * 2
@@ -1572,6 +1764,9 @@ class Kit {
   ball(x,y,z,rx,ry,rz,col,roll=0,tip=0) {
     this.solid(sphere,col,transform(x,y,z,rotation(tip,0,roll),rx,ry,rz))
   }
+  puff(x,y,z,rx,ry,rz,col,yaw=0) {
+    this.solid(kit_form('puff',puffGeometry),col,transform(x,y,z,rotation(0,yaw),rx,ry,rz))
+  }
   drum(x,y,z,top,bottom,height,col,n=16,yaw=0) {
     this.solid(cylinder(top/bottom,n),col,transform(x,y,z,rotation(0,yaw),bottom,height,bottom))
   }
@@ -1599,14 +1794,15 @@ class Kit {
     const size = this.parts.reduce((n,part)=>n+part.geometry.attributes.position.count*3,0)
     const positions = new Float32Array(size), normals = new Float32Array(size), colours = new Float32Array(size)
     let offset = 0
-    const point = vec(0,0,0), normal = new three_core/* Matrix3 */.Vkp()
+    const point = vec(0,0,0), normal = new three_core/* Matrix3 */.Vkp(), tint = new three_core/* Color */.Ilk()
     for (const {geometry,paint,matrix} of this.parts) {
       const attrs = geometry.attributes
       normal.getNormalMatrix(matrix)
       for (let i=0;i<attrs.position.count;i++) {
         point.fromBufferAttribute(attrs.position,i).applyMatrix4(matrix).toArray(positions,offset)
         point.fromBufferAttribute(attrs.normal,i).applyNormalMatrix(normal).toArray(normals,offset)
-        paint.toArray(colours,offset)
+        if (attrs.color) tint.fromBufferAttribute(attrs.color,i).multiply(paint).toArray(colours,offset)
+        else paint.toArray(colours,offset)
         offset += 3
       }
     }
@@ -1625,153 +1821,112 @@ class Kit {
 }
 // EXTERNAL MODULE: ../../node_modules/three/build/three.module.js
 var three_module = __webpack_require__(995);
-;// CONCATENATED MODULE: ../../lib/island/sea.js
+;// CONCATENATED MODULE: ../../lib/island/sky.js
+// No floor at the horizon: looking down between the bridges reveals a second,
+// much lower layer of clouds. All light and weather are static, even in Walk.
 
 
 
-// Everything, including the crests in the water, is spatial. No animated
-// noise, remote skybox, texture files, idle orbit or perpetual render loop.
 const vertexShader = `
-  varying vec3 world;
+  varying vec3 ray;
   void main() {
-    vec4 p=modelMatrix*vec4(position,1.0);
-    world=p.xyz;
-    gl_Position=projectionMatrix*viewMatrix*p;
+    ray = position;
+    vec4 clip = projectionMatrix * viewMatrix * vec4(position, 0.0);
+    gl_Position = clip.xyww;
   }
 `
-const sky = `
-  varying vec3 world;
-  void main(){
-    vec3 v=normalize(world-cameraPosition);
-    float h=max(v.y,0.);
-    vec3 col=mix(vec3(.965,.979,.937), vec3(.4,.812,.985),smoothstep(-.032,.113,h));
-    col=mix(col,vec3(.20,.55,.925),smoothstep(.1,.69,h));
-    float sun=distance(v,normalize(vec3(-.123,.079,-1.)));
-    col=mix(col,vec3(1.,.903,.623),.72*exp(-sun*5.));
-    col=mix(col,vec3(1.,.995,.893),1.-smoothstep(.038,.039,sun));
-    gl_FragColor=vec4(col,1.);
-  }
-`
-const lagoon = `
-  varying vec3 world;
-  float hash(vec2 p){
-    vec3 q=fract(vec3(p.xyx)*vec3(.1093,.1019,.1217));
-    q+=dot(q,q.yzx+19.19);
-    return fract((q.x+q.y)*q.z);
-  }
-  float noise(vec2 p){
-    vec2 i=floor(p),u=fract(p);
-    u=u*u*(3.-2.*u);
-    return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
-  }
-  float beach(vec2 p,vec2 centre,vec2 radius) {
-    return (length((p-centre)/radius)-1.)*min(radius.x,radius.y);
-  }
+const fragmentShader = `
+  varying vec3 ray;
   void main() {
-    vec2 p=world.xz;
-    vec3 v=normalize(world-cameraPosition);
-    float reach=length(world-cameraPosition);
-    float ripple=noise(p*vec2(.65,3.1));
-    float swell=noise(p*.36);
-    float shore=min(min(beach(p,vec2(-9.8,.3),vec2(5.1,5.55)),beach(p,vec2(1.6,1.2),vec2(4.05,6.0))),
-                    min(beach(p,vec2(12.45,-1.75),vec2(4.18,4.56)),beach(p,vec2(-3.75,-5.35),vec2(5.7,3.93))));
-    shore+=swell*.92+ripple*.32-.5;
-    float deep=smoothstep(0.,13.,shore+2.*swell);
-    vec3 col=mix(vec3(.23,.829,.785),vec3(.043,.55,.793),deep);
-    col=mix(col,vec3(.035,.37,.663),smoothstep(10.,60.,shore));
-    col=mix(col,vec3(.58,.951,.843),.75*(1.-smoothstep(-.6,1.05,shore)));
-    float crest=noise(p*vec2(1.64,12.1)+.45*swell);
-    float light=max(0.,dot(v,normalize(vec3(-.123,-.102,-1.))));
-    float flash=pow(light,42.);
-    col+=(.05*(ripple-.5)+.078*(swell-.5))*vec3(.53,1.,1.);
-    col=mix(col,vec3(.95,1.,1.),smoothstep(.81-.16*flash,1.,crest)*(.43+.50*flash)*(1.-smoothstep(36.,88.,reach)));
-    col=mix(col,vec3(1.,.96,.83),.55*flash*(.4+smoothstep(.4,.78,ripple)));
-    col=mix(col,vec3(.61,.846,.909),smoothstep(48.,190.,reach));
-    col=mix(col,vec3(.94,.952,.884),smoothstep(138.,338.,reach));
-    gl_FragColor=vec4(col,1.);
+    vec3 v = normalize(ray);
+    vec3 sky = mix(vec3(.57,.53,.88), vec3(.4,.71,1.), smoothstep(-1.,-.36,v.y));
+    sky = mix(sky, vec3(.76,.86,1.), smoothstep(-.45,-.055,v.y));
+    sky = mix(sky, vec3(.99,.95,.99), smoothstep(-.065,.027,v.y));
+    sky = mix(sky, vec3(.47,.82,1.), smoothstep(.015,.19,v.y));
+    sky = mix(sky, vec3(.24,.45,.92), smoothstep(.17,.74,v.y));
+    float sun = distance(v, normalize(vec3(-.09,-.008,-1.)));
+    sky = mix(sky, vec3(1.,.83,.64), .55*exp(-sun*6.));
+    sky = mix(sky, vec3(1.,.995,.89), 1.-smoothstep(.03,.032,sun));
+    sky = mix(sky, vec3(1.,1.,.95), .72*(1.-smoothstep(.0004,.0014,abs(sun-.04))));
+    gl_FragColor = vec4(sky, 1.);
   }
 `
 
-function ocean(scene) {
-  const dome = new three_core/* Mesh */.Kj0(new three_core/* SphereGeometry */.xo$(490,36,18),new three_core/* ShaderMaterial */.jyz({
-    vertexShader, fragmentShader:sky, side:three_core/* BackSide */._Li, depthWrite:false,
-  }))
-  dome.name = 'Daylight'
-  dome.renderOrder = -10
-  const sea = new three_core/* Mesh */.Kj0(new three_core/* PlaneGeometry */._12(780,780),new three_core/* ShaderMaterial */.jyz({vertexShader,fragmentShader:lagoon}))
-  sea.rotation.x = -Math.PI/2
-  sea.name = 'Turquoise shallows'
-  scene.add(dome,sea)
-  scene.fog = new three_core/* Fog */.ybr(0xbfe7f2,47,135)
-  const far = new Kit(), rng = dice(105)
-  for (let n=0;n<21;n++) {
-    const a = TAU*(n+rng()*.8)/21, d=66+rng()*48
-    const x=d*Math.sin(a), z=d*Math.cos(a)
-    const tall=1.6+rng()*5.8
-    far.at(x,0,z,a,.7+rng()*.65,k=>{
-      k.rock(0,-1,0,6+tall,tall,6,'#6187a2',.3,.18)
-      k.rock(-5,-1,-1,6,tall*.76,5,'#62909d',.6,-.22)
-      k.rock(6,-.6,-1,5,tall*.48,4,'#64a397',.2,.22)
-      if(n%3!==0) {
-        k.rock(0,tall*.41,-.2,6,tall*.35,5,'#62aa89',.3,.15)
-        for(const offset of [-4.1,-2.7,-1,1.7,3.2]) {
-          const size=1.5+1.68*rng()
-          k.drum(offset,tall*.53+size*.29,0,0,size*.35,size,'#397875',7)
-        }
-      }
-    })
-  }
-  scene.add(far.bake('Islands in the mist',{cast:false,receive:false}))
-  const clouds = new Kit()
-  for (let i=0;i<14;i++) {
-    const angle=(i+rng()*.7)*TAU/14, d=60+rng()*20
-    clouds.at(d*Math.sin(angle),6.9+rng()*9.5,d*Math.cos(angle),angle,.42+rng()*.88,k=>{
-      k.ball(0,0,0,9.7,.59,2.54,'#d7eafa')
-      k.ball(-3,.61,0,3.54,1.4+rng(),2.73,'#fffff4')
-      k.ball(.81,1.4,0,3.97,1.45+rng()*2.71,2.9,'#fffdf7')
-      k.ball(4.6,.53,0,3.19,1.43,2.4,'#fffdfc')
-      k.ball(11.7,.18,.2,2.42,.325,.84,'#fff9f2')
-    })
-  }
-  const haze=clouds.bake('Cloud banks',{cast:false,receive:false})
-  haze.material.emissive.set('#73899a')
-  scene.add(haze)
-  const birds=new Kit()
-  for (const [x,y,z,s] of [[-11,6.5,-9,1],[-12.2,7,-10,.78],[-10.6,7.55,-12, .63],[8,6,-15,.86],[9.6,6.5,-16,.9],[7.1,6.8,-17,.56],[-12,5,17,.6],[-13,5.5,19,.9]]) {
-    birds.at(x,y,z,-.52,s,k=>{
-      k.rock(0,0,0,.1,.11,.4,'#fff9e0')
-      for (const side of [-1,1]) {
-        k.beam([0,0,0],[side*.47,.28,-.09],.093,'#f4f6ef',.065)
-        k.beam([side*.47,.28,-.09],[side*.92,.14,-.18],.066,'#4b6682',.01)
-      }
-    })
-  }
-  scene.add(birds.bake('Gulls',{cast:false,receive:false}))
+function bank(k, x, y, z, angle, size, rng) {
+  k.at(x,y,z,angle,size,b => {
+    b.puff(0,-.54,0,9.6,1.16,3.9,'#cad9ff')
+    b.puff(-5.6,.15,.3,3.92,1.76,3.1,'#e2ecff')
+    b.puff(-1.3,1,0,4.61,2.3 + rng()*2.1,3.47,'#fefeff')
+    b.puff(3.02,.72,0,3.18,1.55 + rng()*1.74,2.91,'#f9f7ff')
+    b.puff(6.13,-.2,.54,3.28,1.35,2.36,'#dce9ff')
+    b.puff(10.6,-.44,.51,2.03,.39,1.23,'#f3efff')
+  })
 }
 
-function sailboat(k,x,z,yaw,scale,accent) {
-  k.at(x,0,z,yaw,scale,b=>{
-    b.rock(0,.025,0,2.1,.055,.96,'#65ded5')
-    b.rock(0,.11,0,1.62,.48,.68,'#24527a')
-    b.rock(0,.32,0,1.67,.33,.72,'#fff6d9')
-    b.rock(0,.46,0,1.42,.18,.57,'#bc7146')
-    b.beam([-.28,.4,0],[-.28,3.66,0],.051,'#84533a')
-    b.tri([-.3,3.64,0],[-.3,3.31,0],[-.95,3.49,0],accent)
-    b.tri([-.36,3.19,0],[-1.37,.96,.05],[-.36,.91,0],accent)
-    b.tri([-.2,3.32,0],[1.41,.82,0],[.46,1.49,.35],'#fffbd8')
-    b.tri([-.2,3.32,0],[.46,1.49,.35],[-.2,.75,0],'#ffffed')
-    b.tri([-.2,.75,0],[.46,1.49,.35],[1.41,.82,0],'#ffe1a0')
-    b.beam([-1.65,.05,.58],[-3.4,.05,.94],.035,'#f0ffea',.015)
-    b.beam([-.94,.05,-.66],[-2.7,.05,-.86],.05,'#e5ffff',.01)
+// Twelve stitched gores meet a little brass basket. They stay well beyond the
+// last island, so a balloon can never come between the camera and a robot.
+function balloon(k, x, y, z, size, colour) {
+  k.at(x,y,z,.3,size,b => {
+    const profile = [[.31,1.16],[.69,1.83],[1.18,2.61],[1.32,3.21],[1.18,3.87],[.76,4.39],[.1,4.61]]
+    const point = (j,i) => [profile[j][0]*Math.cos(TAU*i/24),profile[j][1],profile[j][0]*Math.sin(TAU*i/24)]
+    for (let i = 0; i < 24; i++) {
+      for (let j = 1; j < profile.length; j++) {
+        b.quad(point(j-1,i),point(j,i),point(j,i+1),point(j-1,i+1),i % 4 < 2 ? colour : '#fff8da')
+      }
+      if (i % 6 === 0) b.beam(point(0,i),[.28*Math.cos(TAU*i/24),.29,.28*Math.sin(TAU*i/24)],.028,'#6c4774')
+    }
+    b.drum(0,.13,0,.38,.28,.42,'#995738',8)
+    b.drum(0,.34,0,.4,.4,.095,'#ffa94b',8)
+    b.drum(0,1.12,0,.36,.36,.16,'#f4a451',12)
+    b.ball(0,4.58,0,.21,.11,.21,'#ffbf58')
   })
+}
+
+function cloudSky(scene, {x0,x1,z0,z1}, isles) {
+  // A direction-only skydome stays centred even on a plan hundreds of units
+  // long. Real foreground clouds still change perspective when you walk.
+  const sky = new three_core/* Mesh */.Kj0(new three_core/* SphereGeometry */.xo$(1,32,16),new three_core/* ShaderMaterial */.jyz({
+    vertexShader, fragmentShader, side:three_core/* BackSide */._Li, depthWrite:false,
+  }))
+  sky.frustumCulled = false
+  sky.renderOrder = -10
+  sky.name = 'Cloud Valley · sky'
+  scene.add(sky)
+  scene.fog = new three_core/* Fog */.ybr(0xe2eaff,38,118)
+  const rng = dice(105), clouds = new Kit(), flight = new Kit()
+  for (const side of [-1,1]) {
+    const edge = side < 0 ? z0 : z1
+    for (let x = x0-55; x < x1+65; x += 20) {
+      bank(clouds,x,1+rng()*9,edge+side*(41+rng()*18),rng()-.5,.83+rng()*.84,rng)
+      bank(clouds,x+3,-5-rng()*6,edge+side*(15+rng()*9),rng()-.5,.67+rng()*.57,rng)
+    }
+    for (let z = z0-28; z <= z1+32; z += 18) {
+      bank(clouds,(side < 0 ? x0 : x1)+side*48,1+rng()*8,z,Math.PI/2,1.1+rng()*.65,rng)
+    }
+  }
+  for (const {x,z,rx,rz} of isles) {
+    for (const side of [-1,1]) {
+      bank(clouds,x+side*rx,-10-rng()*6,z+side*(rz+3+rng()*4),rng()-.5,.43+rng()*.6,rng)
+    }
+  }
+  // The low banks and distant balloons aren't part of the raycast or shadow map.
+  const haze = clouds.bake('Drifts above and below the trail',{cast:false,receive:false})
+  haze.material.emissive.set('#7472a4')
+  scene.add(haze)
+  for (let x = x0; x <= x1; x += 45) {
+    balloon(flight,x-3,4.7,z0-22,1.04,'#8071e3')
+    balloon(flight,x+32,1.3,z0-28,.83,'#f99874')
+    balloon(flight,x+7,5.1,z1+26,.94,'#478de9')
+  }
+  scene.add(flight.bake('Travellers in the distance',{cast:false,receive:false}))
 }
 ;// CONCATENATED MODULE: ../../lib/island/coast.js
 
 
 
 
-// Y is up. The coast contours and arched deck profiles also define the ground
-// the hare can stand on. The water and the high ledges aren't walkable.
+// Y is up. Keep the original footprints, ledges and arched deck profiles for
+// walking. The old grassY is now the height of the flat cloud tops.
 const grassY = 1.78, hillY = 4.06
 const home = [1.6,2.12]
 const westBridge = {start:-6.55,end:.12,z:2.1,rise:.63}
@@ -1788,101 +1943,10 @@ function inland(isle,x,z,margin=.38) {
   return Math.hypot(dx,dz) < coastShape(Math.atan2(dz,dx),isle.seed)-margin/Math.min(isle.rx,isle.rz)
 }
 
-function bluff(k,isle,rng) {
-  const {x,z,rx,rz,y,seed}=isle
-  const count=48, contour=[]
-  for(let i=0;i<count;i++) {
-    const angle=TAU*i/count, c=Math.cos(angle), s=Math.sin(angle)
-    const shape=coastShape(angle,seed)
-    const r=(plus,height)=>[x+c*(shape*rx+plus),height,z+s*(shape*rz+plus)]
-    const beach=.52+.93*Math.pow(.5+.5*Math.sin(3*angle+seed),2)+rng()*.12
-    const slope=.46+.17*Math.sin(angle*5+seed)
-    const shin=.12+.18*rng(), soil=.61+.16*rng()
-    contour.push([
-      r(beach+1.05,.011), r(beach+.31,.018), r(beach+.23,.028), r(beach,.058),
-      r(beach*.78,.21+rng()*.07),r(.35,.32),r(.2,y*slope),r(.04,y*soil),
-      r(.13,y-.32),r(.09,y-.13), r(0,y),r(-.28,y),r(-.72,y),
-    ])
-    if (i%3===0) {
-      const at=r(beach*.62,.26)
-      k.rock(...at,shin+.1,shin,shin*1.23,i%6 ? '#dcac77' : '#d79665',angle)
-      k.rock(at[0]+.24,.27,at[2]+.27,.11,.07,.1,'#ffedaf')
-    }
-    if (i%5===1) {
-      const a=r(.17,.52)
-      k.rock(...a,.27+rng()*.19,.66+rng()*.44,.42+rng()*.35, i%2 ? '#a16e60' : '#a48171',-angle,.19)
-    }
-  }
-  const colours=[
-    ['#41d2c7','#54d9ca','#4dd0c8'],['#cdfff1','#7ceadd','#f8fff5','#fcfff3'],['#a2edcf','#97efd3'],
-    ['#ffc87b','#ffd58e','#ffe2a3'],['#f6b96c','#ffce7f','#ffd687'],
-    ['#ba795d','#bb8269','#a47260','#cd8761'],['#99635c','#b37c67','#ca8464','#996351'],
-    ['#996450','#a76751','#8e604e'],['#598d50','#608c42','#599450'],
-    ['#a4d858','#acdf63','#bee35e'],['#acd758','#a5d457','#add961'],['#9fd457','#9cce53','#9acf54'],
-  ]
-  for(let i=0;i<count;i++) {
-    const a=contour[i], b=contour[(i+1)%count]
-    for (let j=0;j<colours.length;j++) {
-      const palette=colours[j]
-      k.quad(a[j],a[j+1],b[j+1],b[j],palette[Math.floor(palette.length*rng())])
-    }
-    k.tri([x,y,z],b[12],a[12],'#9cd155')
-  }
-}
-
 function path(k,coords,width,y=grassY+.018) {
-  const spline=new three_core/* CatmullRomCurve3 */.YT8(coords.map(([x,z])=>vec(x,y,z)))
-  const count=Math.ceil(spline.getLength()*3.3)
-  let last
-  for (let i=0;i<=count;i++) {
-    const centre=spline.getPointAt(i/count), tangent=spline.getTangentAt(i/count)
-    const across=vec(-tangent.z,0,tangent.x).multiplyScalar(width/2)
-    const points=[-1.12,-1,1,1.12].map(s=>centre.clone().addScaledVector(across,s).toArray())
-    if (last) for(let j=0;j<3;j++) k.quad(last[j],last[j+1],points[j+1],points[j],j===1 ? '#f9d481' : '#dfb768')
-    if (i%2===0) {
-      const p=centre.clone().addScaledVector(across,.56*Math.sin(i*12.9))
-      k.rock(p.x,y+.016,p.z,.14,.025,.095,'#ffeca1',i)
-    }
-    last=points
-  }
+  sunPath(k,coords,width,y)
 }
 
-function pine(k,x,y,z,s,shade=0) {
-  k.at(x,y,z,shade*.5,s,b=>{
-    b.rock(0,.015,0,.59,.047,.48,'#6bab49')
-    b.drum(0,.62,0,.113,.18,1.32,'#815036',7)
-    const sets=[['#23694f','#27835a','#44a664'],['#147568','#209571','#6cc863'],['#18635c','#27876e','#399d79']]
-    const coats=sets[shade%sets.length]
-    for(let j=0;j<3;j++) {
-      b.drum(0,1.26+j*.57,0,.045,.92-j*.166,1.42,coats[j],8,j*.6)
-    }
-  })
-}
-function tree(k,x,y,z,size,blossom=false) {
-  const tones=blossom ? ['#e86d73','#f4818b','#ffaca3','#ffbdad'] : ['#418f45','#5db241','#7bc637','#9bd53a']
-  k.at(x,y,z,.6,size,b=>{
-    b.drum(0,.73,0,.11,.18,1.58,'#824c37',7)
-    for(const dir of [-1,1]) b.beam([0,.72,0],[dir*.56,1.43,.05],.1,'#794d37',.06)
-    b.rock(.05,1.53,-.29,1.08,.91,.92,tones[0])
-    b.rock(.53,1.81,.15,.75,.86,.76,tones[1],.43)
-    b.rock(-.58,1.72,.25,.78,.68,.79,tones[2],1.84)
-    b.rock(-.13,2.25,-.14,.9,.78,.84,tones[3],2.11)
-    if(blossom) for(let i=0;i<7;i++) b.rock(.74*Math.cos(i*4),1.86+.38*Math.sin(i*7),.8*Math.sin(i*4),.14,.13,.12,'#ffe2ba',i)
-  })
-}
-function bush(k,x,y,z,r,col='#66b636') {
-  k.rock(x,y+r*.29,z,r,r*.68,r*.82,'#368a4d',x)
-  k.rock(x+r*.45,y+r*.35,z+r*.1,r*.64,r*.72,r*.71,col,z)
-  k.rock(x-r*.3,y+r*.66,z-.07,r*.73,r*.66,r*.77,col,x+2)
-}
-function flowers(k,x,y,z,s=1,colour='#ff835a') {
-  for(let i=0;i<3;i++) {
-    const a=x+.17*(i-1)*s, b=z+.11*(i%2)*s, height=(i===1?.36:.21)*s
-    k.beam([a,y,b],[a,y+height,b],.023*s,'#328357')
-    k.rock(a,y+height,b,.114*s,.105*s,.11*s,i===2?'#fff5d1':colour,i)
-    k.rock(a,y+height+.072*s,b,.052*s,.05*s,.06*s,'#ffcf45')
-  }
-}
 function flag(k,x,y,z,height,paint,dir=1) {
   k.beam([x,y,z],[x,y+height,z],.041,'#7b4838')
   k.rock(x,y+height,z,.09,.09,.09,'#ffbf52')
@@ -1948,11 +2012,8 @@ function landings(k) {
       k.drum(x+sign*.84,grassY*.5,z+s*.93,.15,.18,grassY,'#855437',8)
     }
   }
-  for(let i=0;i<5;i++) {
-    const x=5.79+i*.68
-    k.drum(x,.085,z,.13,.15,.2,'#fff7d7',10)
-    k.drum(x,.23,z,.07,.13,.14,'#f67a43',10)
-  }
+  // Little wisps low in the gap hint where the earned bridge will go.
+  for(let i=0;i<5;i++) k.puff(5.79+i*.68,.23,z,.19,.12,.16,'#fffbef')
 }
 function pier(k) {
   const {x,z,end}=jetty
@@ -1969,8 +2030,10 @@ function pier(k) {
       if(j<3) rope(k,[xx,grassY+.71,zz],[xx,grassY+.71,zz+1.326])
     }
   }
-  k.ring(x-.79,grassY-.28,end+.08,.3,.078,'#ea572a',true)
-  for(const dx of [-.79,.79]) k.rock(x+dx,0,end,.57,.09,.34,'#ccfff9')
+  for(const side of [-1,1]) {
+    k.puff(x+side*.85,.04,end-.7,1.21,.76,1.44,'#c9d9ff')
+    k.puff(x+side*1.37,.13,end,.64,.52,.69,'#f9fcff')
+  }
 }
 
 // Level out before the cliff lip: the last half is a timber landing.
@@ -1997,19 +2060,18 @@ function slope(k) {
 function cascade(k,rng) {
   const x=-3.35
   k.rock(x,hillY+.04,-2.79,1.21,.13,1.27,'#5edcea')
+  // Contiguous silk ribbons curl over the lip, then disappear into mist.
+  const lip=(i,t)=>[x-1.03+i*.147,hillY+.09-t*t*hillY,-2.16+1.44*(1-(1-t)**5)+.065*Math.sin(i*.71+t*6)]
   for(let i=0;i<14;i++) {
-    const xx=x-1+i*.147, zz=-1.35+.12*Math.sin(.71*i)
-    const paint=['#85f2f0','#51c7e3','#c3fcfb','#57cfdf','#64d9ed'][i%5]
-    k.box(xx,hillY,-2.01,.17,.17,1.35,paint)
-    k.box(xx,hillY-.13,zz,.18,.52,.19,paint,0,0,-.55)
-    k.box(xx,hillY*.47,zz+.41,.17,hillY,.2,paint,0,0,-.138)
-    k.rock(xx,hillY+.065,zz-.03,.14,.076,.14,'#efffff')
-    k.rock(xx,.14,zz+.84,.23,.13+rng()*.35,.52,'#d4fffc')
-    k.rock(xx,.055,zz+1.17,.27,.09,.56,'#91ecf2')
+    const xx=x-.96+i*.147, zz=-1.35+.12*Math.sin(.71*i)
+    const paint=['#b6eaff','#7ab9ff','#ddfaff','#a59ffa','#85daff'][i%5]
+    for(let j=0;j<9;j++) k.quad(lip(i,j/9),lip(i,(j+1)/9),lip(i+1,(j+1)/9),lip(i+1,j/9),paint)
+    k.puff(xx,hillY+.09,zz-.03,.15,.081,.17,'#efffff')
+    k.puff(xx,.14,zz+.84,.39,.19+rng()*.35,.56,'#edfbff')
     if(i%3===1) k.rock(xx,.59+rng()*.43,zz+1.06,.072,.105,.072,'#f8ffff')
   }
   for(const s of [-1,1]) for(let j=0;j<4;j++) {
-    k.rock(x+s*(1.15+.18*rng()),.52+j*1.04,-1.65,.42,.88,.54,j%2?'#7f7781':'#967768',j)
+    k.puff(x+s*(1.15+.18*rng()),.52+j*.94,-1.65,.59,.66,.61,j%2?'#e6eeff':'#b4c4ff',j)
   }
 }
 function court(k) {
@@ -2024,10 +2086,11 @@ function court(k) {
   k.ring(x,grassY+.143,z,1.24,.019,'#cd9454')
 }
 function coast(scene) {
-  ocean(scene)
+  const isles=[meadow,plaza,cape,hill]
+  cloudSky(scene,{x0:-15,x1:17,z0:-9,z1:11},isles)
   const k=new Kit(), rng=dice(175647)
   const obstacles=[]
-  for(const island of [meadow,plaza,cape,hill]) bluff(k,island,rng)
+  for(const island of isles) cloudIsland(k,island,island.y,coastShape)
   path(k,[[-6.55,2.1],[-7.45,2.03],[-9.5,2.44],[-10,1.47]],1.33)
   path(k,[[1.6,2.1],[1.26,4.3],[1.58,5.94]],1.43)
   path(k,[[1.6,2.1],[1.35,.05],[1.24,-.73]],1.49)
@@ -2048,7 +2111,7 @@ function coast(scene) {
   ]
   for (const [x,z,s,t,high] of grove) {
     const y=high?hillY:grassY
-    if(t<3) pine(k,x,y,z,s,t); else tree(k,x,y,z,s,t===4)
+    if(t<3) cloudTree(k,x,y,z,s,t); else tree(k,x,y,z,s,t===4)
     obstacles.push([x,z,s*.46+.16])
     bush(k,x+s*.42,y,z+.19,s*.46)
   }
@@ -2060,29 +2123,19 @@ function coast(scene) {
         Math.abs(x-1.6)<1.25 && z>4 || Math.abs(x-.64)<1.58 && z<-1.34 ||
         z>-3.34 && z<-1.16 && Math.abs(x+3.35)<1.56 || !inland(island,x,z,.28)) continue
       const y=island.y+.02
-      if(i%5===0) bush(k,x,y,z,.31+.28*rng(),i%3?'#66b432':'#7cba39')
-      else if(i%3===1) flowers(k,x,y,z,.7+.55*rng(),['#ffe058','#fe8466','#fffde6','#f96986'][i%4])
-      else for(let j=0;j<4;j++) {
-        k.rock(x+.09*j,y+.09,z,.041,.09+rng()*.12,.041,j%2?'#60a642':'#7eb731',j,.4*(j-2))
-      }
+      if(i%5===0) bush(k,x,y,z,.31+.28*rng())
+      else if(i%3===1) flowers(k,x,y,z,.7+.55*rng(),['#ffe058','#fe8466','#fffde6','#cd88c9'][i%4])
+      else k.puff(x,y+.03,z,.18,.08,.14,'#bbcaff')
     }
   }
   for(const [x,z,s] of [[-12.88,.52,.86],[-8.75,4.54,.55],[3.69,2.74,.87],[13.82,.96,.51],[10.67,1.22,.7]]) gem(k,x,grassY,z,s)
   for(const [x,z] of [[-.16,3.98],[.42,-1.07],[2.92,3.9],[-7.73,1.17],[11.5,.96],[-12.4,2.8]]) flowers(k,x,grassY,z,1.02,'#ff8461')
-  for(const [x,z,r] of [[-15.35,3.5,.88],[-14.41,4,.57],[-4.12,5.07,.52],[-4.87,5.61,.39],[-1.8,6.46,.74],[-.92,6.65,.47],[6.34,4.04,.68],[6.69,4.75,.44],[10.82,3.21,.65],[16.12,.9,1.04],[17.14,.72,.5],[4.02,-8.6,1.04],[-13.01,-8,.85]]) {
-    k.rock(x,.04,z,r*1.45,.082,r*1.3,'#bbfae7')
-    k.rock(x,.11,z,r*1.21,r*.77,r,'#697786',x,.16)
-    k.rock(x-.15*r,.3*r,z-.08,r*.92,r*.7,r*.86,'#929089',z,-.1)
-  }
-  sailboat(k,-16.22,-7.22,.55,.98,'#f05a3c')
-  sailboat(k,9.25,7.12,-.56,.75,'#ff714c')
-  sailboat(k,1.4,-18,2.18,.71,'#efb544')
-  sailboat(k,-10,16,2.62,.66,'#ff9d44')
-  const land=k.bake('Campus Cove · cliffs, trees, waterfall and pier')
+  const land=k.bake('Cloud Valley · cotton trees, skyfall and lookout')
   scene.add(land)
   return {land,obstacles}
 }
 ;// CONCATENATED MODULE: ../../lib/island/landmarks.js
+
 
 
 
@@ -2159,7 +2212,7 @@ function startPlot(k) {
 }
 function site(k) {
   startPlot(k)
-  k.drum(0,.22,0,1.77,1.82,.057,'#a2cf64',26)
+  k.drum(0,.22,0,1.77,1.82,.057,'#9dcafa',26)
   for(let i=0;i<9;i++) {
     const a=i*TAU/9
     k.box(1.38*Math.sin(a),.264,1.38*Math.cos(a),.46,.042,.14,'#fff9d2',a)
@@ -2209,7 +2262,7 @@ function hall(k) {
 }
 function garden(k) {
   startPlot(k)
-  k.drum(0,.23,0,1.84,1.85,.093,'#77b643',28)
+  k.drum(0,.23,0,1.84,1.85,.093,'#a59ce5',28)
   for(const side of [-1,1]) {
     tree(k,side*1.17,.25,-.71,side>0?1.25:.89,true)
     k.box(side*.83,1.18,.66,.11,1.9,.14,milk)
@@ -2220,7 +2273,7 @@ function garden(k) {
   k.ring(0,2.083,.665,.83,.09,'#fff4c6',true)
   for(let i=0;i<11;i++) {
     const a=i*.316
-    k.rock(.824*Math.cos(a),2.07+.826*Math.sin(a),.674,.192,.19,.189,i%2?'#60a344':'#318957',a)
+    k.puff(.824*Math.cos(a),2.07+.826*Math.sin(a),.674,.192,.19,.189,i%2?'#abc8ff':'#c2acff',a)
     k.rock(.824*Math.cos(a),2.15+.826*Math.sin(a),.812,.11,.118,.112,i%2?'#ffad80':'#fff8df',a)
   }
   for(let i=0;i<5;i++) k.rock(Math.sin(i*4)*.13,.3,.2+i*.354,.34,.13,.225,'#ffe2a9',1.25)
@@ -2338,7 +2391,7 @@ function hare(scene) {
   k.ring(0,.86,0,.401,.095,pumpkin)
   k.ball(-.35,.831,.234,.141,.145,.123,'#eb4c23')
   k.box(-.481,.69,.154,.18,.457,.104,pumpkin,-.14,-.56,.42)
-  const body=k.bake('Hurtle hare',{cast:false})
+  const body=k.bake('Hare · path companion',{cast:false})
   const faces=[]
   for(const sleeping of [false,true]) {
     const face=new Kit()
@@ -2356,11 +2409,15 @@ function hare(scene) {
     body.add(eyes); faces.push(eyes)
   }
   const plan=new Kit()
-  for(const s of [-1,1]) plan.box(s*.185,.547,.367,.399,.381,.053,'#f6c24a',s*.436,s*.137)
+  for(const s of [-1,1]) {
+    plan.box(s*.185,.547,.367,.399,.381,.053,'#f6c24a',s*.436,s*.137)
+    plan.box(s*.185,.56,.401,.334,.31,.022,'#fff5cf',s*.436,s*.137)
+    plan.beam([s*.08,.49,.487],[s*.251,.62,.413],.018,'#697acd')
+  }
+  plan.rock(.25,.62,.419,.041,.04,.035,'#ff7762')
   plan.box(0,.548,.43,.082,.382,.062,cream)
   const folded=plan.bake('Visit plan',{cast:false})
   body.add(folded)
-  body.scale.setScalar(.87)
   scene.add(body)
   return {body,faces,folded}
 }
@@ -2452,7 +2509,288 @@ class Footpaths {
     return [from,...points.reverse()]
   }
 }
+;// CONCATENATED MODULE: ../../lib/island/party.js
+// You lead in the yellow hood. Hare carries the plan; Turtle carries the
+// compass. These are scenery characters, not other accounts or chat targets.
+
+
+
+const ink = '#292753', gold = '#ffbe37', violet = '#6952c2', cream = '#fff5d7'
+
+function traveller() {
+  const k = new Kit()
+  k.drum(0,.63,0,.29,.46,.66,'#4b4d9b',12)
+  k.drum(0,.39,0,.45,.47,.085,'#91ceff',12)
+  k.ball(0,1.35,-.04,.566,.568,.52,gold)
+  k.ball(0,1.32,.19,.535,.487,.365,'#ffdb7c')
+  k.ball(0,1.31,.282,.468,.414,.33,ink)
+  for (const side of [-1,1]) {
+    k.ball(side*.168,1.32,.59,.042,.094,.038,cream)
+    k.ball(side*.19,.16,.075,.169,.155,.248,ink)
+    k.ball(side*.394,.683,.021,.137,.279,.176,'#f29a34',side*.29)
+    k.ball(side*.445,.488,.061,.128,.138,.131,ink)
+  }
+  k.ring(0,.935,0,.422,.094,violet)
+  k.rock(0,.887,.48,.117,.151,.068,gold)
+  k.box(.36,.775,-.408,.19,.62,.1,violet,.25,.69,-.47)
+  k.box(0,.641,-.369,.55,.46,.207,'#834664')
+  k.box(0,.773,-.47,.568,.213,.09,'#ba6672')
+  k.rock(0,.686,-.546,.078,.094,.046,gold)
+  // A wind feather on the hood makes the leader legible from behind, too.
+  k.ball(.351,1.841,-.13,.093,.302,.076,cream,-.63,-.24)
+  k.ball(.439,1.809,-.12,.094,.184,.067,'#a2d6ff',-1.1,-.24)
+  return k.bake('You · trail guide',{cast:false})
+}
+
+function turtle() {
+  const k = new Kit(), mint = '#74e0bb', shell = '#157589'
+  k.ball(0,.393,-.115,.529,.33,.572,'#ffe4a0')
+  k.ball(0,.544,-.136,.546,.463,.589,shell)
+  k.ring(0,.438,-.135,.533,.061,'#ffc857')
+  for (let i = 0; i < 6; i++) {
+    k.at(0,.56,-.135,i*Math.PI/3,1,b => {
+      b.rock(0,.164,.404,.228,.224,.136,i%2 ? '#259ea4' : '#39b2ac',0,-.1)
+    })
+  }
+  k.drum(0,1,-.132,.26,.29,.056,'#ffe09a',8)
+  k.drum(0,1.038,-.132,.214,.228,.034,ink,8)
+  k.tri([0,1.06,.052],[-.069,1.06,-.134],[.069,1.06,-.134],'#ff7951')
+  k.tri([0,1.06,-.315],[-.069,1.06,-.134],[.069,1.06,-.134],cream)
+  k.ball(0,.555,.4,.243,.36,.226,mint)
+  k.ball(0,.84,.526,.406,.381,.392,mint)
+  k.ball(0,.721,.705,.34,.198,.227,'#ccf2c1')
+  for (const side of [-1,1]) {
+    k.ball(side*.183,.903,.862,.056,.076,.035,ink)
+    k.ball(side*.18-.012,.926,.895,.015,.019,.009,'#fffdf4')
+    k.ball(side*.276,.781,.831,.059,.032,.018,'#ffac8e')
+    k.beam([0,.712,.935],[side*.073,.737,.932],.013,ink)
+    for (const z of [-.436,.238]) k.ball(side*.347,.19,z,.152,.185,.193,mint)
+  }
+  k.ball(0,.342,-.687,.108,.108,.197,mint)
+  return k.bake('Turtle · compass keeper',{cast:false})
+}
+
+function shadow(scene, radius) {
+  const mesh = new three_core/* Mesh */.Kj0(new three_core/* CircleGeometry */.zf8(radius,24), new three_core/* MeshBasicMaterial */.vBJ({
+    color:0x3e3268, transparent:true, opacity:.25, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2,
+  }))
+  mesh.rotation.x = -Math.PI/2
+  mesh.scale.y = .73
+  scene.add(mesh)
+  return mesh
+}
+
+// Follow the deck profile between grid points. A straight interpolation can
+// cut a corner off a curved bank, or leave the traveller floating over a step.
+function walkPoint(paths, a, b, t) {
+  const x = a[0] + (b[0]-a[0])*t, z = a[2] + (b[2]-a[2])*t
+  const y = paths.height(x,z)
+  if (Number.isFinite(y) && Math.abs(y - (a[1]+(b[1]-a[1])*t)) <= .28) return [x,y,z]
+  return t < .5 ? a : b
+}
+
+// Test the whole segment. Two nearby points can be on opposite sides of a
+// gap, or one can be on the stairs and the other on the deck underneath.
+function across(paths, [x,y,z], u, v, rise = .28) {
+  const n = Math.max(1,Math.ceil(Math.hypot(u-x,v-z)/.2))
+  for (let i = 1; i <= n; i++) {
+    const h = paths.height(x+(u-x)*i/n,z+(v-z)*i/n)
+    if (!Number.isFinite(h) || Math.abs(y-h) > rise) return NaN
+    y = h
+  }
+  return y
+}
+
+// Prefer a small adjustment to switching sides. The last ring leaves space
+// for Turtle to follow Hare in single file on the steps and narrow bridges.
+function beside(paths, foot, angle, scale, free, other = null, previous = null) {
+  const [x,,z] = foot
+  let best = null, cost = Infinity, fallback = null
+  for (const distance of [1.1, .92, 1.42, 1.78, 2.12]) {
+    const radius = distance*scale
+    for (let i = 0; i < 16; i++) {
+      const a = angle + Math.ceil(i/2) * (i%2 ? 1 : -1) * Math.PI/8
+      const dx = Math.cos(a)*radius, dz = Math.sin(a)*radius
+      if (other && Math.hypot(x+dx-other[0],z+dz-other[2]) < .91*scale) continue
+      const move = previous ? Math.hypot(x+dx-previous[0],z+dz-previous[2]) : 0
+      const score = move + Math.abs(distance-1.1)*scale*.55
+      if (score >= cost) continue
+      const h = across(paths,foot,x+dx,z+dz)
+      if (!Number.isFinite(h)) continue
+      const point = [x+dx,h,z+dz]
+      if (!free(point[0],point[2])) { fallback ??= point; continue }
+      if (!previous || (distance === 1.1 && i === 0 && move < .25*scale)) return point
+      best = point
+      cost = score
+    }
+  }
+  return best ?? fallback
+}
+
+const turns = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]
+// At a busy landing, a free foothold can fall between a robot and the edge
+// of the deck. Try nearby landings first; only a trapped or trailing friend
+// needs a full stride. Build these offsets once, not on every frame.
+const byDistance = ([x,z], [u,v]) => x*x+z*z - (u*u+v*v)
+const offsets = []
+for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+  const d = i*i+j*j
+  if (d > 2 && d <= 18) offsets.push([i,j])
+}
+const fullStride = [...turns,...offsets.sort(byDistance)]
+const sidestep = fullStride.filter(([i,j]) => i*i+j*j <= 8)
+
+// A shoulder can suddenly change sides at the top of the stairs. Take a
+// short step from the companion's own feet instead of snapping to that spot.
+// Only the occasional tight turn needs a search, never the whole plan grid.
+function aroundBend(paths, from, target, stride, open, behind) {
+  const [x,,z] = from, [tx,,tz] = target
+  if (Math.hypot(tx-x,tz-z) <= stride && open(tx,tz) && Number.isFinite(across(paths,from,tx,tz))) return target
+  const first = behind || !open(x,z) ? fullStride : sidestep
+  const queue = [{i:0,j:0,at:from,step:null}], seen = new Set(['0,0'])
+  let closest = null, gap = Infinity
+  for (let n = 0; n < queue.length && n < 192; n++) {
+    const current = queue[n]
+    for (const [di,dj] of n === 0 ? first : turns) {
+      const i = current.i+di, j = current.j+dj, key = `${i},${j}`
+      if (seen.has(key)) continue
+      const u = x+i*.2, v = z+j*.2
+      if (!open(u,v)) continue
+      // The quarter-unit routing grid permits a .34 rise onto the bridge.
+      const h = across(paths,current.at,u,v,.34)
+      if (!Number.isFinite(h)) continue
+      seen.add(key)
+      const at = [u,h,v]
+      const step = current.step ?? at
+      const distance = Math.hypot(u-tx,v-tz)
+      if (distance < .2) return step
+      if (distance < gap) { gap = distance; closest = step }
+      queue.push({i,j,at,step})
+    }
+  }
+  return closest ?? (open(x,z) ? from : target)
+}
+
+// Project the eight corners of each body at unit focal length. Reuse the
+// scratch space; the two scenes can have different cameras and card layouts.
+const lens = new three_core/* Matrix4 */.yGw().makePerspective(-1,1,1,-1,1,100)
+const view = new three_core/* Matrix4 */.yGw(), party_transform = new three_core/* Matrix4 */.yGw(), box = new three_core/* Box3 */.ZzF(), bounds = new three_core/* Box3 */.ZzF()
+
+class TrailParty {
+  constructor(scene, hare, scale = 1) {
+    this.scale = scale
+    this.traveller = traveller()
+    this.hare = hare
+    this.turtle = turtle()
+    this.members = [this.traveller, this.hare, this.turtle]
+    this.traveller.scale.setScalar(scale)
+    this.hare.scale.setScalar(.73*scale)
+    this.turtle.scale.setScalar(.94*scale)
+    scene.add(this.traveller,this.turtle)
+    this.shadows = [.48,.4,.55].map(r => shadow(scene,r*scale))
+    this.reset()
+  }
+  get fresh() {
+    return !this.feet
+  }
+  reset() {
+    this.feet = null
+  }
+  // Stay centred on the leader until someone would leave the picture. On a
+  // stair or a tight bend, shift the framing first, widening only if needed.
+  walkView(camera, {x,y,w,h}, zoom) {
+    view.multiplyMatrices(lens,camera.matrixWorldInverse)
+    bounds.makeEmpty()
+    for (const mesh of this.members) {
+      if (!mesh.visible) continue
+      mesh.updateWorldMatrix(true,false)
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+      party_transform.multiplyMatrices(view,mesh.matrixWorld)
+      bounds.union(box.copy(mesh.geometry.boundingBox).applyMatrix4(party_transform))
+    }
+    const {min,max} = bounds
+    const requested = Math.min(h*1.226,w*1.46)*Math.max(1,zoom)
+    const focal = Math.min(requested,.88*w/(max.x-min.x),.88*h/(max.y-min.y))
+    return {
+      focal,
+      cx:x+clamp(.5*w,.06*w-min.x*focal,.94*w-max.x*focal),
+      cy:y+clamp(.54*h,.06*h+max.y*focal,.94*h+min.y*focal),
+    }
+  }
+  // A late frame can span a bend. Follow the grid a quarter-cell at a time,
+  // keeping the last safe formation rather than combining two big sidesteps.
+  walk(paths, journey, now, reduced, free) {
+    const {path, index, start, duration} = journey
+    const last = path.length - 1
+    const point = at => {
+      const i = Math.min(Math.floor(at),last-1)
+      return walkPoint(paths,path[i],path[i+1],at-i)
+    }
+    let next = reduced ? last : index
+    if (reduced) this.reset()
+    else {
+      const limit = Math.min(last, index + 2*this.scale, (now-start)*last/duration)
+      const origin = this.feet
+      while (next < limit) {
+        const at = Math.min(limit, (Math.floor(next*4)+1)/4)
+        const feet = this.formation(paths,point(at),free)
+        // Always accept one sample so a narrow landing can't stall the walk.
+        if (next > index && origin && feet.some((p,i) => {
+          const q = origin[i]
+          return p && q && Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]) > 1.1*this.scale
+        })) break
+        this.feet = feet
+        next = at
+      }
+    }
+    journey.index = next
+    const n = Math.min(Math.floor(next),last-1)
+    const a = path[n], ahead = path[Math.min(n+3,last)]
+    return {foot:point(next), heading:Math.atan2(ahead[0]-a[0],ahead[2]-a[2]), done:next === last}
+  }
+  // Ground positions are independent of the drawing, including Hare's hop.
+  formation(paths, foot, free) {
+    const [x,,z] = foot
+    const feet = [foot]
+    const travel = this.feet ? Math.hypot(x-this.feet[0][0],z-this.feet[0][2]) : 0
+    for (let i = 1; i <= 2; i++) {
+      const other = feet[1]
+      const pos = this.feet?.[i]
+      const distance = pos ? Math.hypot(pos[0]-x,pos[2]-z) : Infinity
+      const from = travel > 1.5*this.scale || distance > 4*this.scale ? null : pos
+      const angle = from ? Math.atan2(from[2]-z,from[0]-x) : (i === 1 ? Math.PI+.15 : -.15)
+      const open = (u,v) => free(u,v) && Math.hypot(u-x,v-z) >= .91*this.scale &&
+        (!other || Math.hypot(u-other[0],v-other[2]) >= .91*this.scale)
+      // Turning the camera alone shouldn't move anyone.
+      let spot = from && !travel && open(from[0],from[2]) ? from : beside(paths,foot,angle,this.scale,free,other,from)
+      if (from && spot && spot !== from) {
+        spot = aroundBend(paths,from,spot,Math.max(.34*this.scale,travel*1.65),open,distance > 2.12*this.scale)
+      }
+      feet.push(spot)
+    }
+    return feet
+  }
+  place(paths, foot, heading, hop, free) {
+    this.feet = this.formation(paths,foot,free)
+    const [x,y,z] = foot
+    this.traveller.position.set(x,y,z)
+    this.traveller.rotation.y = heading
+    this.shadows[0].position.set(x,y+.027,z)
+    for (let i = 0; i < 2; i++) {
+      const friend = i ? this.turtle : this.hare
+      const spot = this.feet[i+1]
+      const shade = this.shadows[i+1]
+      shade.visible = friend.visible = !!spot
+      if (!spot) continue
+      const [u,h,v] = spot
+      friend.position.set(u,h+(i ? 0 : hop),v)
+      shade.position.set(u,h+.027,v)
+      friend.rotation.y = heading + (i ? -.34 : .29)
+    }
+  }
+}
 ;// CONCATENATED MODULE: ../../lib/island/scene.js
+
 
 
 
@@ -2490,8 +2828,8 @@ function frameView(r) {
 }
 
 function setSun(scene,renderer) {
-  scene.add(new three_core/* HemisphereLight */.vmT(0xdaf4ff,0xffd8be,1.68))
-  const sun=new three_core/* DirectionalLight */.Ox3(0xfff0d2,2.37)
+  scene.add(new three_core/* HemisphereLight */.vmT(0xeff7ff,0xc0b5fe,1.5))
+  const sun=new three_core/* DirectionalLight */.Ox3(0xfff2e7,1.82)
   sun.position.set(-14,23,13)
   sun.castShadow=true
   const shadow=sun.shadow
@@ -2501,23 +2839,13 @@ function setSun(scene,renderer) {
   shadow.bias=-.00023
   shadow.normalBias=.026
   shadow.radius=2.6
-  const rim=new three_core/* DirectionalLight */.Ox3(0xc5eeff,1.05)
+  const rim=new three_core/* DirectionalLight */.Ox3(0xcadfff,.86)
   rim.position.set(7,6,-14)
   scene.add(sun,rim)
   renderer.shadowMap.type=three_core/* PCFShadowMap */._iA
   renderer.shadowMap.enabled=true
   renderer.shadowMap.autoUpdate=false
   renderer.shadowMap.needsUpdate=true
-}
-
-function footprint(scene) {
-  const shadow=new three_core/* Mesh */.Kj0(new three_core/* CircleGeometry */.zf8(.557,24),new three_core/* MeshBasicMaterial */.vBJ({
-    color:0x392341,transparent:true,opacity:.28,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
-  }))
-  shadow.rotation.x=-Math.PI/2
-  shadow.scale.y=.71
-  scene.add(shadow)
-  return shadow
 }
 
 class Cove {
@@ -2550,12 +2878,15 @@ class Cove {
     this.paths.setCrossing(false)
     this.pieces=landmarks(this.scene)
     this.hero=hare(this.scene)
-    this.shadow=footprint(this.scene)
+    this.party=new TrailParty(this.scene,this.hero.body)
     this.spawn()
   }
   spawn() {
-    this.foot=[home[0],this.paths.height(...home),home[1]]
+    // Stand just left of the court centre so Timekeeper doesn't hide Turtle.
+    const x=home[0]-.56, z=home[1]
+    this.foot=[x,this.paths.height(x,z),z]
     this.heading=-.21
+    this.party.reset()
   }
   resize(w,h,area) {
     if(w<=0 || h<=0 || area.w<=0 || area.h<=0) return
@@ -2569,7 +2900,7 @@ class Cove {
     this.fit=frameView(area)
     this.schedule()
   }
-  update({answers,paused,company},visible,changes=true) {
+  update({answers,paused,company,hasPlan=true},visible,changes=true) {
     this.visible=visible
     if(!visible || paused) this.stop()
     this.paused=paused
@@ -2577,6 +2908,7 @@ class Cove {
     this.paths.setCrossing(!!answers.route)
     if (wasConnected && !answers.route) {
       this.stop()
+      this.party.reset()
       if(this.foot[0]>=eastBridge.start) this.spawn()
     }
     for (const slot of slots) {
@@ -2594,16 +2926,21 @@ class Cove {
     this.saved={...answers}
     this.hero.faces[0].visible=!paused
     this.hero.faces[1].visible=paused
-    this.hero.folded.visible=company || slots.every(key=>answers[key])
+    this.hero.folded.visible=hasPlan
     if(company!==this.pieces.buddy.visible) {
       this.stop()
+      this.party.reset()
       this.pieces.buddy.visible=company
       this.renderer.shadowMap.needsUpdate=true
       if(company) {
         this.beforeCompany={foot:this.foot,heading:this.heading,following:this.following}
-        this.foot=[1.974,this.paths.height(1.974,8.74),8.74]
-        this.heading=-.47
+        // Two rows on the narrow lookout, with the fox and Turtle in front.
+        this.foot=[2.12,this.paths.height(2.12,7.42),7.42]
+        this.heading=-.12
         this.setFollow(true)
+        this.pitch=.39
+        this.yaw=-(this.fit?.yaw ?? -.21)
+        this.scale=.86
       } else {
         const old=this.beforeCompany
         this.setFollow(old?.following || false)
@@ -2655,9 +2992,8 @@ class Cove {
     const yaw=fit.yaw+this.yaw, orbit=!this.following
     this.bearing=yaw
     let pitch=clamp((orbit ? fit.pitch : .342)+this.pitch,.14,1.29)
-    const distance=orbit?orbitDistance/Math.sqrt(this.scale):7.16/this.scale
-    const focal=orbit?fit.focal*Math.sqrt(this.scale):Math.min(area.h*1.226,area.w*1.46)
-    const cx=orbit?fit.cx:area.x+area.w*.5, cy=orbit?fit.cy:area.y+area.h*.54
+    // Zoom in with the lens rather than moving the camera through the party.
+    const distance=orbit?orbitDistance/Math.sqrt(this.scale):7.16/Math.min(1,this.scale)
     const centre=orbit?target:vec(this.foot[0],this.foot[1]+1.08,this.foot[2])
     // When the camera would be inside a roof in Walk, lift it above the roof.
     if(!orbit) {
@@ -2671,9 +3007,11 @@ class Cove {
     const side=distance*Math.cos(pitch)
     camera.position.set(centre.x+Math.sin(yaw)*side,centre.y+Math.sin(pitch)*distance,centre.z+Math.cos(yaw)*side)
     camera.lookAt(centre)
-    camera.fov=three_core/* MathUtils */.M8C.radToDeg(2*Math.atan(this.h/(2*focal)))
-    camera.setViewOffset(this.w,this.h,this.w/2-cx,this.h/2-cy,this.w,this.h)
     camera.updateMatrixWorld()
+    const {focal,cx,cy}=orbit?fit:this.party.walkView(camera,area,this.scale)
+    const zoom=orbit?Math.sqrt(this.scale):1
+    camera.fov=three_core/* MathUtils */.M8C.radToDeg(2*Math.atan(this.h/(2*focal*zoom)))
+    camera.setViewOffset(this.w,this.h,this.w/2-cx,this.h/2-cy,this.w,this.h)
   }
   pins() {
     const anchors=[[-9.76,this.saved.start?5.9:5.17,-.2],[7.1,this.saved.route?3.55:2.43,-.5],[12.37,this.saved.question?8.79:4.6,-1.85]]
@@ -2709,9 +3047,10 @@ class Cove {
     this.ui.onHelp('')
     if(this.reduced) {
       this.foot=end
+      this.party.reset()
       this.journey=null
     } else {
-      this.journey={path,start:performance.now(),duration:clamp(path.length*36,135,2100)}
+      this.journey={path,index:0,start:performance.now(),duration:clamp(path.length*36,135,2100)}
     }
     this.schedule()
   }
@@ -2741,21 +3080,20 @@ class Cove {
   tick(now) {
     const delta=this.lastTime ? clamp((now-this.lastTime)*.001,0,.046) : 0
     this.lastTime=now
+    const free=(x,z)=>{
+      const {buddy}=this.pieces
+      return !(buddy.visible && Math.hypot(buddy.position.x-x,buddy.position.z-z)<.9) &&
+        !this.bots?.some(bot=>Math.hypot(bot.position.x-x,bot.position.z-z)<1.03)
+    }
     if(this.journey) {
-      const {start,duration,path}=this.journey
-      const t=this.reduced?1:clamp((now-start)/duration,0,1)
-      const index=t*(path.length-1), n=Math.min(Math.floor(index),path.length-2)
-      const a=path[n],b=path[n+1]
-      this.foot=a.map((u,i)=>u+(b[i]-u)*(index-n))
-      const ahead=path[Math.min(n+3,path.length-1)]
-      this.heading=Math.atan2(ahead[0]-a[0],ahead[2]-a[2])
-      if(t===1) this.journey=null
+      const step=this.party.walk(this.paths,this.journey,now,this.reduced,free)
+      this.foot=step.foot
+      this.heading=step.heading
+      if(step.done) this.journey=null
     } else if(this.keys.size) this.advance(delta)
     const hopping=(this.journey || this.keys.size) && !this.reduced
-    const [x,y,z]=this.foot
-    this.shadow.position.set(x,y+.027,z)
-    this.hero.body.position.set(x,y+(hopping?.099*Math.abs(Math.sin(now*.016)):0),z)
-    this.hero.body.rotation.y=this.heading
+    const hop=hopping ? .085*Math.abs(Math.sin(now*.016)) : 0
+    this.party.place(this.paths,this.foot,this.heading,hop,free)
     if(this.reveal) {
       const t=clamp((now-this.reveal.start)/430,0,1)
       this.reveal.mesh.scale.y=1-this.reveal.amount*(1-t)**3
@@ -2826,7 +3164,7 @@ function portrait(i) {
 
 
 // Small enamel field robots. Each carries the same tool as its illustrated portrait.
-const navy='#16354b', porcelain='#fff3d3', gold='#ffbe42', aqua='#8dfff4'
+const navy='#16354b', porcelain='#fff3d3', robots_gold='#ffbe42', aqua='#8dfff4'
 const stations = [
   [-1.57,hillY+.03,-3.75,-.45], [-10.97,grassY+.04,2.32,.26],
   [-7.34,grassY+.04,.57,-.34], [2.61,grassY+.15,3.57,-.52],
@@ -2861,7 +3199,7 @@ function robot(i) {
       break
     case 1: // hard hat and plan
       k.ball(0,1.469,0,.595,.289,.472,paint)
-      k.ball(0,1.475,.212,.651,.048,.535,gold)
+      k.ball(0,1.475,.212,.651,.048,.535,robots_gold)
       k.box(0,.573,.38,.68,.357,.082,'#196197',0,.116)
       for(const v of [.5,.602]) k.box(0,v,.436,.48,.026,.018,'#b4f8f2',0,.116)
       break
@@ -2872,21 +3210,21 @@ function robot(i) {
       }
       break
     case 3: // clock face
-      k.beam([0,.54,.29],[0,.54,.452],.237,gold,.237,24)
+      k.beam([0,.54,.29],[0,.54,.452],.237,robots_gold,.237,24)
       k.beam([0,.54,.456],[0,.54,.477],.188,porcelain,.188,24)
       k.beam([0,.54,.489],[0,.684,.489],.019,navy)
       k.beam([0,.54,.489],[.116,.48,.489],.019,navy)
       break
     case 4: // magnifier and notebook
-      k.ring(.195,1.199,.601,.184,.032,gold,true)
-      k.beam([.329,1.06,.604],[.514,.783,.57],.037,gold)
+      k.ring(.195,1.199,.601,.184,.032,robots_gold,true)
+      k.beam([.329,1.06,.604],[.514,.783,.57],.037,robots_gold)
       k.box(0,.543,.379,.49,.365,.074,'#70458b',0,-.136)
       k.box(0,.578,.417,.4,.21,.036,porcelain,0,-.136)
       break
     case 5: // spanner
       k.beam([.34,.238,.472],[.607,.865,.472],.058,'#89bfd2')
       for(const side of [-1,1]) k.beam([.6,.849,.47],[.68+side*.129,1.019-side*.051,.47],.067,'#acd6df')
-      for(const v of [.51,.65]) k.box(0,v,.333,.38,.061,.06,gold)
+      for(const v of [.51,.65]) k.box(0,v,.333,.38,.061,.06,robots_gold)
   }
   const mesh=k.bake(name)
   mesh.position.set(x,y,z)
@@ -3350,7 +3688,7 @@ const demo_radio = (name,i,selected,symbol,title,detail='') => `<label class="op
 
 function setup() {
   return `${heading('Interactive prototype','Pick a sample goal')}
-    <p class="lead">Tap a robot to chat. Finish a step as the hare to build a library, a bridge or a lighthouse.</p>
+    <p class="lead">You lead the way through Cloud Valley. Hare has the plan. Turtle has the compass. Finish a step to build on your island.</p>
     <fieldset class="choices" aria-labelledby="title">${goals.map((g,i)=>demo_radio('goal',i,choice,g.icon,g.name,g.obstacle)).join('')}</fieldset>
     ${primary('build','Build my path')}
     <button class="meet" data-meet="1"><span class="faces">${team.map((_,i)=>portrait(i)).join('')}</span>Chat with the crew</button>
@@ -3416,10 +3754,10 @@ function refreshArtwork(animate) {
   demo_$('stripe').setAttribute('fill',demo_path.buildings.question==='tour'?'#225992':'#e15943')
   demo_$('eyes').style.display=paused?'none':''
   demo_$('sleep').style.display=paused?'':'none'
-  demo_$('guideMap').style.display=company || demo_path.next<0?'':'none'
+  demo_$('guideMap').style.display=plan?'':'none'
   demo_$('raft').style.display=company?'':'none'
-  const [x,y]=company?[683,541]:!plan?[355,460]:[[346,463],[448,424],[738,331]][current]
-  demo_$('guide').style.transform=`translate(${x}px, ${y}px) scale(${company?.83:1})`
+  const [x,y]=company?[676,550]:!plan?[366,462]:[[352,466],[438,417],[746,329]][current]
+  demo_$('guide').style.transform=`translate(${x}px, ${y}px) scale(${company ? .59 : .8})`
   for(const s of demo_path.steps) for(const button of [pins[s.i],stops[s.i]]) {
     button.hidden=!plan || paused || agent>=0
     button.dataset.label=s.title
@@ -3442,7 +3780,7 @@ function draw({animate='',focus=false,notice=''}={}) {
   demo_$('map').hidden=list
   demo_$('listView').hidden=!list
   demo_$('listView').innerHTML=plan?routeList():''
-  demo_$('world-title').textContent=plan?demo_path.goal.name:'Plan with the island crew'
+  demo_$('world-title').textContent=plan?demo_path.goal.name:'Explore Cloud Valley'
   demo_$('world-kicker').textContent=plan?`${demo_path.goal.island} · ${demo_path.count} of 3`:'Hurtle · Agent demo'
   demo_$('isle-name').querySelector('strong').textContent=plan?demo_path.goal.island:'Hurtle'
   demo_$('demo-tag').textContent=company?'Simulated company':'Simulated agents'
@@ -3476,7 +3814,7 @@ function draw({animate='',focus=false,notice=''}={}) {
   refreshArtwork(animate)
   if(world) {
     world.featured=agent
-    world.update({answers:demo_path.buildings,paused,company},spatial,!!animate)
+    world.update({answers:demo_path.buildings,paused,company,hasPlan:!!plan},spatial,!!animate)
     layout()
   }
   demo_$('notice').textContent=notice
@@ -3549,7 +3887,7 @@ function demo_confirm(reset) {
   const dialog=demo_$('dialog')
   dialog.innerHTML=`<div class="badge">${icon(reset?'reset':'people')}</div>
     <h3 id="dialogTitle">${reset?'Try another goal?':'Try quiet company?'}</h3>
-    <p id="description">${reset?'Restarting clears only this sample path in this tab. Your real plan won’t change.':'Sit with a fox on the pier. This is a simulation. No other people, camera or microphone are connected.'}</p>
+    <p id="description">${reset?'Restarting clears only this sample path in this tab. Your real plan won’t change.':'Read with a fox at the cloud lookout. This is a simulation. No other people, camera or microphone are connected.'}</p>
     <button class="cta" id="confirm">${reset?'Restart demo':'Try simulation'}</button><div class="under"><button id="cancel" autofocus>Cancel</button></div>`
   demo_$('cancel').onclick=()=>dialog.close()
   demo_$('confirm').onclick=()=>{
@@ -3705,8 +4043,8 @@ function follow(on) {
   const button=demo_$('walk')
   button.setAttribute('aria-pressed',String(on))
   button.querySelector('span').textContent=on?'Overview':'Walk'
-  button.title=on?'Show the whole island':'Follow the hare up close'
-  demo_$('guide-line').textContent=on?'W A S D or tap land to walk':'Drag to orbit  ·  Tap land to walk'
+  button.title=on?'Show the whole island':'Walk with Hare and Turtle'
+  demo_$('guide-line').textContent=on?'W A S D or tap a path to walk':'Drag to orbit  ·  Tap a path to walk'
   hint('')
 }
 function stopRendering() {
@@ -3892,7 +4230,7 @@ try { init() } catch { fallback() }
 /******/ 	// startup
 /******/ 	// Load entry module and return exports
 /******/ 	// This entry module depends on other loaded chunks and execution need to be delayed
-/******/ 	var __webpack_exports__ = __webpack_require__.O(undefined, [542], () => (__webpack_require__(578)))
+/******/ 	var __webpack_exports__ = __webpack_require__.O(undefined, [542], () => (__webpack_require__(541)))
 /******/ 	__webpack_exports__ = __webpack_require__.O(__webpack_exports__);
 /******/
 /******/ })()

@@ -7,7 +7,7 @@
  *
  * No WebGL, or the drawing fails: onUnavailable, and the card (IslandView.tsx) goes back to the map.
  */
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Check } from 'lucide-react'
 import { isleName, isleWords, type World } from '@/lib/island/world'
 import { ISLAND_AGENTS, agentLabel, type AgentNote } from '@/lib/island/agents'
@@ -28,6 +28,7 @@ export interface Island3DProps {
   notes: AgentNote[]
   spots: Spot[]
   focus: number
+  character?: ReactNode
   /** What the card shows (so "Enter: open…" isn't offered for it). */
   card: { open: boolean; kind: 'isle' | 'step' | 'agent'; index: number }
   reduced: boolean
@@ -43,14 +44,18 @@ export interface Island3DProps {
 }
 
 const STATE_WORDS: Record<StoneState, string> = { done: 'done', current: 'your step', open: 'open', locked: 'opens later' }
+// Leave a little more than a pin's width beside a row of working robots.
+const PIN_OFFSETS = [[0, 0], [0, -52], [56, 0], [-56, 0], [0, 52], [56, -52], [-56, -52], [56, 52], [-56, 52]]
 
 export default function Island3D(props: Island3DProps) {
-  const { handle, world, states, notes, spots, focus, card, reduced, onVisitSite, onMeet, onShowIsle, onFocus, onFollow, onHint, onEnter, onEscape, onUnavailable } = props
+  const { handle, world, states, notes, spots, focus, card, onVisitSite, onMeet, onShowIsle, onEnter } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<IslandScene | null>(null)
   const siteRefs = useRef<(HTMLButtonElement | null)[]>([])
   const botRefs = useRef<(HTMLButtonElement | null)[]>([])
   const isleRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const playerRef = useRef<HTMLSpanElement>(null)
+  const nearRef = useRef<HTMLButtonElement>(null)
   const areaRef = useRef<Area>({ x: 0, y: 0, w: 1, h: 1 })
   const sizeRef = useRef<[number, number]>([0, 0])
   const [ready, setReady] = useState(false)
@@ -62,14 +67,19 @@ export default function Island3D(props: Island3DProps) {
   const calls = useRef(props)
   calls.current = props
 
-  /** Put each button where its thing is on screen, never on top of another or off the free part of the stage. */
+  /** Reserve the party and robot bodies first: the canvas itself is a tap target, too. */
   const placePins = useCallback((pins: Pins) => {
     const { focus: f, following: walking, world: w, states: st } = live.current
     const a = areaRef.current
-    const used: { x: number; y: number; w: number; h: number }[] = []
-    const free = (r: { x: number; y: number; w: number; h: number }) =>
-      used.every((u) => r.x + r.w <= u.x || u.x + u.w <= r.x || r.y + r.h <= u.y || u.y + u.h <= r.y)
-    const inArea = (x: number, y: number) => x > a.x + 16 && x < a.x + a.w - 16 && y > a.y + 30 && y < a.y + a.h - 4
+    const used = [...pins.keepClear]
+    const near = nearRef.current?.getBoundingClientRect()
+    if (near?.width && canvasRef.current) {
+      const origin = canvasRef.current.getBoundingClientRect()
+      used.push({ x: near.left - origin.left, y: near.top - origin.top, w: near.width, h: near.height })
+    }
+    const free = (r: Area) => r.x >= a.x && r.y >= a.y && r.x + r.w <= a.x + a.w && r.y + r.h <= a.y + a.h &&
+      used.every((u) => r.x + r.w + 3 <= u.x || u.x + u.w + 3 <= r.x || r.y + r.h + 3 <= u.y || u.y + u.h + 3 <= r.y)
+    const inArea = (x: number, y: number) => x > a.x && x < a.x + a.w && y > a.y && y < a.y + a.h
     const show = (el: HTMLElement | null | undefined, x: number | null, y = 0) => {
       if (!el) return
       if (x === null) { el.hidden = true; return }
@@ -84,23 +94,39 @@ export default function Island3D(props: Island3DProps) {
       const s = w.sites[i]
       if (walking || !p.front || (s.isle !== f && st[i] !== 'current') || !inArea(p.x, p.y)) { show(el, null); continue }
       let placed = false
-      for (const [dx, dy] of [[0, 0], [0, -46], [46, 0], [-46, 0], [0, 46]]) {
-        const r = { x: p.x + dx - 22, y: p.y + dy - 48, w: 44, h: 48 }
-        if (inArea(p.x + dx, p.y + dy) && free(r)) { used.push(r); show(el, p.x + dx, p.y + dy); placed = true; break }
+      for (const [dx, dy] of PIN_OFFSETS) {
+        // In landscape there may be room above the work row, but not for a whole extra row of pins.
+        const r = { x: Math.round(p.x + dx) - 22, y: Math.max(a.y + 3, Math.round(p.y + dy) - 48), w: 44, h: 48 }
+        if (free(r)) { used.push(r); show(el, r.x + 22, r.y + 48); placed = true; break }
       }
       if (!placed) show(el, null)
     }
+    // Keep the pointer over the hood. A robot's shoulder can just clip one
+    // edge of the portrait, so try a small nudge before hiding it.
+    const player = pins.player
+    let portrait: Area | null = null
+    if (playerRef.current && player.front) {
+      for (const [dx, dy] of [[0, 0], [5, 0], [-5, 0], [0, -7], [5, -7], [-5, -7]]) {
+        const r = { x: Math.round(player.x) - 18 + dx, y: Math.round(player.y) - 40 + dy, w: 36, h: 40 }
+        if (free(r)) { portrait = r; used.push(r); break }
+      }
+    }
+    show(playerRef.current, portrait?.x ?? null, portrait?.y)
     // The robots' bubbles, over each robot on the island in view (wherever it's working), or beside it.
     pins.bots.forEach((p, i) => {
       const el = botRefs.current[i]
       if (!el || p.isle !== f || !p.front || !inArea(p.x, p.y)) { show(el, null); return }
-      const width = el.offsetWidth || 150
-      const height = el.offsetHeight || 40
+      // Measure real labels at the user's text size, even on the first frame.
+      el.hidden = false
+      const width = el.offsetWidth
+      const height = el.offsetHeight
       let placed = false
-      const tries = [[0, 0], [0, -height - 4], [width / 2 + 6, -height / 2], [-width / 2 - 6, -height / 2], [0, height + 4], [width * 0.6, -height - 4], [-width * 0.6, -height - 4]]
+      const row = height + 6
+      const tries = [[0, 0], [0, -row], [width / 2 + 8, -height / 2], [-width / 2 - 8, -height / 2],
+        [width * 0.66, -row], [-width * 0.66, -row], [0, -2 * row], [width, 0], [-width, 0]]
       for (const [dx, dy] of tries) {
         const r = { x: p.x - width / 2 + dx, y: p.y - height + dy, w: width, h: height }
-        if (r.x > a.x && r.x + r.w < a.x + a.w && r.y > a.y && r.y + r.h < a.y + a.h && free(r)) {
+        if (free(r)) {
           used.push(r)
           show(el, r.x, r.y)
           el.toggleAttribute('data-moved', dx !== 0 || dy !== 0)
@@ -114,15 +140,17 @@ export default function Island3D(props: Island3DProps) {
     pins.isles.forEach((p, i) => {
       const el = isleRefs.current[i]
       if (!el || Math.abs(i - f) > 1 || !p.front) { show(el, null); return }
-      const width = el.offsetWidth || 130
-      const height = el.offsetHeight || 40
+      el.hidden = false
       const left = a.x + 8
+      const half = el.offsetWidth / 2
+      const edge = p.x - half < left ? 'left' : p.x + half > a.x + a.w - 8 ? 'right' : ''
+      if (edge) el.dataset.edge = edge
+      else delete el.dataset.edge
+      const width = el.offsetWidth
+      const height = el.offsetHeight
       const right = a.x + a.w - width - 8
       const x = Math.min(Math.max(p.x - width / 2, left), right)
       const y = Math.min(Math.max(p.y, a.y + 8), a.y + a.h - height - 8)
-      const edge = p.x - width / 2 < left ? 'left' : p.x - width / 2 > right ? 'right' : ''
-      if (edge) el.dataset.edge = edge
-      else delete el.dataset.edge
       const r = { x, y, w: width, h: height }
       if (free(r)) { used.push(r); show(el, x, y) } else show(el, null)
     })
@@ -152,6 +180,7 @@ export default function Island3D(props: Island3DProps) {
         const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'default' })
         if (!gl) return fail()
         const scene = new IslandScene(canvas, gl, world, live.current.states, {
+          reduceMotion: () => calls.current.reduced,
           onPins: (pins) => placeRef.current(pins),
           onVisitSite: (i) => calls.current.onVisitSite(i),
           onMeet: (i) => calls.current.onMeet(i),
@@ -161,7 +190,6 @@ export default function Island3D(props: Island3DProps) {
           onHelp: (text) => calls.current.onHint(text),
           onError: () => fail(),
         })
-        if (document.documentElement.dataset.reduceMotion === 'on' || calls.current.reduced) scene.reduced = { matches: true } as MediaQueryList
         if (live.current.focus !== world.focus) scene.flyTo(live.current.focus)
         sceneRef.current = scene
         controls(scene, {
@@ -231,25 +259,27 @@ export default function Island3D(props: Island3DProps) {
   const nearWords = near
     ? near.kind === 'bot' ? `Talk to ${ISLAND_AGENTS[near.index].name}` : `Open step ${world.sites[near.index]?.n}: ${world.sites[near.index]?.name}`
     : ''
-  // Only for what's next to the hare on the island in view, and not what the card already shows.
+  // Only for what's next to you on the island in view, and not what the card already shows.
   const botIsle = (i: number) => {
     const spot = spots[i]
     return spot && spot.site !== null ? world.sites[spot.site].isle : 0
   }
   const nearHere = !!near && (near.kind === 'bot' ? botIsle(near.index) === focus : world.sites[near.index]?.isle === focus)
   const nearShown = nearHere && !!near && !(card.open && ((card.kind === 'step' && near.kind === 'site' && card.index === near.index) || (card.kind === 'agent' && near.kind === 'bot' && card.index === near.index)))
+  useEffect(() => { sceneRef.current?.schedule() }, [nearShown, nearWords])
 
   return (
     <>
-      <canvas ref={canvasRef} className="isl-canvas" tabIndex={0} aria-label="Your island in 3D. W A S D to walk, arrow keys to turn, Enter to open what you're next to."
+      <canvas ref={canvasRef} className="isl-canvas" tabIndex={0} aria-label="Lead Hare and Turtle through the clouds. W A S D to walk, arrow keys to turn, Enter to open what you're next to."
         aria-describedby="isl-keys">Your island in 3D needs WebGL. The map shows the same plan.</canvas>
       {!ready && <div className="isl-loading" aria-hidden="true"><span>Building your island…</span></div>}
       <div className="isl-pins">
+        {props.character && <span className="isl-player keep-colors" ref={playerRef} aria-hidden="true" hidden>{props.character}</span>}
         {world.sites.map((s, i) => (
           <button key={s.id} type="button" hidden ref={(el) => { siteRefs.current[i] = el }} className="isl-pin keep-colors"
             data-site-pin={s.id} data-state={states[i]} aria-current={states[i] === 'current' ? 'step' : undefined}
             aria-label={`Step ${s.n}, ${STATE_WORDS[states[i]]}: ${s.name}`} data-label={s.name} onClick={() => onVisitSite(i)}>
-            <span>{states[i] === 'done' ? <Check size={19} aria-hidden="true" /> : s.n}</span>
+            <span style={{ ['--digits' as string]: String(s.n).length }}>{states[i] === 'done' ? <Check size={19} aria-hidden="true" /> : s.n}</span>
           </button>
         ))}
         {ISLAND_AGENTS.map((a, i) => (
@@ -268,7 +298,7 @@ export default function Island3D(props: Island3DProps) {
         ))}
       </div>
       {nearShown && (
-        <button type="button" className="isl-near" data-near={near?.kind} onClick={() => onEnter(near)}>
+        <button type="button" ref={nearRef} className="isl-near" data-near={near?.kind} onClick={() => onEnter(near)}>
           <kbd aria-hidden="true">Enter</kbd>{nearWords}
         </button>
       )}
