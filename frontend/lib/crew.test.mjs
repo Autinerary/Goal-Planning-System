@@ -8,6 +8,8 @@ import { requestFor, scheduleDraft, journalText } from './island/requests.js'
 
 register('data:text/javascript,' + encodeURIComponent(`
   export async function resolve(s, c, next) {
+    if (s === './supabase/client') return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(
+      'export const createClient = () => ({ auth: { getSession: async () => ({ data: { session: null } }) } })') }
     try { return await next(s, c) } catch (e) {
       if (s.startsWith('.') && !/\\.[a-z]+$/.test(s)) return next(s + '.ts', c)
       throw e
@@ -16,7 +18,7 @@ register('data:text/javascript,' + encodeURIComponent(`
 const { earned, islandPlan } = await import('./islandPlan.ts')
 const { ISLAND_AGENTS } = await import('./island/agents.ts')
 const { saveDraft, calendarRow, noteDraft, readList, smallerStep } = await import('./crewActions.ts')
-const { question, replyTo } = await import('./crewReply.ts')
+const { question, replyTo, localSuggestion } = await import('./crewReply.ts')
 const { readCompletedMilestoneIds } = await import('./raceProgress.ts')
 const { withoutHiddenGoals } = await import('./hiddenGoals.ts')
 const { aboutAnswer } = await import('./aiSafety.ts')
@@ -48,6 +50,8 @@ test('artwork and instructions use semantic identity, not planning order', () =>
 
 test('commands distinguish private notes, plan tasks, milestones and conversation', () => {
   for (const [text, intent] of [
+    ['What do you notice in my latest journal entry?', 'observe'], ['Can you summarize my journal?', 'observe'],
+    ['Do not read my journal', 'private'], ['Journal: What day is it?', 'journal'],
     ['Add to my journal: hello', 'journal'], ['Put this in my journal', 'journal'], ['Read my notes', 'notes'],
     ['Don’t save this in my journal: hello', 'private'], ['Make it easier', 'change'], ['I did it!', 'finish'],
     ['Keep this private: hello', 'private'], ['Please do not save a note: hello', 'private'],
@@ -266,4 +270,56 @@ test('No-AI stops chat before routing or sending anything', async t => {
     if (original === undefined) delete globalThis.window
     else globalThis.window = original
   }
+})
+
+test('crew applies the speaker’s selection and never falls back from device to cloud', async t => {
+  const values = new Map()
+  const storage = { getItem: key => values.get(key) ?? null }
+  for (const [key, value] of [['localStorage', storage], ['window', { localStorage: storage }]]) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, key)
+    Object.defineProperty(globalThis, key, { value, configurable: true })
+    t.after(() => { if (old) Object.defineProperty(globalThis, key, old); else delete globalThis[key] })
+  }
+  const calls = []
+  let response = { reply: 'An idea', model: 'test' }
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    calls.push({ url, body: init.body && JSON.parse(init.body) })
+    if (url !== '/api/assistant/chat') throw Error('Device not running')
+    return row(response)
+  })
+  const prefs = config => values.set('autinerary.modelPrefs.v1', JSON.stringify(config))
+  const user = { role: 'user', content: 'What might help?', conversational: true }
+  const req = question('path_planning', [...Array(7).fill([user, { role: 'assistant', content: 'Prior', conversational: true }]).flat(), user])
+  assert.deepEqual(req.messages.map(m => m.role), [...Array(5).fill(['user', 'assistant']).flat(), 'user'])
+  const run = () => replyTo(req, false, new AbortController().signal)
+  for (const config of [{ model: 'device' }, { model: 'other', agents: { path_planning: { model: 'device' } } }]) {
+    prefs(config)
+    await assert.rejects(run(), /unavailable/)
+  }
+  assert.equal(calls.length, 0)
+  prefs({ model: 'other', effort: 'low', agents: { path_planning: { model: 'test', effort: 'high' } } })
+  values.set('autinerary.ownModel.v1', JSON.stringify({ enabled: true, model: 'local-only', baseUrl: 'http://localhost:11434/v1' }))
+  await assert.rejects(run(), { ownModel: true })
+  assert.deepEqual(calls.map(c => c.url), ['http://localhost:11434/v1/models'])
+  values.delete('autinerary.ownModel.v1')
+  assert.equal((await run()).conversational, true)
+  assert.deepEqual(calls.at(-1).body.llm_config, { model: 'test', effort: 'high' })
+  for (const safety of [{ by: 'rules', dropped: true }, { by: 'rules', care: true }]) {
+    response = { reply: 'Local help', safety, model: null }
+    assert.equal((await run()).conversational, false)
+  }
+  response = { failed: true, reply: 'Unavailable' }
+  await assert.rejects(run(), /unavailable/)
+  assert.equal(calls.length, 5)
+})
+
+test('six distinct local actions, with real smaller steps even for older plans', () => {
+  const starts = team.map(b => localSuggestion(b.id, 'I cannot afford an ADHD assessment', sample))
+  assert.equal(new Set(starts).size, 6)
+  assert.match(starts[1], /online before paying/)
+  const transport = smallerStep({ ...sample, name: 'Arrange transport to campus', tasks: [] })
+  assert.match(transport.name, /route and its fare/)
+  const assessment = smallerStep({ ...sample, name: 'Book an assessment', tasks: [{ name: 'Book an assessment' }] })
+  assert.match(assessment.description, /online/)
+  assert.doesNotMatch(assessment.name, /Spend 5 minutes/)
 })

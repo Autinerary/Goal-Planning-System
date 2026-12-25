@@ -11,6 +11,8 @@
  * too, and "Used" counts as experience for rating there (can_rate(), STEP 79).
  */
 
+import { stepMatcher } from './stepFit.js'
+
 export type ToolStatus = 'wishlist' | 'current' | 'past'
 
 export const STATUS_OPTIONS: ReadonlyArray<{ id: ToolStatus; label: string }> = [
@@ -51,10 +53,10 @@ const SELF_NAME = /^\s*(autinerary|resource\s*hub|service\s*hub)\b/i
 
 /** Free, then by price, then paid with no price, then unknown (the agent's cost_order). */
 export function costRank(t: Pick<PlanTool, 'price' | 'costType'>): [number, number] {
-  const price = Number(t.price)
-  if (t.costType === 'free' || (t.price !== null && t.price !== undefined && t.price !== '' && price === 0)) return [0, 0]
+  const price = typeof t.price === 'number' || (typeof t.price === 'string' && /^\d+(?:\.\d+)?$/.test(t.price.trim())) ? Number(t.price) : NaN
   if (Number.isFinite(price) && price > 0) return [1, price]
   if (t.costType === 'paid') return [2, 0]
+  if (t.costType === 'free' || price === 0) return [0, 0]
   return [3, 0]
 }
 
@@ -64,7 +66,8 @@ export function costRank(t: Pick<PlanTool, 'price' | 'costType'>): [number, numb
  * them: free first, then the cheapest; plans made before the agent ordered
  * them that way get the same order. Ties keep the agent's order.
  */
-export function toolsFromRecs(recs: unknown): PlanTool[] {
+export function toolsFromRecs(recs: unknown, step?: { name?: string; title?: string; description?: string | null; goal?: string | null }): PlanTool[] {
+  const matches = step && stepMatcher(step)
   return (Array.isArray(recs) ? recs : [])
     // Never Autinerary's or ResourceHub's own listing: the agent leaves it
     // out now (is_self_listing), and plans made before still hold it.
@@ -76,14 +79,18 @@ export function toolsFromRecs(recs: unknown): PlanTool[] {
       description: t.description || '',
       type: t.type === 'service' || t.type === 'commentary' || t.type === 'product' ? t.type : 'other',
       url: t.url,
-      rating: typeof t.rating === 'number' ? t.rating : null,
-      reviews: typeof t.reviews === 'number' ? t.reviews : 0,
+      rating: verifiedRating(t),
+      reviews: Number.isSafeInteger(t.reviews) && t.reviews > 0 ? t.reviews : 0,
       ...(Number.isFinite(t.estimatedTime) && t.estimatedTime > 0 && { estimatedTime: t.estimatedTime }),
       price: t.price ?? null,
-      costType: t.costType ?? null,
+      costType: t.costType ?? t.cost_type ?? null,
       category: t.category ?? null,
-      helpsWith: Array.isArray(t.helpsWith) ? t.helpsWith : undefined,
+      helpsWith: Array.isArray(t.helpsWith) ? t.helpsWith.flatMap((h: any) => {
+        const points = Array.isArray(h?.points) ? h.points.filter((p: unknown) => typeof p === 'string' && (!matches || matches(p))) : []
+        return points.length ? [{ category: String(h.category || ''), points }] : []
+      }) : undefined,
     }))
+    .filter(t => !matches || matches([t.name, t.category, t.description].join(' ')))
     .map((t, i) => ({ t, i }))
     .sort((a, b) => {
       const [ga, pa] = costRank(a.t)
@@ -158,14 +165,16 @@ export function visibleTools(base: readonly PlanTool[], edits: ToolEdits = NO_ED
   const removed = new Set(edits.removed)
   const seen = new Set<string>()
   const out: PlanTool[] = []
-  for (const tool of [...base.slice(0, max), ...edits.added.map((t) => ({ ...t, added: true }))]) {
+  // Reserve room for the person's additions even when filtering old generated
+  // recommendations brings a different tool inside the first five.
+  const added = new Map(edits.added.filter(t => !removed.has(toolKey(t))).map(t => [toolKey(t), { ...t, added: true }]))
+  for (const tool of base.slice(0, max)) {
     const key = toolKey(tool)
-    if (removed.has(key) || seen.has(key)) continue
+    if (removed.has(key) || added.has(key) || seen.has(key) || out.length >= max - added.size) continue
     seen.add(key)
     out.push(tool)
-    if (out.length >= max) break
   }
-  return out
+  return [...out, ...added.values()].slice(0, max)
 }
 
 /** Keys not to suggest again for a milestone: shown, removed, or already suggested. */
@@ -212,9 +221,23 @@ export function hubSearchPath(milestoneName: string): string {
 
 /** "Free", a price, or nothing when the listing doesn't say. */
 export function costLabel(tool: Pick<PlanTool, 'price' | 'costType'>): string | null {
-  const price = Number(tool.price)
-  if (tool.costType === 'free' || (tool.price !== null && tool.price !== undefined && tool.price !== '' && price === 0)) return 'Free'
-  if (Number.isFinite(price) && price > 0) return `$${price.toFixed(2)}`
-  if (tool.costType === 'paid') return 'Paid'
+  const [group, price] = costRank(tool)
+  if (group === 0) return 'Free'
+  if (group === 1) return `$${price.toFixed(2)}`
+  if (group === 2) return 'Paid'
   return null
+}
+
+export function verifiedRating(t: Pick<PlanTool, 'rating' | 'reviews'>) {
+  return Number.isSafeInteger(t.reviews) && t.reviews! > 0 && typeof t.rating === 'number' && t.rating > 0 && t.rating <= 5 ? t.rating : null
+}
+
+export function reviewLabel(t: Pick<PlanTool, 'rating' | 'reviews'>) {
+  const rating = verifiedRating(t)
+  return rating === null ? 'No rating listed' : `${rating.toFixed(1)} out of 5 · ${t.reviews} ${t.reviews === 1 ? 'review' : 'reviews'}`
+}
+
+export function priceLabel(t: Pick<PlanTool, 'price' | 'costType'>) {
+  const label = costLabel(t)
+  return label === 'Paid' ? 'Paid · price not listed' : label ?? 'Cost not listed'
 }

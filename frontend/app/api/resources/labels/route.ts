@@ -20,10 +20,11 @@ export async function GET(req: NextRequest) {
   const ids = Array.from(new Set((req.nextUrl.searchParams.get('ids') || '').split(',').map((s) => s.trim()).filter((s) => UUID.test(s)))).slice(0, 20)
   if (!ids.length) return NextResponse.json({ labels: {} })
   const admin = createAdminClient()
-  const [{ data: rows }, { data: ratings }] = await Promise.all([
+  const [{ data: rows, error }, { data: ratings }] = await Promise.all([
     admin.from('resources').select('id, category, tags, cost_type, price, age_ranges').eq('status', 'approved').in('id', ids),
     admin.from('ratings').select('resource_id, barrier_scores').in('resource_id', ids).limit(2000),
   ])
+  if (error || !rows) return NextResponse.json({ error: 'Listings unavailable' }, { status: 503 })
   const norms = new Map<string, Record<string, number>>()
   for (const r of ratings || []) {
     const counts = norms.get(r.resource_id) || {}
@@ -31,6 +32,6 @@ export async function GET(req: NextRequest) {
     norms.set(r.resource_id, counts)
   }
   const labels: Record<string, ResourceLabels> = {}
-  for (const row of rows || []) labels[row.id] = labelsFor(row, norms.get(row.id), tagLabel)
+  for (const row of rows) labels[row.id] = { ...labelsFor(row, norms.get(row.id), tagLabel), price: row.price, costType: row.cost_type }
   return NextResponse.json({ labels }, { headers: { 'Cache-Control': 'public, max-age=300' } })
 }

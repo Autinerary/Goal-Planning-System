@@ -11,13 +11,10 @@ import { usePreferences, useTypedPreferences } from '../context/usePreferences'
 import { DEFAULT_HAIR_COLOR, DEFAULT_SKIN_TONE } from '@/lib/avatar'
 import DreamGoals from './DreamGoals'
 import SupportedDream from './SupportedDream'
+import { activityFacts } from '@/lib/life-stats/compute'
 
 // Who the "Dreams for…" section is about, by "Who are you here for?" (lib/audiences.ts).
 const SUPPORTED_WHO: Record<string, string> = { child: 'your child', family: 'your family member', friend: 'your friend', work: 'the person you support' }
-
-// value is null when the API has no signal for that stat yet. The bar
-// renders as a dash rather than an empty-but-scored-looking zero.
-type Stat = { name: string; value: number | null; max: number }
 
 export default function IdealSelfPage() {
   const router = useRouter()
@@ -71,16 +68,12 @@ export default function IdealSelfPage() {
   }, [isSignedIn])
   const hasInfluences = influences.roleModels.length + influences.mentors.length + influences.friends.length > 0
 
-  // Stats from the real life-stats loader (signed-in only).
-  //
-  // These used to initialise at 5/10 across the board. That is a made-up
-  // number rendered exactly like a measured one — a signed-out user, or
-  // anyone whose fetch failed, saw four filled bars implying we had scored
-  // them. Null means "not loaded"; the UI shows empty bars and says so.
-  const [stats, setStats] = useState<Stat[] | null>(null)
+  const [stats, setStats] = useState<string[] | null>(null)
   const [statsFailed, setStatsFailed] = useState(false)
   useEffect(() => {
-    if (!isSignedIn) return
+    setStats(null)
+    setStatsFailed(false)
+    if (!supabaseUser?.id) return
     let cancelled = false
     ;(async () => {
       try {
@@ -89,25 +82,13 @@ export default function IdealSelfPage() {
         const j = await res.json()
         if (cancelled) return
         if (!j?.stats) { setStatsFailed(true); return }
-        // Any stat the API returns as null has no data behind it. Pass the
-        // null straight through — the bar below already renders "—" for it.
-        const val = (raw: any): number | null =>
-          raw && typeof raw.value === 'number' ? raw.value : null
-        setStats([
-          { name: 'Mentality', value: val(j.stats.mentality), max: 10 },
-          { name: 'Happiness', value: val(j.stats.happiness), max: 10 },
-          { name: 'Focus', value: val(j.stats.focus), max: 10 },
-          { name: 'Activity', value: val(j.stats.energy), max: 10 },
-        ])
+        setStats(activityFacts(j.stats))
       } catch {
         if (!cancelled) setStatsFailed(true)
       }
     })()
     return () => { cancelled = true }
-  }, [isSignedIn])
-
-  // Names only, so the card keeps its shape while the real values load.
-  const STAT_NAMES = ['Mentality', 'Happiness', 'Focus', 'Activity']
+  }, [supabaseUser?.id])
 
   // The AI portrait is replaced by the look editors (Odosa, October 2026:
   // "replace the AI image generation with the customization of look like
@@ -259,30 +240,14 @@ export default function IdealSelfPage() {
               <BarChart3 className="w-5 h-5 text-indigo-700" aria-hidden="true" />
               <h3 className="font-bold text-slate-800">Stats</h3>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {(stats || STAT_NAMES.map(name => ({ name, value: null as number | null, max: 10 }))).map((s, i) => (
-                <div key={i}>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs text-slate-500">{s.name}</span>
-                    <span className="text-xs font-bold text-slate-800">
-                      {s.value === null ? <span className="text-slate-300">—</span> : `${s.value} XP`}
-                    </span>
-                  </div>
-                  <div className="h-2 bg-sky-100 rounded-full overflow-hidden">
-                    {s.value !== null && (
-                      <div className={`h-full rounded-full ${s.value >= 7 ? 'bg-sky-400' : 'bg-indigo-400'}`} style={{ width: `${(s.value / s.max) * 100}%` }} />
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+            {isSignedIn && stats && <ul className="grid gap-3 text-sm sm:grid-cols-2">{stats.map(fact => <li key={fact}>{fact}</li>)}</ul>}
             {!isSignedIn ? (
               <div className="mt-3 text-[0.6875rem] text-slate-600">Sign in to see your live stats.</div>
             ) : statsFailed ? (
               <div className="mt-3 text-[0.6875rem] text-slate-600">Couldn&apos;t load your stats just now.</div>
             ) : !stats ? (
               <div className="mt-3 text-[0.6875rem] text-slate-600">Loading your stats…</div>
-            ) : stats.every((s) => s.value === null) ? (
+            ) : !stats.length ? (
               <div className="mt-3 text-[0.6875rem] text-slate-600">
                 No stats yet. Check in with your mood or complete a milestone to start them off.
               </div>

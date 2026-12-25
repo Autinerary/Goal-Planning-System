@@ -11,7 +11,7 @@ type Counts = { areas: Record<string, number>; categories: Record<string, number
 const box = 'h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500'
 
 function Count({ n }: { n: number | undefined }) {
-  return <span className="ml-auto pl-2 text-xs tabular-nums text-gray-600">{n ?? 0}</span>
+  return n ? <span className="ml-auto pl-2 text-xs tabular-nums text-gray-600">{n}</span> : null
 }
 
 /**
@@ -51,15 +51,21 @@ export default function PathFilters({
     return next
   }
   const matchingMine = myNorms.length > 0 && myNorms.every((n) => filters.norms.includes(n))
+  // Keep an applied filter removable even when another selection leaves it empty.
+  const offered = (key: keyof Counts, id: string) => counts[key][id] > 0 || (filters[key] as string[]).includes(id)
+  const areas = PATH_CATEGORIES.filter(a => offered('areas', a.id) || categories.some(c => c.lifeAreas.includes(a.id) && filters.categories.includes(c.key)))
+  const normGroups = NORM_GROUPS.map(group => ({ ...group, norms: group.norms.filter(n => !n.id.endsWith('_other') && offered('norms', n.id)) })).filter(g => g.norms.length)
+  const connections = CONNECTION_TYPES.filter(c => offered('connections', c.id))
+  const statuses = [{ id: 'live', label: 'Available' }, { id: 'pending', label: 'Waiting for review' }].filter(s => offered('status', s.id))
 
   return (
     <div className="space-y-6" data-path-filters>
       {/* Path Categories: the five life categories, each with its specialised ones. */}
-      <div>
+      {areas.length > 0 && <div>
         <h3 className="mb-3 text-sm font-semibold text-gray-900">Path Categories</h3>
         <div className="space-y-1 overflow-hidden rounded-lg border border-gray-200">
-          {PATH_CATEGORIES.map((area) => {
-            const under = categories.filter((c) => c.lifeAreas.includes(area.id))
+          {areas.map((area) => {
+            const under = categories.filter((c) => c.lifeAreas.includes(area.id) && offered('categories', c.key))
             const expanded = open.has(area.id) || filters.areas.includes(area.id)
             const chosenUnder = under.filter((c) => filters.categories.includes(c.key)).length
             return (
@@ -80,7 +86,7 @@ export default function PathFilters({
                     )}
                     <Count n={counts.areas[area.id]} />
                   </label>
-                  <button
+                  {under.length > 0 && <button
                     type="button"
                     onClick={() => setOpen(flip(open, area.id))}
                     aria-expanded={expanded}
@@ -88,11 +94,10 @@ export default function PathFilters({
                     className="rounded p-1 text-gray-600 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     {expanded ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
-                  </button>
+                  </button>}
                 </div>
-                {expanded && (
+                {expanded && under.length > 0 && (
                   <div className="space-y-1 bg-gray-50 px-3 pb-3 pl-9">
-                    {under.length === 0 && <p className="py-1 text-xs text-gray-600">No categories here yet.</p>}
                     {under.map((c) => (
                       <label key={c.key} className="flex cursor-pointer items-center rounded p-1.5 hover:bg-white">
                         <input type="checkbox" checked={filters.categories.includes(c.key)} onChange={() => toggleIn('categories', c.key)} className={box} />
@@ -106,13 +111,13 @@ export default function PathFilters({
             )
           })}
         </div>
-      </div>
+      </div>}
 
       {/* Norms, grouped as ResourceHub groups them. */}
-      <div>
+      {normGroups.length > 0 && <div>
         <h3 className="mb-1 text-sm font-semibold text-gray-900">Norms</h3>
         <p className="mb-3 text-xs text-gray-600">The norms a path was lived with.</p>
-        {myNorms.length > 0 && (
+        {myNorms.length > 0 && (matchingMine || myNorms.some(id => counts.norms[id] > 0)) && (
           <label className="mb-2 flex cursor-pointer items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-2 text-sm text-gray-900">
             <input
               type="checkbox"
@@ -129,8 +134,8 @@ export default function PathFilters({
           </label>
         )}
         <div className="space-y-1 overflow-hidden rounded-lg border border-gray-200">
-          {NORM_GROUPS.map((g) => {
-            const options = g.norms.filter((n) => !n.id.endsWith('_other'))
+          {normGroups.map((g) => {
+            const options = g.norms
             const expanded = !closedNorms.has(g.key)
             const chosen = options.filter((n) => filters.norms.includes(n.id)).length
             return (
@@ -162,14 +167,14 @@ export default function PathFilters({
             )
           })}
         </div>
-      </div>
+      </div>}
 
       {/* Connection Type to Norm, as ResourceHub has it. */}
-      <div>
+      {connections.length > 0 && <div>
         <h3 className="mb-1 text-sm font-semibold text-gray-900">Connection Type to Norm</h3>
         <p className="mb-3 text-xs text-gray-600">How the path’s contributors are connected to its norms.</p>
         <div className="space-y-1">
-          {CONNECTION_TYPES.map((c) => (
+          {connections.map((c) => (
             <label key={c.id} className={`flex cursor-pointer items-center rounded p-2 hover:bg-gray-50 ${'parent' in c && c.parent ? 'ml-5' : ''}`}>
               <input type="checkbox" checked={filters.connections.includes(c.id)} onChange={() => toggleIn('connections', c.id)} className={box} />
               <span className="ml-2 text-sm text-gray-800">{c.label}</span>
@@ -177,16 +182,12 @@ export default function PathFilters({
             </label>
           ))}
         </div>
-      </div>
+      </div>}
 
-      <div>
+      {(statuses.length > 1 || filters.status.length > 0) && <div>
         <h3 className="mb-3 text-sm font-semibold text-gray-900">Status</h3>
         <div className="space-y-1">
-          {[
-            { id: 'live', label: 'Available' },
-            { id: 'coming', label: 'Coming soon' },
-            { id: 'pending', label: 'Waiting for review' },
-          ].map((s) => (
+          {statuses.map((s) => (
             <label key={s.id} className="flex cursor-pointer items-center rounded p-2 hover:bg-gray-50">
               <input type="checkbox" checked={filters.status.includes(s.id)} onChange={() => toggleIn('status', s.id)} className={box} />
               <span className="ml-2 text-sm text-gray-800">{s.label}</span>
@@ -194,7 +195,7 @@ export default function PathFilters({
             </label>
           ))}
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

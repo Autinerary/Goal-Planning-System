@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import { PerspectiveCamera, Scene, Vector3 } from 'three'
 import { cloudIsland, puffGeometry } from './clouds.js'
-import { coast, eastBridge, home, meadow, stairs, stairY } from './coast.js'
+import { coast, eastBridge, grassY, home, inland, meadow, stairs, stairY } from './coast.js'
+import { gardenBeds } from './garden.js'
 import { Kit } from './kit.js'
 import { hare, landmarks } from './landmarks.js'
 import { beside, TrailParty, walkPoint } from './party.js'
@@ -60,7 +61,7 @@ assert.ok(!pieces.buddy.visible && !members.includes(pieces.buddy))
 
 // Run the real state adapter offscreen. Receiving a plan is not earning a building.
 const cove = Object.assign(Object.create(Cove.prototype), {
-  paths, pieces, party, hero, saved: {}, keys: new Set(), renderer: { shadowMap: {} }, ui: { onFollow() {} },
+  scene, paths, pieces, party, hero, saved: {}, keys: new Set(), renderer: { shadowMap: {} }, ui: { onFollow() {} },
 })
 const show = (answers, hasPlan, company = false) => cove.update({ answers, hasPlan, company, paused: false }, false)
 const homeFoot = () => [home[0] - 0.56, paths.height(home[0] - 0.56, home[1]), home[1]]
@@ -71,6 +72,43 @@ assert.equal(hero.folded.visible, false)
 show({}, true)
 assert.equal(hero.folded.visible, true)
 assert.ok(Object.values(pieces.variants).every((group) => group[''].visible))
+// Use the actual baked meshes. A reward after the ninth changes one flower,
+// not the number of scene objects. Reopening must restore its exact colour.
+const grow = blooms => cove.update({ answers: {}, hasPlan: true, paused: false, company: false, blooms }, false)
+assert.equal(cove.garden, undefined)
+const nothing = gardenBeds(0)
+for (const bad of [-1, NaN, Infinity, 1.5, '2', Number.MAX_SAFE_INTEGER + 1]) assert.deepEqual(gardenBeds(bad), nothing)
+grow(1)
+const flowers = [...cove.garden]
+const geometries = flowers.map(m => m.geometry)
+assert.equal(flowers.length, 9)
+for (const flower of flowers) {
+  finite(flower)
+  assert.equal(flower.parent, scene)
+  const { x, y, z } = flower.position
+  assert.ok(inland(meadow, x, z) && y >= grassY && y - grassY < .05, 'flower on the meadow')
+}
+let previous = nothing
+for (let n = 1; n <= 360; n++) {
+  const beds = gardenBeds(n)
+  assert.equal(beds.length, 9)
+  assert.equal(beds.filter(bed => bed.visible).length, Math.min(n, 9))
+  const updates = beds.filter((bed, i) => bed.visible && (!previous[i].visible || bed.colour !== previous[i].colour || bed.height !== previous[i].height))
+  assert.equal(updates.length, 1)
+  for (const count of [n, n - 1, n]) {
+    grow(count)
+    const actual = cove.garden.map((m, i) => {
+      assert.equal(m, flowers[i])
+      assert.equal(m.geometry, geometries[i])
+      return { visible: m.visible, colour: '#' + m.material.color.getHexString(), height: m.scale.y }
+    })
+    assert.deepEqual(actual, count === n ? beds : previous)
+  }
+  previous = beds
+}
+grow(0)
+assert.ok(flowers.every(m => !m.visible))
+assert.ok(Object.values(pieces.variants).every((group) => group[''].visible), 'tasks alone never earn milestone buildings')
 assert.ok(Number.isNaN(paths.height(mid, eastBridge.z)))
 assert.equal(paths.route(cove.foot, 11, -3.2), null)
 show({}, true, true)

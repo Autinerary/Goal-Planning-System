@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, ChangeEvent } from 'react'
 import { Search, X } from 'lucide-react'
+import { supportNeeds } from '@/lib/search/support'
 
 interface SearchBarProps {
   query: string
@@ -55,31 +56,35 @@ export default function SearchBar({
 
   // Fetch suggestions
   useEffect(() => {
-    if (!showSuggestions || !typed.current || localQuery.length < 2) {
+    if (!showSuggestions || !typed.current || localQuery.length < 2 || supportNeeds(localQuery).length) {
       setSuggestions([])
       setShowSuggestionsList(false)
+      setIsLoading(false)
       return
     }
 
+    const controller = new AbortController()
     setIsLoading(true)
     const timeoutId = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/search/suggestions?q=${encodeURIComponent(localQuery)}&limit=5`)
+        const response = await fetch(`/api/search/suggestions?q=${encodeURIComponent(localQuery)}&limit=5`, { signal: controller.signal })
         if (!response.ok) {
           throw new Error('Failed to fetch suggestions')
         }
         const sugs = await response.json()
+        if (controller.signal.aborted) return
         setSuggestions(sugs)
         setShowSuggestionsList(typed.current && sugs.length > 0)
       } catch (error) {
+        if (controller.signal.aborted) return
         console.error('Error fetching suggestions:', error)
         setSuggestions([])
       } finally {
-        setIsLoading(false)
+        if (!controller.signal.aborted) setIsLoading(false)
       }
     }, 300)
 
-    return () => clearTimeout(timeoutId)
+    return () => { clearTimeout(timeoutId); controller.abort() }
   }, [localQuery, showSuggestions])
 
   // Sync with external query prop

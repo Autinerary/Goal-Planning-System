@@ -5,7 +5,7 @@
  * audit, 17 November 2026, items 13 and 33).
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { step83Missing } from './tidbits'
+import { beforeTidbits } from './postColumns'
 
 export const LOCKED_MESSAGE = "This post is locked, so it can't take new votes, answers or edits."
 
@@ -25,14 +25,15 @@ export async function loadPostState(client: SupabaseClient, postId: string): Pro
     .select('id, author_id, is_locked, is_deleted, status')
     .eq('id', postId)
     .maybeSingle()) as { data: any; error: any }
-  if (error && step83Missing(error)) {
+  const legacy = !!error && await beforeTidbits(client, error)
+  if (legacy) {
     ;({ data, error } = (await client
       .from('community_posts')
       .select('id, author_id, is_locked, is_deleted')
       .eq('id', postId)
       .maybeSingle()) as { data: any; error: any })
   }
-  if (error || !data) return null
+  if (error || !data || (!legacy && !data.status)) return null
   return {
     id: data.id,
     author_id: data.author_id,

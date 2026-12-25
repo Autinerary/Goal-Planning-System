@@ -16,6 +16,9 @@ export function requestFor(words, role) {
   if (/\bprivate\s*(?:[:–—-]|$)/i.test(text)) return 'private'
   if (/\b(?:journal|diary|notes? (?:to|for) (?:myself|self|me)|private (?:notes?|reflection)|quick notes?|(?:my|this|a) notes?|(?:in|to|into) (?:my |the )?notes?)\b|\bnotes?\s*:/i.test(text)) {
     if (negative.test(text)) return 'private'
+    // A question about an existing entry isn't a new note or permission to
+    // transmit one. The separate reader asks before looking at any entry.
+    if (/\b(?:journal|diary)\b/i.test(text) && /^(?:what|why|how|do you|did you|have you|(?:please |can you |could you |would you )?(?:summari[sz]e|review|analy[sz]e|reflect on|notice|spot))\b/i.test(text)) return 'observe'
     return /^(?:(?:please|can you|could you|would you)\s+)*(?:read|show|view|open)\b/i.test(text) ? 'notes' : 'journal'
   }
   const command = text.replace(/^(?:(?:please|can you|could you|would you|i want to|i need to)\s+)+/i, '')

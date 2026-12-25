@@ -188,7 +188,7 @@ function draw({animate='',focus=false,notice=''}={}) {
   if(world) {
     world.feature(spatial?agent:-1)
     if(!spatial) world.visit.clear()
-    world.update({answers:path.buildings,paused,company,hasPlan:!!plan},spatial,!!animate)
+    world.update({answers:path.buildings,paused,company,hasPlan:!!plan,blooms:plan?path.count:0},spatial,!!animate)
     layout()
   }
   $('notice').textContent=notice

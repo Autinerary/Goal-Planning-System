@@ -77,7 +77,7 @@ export default function ReportButton({ targetType, targetId, className }: Report
           >
             <h2 id={titleId} className="text-lg font-semibold text-gray-900">Report this {targetType}</h2>
             <p className="text-sm text-gray-600">
-              Tell our moderators what's wrong. They'll review and take action.
+              Describe the problem for our moderators to review.
             </p>
             <textarea
               ref={reasonBox}

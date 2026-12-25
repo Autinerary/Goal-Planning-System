@@ -33,6 +33,7 @@ from core.agents.base_agent import BaseAgent
 from database.supabase_client import get_supabase
 from core.config import Config
 from core import llm, learning
+from core.step_fit import step_matcher
 import random
 
 SERVICE_HUB_URL = os.getenv("SERVICE_HUB_URL", "http://localhost:3001")
@@ -158,14 +159,20 @@ def read_step_picks(answer: Any, steps: List[Tuple[Dict[str, Any], List[Dict[str
     for k, (milestone, shortlist) in enumerate(steps, 1):
         picks: List[str] = []
         raw = answer.get(f"S{k}")
-        for n in raw if isinstance(raw, list) else []:
+        if not isinstance(raw, list):
+            continue
+        for n in raw:
+            if isinstance(n, bool) or not isinstance(n, (int, str)):
+                continue
             try:
                 i = int(n)
             except (TypeError, ValueError):
                 continue
             if 1 <= i <= len(shortlist) and shortlist[i - 1].get('id') not in picks:
                 picks.append(shortlist[i - 1].get('id'))
-        out[str(milestone.get('id'))] = picks[:STEP_PICKS]
+        # An explicit [] is a valid decision. A missing or malformed reply is not.
+        if picks or not raw:
+            out[str(milestone.get('id'))] = picks[:STEP_PICKS]
     return out
 
 
@@ -183,7 +190,8 @@ class ToolRecommendationAgent(BaseAgent):
         self._resource_pool = None
         self._barrier_fit = None
         self._province: Optional[str] = None   # where this run's person lives, as two letters; None if unknown
-        self._step_picks: Dict[str, List[str]] = {}   # milestone id -> the services a model chose for it, this run
+        # None means no usable answer for the step; [] means an explicit no-match.
+        self._step_picks: Dict[str, Optional[List[str]]] = {}
     
     async def initialize(self):
         """Connect to the shared Supabase project.
@@ -236,7 +244,8 @@ class ToolRecommendationAgent(BaseAgent):
         )
 
         # Read the steps: a few model calls for the whole plan (STEPS_PER_ASK steps each), made together.
-        self._step_picks = await self._choose_for_steps(milestones, barriers, user_profile)
+        picks = await self._choose_for_steps(milestones, barriers, user_profile)
+        self._step_picks = {str(m.get('id')): picks.get(str(m.get('id'))) for m in milestones}
 
         for milestone in milestones:
             milestone_id = milestone.get('id')
@@ -392,12 +401,8 @@ class ToolRecommendationAgent(BaseAgent):
     ) -> List[Dict[str, Any]]:
         """Rank the real ServiceHub resource pool for one milestone.
 
-        Every candidate is a real row. The order comes from reading the step:
-        a model's picks from its shortlist, then the word-relevance shortlist
-        itself, then the rest by score (the step's words, the resource's
-        community rating and the learned reward from `tool_outcomes`). When
-        the pool is empty this returns [] — it never substitutes invented
-        tools to fill the space.
+        Only step-matched rows are eligible. Respect a model's shorter list
+        (including no matches); use the shortlist alone if it couldn't answer.
         """
         scores = learned_scores or {}
         pool = self._for_place(await self._fetch_resource_pool())
@@ -412,31 +417,29 @@ class ToolRecommendationAgent(BaseAgent):
         # the top three were good matches with it, 39% without, and 63% with the step read
         # as below; the fit still orders the Pit Stop shelf, which is about the person's barriers.
         # Each service keeps its score (what the plan's confidence is made from).
+        shortlist = self._shortlist(pool, milestone, barriers)
+        if not shortlist:
+            return []
         scored: Dict[str, Dict[str, Any]] = {}
-        for tool in pool:
+        for tool in shortlist:
             t = tool.copy()
             base = self._calculate_relevance(t, milestone, barriers, None)
             t['relevanceScore'] = self._blend_learned_score(base, t.get('id'), scores)
             scored[t.get('id')] = t
-        shortlist = self._shortlist(pool, milestone, barriers)
         mid = str(milestone.get('id'))
         if mid in self._step_picks:
             picks = self._step_picks[mid]
         else:                                    # called on its own (one step): ask for this one
-            picks = (await self._choose_for_steps([milestone], barriers, user_profile)).get(mid, [])
-        order: List[str] = []
-        for tid in picks + [t.get('id') for t in shortlist] + [t.get('id') for t in
-                                                                  sorted(scored.values(), key=lambda x: -x.get('relevanceScore', 0))]:
-            if tid in scored and tid not in order:
-                order.append(tid)
-            if len(order) == 6:
-                break
-        return cost_order([scored[tid] for tid in order])
+            picks = (await self._choose_for_steps([milestone], barriers, user_profile)).get(mid)
+        order = picks if picks is not None else list(scored)
+        return cost_order([scored[tid] for tid in order if tid in scored][:STEP_PICKS])
 
     def _shortlist(self, pool: List[Dict[str, Any]], milestone: Dict[str, Any], barriers: List[str]) -> List[Dict[str, Any]]:
-        """The services a model chooses from for this step: the most relevant to its words and the person's barriers."""
-        query = f"{milestone.get('name') or ''} {milestone.get('description') or ''} {' '.join(str(b) for b in barriers or [])}"
-        return bm25_order(pool, query)[:STEP_SHORTLIST]
+        """Profile information can guide choices among matches, never create one."""
+        matches = step_matcher(milestone)
+        eligible = [t for t in pool if matches(_tool_text(t))]
+        query = f"{milestone.get('name') or ''} {milestone.get('description') or ''}"
+        return bm25_order(eligible, query)[:STEP_SHORTLIST]
 
     async def _choose_for_steps(self, milestones: List[Dict[str, Any]], barriers: List[str],
                                 user_profile: Optional[dict]) -> Dict[str, List[str]]:
@@ -450,7 +453,7 @@ class ToolRecommendationAgent(BaseAgent):
         audience = str((user_profile or {}).get('audience') or 'self').lower()
         who = 'the person themselves' if audience in ('self', 'me', '') else 'someone a parent or supporter is planning for'
         person = f"The plan is for {who}, living in {self._province or 'Canada'}. Barriers: {llm.user_list(barriers)}."
-        steps = [(m, self._shortlist(pool, m, barriers)) for m in milestones]
+        steps = [(m, options) for m in milestones if (options := self._shortlist(pool, m, barriers))]
         groups = [steps[i:i + STEPS_PER_ASK] for i in range(0, len(steps), STEPS_PER_ASK)]
 
         async def ask(group):
@@ -458,7 +461,7 @@ class ToolRecommendationAgent(BaseAgent):
                 answer = await llm.complete_json(STEP_ASK_SYSTEM, step_ask_prompt(person, group), temperature=0.0,
                                                  max_tokens=120 * len(group), agent='tool_recommendation')
             except Exception as e:                       # a limit, a timeout: keep the shortlist order
-                print(f"[tool_recommendation] step matching skipped, using word relevance: {e}")
+                print(f"[tool_recommendation] step matching skipped, using word relevance: {type(e).__name__}")
                 return {}
             return read_step_picks(answer, group)
 

@@ -1,4 +1,5 @@
 import type { PlanTool } from './milestoneTools'
+import { stepMatcher } from './stepFit.js'
 
 /**
  * "Recommend more" on a milestone (the team's notes on the Milestone view,
@@ -108,7 +109,7 @@ export function fit(row: PoolRow, milestone: Set<string>, norms: Set<string>, ag
   for (const w of milestone) if (listing.has(w)) shared++
   const overlap = milestone.size ? shared / milestone.size : 0
   const normHits = agg ? Object.keys(agg.norms).filter((k) => k.split(/[^a-z0-9]+/).some((w) => norms.has(w))).length : 0
-  if (!shared && !normHits) return 0
+  if (!shared) return 0
   const rated = agg && agg.count ? (agg.sum / agg.count / 5) * Math.min(agg.count / 10, 1) : 0
   return Math.min(1, 0.6 * Math.min(overlap * 2, 1) + 0.25 * rated + 0.15 * Math.min(normHits, 1))
 }
@@ -125,10 +126,13 @@ export function rankMore(
 ): PlanTool[] {
   const m = words([milestone.name, milestone.description, milestone.goal].filter(Boolean).join(' '))
   const n = normWords(opts.norms)
+  const matches = stepMatcher(milestone)
   const scored = pool
     .filter((row) => row.id && !opts.exclude.has(row.id) && !isSelfListing(row))
+    .filter(row => matches([row.name, row.description, row.category, ...(row.tags || [])].join(' ')))
+    // A match can be a short word (bus) or synonym (transit), even when
+    // the long-word scoring function has no further evidence to rank it by.
     .map((row, i) => ({ row, i, score: fit(row, m, n, opts.ratings.get(row.id)) }))
-    .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score || a.i - b.i)
     .slice(0, 10)
   scored.sort((a, b) => {
@@ -145,9 +149,9 @@ export function rankMore(
  * Services near the person for one step of their plan (the account holder's
  * choice, 26 October 2026), so Send my request has somewhere to go on every
  * plan, old or new: the same pool and scoring as "Recommend more", but
- *   - only where the person lives: their province, or national ones (no
+ *   - candidates in their province, or ones without a stated location (no
  *     province and no city; one with only a city counts only in that city);
- *     with no province on their profile, only national ones;
+ *     with no province on their profile, only ones without a province;
  *   - only a clear match: at least two words the step and the service share
  *     (one, for a step of one or two words), so a single common word
  *     ("learn") doesn't bring in a tax clinic;
@@ -161,6 +165,7 @@ export function rankMore(
  */
 export interface LocalRow extends PoolRow {
   location?: { city?: string | null; province?: string | null } | null
+  delivery?: string | null
   geo_lat?: number | null
   geo_lng?: number | null
   contact_info?: unknown
@@ -229,7 +234,22 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }): n
   return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(x)))
 }
 
-const num = (v: unknown): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
+function point(lat: unknown, lng: unknown) {
+  const numeric = (v: unknown) => typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')
+  if (!numeric(lat) || !numeric(lng) || !(Math.abs(Number(lat)) <= 90 && Math.abs(Number(lng)) <= 180)) return null
+  return { lat: Number(lat), lng: Number(lng) }
+}
+
+/** Province is a discovery boundary, not evidence of proximity. No profile coordinates leave the server. */
+export function serviceArea(row: LocalRow, place: PersonPlace | null) {
+  if (row.delivery === 'online') return 'online'
+  const home = point(place?.lat, place?.lng)
+  const venue = point(row.geo_lat, row.geo_lng)
+  if (home && venue) return km(home, venue) <= 50 ? 'nearby' : 'broader'
+  const city = place?.city?.trim().toLowerCase()
+  const province = provinceCode(row.location?.province)
+  return city && city === row.location?.city?.trim().toLowerCase() && (province === '' || (province && province === provinceCode(place?.province))) ? 'nearby' : 'broader'
+}
 
 export function localServices(
   pool: readonly LocalRow[],
@@ -239,15 +259,15 @@ export function localServices(
   const m = words([milestone.name, milestone.description, milestone.goal].filter(Boolean).join(' '))
   const n = normWords(opts.norms)
   const home = provinceCode(opts.place?.province) || ''
-  const lat = num(opts.place?.lat)
-  const lng = num(opts.place?.lng)
+  const matches = stepMatcher(milestone)
   const city = String(opts.place?.city || '').trim().toLowerCase()
-  const scored: { row: LocalRow; score: number; i: number }[] = []
+  const scored: { row: LocalRow; score: number; i: number; order: number }[] = []
   pool.forEach((row, i) => {
     if (!row.id || opts.exclude.has(row.id) || isSelfListing(row) || !opts.reachable(row)) return
+    if (!matches([row.name, row.description, row.category, ...(row.tags || [])].join(' '))) return
     const p = provinceCode(row.location?.province)
     const rowCity = String(row.location?.city || '').trim().toLowerCase()
-    // Their province; or national (no province, no city); a city alone only if it's theirs; a province that isn't one: no.
+    // Candidate area only. An unstated location says nothing about online availability.
     if (p === null || (p && p !== home) || (!p && rowCity && rowCity !== city)) return
     if (!opts.student && studentOnly(row)) return
     if ((opts.forWhom === 'adult' && youthOnly(row)) || (opts.forWhom === 'child' && adultOnly(row))) return
@@ -255,17 +275,10 @@ export function localServices(
     let shared = 0
     for (const w of m) if (listing.has(w)) shared++
     if (shared < Math.min(2, m.size)) return
-    let score = fit(row, m, n, opts.ratings.get(row.id))
+    const score = fit(row, m, n, opts.ratings.get(row.id))
     if (score <= 0) return
-    const rLat = num(row.geo_lat)
-    const rLng = num(row.geo_lng)
-    if (lat !== null && lng !== null && rLat !== null && rLng !== null) {
-      const d = km({ lat, lng }, { lat: rLat, lng: rLng })
-      score += d <= 40 ? 0.15 : d <= 100 ? 0.05 : 0
-    } else if (p && city && String(row.location?.city || '').trim().toLowerCase() === city) {
-      score += 0.15
-    }
-    scored.push({ row, score, i })
+    const area = serviceArea(row, opts.place)
+    scored.push({ row, score, i, order: area === 'nearby' ? 0 : area === 'online' ? 1 : 2 })
   })
-  return scored.sort((a, b) => b.score - a.score || a.i - b.i).slice(0, Math.max(0, opts.limit)).map((x) => x.row)
+  return scored.sort((a, b) => a.order - b.order || b.score - a.score || a.i - b.i).slice(0, Math.max(0, opts.limit)).map((x) => x.row)
 }

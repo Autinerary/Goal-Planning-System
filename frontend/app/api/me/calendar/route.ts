@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
+import { validTaskId } from '@/lib/taskDay'
 
 const ALLOWED_PRIORITY = new Set(['essential', 'high', 'medium', 'low', 'wellness', 'growth'])
 const ALLOWED_SCENARIO = new Set(['worst', 'average', 'best'])
@@ -13,7 +14,7 @@ function clamp(s: unknown, max: number, fallback = ''): string {
  * GET /api/me/calendar
  * Returns all of the signed-in user's calendar tasks.
  */
-export async function GET(_req: NextRequest) {
+export async function GET(req: NextRequest) {
   const supabase = createServerSupabase()
   const {
     data: { user },
@@ -23,9 +24,17 @@ export async function GET(_req: NextRequest) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
   }
 
-  const { data, error } = await supabase
+  // The island needs only confirmed identities, not anyone's agenda.
+  if (req.nextUrl.searchParams.get('completed') === '1') {
+    const { data, error, count } = await supabase.from('calendar_tasks').select('client_id', { count: 'exact' })
+      .eq('user_id', user.id).eq('completed', true)
+    if (error || !data || count !== data.length) return NextResponse.json({ error: 'Could not read completed tasks.' }, { status: 503 })
+    return NextResponse.json({ owner: user.id, ids: data.map(t => t.client_id) })
+  }
+
+  const { data, error, count } = await supabase
     .from('calendar_tasks')
-    .select('id, client_id, day, time, scheduled_date, duration_minutes, name, duration, priority, source, scenario, completed, completed_at, created_at')
+    .select('id, client_id, day, time, scheduled_date, duration_minutes, name, duration, priority, source, scenario, completed, completed_at, created_at', { count: 'exact' })
     .eq('user_id', user.id)
     // Dated tasks first in real chronological order, then the weekly
     // template rows. `day` was previously the primary sort — a weekday NAME,
@@ -33,12 +42,8 @@ export async function GET(_req: NextRequest) {
     .order('scheduled_date', { ascending: true, nullsFirst: false })
     .order('time', { ascending: true })
 
-  if (error) {
-    console.error('GET /api/me/calendar error:', error)
-    return NextResponse.json({ error: error.message }, { status: 500 })
-  }
-
-  return NextResponse.json({ tasks: data || [] })
+  if (error || !data || count !== data.length) return NextResponse.json({ error: 'Incomplete calendar.' }, { status: 503 })
+  return NextResponse.json({ owner: user.id, tasks: data })
 }
 
 /**
@@ -57,17 +62,19 @@ export async function POST(req: NextRequest) {
   }
 
   let body: any
+  const owner = req.headers.get('x-hurtle-owner')
+  if (owner && owner !== user.id) return NextResponse.json({ error: 'Account changed.' }, { status: 409 })
   try {
     body = await req.json()
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
 
-  const client_id = clamp(body?.client_id, 120)
+  const client_id = body?.client_id
   const day = clamp(body?.day, 40)
   const time = clamp(body?.time, 20)
   const name = clamp(body?.name, 200)
-  if (!client_id || !day || !time || !name) {
+  if (!validTaskId(client_id) || !day || !time || !name) {
     return NextResponse.json({ error: 'client_id, day, time, and name are required' }, { status: 400 })
   }
 
@@ -123,21 +130,20 @@ export async function POST(req: NextRequest) {
     .select('id, client_id, day, time, scheduled_date, duration_minutes, name, duration, priority, source, scenario, completed, completed_at, created_at')
     .single()
 
-  if (error) {
-    console.error('POST /api/me/calendar error:', error)
-    return NextResponse.json({ error: error.message }, { status: 500 })
-  }
+  if (error || data?.client_id !== client_id) return NextResponse.json({ error: 'Calendar change not confirmed.' }, { status: 503 })
 
-  return NextResponse.json({ task: data })
+  return NextResponse.json({ owner: user.id, task: data })
 }
 
 export async function DELETE(req: NextRequest) {
   const supabase = createServerSupabase()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-  const clientId = clamp(req.nextUrl.searchParams.get('client_id'), 120)
-  if (!clientId) return NextResponse.json({ error: 'client_id is required' }, { status: 400 })
+  const owner = req.headers.get('x-hurtle-owner')
+  if (owner && owner !== user.id) return NextResponse.json({ error: 'Account changed.' }, { status: 409 })
+  const clientId = req.nextUrl.searchParams.get('client_id')
+  if (!validTaskId(clientId)) return NextResponse.json({ error: 'client_id is required' }, { status: 400 })
   const { error } = await supabase.from('calendar_tasks').delete().eq('user_id', user.id).eq('client_id', clientId)
   if (error) return NextResponse.json({ error: 'Could not remove this calendar task.' }, { status: 500 })
-  return NextResponse.json({ deleted: true })
+  return NextResponse.json({ owner: user.id, client_id: clientId, deleted: true })
 }

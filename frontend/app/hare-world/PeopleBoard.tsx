@@ -227,7 +227,7 @@ export default function PeopleBoard({ friends, mentors, roleModels, visible, des
         <FindBox
           kind="rolemodels"
           onAdd={onAdd}
-          extra={<Link href="/hare-world/role-models" className="font-medium text-purple-800 underline underline-offset-2">Browse the Role Model Galleria</Link>}
+          extra={<Link href="/hare-world/role-models" className="font-medium text-purple-800 underline underline-offset-2">Suggest someone for review</Link>}
         />
         <TopRoleModels people={roleModels.filter(visible)} describe={describe} onOpen={onOpen} className="md:col-span-2" />
       </section>

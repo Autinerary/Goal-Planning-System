@@ -6,7 +6,8 @@ import SignupButton, { LookUpButton } from './SignupButton'
 import SignupDialogs from './SignupDialogs'
 import NearbyServices, { useNearbyServices } from './NearbyServices'
 import { signupPlan, type SignupItem } from '@/lib/signups'
-import { cleanEdits, costLabel, resourceIdOf, toolKey, visibleTools, type PlanTool } from '@/lib/milestoneTools'
+import { cleanEdits, hubPath, priceLabel, reviewLabel, resourceIdOf, toolKey, visibleTools, type PlanTool } from '@/lib/milestoneTools'
+import { goHubHref } from '@/lib/serviceHub'
 import { useSignups } from '@/lib/useSignups'
 import { useStillListed } from '@/lib/useStillListed'
 
@@ -17,10 +18,9 @@ const names = (items: SignupItem[]) => items.map((i) => i.name).join(', ')
  * the resources I am using", with an "Apply all" for that page's resources,
  * then: "a button that I click on and I sign up for the service, bypassing
  * filling in the form on their site"). The resources of the step this task
- * is part of, the same five the Milestone view shows (lib/milestoneTools.ts),
- * each with Sign me up where the kit knows the service's form, and "Sign up
- * for all", which says what it will do first. Only while one-click sign-up
- * is switched on.
+ * is part of, the same five the Milestone view shows (lib/milestoneTools.ts).
+ * Reading a saved resource never requires one-click sign-up. Only offer
+ * sign-up or contact actions when the separate feature is ready.
  */
 export default function TaskResources({
   milestoneId,
@@ -35,12 +35,13 @@ export default function TaskResources({
 }) {
   const edits = useMemo(() => cleanEdits(initialEdits), [initialEdits])
   // Without the listings ResourceHub has taken down (lib/useStillListed.ts).
-  const { listed } = useStillListed(baseTools, edits.added)
+  const { labels, listed } = useStillListed(baseTools, edits.added)
   const tools = useMemo(() => visibleTools(listed, edits), [listed, edits])
-  // And services near the person for this step, so there's always somewhere a request can go.
+  // Nearby services, if any, can also support requests.
   const { nearby, place } = useNearbyServices(milestoneId)
   const ids = [...tools.map(resourceIdOf).filter((x): x is string => !!x), ...nearby.map((s) => s.id)]
   const app = useSignups(ids)
+  const canSignUp = app.on && app.loaded && app.ready
   const [confirming, setConfirming] = useState(false)
 
   // Which service each tool is: its ResourceHub listing's website, its own web
@@ -51,7 +52,7 @@ export default function TaskResources({
   }
   // Every service on the page, the step's tools and the services near the person, with its listing.
   const onPage: [string | null, string | null][] = [...tools.map((t): [string | null, string | null] => [serviceOf(t), resourceIdOf(t)]), ...nearby.map((s): [string | null, string | null] => [app.requestFor(s.id), s.id])]
-  const items: SignupItem[] = onPage.flatMap(([service]): SignupItem[] => {
+  const items: SignupItem[] = !canSignUp ? [] : onPage.flatMap(([service]): SignupItem[] => {
     const recipe = app.serviceInfo(service)
     return recipe ? [{ service: recipe.key, name: recipe.name, status: app.signups[recipe.key]?.status || null, runner: app.runnerFor(recipe.key) }] : []
   })
@@ -63,7 +64,7 @@ export default function TaskResources({
   const cantRequests = plan.cant.filter(isRequest)
   const cantAccounts = plan.cant.filter((i) => !isRequest(i))
 
-  if (!app.on || !app.loaded || !app.ready || tools.length === 0) return null
+  if (!tools.length && !(canSignUp && nearby.length)) return null
 
   const signUpAll = () => {
     setConfirming(false)
@@ -78,30 +79,32 @@ export default function TaskResources({
         </h2>
         <p className="text-xs text-slate-700">From “{milestoneName}”</p>
       </div>
-      <p className="mt-1 text-sm text-slate-800">Sign me up fills in the service’s own sign-up form for you; for a local service, it sends them your request. No typing, no forms.</p>
+      {items.length > 0 && <p className="mt-1 text-sm text-slate-800">Where available, you can review a sign-up or a request to a service. Opening a resource doesn’t send a request.</p>}
 
       <ul className="mt-3 space-y-2">
         {tools.map((t) => {
           const service = serviceOf(t)
-          const cost = costLabel(t)
+          const cost = priceLabel(labels[resourceIdOf(t) || ''] ?? t)
           return (
             <li key={toolKey(t)} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
               <span className="min-w-0">
-                <span className="block font-semibold text-slate-900">{t.name}</span>
+                <a href={goHubHref(hubPath(t))} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-800 underline underline-offset-2">
+                  {t.name}<span className="sr-only"> (opens ResourceHub in a new tab)</span>
+                </a>
                 <span className="block text-xs text-slate-700">
-                  {[t.category, cost].filter(Boolean).join(' · ')}
-                  {!service ? `${t.category || cost ? ' · ' : ''}${app.unreachable(resourceIdOf(t)) ? 'No online way to reach them yet' : 'No one-click sign-up for this one'}` : ''}
+                  {[t.category, cost, reviewLabel(t)].filter(Boolean).join(' · ')}
+                  {canSignUp && !service && ` · ${app.unreachable(resourceIdOf(t)) ? 'No online way to reach them yet' : 'No one-click sign-up for this one'}`}
                 </span>
               </span>
-              <SignupButton app={app} service={service} resourceId={resourceIdOf(t)} compact />
-              {!service && <LookUpButton app={app} resourceId={resourceIdOf(t)} />}
+              {canSignUp && (service ? <SignupButton app={app} service={service} resourceId={resourceIdOf(t)} compact />
+                : <LookUpButton app={app} resourceId={resourceIdOf(t)} />)}
             </li>
           )
         })}
       </ul>
-      <NearbyServices app={app} nearby={nearby} place={place} />
+      {canSignUp && <NearbyServices app={app} nearby={nearby} place={place} />}
 
-      <div className="mt-3 flex flex-wrap items-center gap-3">
+      {canSignUp && <div className="mt-3 flex flex-wrap items-center gap-3">
         {app.refusal ? (
           <p className="text-sm text-slate-800">{app.refusal}</p>
         ) : plan.go.length > 0 ? (
@@ -124,9 +127,9 @@ export default function TaskResources({
             Change my name for sign-ups
           </button>
         )}
-      </div>
+      </div>}
 
-      {confirming && (
+      {canSignUp && confirming && (
         <div role="alertdialog" aria-labelledby="signup-all-heading" aria-describedby="signup-all-what" className="mt-3 rounded-xl border border-indigo-300 bg-indigo-50 p-4" data-signup-all-confirm>
           <p id="signup-all-heading" className="font-semibold text-slate-900">
             {allRequests
@@ -159,10 +162,10 @@ export default function TaskResources({
         </div>
       )}
 
-      <p className="mt-2 min-h-[1.25rem] text-sm text-slate-900" role="status" aria-live="polite" data-signup-note>
+      {canSignUp && <p className="mt-2 min-h-[1.25rem] text-sm text-slate-900" role="status" aria-live="polite" data-signup-note>
         {app.note}
-      </p>
-      <SignupDialogs app={app} />
+      </p>}
+      {canSignUp && <SignupDialogs app={app} />}
     </section>
   )
 }

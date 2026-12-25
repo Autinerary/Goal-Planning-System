@@ -48,7 +48,6 @@ export const PATH_MENUS: { id: string; label: string; info: string; items: PathM
       { label: 'Hare World', href: '/hare-world' },
       { label: 'Messages', href: '/hare-world/messages' },
       { label: 'Friend requests', href: '/hare-world#requests' },
-      { label: 'Role Model Galleria', href: '/hare-world/role-models' },
       { label: 'Groups', href: '/hare-world?view=collab' },
       { label: 'Family', href: '/family' },
     ],
@@ -101,7 +100,7 @@ export const PATH_MENUS: { id: string; label: string; info: string; items: PathM
       { label: 'Tools for your steps', href: '/tools' },
       { label: 'ResourceHub', href: '/', hub: true },
       // Riipen Labs, Group 24 (lib/starterKits.ts).
-      { label: 'Starter kits for parents', href: '/kits' },
+      { label: 'Student and parent starter kits', href: '/kits' },
       { label: 'Starter resources', href: '/start' },
       { label: 'Path Market', href: '/path-market' },
     ],

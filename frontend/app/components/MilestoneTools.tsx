@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Bookmark, CheckCircle2, ExternalLink, History, Loader2, Plus, Star, Trash2, Wrench } from 'lucide-react'
 import { goHubHref } from '@/lib/serviceHub'
 import {
-  MAX_REACHED, MAX_TOOLS, STATUS_OPTIONS, canRate, cleanEdits, costLabel, hubPath, hubSearchPath, isToolStatus,
+  MAX_REACHED, MAX_TOOLS, STATUS_OPTIONS, canRate, cleanEdits, priceLabel, reviewLabel, hubPath, hubSearchPath, isToolStatus,
   nextStatus, resourceIdOf, toolKey, visibleTools, type PlanTool, type ToolEdits, type ToolStatus,
 } from '@/lib/milestoneTools'
 import { useSignups } from '@/lib/useSignups'
@@ -257,7 +257,7 @@ export default function MilestoneTools({
           const rating = ratingOf(tool)
           const rid = resourceIdOf(tool)
           const l = rid ? labels[rid] : undefined
-          const cost = l?.cost || costLabel(tool)
+          const cost = priceLabel(l ?? tool)
           const chips = [l?.kind || (tool.type === 'product' ? 'Product' : tool.type === 'commentary' ? 'Commentary' : 'Service'), l?.type || tool.category || null, ...(l?.tags || []), cost, ...(l?.ages || [])]
             .filter((c, i, a): c is string => !!c && a.indexOf(c) === i)
           return (
@@ -275,6 +275,7 @@ export default function MilestoneTools({
                       <li key={c} className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-800">{c}</li>
                     ))}
                   </ul>
+                  <p className="mt-1 text-xs text-slate-700">{reviewLabel(tool)}</p>
                   {l && l.norms.length > 0 && (
                     <p className="mt-1 text-xs text-slate-800"><span className="font-semibold">Norms (from ratings):</span> {l.norms.join(', ')}</p>
                   )}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { noAiFor } from '@/lib/noAiServer'
+import { assistantResult } from '@/lib/assistantResult'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 150
@@ -53,12 +54,7 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Please sign in first.' }, { status: 401 })
   if (await noAiFor(user.id)) return NextResponse.json({ reply: NO_AI, noAi: true })
 
-  if (!BACKEND) {
-    return NextResponse.json({
-      configured: false,
-      reply: "I'm almost ready — the assistant backend isn't connected yet. Once it's set up I'll be able to help here.",
-    })
-  }
+  if (!BACKEND) return assistantResult('ResourceHub', 'configuration')
 
   try {
     const { data: { session } } = await supabase.auth.getSession()
@@ -70,42 +66,12 @@ export async function POST(request: NextRequest) {
         'Content-Type': 'application/json',
         ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
       },
-      body: JSON.stringify({ messages, context: pathContext }),
+      body: JSON.stringify({ messages, context: pathContext, deadline_ms: Date.now() + 130_000 }),
       signal: AbortSignal.timeout(140_000),
     })
 
-    if (!res.ok) {
-      const detail = await res.text().catch(() => '')
-      if (res.status === 429) {
-        let message = 'You have reached the usage limit for now. Please try again shortly.'
-        try {
-          const parsed = JSON.parse(detail)
-          if (typeof parsed?.detail === 'string') message = parsed.detail
-        } catch { /* keep default */ }
-        return NextResponse.json({ reply: message, rateLimited: true }, { status: 200 })
-      }
-      return NextResponse.json(
-        { reply: "Sorry — I couldn't reach the assistant just now. Please try again in a moment.", failed: true },
-        { status: 200 }
-      )
-    }
-
-    const data = await res.json().catch(() => null)
-    // The model's name (the answer's AI label) and what the safety check did, crisis lines included (backend
-    // core/moderation.py), as the app's route passes them on.
-    return NextResponse.json({
-      configured: data?.configured ?? true,
-      noAi: data?.noAi === true,
-      reply: data?.reply || "I'm not sure how to answer that — could you tell me a bit more?",
-      model: typeof data?.model === 'string' ? data.model : null,
-      modelLabel: typeof data?.modelLabel === 'string' ? data.modelLabel : null,
-      safety: data?.safety && typeof data.safety === 'object' ? data.safety : null,
-    })
-  } catch (err) {
-    console.error('[assistant] proxy failed:', err)
-    return NextResponse.json(
-      { reply: 'Something went wrong reaching the assistant. Please try again.', failed: true },
-      { status: 200 }
-    )
+    return assistantResult('ResourceHub', res)
+  } catch {
+    return assistantResult('ResourceHub', 'connection')
   }
 }

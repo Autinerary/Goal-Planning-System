@@ -2,11 +2,13 @@
 
 import { CrewButton, useProgressRevision } from '../../crew/Crew'
 
-import { useState, useEffect } from 'react'
-import { useRouter, useParams } from 'next/navigation'
+import { useState, useEffect, useMemo } from 'react'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { BookOpen, CalendarDays, ChevronRight, Wrench } from 'lucide-react'
 import { useAgentPath } from '../../context/AgentPathContext'
+import { useAuth } from '../../context/AuthContext'
+import { readCompletedMilestoneIds } from '@/lib/raceProgress'
 import BackButton from '../../components/BackButton'
 import MilestoneRating from '@/app/components/MilestoneRating'
 import StepInYourWords from '@/app/components/StepInYourWords'
@@ -23,90 +25,38 @@ import { useMilestoneGuidance } from '@/lib/useMilestoneGuidance'
 
 export default function MilestoneDetailView() {
   const params = useParams()
-  const router = useRouter()
   const milestoneId = params.id as string
-  const { payload, pathPlanning, toolRecommendation, refresh } = useAgentPath()
-  const [milestone, setMilestone] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
+  const { payload, pathPlanning, toolRecommendation, refresh, loading, error } = useAgentPath()
+  const [edit, setEdit] = useState<{ source: object; name: string; description?: string }>()
+  // An old bookmark can outlive a plan. Match an actual row before showing
+  // any rating, resource, guidance, scheduling or editing controls.
+  const list = (value: unknown): any[] => Array.isArray(value) ? value : []
+  const match = (m: any) => m?.id === milestoneId && String(m.name || m.title || '').trim()
+  const planningStep = list(pathPlanning?.milestones).find(match)
+  const raceStep = list(payload?.races).flatMap(r => list(r?.milestones)).find(match)
+  const saved = planningStep || raceStep || list(payload?.milestones).find(match) || list(payload?.path?.milestones).find(match)
+  const tools = useMemo(() => saved ? toolsFromRecs(toolRecommendation?.recommendations?.[milestoneId], saved) : [],
+    [toolRecommendation, milestoneId, saved])
   // What to avoid here: the same five the Race view's Avoidance shows (lib/guidanceData.ts).
-  const planName = (pathPlanning?.milestones || []).find((m: any) => m.id === milestoneId)?.name || ''
+  const planName = planningStep?.name || planningStep?.title || ''
   const { guidance, loading: guidanceLoading, failed: guidanceFailed, why: guidanceWhy } = useMilestoneGuidance(
     payload as any,
     planName ? [{ id: milestoneId, name: planName }] : [],
   )
 
-  // Saved completion lives in race_progress (localStorage is only a cache).
-  // Without this the page reported "in progress / 0%" for a milestone the user
-  // had already ticked off on the trail.
-  const [isComplete, setIsComplete] = useState(false)
+  const { supabaseUser, isLoading } = useAuth()
+  const owner = supabaseUser?.id
+  const [progress, setProgress] = useState<{ owner: string; ids: Set<string> }>()
+  const isComplete = progress && progress.owner === owner ? progress.ids.has(milestoneId) : undefined
   const progressRevision = useProgressRevision()
   useEffect(() => {
+    if (!owner) return
     let current = true
-    try {
-      const s = localStorage.getItem('completedMilestoneIds')
-      if (s) setIsComplete(new Set(JSON.parse(s)).has(milestoneId))
-    } catch {}
-    fetch('/api/me/progress', { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!current || !d) return
-        const rows = d.progress || d.rows || d || []
-        if (!Array.isArray(rows)) return
-        setIsComplete(
-          rows.some((r: any) => r.kind === 'completed' && r.milestone_id === milestoneId)
-        )
-      })
-      .catch(() => {})
-      return () => { current = false }
-      }, [milestoneId, progressRevision])
+    readCompletedMilestoneIds(owner).then(ids => { if (current) setProgress({ owner, ids }) }).catch(() => {})
+    return () => { current = false }
+  }, [owner, progressRevision])
 
-  useEffect(() => {
-    // Prefer the real milestone produced by the path-planning agent. Fall back
-    // to the mock catalogue (legacy demo IDs like 'r1c1') and finally to a
-    // generic stub so the page never crashes.
-    const agentMilestone = (pathPlanning?.milestones || []).find(
-      (m: any) => m.id === milestoneId
-    )
-    if (agentMilestone) {
-      // Free first, then the cheapest (lib/milestoneTools.ts toolsFromRecs);
-      // the same list, edits and limit of 5 as the Milestone view.
-      const agentTools = toolsFromRecs((toolRecommendation?.recommendations || {})[milestoneId])
-      // A milestone's own tasks (stored with it since this change); older
-      // paths have them only in path planning's flat list.
-      const raceMilestone = ((payload?.races || []) as any[])
-        .flatMap((r) => (Array.isArray(r?.milestones) ? r.milestones : []))
-        .find((m: any) => m?.id === milestoneId)
-      const ownTasks: any[] = Array.isArray(raceMilestone?.tasks) && raceMilestone.tasks.length
-        ? raceMilestone.tasks
-        : ((pathPlanning?.tasks || []) as any[]).filter((t) => t.milestoneId === milestoneId)
-      const agentTasks: string[] = ownTasks
-        .slice(0, 6)
-        .map((t) => t.name || t.title)
-      setMilestone({
-        id: agentMilestone.id,
-        name: agentMilestone.name || agentMilestone.title,
-        description: agentMilestone.description || '',
-        status: isComplete ? 'completed' : (agentMilestone.status || 'in_progress'),
-        progress: isComplete ? 100 : agentMilestone.progress,
-        race: agentMilestone.race,
-        nextSteps: agentTasks.length ? agentTasks : (agentMilestone.nextSteps || []),
-        tools: agentTools,
-      })
-    } else {
-      // No demo catalogue — an unresolved milestone shows a minimal real stub
-      // (no fake tools) rather than mock content.
-      setMilestone({
-        id: milestoneId,
-        name: `Milestone: ${milestoneId}`,
-        description: 'This milestone is part of your personalized path.',
-        status: 'pending',
-        tools: [],
-      })
-    }
-    setLoading(false)
-  }, [milestoneId, payload, pathPlanning, toolRecommendation, isComplete])
-
-  if (loading) {
+  if (isLoading || (loading && !saved)) {
     return (
       <div className="flex items-center justify-center min-h-screen surface-veil">
         <div className="text-center">
@@ -117,15 +67,30 @@ export default function MilestoneDetailView() {
     )
   }
 
-  if (!milestone) {
+  if (!saved) {
     return (
       <div className="flex items-center justify-center min-h-screen surface-veil">
         <div className="text-center">
-          <p className="text-slate-600 mb-4">Milestone not found</p>
+          <p role="status" className="text-slate-600 mb-4">{error ? 'Couldn’t load your plan.' : 'This step isn’t in your current plan.'}</p>
+          {error && <button type="button" className="mr-4 underline" onClick={() => void refresh()}>Try again</button>}
           <Link href="/races" className="text-cyan-600 underline underline-offset-2">Back to Races</Link>
         </div>
       </div>
     )
+  }
+
+  const nested = list(raceStep?.tasks).length ? raceStep.tasks : list(saved.tasks)
+  const ownTasks = nested.length ? nested : list(pathPlanning?.tasks ?? payload?.tasks).filter(t => t?.milestoneId === milestoneId)
+  const taskNames = ownTasks.map((t: any) => typeof t === 'string' ? t : t?.name || t?.title).filter(Boolean).slice(0, 6)
+  const milestone = {
+    id: milestoneId, race: saved.race, goal: saved.goal,
+    name: edit && edit.source === saved ? edit.name : saved.name || saved.title,
+    description: edit && edit.source === saved ? edit.description : saved.description,
+    nextSteps: taskNames.length ? taskNames : list(saved.nextSteps).filter(s => typeof s === 'string'),
+  }
+  const showSaved = (step: { name: string; description?: string }) => {
+    setEdit({ source: saved, name: step.name, description: step.description })
+    void refresh()
   }
 
   return (
@@ -153,50 +118,26 @@ export default function MilestoneDetailView() {
                 <CrewButton id="tool_recommendation" stepId={milestone.id} />
                 <CrewButton id="calendar_optimization" action="schedule" stepId={milestone.id}>Set a time</CrewButton>
               </div>
-              {pathPlanning?.milestones?.some((m: any) => m.id === milestone.id) && (
+              {planningStep && (
                 <StepInYourWords
                   milestoneId={milestone.id}
                   name={milestone.name}
                   description={milestone.description}
                   edited={!!(payload as any)?.stepEdits?.[milestone.id]}
-                  onSaved={(step) => {
-                    setMilestone((current: any) => ({ ...current, name: step.name, description: step.description }))
-                    refresh().catch(() => {})
-                  }}
+                  onSaved={showSaved}
                 />
               )}
-              {pathPlanning?.milestones?.some((m: any) => m.id === milestone.id) && (
+              {planningStep && (
                 <AskMyAgents
                   step={{ id: milestone.id, name: milestone.name, description: milestone.description || '', goal: milestone.goal }}
                   data={personData(payload, pathPlanning)}
-                  onUsed={(step) => {
-                    setMilestone((current: any) => ({ ...current, name: step.name, description: step.description }))
-                    refresh().catch(() => {})
-                  }}
+                  onUsed={showSaved}
                 />
               )}
             </div>
 
-            {/* Stats for recommended choices */}
-            {milestone.successRate && (
-              <div className="bg-emerald-50 rounded-xl p-4 text-center min-w-[140px]">
-                <div className="text-3xl font-bold text-emerald-600">{milestone.successRate}%</div>
-                <div className="text-sm text-emerald-700">Success Rate</div>
-                <div className="text-xs text-slate-500 mt-1">{milestone.attempts?.toLocaleString()} attempts</div>
-              </div>
-            )}
+            {isComplete && <p className="rounded-xl bg-emerald-50 p-3 font-semibold text-emerald-800">Step complete</p>}
           </div>
-
-          {/* Progress bar for current milestone */}
-          {Number.isFinite(milestone.progress) && (
-            <div className="mt-6">
-              <div className="flex justify-between text-sm mb-2">
-                <span className="text-slate-600">Progress</span>
-                <span className="font-bold text-slate-900">{milestone.progress}%</span>
-              </div>
-              <progress className="block h-2 w-full overflow-hidden rounded-full" aria-label="Milestone progress" max={100} value={milestone.progress} />
-            </div>
-          )}
 
           {/* Next Steps */}
           {milestone.nextSteps?.length > 0 && (
@@ -239,7 +180,7 @@ export default function MilestoneDetailView() {
           <MilestoneTools
             milestoneId={milestone.id}
             milestoneName={milestone.name}
-            baseTools={milestone.tools || []}
+            baseTools={tools}
             initialEdits={(payload as any)?.toolEdits?.[milestone.id]}
             third={<SponsoredService text={[milestone.name, milestone.race, milestone.description].filter(Boolean).join(' ')} />}
           />
@@ -247,7 +188,7 @@ export default function MilestoneDetailView() {
           {/* Actions */}
           <div className="mt-8 pt-6 border-t border-slate-200 flex flex-wrap gap-4">
             <Link
-              href={`/reflection?contextType=milestone&contextId=${milestoneId}`}
+              href={`/reflection?contextType=milestone&contextId=${encodeURIComponent(milestoneId)}`}
               className="inline-flex items-center gap-2 bg-slate-900 text-white px-6 py-3 rounded-xl hover:bg-slate-800 transition-colors font-medium"
             >
               <BookOpen className="h-5 w-5" />

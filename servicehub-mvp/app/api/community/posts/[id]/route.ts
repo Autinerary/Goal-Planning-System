@@ -14,7 +14,8 @@
 
 import { primaryRelationship } from '@/lib/trust/authorRelationship'
 import { NextRequest, NextResponse } from 'next/server';
-import { isContentNote, missingContentNote } from '@/lib/community/contentNotes';
+import { isContentNote } from '@/lib/community/contentNotes';
+import { beforeTidbits, missingContentNote, readPostColumns } from '@/lib/community/postColumns';
 import { createClient } from '@/lib/supabase/server';
 import {
   CANT_POST_MESSAGE,
@@ -30,7 +31,7 @@ import { LOCKED_MESSAGE } from '@/lib/community/locks';
 import { markdownExcerpt } from '@/lib/community/markdown';
 import { buildAnswerTree } from '@/lib/community/threading';
 import { moderateFields, reviewFlag, SLUR_MESSAGE } from '@/lib/community/moderation';
-import { LENGTHS, isLengthType, platformOf, shownAuthor, step83Missing, wordCount, lengthOf } from '@/lib/community/tidbits';
+import { LENGTHS, isLengthType, platformOf, shownAuthor, wordCount, lengthOf } from '@/lib/community/tidbits';
 import { checkedItems, dbErrorMessage, loadGroups } from '@/lib/community/tidbitsServer';
 import type { CommunityAuthorBadge, CommunityPostDetail, CommunityPostItem } from '@/types/community';
 
@@ -38,8 +39,6 @@ export const dynamic = 'force-dynamic';
 
 const BASE_COLUMNS =
   'id, author_id, title, body_markdown, unlocking_moment, what_didnt_work, author_relationships, barrier_tags, category_tags, image_urls, upvotes, downvotes, score, answer_count, view_count, accepted_answer_id, solved_tldr, solved_key_insight, is_locked, locked_reason, locked_by, locked_at, is_deleted, last_activity_at, created_at, updated_at'
-const TIDBIT_COLUMNS =
-  'kind, length_type, status, is_anonymous, group_id, source, external_url, external_platform, external_platform_url, byline, word_count, published_at, bite_count, well_done_count, well_done_sum, item_count'
 
 /** The database doesn't have this function yet (before STEP 105). */
 function rpcMissing(error: { code?: string; message?: string }): boolean {
@@ -59,20 +58,14 @@ export async function GET(
 
   // With the Tidbits columns (STEP 83) and the content note (STEP 75) when they are there.
   const load = (columns: string) => client.from('community_posts').select(columns).eq('id', postId).maybeSingle();
-  let tidbits = true;
-  let { data: post, error } = (await load(`${BASE_COLUMNS}, content_note, ${TIDBIT_COLUMNS}`)) as { data: any; error: any };
-  if (error && step83Missing(error)) {
-    tidbits = false;
-    ({ data: post, error } = (await load(`${BASE_COLUMNS}, content_note`)) as { data: any; error: any });
-  }
-  if (missingContentNote(error)) ({ data: post, error } = (await load(BASE_COLUMNS)) as { data: any; error: any });
+  const { data: post, error, tidbits } = await readPostColumns<any>(client, BASE_COLUMNS, load);
   if (error) {
-    console.error('[community] GET /posts/[id] failed:', error.message);
-    return NextResponse.json({ error: 'Failed to load post' }, { status: 500 });
+    console.error('[community] Post unavailable');
+    return NextResponse.json({ error: 'Failed to load post' }, { status: 503 });
   }
   const mine = !!viewer && !!post && viewer.user_id === post.author_id;
   // A draft is its author's (and moderators') only.
-  if (!post || post.is_deleted || (post.status === 'draft' && !mine && !viewer?.is_admin)) {
+  if (!post || post.is_deleted || (tidbits && post.status !== 'published' && !mine && !viewer?.is_admin)) {
     return NextResponse.json({ error: 'Post not found' }, { status: 404 });
   }
 
@@ -253,10 +246,11 @@ export async function PATCH(
     .select('author_id, is_locked, is_deleted, title, body_markdown, image_urls, kind, status, length_type, source')
     .eq('id', postId)
     .maybeSingle()) as { data: any; error: any };
-  const tidbits = !(readError && step83Missing(readError));
+  const tidbits = !readError || !(await beforeTidbits(supabase, readError));
   if (!tidbits) {
-    ({ data: post } = (await supabase.from('community_posts').select('author_id, is_locked, is_deleted, title, body_markdown, image_urls').eq('id', postId).maybeSingle()) as { data: any; error: any });
+    ({ data: post, error: readError } = await supabase.from('community_posts').select('author_id, is_locked, is_deleted, title, body_markdown, image_urls').eq('id', postId).maybeSingle());
   }
+  if (readError) return NextResponse.json({ error: 'Failed to load post' }, { status: 503 });
   if (!post || post.is_deleted) {
     return NextResponse.json({ error: 'Post not found' }, { status: 404 });
   }

@@ -3,7 +3,7 @@
 // ship an audio file. Respects the user's reduced-motion/sound preference and
 // is a no-op on the server or in browsers without AudioContext support.
 
-import { loadPreferences } from '@/lib/preferences'
+import { computeEnergy, loadPreferences } from '@/lib/preferences'
 
 let sharedContext: AudioContext | null = null
 
@@ -21,12 +21,13 @@ function getContext(): AudioContext | null {
  * reduce motion — so the toggle in Settings → Accessibility controls it.
  */
 export function isTaskSoundEnabled(): boolean {
-  if (typeof window === 'undefined') return true
+  if (typeof window === 'undefined') return false
   try {
-    const a = loadPreferences().accessibility
-    return !!a.soundEffects && !a.reduceMotion
+    const prefs = loadPreferences()
+    const a = prefs.accessibility
+    return !!a.soundEffects && !a.reduceMotion && computeEnergy(prefs) > 0 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   } catch {
-    return true
+    return false
   }
 }
 

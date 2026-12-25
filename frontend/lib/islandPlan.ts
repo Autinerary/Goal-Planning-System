@@ -4,6 +4,8 @@ import { lifeAreaView, visibleMilestones, type AreaMilestone } from './lifeAreas
 import { cleanEdits, toolsFromRecs, visibleTools, type PlanTool, type ToolEdits } from './milestoneTools'
 import { raceRoads, routeSteps, type RaceRoad } from './raceRoads'
 import type { StepEdit } from './stepEdits'
+import { doneThisWeek, weekKey, type WeeklyProgress } from './planTaskDone'
+import { validTaskId } from './taskDay'
 
 type Task = { id?: string; name?: string; title?: string; milestoneId?: string }
 export type IslandStep = AreaMilestone & {
@@ -46,7 +48,7 @@ export function islandPlan(plan: Plan | null, done = new Set<string>(), revealed
       description: text(detail.description) || text(nested?.description),
       original: plan?.stepEdits?.[m.id]?.original,
       tasks: (own.length ? own : tasks.filter(t => t?.milestoneId === m.id)).filter(t => text(t?.name) || text(t?.title)),
-      tools: visibleTools(toolsFromRecs(recs?.[m.id]), cleanEdits(plan?.toolEdits?.[m.id])),
+      tools: visibleTools(toolsFromRecs(recs?.[m.id], { ...m, description: detail.description || nested?.description }), cleanEdits(plan?.toolEdits?.[m.id])),
     }
   })
   const areas = lifeAreaView(steps, done, revealed)
@@ -67,4 +69,21 @@ export function earned(goal: Goal | undefined, done: Set<string> | null) {
     milestone: count === total ? 'The lighthouse is lit.' : !count ? 'First step: build the library.'
       : count < bridge ? `Bridge at ${bridge} steps.` : 'Last step: light the lighthouse.',
   }
+}
+
+/** The garden spans goals. A calendar item has no implied goal, and a task
+ * never unlocks a permanent building. A dragged copy and the source tick
+ * identify the same occurrence in the original week. */
+export function gardenTasks(known: ReadonlyMap<string, unknown>, weekly: WeeklyProgress | null,
+  calendar: ReadonlySet<string> | null, now = new Date()) {
+  if (!weekly || !calendar) return null
+  const ids = new Set<string>()
+  for (const id of doneThisWeek(weekly.planTaskDone, now)) if (validTaskId(id) && known.has(id)) ids.add(id)
+  for (const id of calendar) {
+    if (!validTaskId(id)) continue
+    const moved = /^(.+)~(\d{4}-\d{2}-\d{2})$/.exec(id)
+    const original = moved && new Date(`${moved[2]}T12:00:00`)
+    ids.add(moved && original && weekKey(original) === weekKey(now) && (known.has(moved[1]) || calendar.has(moved[1])) ? moved[1] : id)
+  }
+  return ids.size
 }

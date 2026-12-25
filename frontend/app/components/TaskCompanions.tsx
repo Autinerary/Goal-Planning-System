@@ -3,13 +3,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { X, GripVertical, PictureInPicture2 } from 'lucide-react'
 import { ANIMAL_COLORS } from '@/lib/gamification'
+import { useDisclosure } from '@/lib/disclosure'
+import { taskPresentation, type UserPreferences } from '@/lib/preferences'
+
+export function useTaskPresentation(prefs: UserPreferences, ready: boolean) {
+  const { isSimple } = useDisclosure()
+  const [reduced, setReduced] = useState(true)
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setReduced(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+  return taskPresentation(prefs, ready, isSimple, reduced)
+}
 
 /**
  * Your spirit animal, keeping you company while you work on a task.
  *
  * The team's notes, October 2026:
- *  - "Start this as toggled off": the Task View shows a switch, and this
- *    renders only when it's on (preferences.taskCompanion).
  *  - Eliyana: "this could get distracting having 2 [mascots] at once, so be
  *    able to drag Spirit Animals/mascot to your screen in the corner as you do
  *    the task": one companion, your own spirit animal (the hare when you
@@ -27,22 +40,14 @@ import { ANIMAL_COLORS } from '@/lib/gamification'
  *    couldn't float over other apps at all (only over web pages, with access
  *    to them); a phone needs a native app for that.
  *
- * Continuous, low-key motion by default; `energized` amps it up (on
- * completion). CSS animations, so Reduce motion stills them.
+ * Still while working. Only a confirmed completion can start a brief hop.
  */
 
 type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
 const STORAGE_KEY = 'autinerary:companions-corner'
 
-const CORNER_CLASS: Record<Corner, string> = {
-  'top-left': 'top-3 left-3',
-  'top-right': 'top-3 right-3',
-  'bottom-left': 'bottom-3 left-3',
-  'bottom-right': 'bottom-3 right-3',
-}
-
-const isCorner = (v: string): v is Corner => v in CORNER_CLASS
+const isCorner = (v: string): v is Corner => /^(top|bottom)-(left|right)$/.test(v)
 
 const CHEERS = ['You’ve got this.', 'One step at a time.', 'Still here with you.', 'Keep going, nice and steady.', 'Breathe. Then the next bit.', 'Look how far you’ve come.']
 
@@ -86,6 +91,10 @@ export default function TaskCompanions({
   const park = (next: Corner) => {
     setCorner(next)
     setDrag(null)
+    requestAnimationFrame(() => {
+      const el = ref.current
+      if (el && getComputedStyle(el).position !== 'fixed') el.scrollIntoView({ block: 'nearest' })
+    })
     try {
       localStorage.setItem(STORAGE_KEY, next)
     } catch {
@@ -105,8 +114,11 @@ export default function TaskCompanions({
   }
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!drag) return
-    setDrag({ x: e.clientX - grabOffset.current.x, y: e.clientY - grabOffset.current.y })
+    if (!drag || !ref.current) return
+    const { width, height } = ref.current.getBoundingClientRect()
+    const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0
+    setDrag({ x: Math.max(0, Math.min(e.clientX - grabOffset.current.x, innerWidth - width)),
+      y: Math.max(top, Math.min(e.clientY - grabOffset.current.y, innerHeight - height)) })
   }
 
   const snap = () => {
@@ -216,7 +228,7 @@ export default function TaskCompanions({
 
   if (pip) {
     return (
-      <div className="fixed bottom-24 right-6 z-40 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs text-slate-800 shadow-lg">
+      <div className="mb-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs text-slate-800 shadow-lg">
         Your companion is in its own window.{' '}
         <button type="button" onClick={() => pip.close()} className="font-semibold text-indigo-800 underline">
           Bring it back
@@ -226,12 +238,8 @@ export default function TaskCompanions({
   }
 
   return (
-    <div ref={ref} className={`fixed z-40 select-none ${drag ? '' : CORNER_CLASS[corner]}`} style={drag ? { left: drag.x, top: drag.y } : undefined}>
-      <style>{`
-        @keyframes companionHop{0%,100%{transform:translateY(0)}30%{transform:translateY(-8px) rotate(-6deg)}60%{transform:translateY(0) rotate(3deg)}}
-        .companion-hop{animation:companionHop 1.4s ease-in-out infinite}
-        .companion-hop-fast{animation:companionHop 0.5s ease-in-out infinite}
-      `}</style>
+    <div ref={ref} className="task-companion z-40 select-none" data-corner={corner}
+      style={drag ? { position: 'fixed', inset: 'auto', margin: 0, left: drag.x, top: drag.y } : undefined}>
       <div className={`flex items-center gap-1 surface-chrome border border-amber-200 rounded-2xl pl-1 pr-2 py-2 shadow-lg ${drag ? 'cursor-grabbing shadow-2xl ring-2 ring-amber-300' : ''}`}>
         <button
           onPointerDown={onPointerDown}
@@ -241,12 +249,12 @@ export default function TaskCompanions({
           onKeyDown={onKeyDown}
           aria-label="Move your companion. Drag, or use the arrow keys"
           title="Drag me to any corner"
-          className="self-center text-slate-500 hover:text-slate-700 cursor-grab touch-none px-0.5"
+          className="self-center text-slate-500 hover:text-slate-700 cursor-grab touch-none p-1.5"
         >
           <GripVertical className="w-4 h-4" aria-hidden="true" />
         </button>
         {/* keep-colors: the tint is an inline filter, which overrides dark mode's turn-back for pictures (globals.css) */}
-        <div className={`keep-colors ${energized ? 'companion-hop-fast' : 'companion-hop'}`}>
+        <div className={`keep-colors ${energized ? 'companion-hop' : ''}`}>
           {image ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src={image} alt={`Your ${animal?.color || ''} ${animal?.type || ''}`.replace(/\s+/g, ' ').trim()} width={44} height={44} style={{ filter: tint }} />

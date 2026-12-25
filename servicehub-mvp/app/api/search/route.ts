@@ -17,6 +17,8 @@ import { semanticResourceSearch } from '@/lib/supabase/vector-queries'
 import { lifeAreaKeywords } from '@/lib/search/lifeAreas'
 import { searchProducts } from '@/lib/search/products'
 import { conditionStems } from '@/lib/search/conditions'
+import { supportNeeds } from '@/lib/search/support'
+import { searchWords } from '@/lib/search/words'
 import { isShopFilterId } from '@/lib/shop/categories'
 import { understandByWords, understandWithAI, withoutParts, searchFor, isSentence, type Understood } from '@/lib/search/understand'
 import { clientIp, rateLimited } from '@/lib/rateLimit'
@@ -91,6 +93,9 @@ export async function GET(request: NextRequest) {
 
     // Extract query parameters
     const typed = searchParams.get('q') || undefined
+    const conditions = searchParams.get('conditions')?.split(',').filter(Boolean)
+    const support = supportNeeds(typed, conditions)
+    const strict = support.length > 0
     // Read the way it was said (lib/search/understand.ts): always from the
     // words; with AI too when someone pressed Enter on a sentence (ai=1).
     // "Search the exact words instead" is exact=1; a part taken away is drop=.
@@ -98,7 +103,7 @@ export async function GET(request: NextRequest) {
     const drop = (searchParams.get('drop') || '').split(',').filter(Boolean)
     let understood: Understood | null = null
     if (typed && !exact) {
-      const withAI = searchParams.get('ai') === '1' && (await mayReadWithAI(request, typed))
+      const withAI = !strict && searchParams.get('ai') === '1' && (await mayReadWithAI(request, typed))
       const read = withAI ? await understandWithAI(typed) : understandByWords(typed)
       const kept = withoutParts(read, drop)
       // Worth using only when it found something more than words.
@@ -106,14 +111,25 @@ export async function GET(request: NextRequest) {
     }
     const asked = understood ? searchFor(understood) : null
     const query = asked ? asked.query || undefined : typed
+    // The ordinary parser maps singular "accommodation" to hotels and
+    // "study" to cafés. Neither is the right intent for student support.
+    let groups = asked?.groups.length ? asked.groups : undefined
+    if (strict) {
+      if (exact || (!supportNeeds(typed).length && !groups)) {
+        groups = searchWords(query).map(word => [word])
+      } else {
+        groups = understood?.intents.map(intent => {
+          if (intent.id === 'hotel') return ['accommodat', 'accessib']
+          if (intent.id === 'study') return ['study', 'academic', 'tutor', 'learning']
+          return intent.terms
+        })
+      }
+    }
     const categories = searchParams.get('categories')
       ? searchParams.get('categories')!.split(',').filter(Boolean)
       : undefined
     const barriers = searchParams.get('barriers')
       ? searchParams.get('barriers')!.split(',').filter(Boolean)
-      : undefined
-    const conditions = searchParams.get('conditions')
-      ? searchParams.get('conditions')!.split(',').filter(Boolean)
       : undefined
     const lifeAreas = searchParams.get('lifeAreas')
       ? searchParams.get('lifeAreas')!.split(',').filter(Boolean)
@@ -197,7 +213,8 @@ export async function GET(request: NextRequest) {
         if (profile.data?.location) {
           const location = profile.data.location as any
           country = typeof location?.country === 'string' && location.country.trim() ? location.country.trim() : null
-          if (location?.lat && location?.lng) {
+          if (Number.isFinite(location?.lat) && Math.abs(location.lat) <= 90 &&
+              Number.isFinite(location?.lng) && Math.abs(location.lng) <= 180) {
             userLocation = {
               lat: location.lat,
               lng: location.lng,
@@ -207,21 +224,24 @@ export async function GET(request: NextRequest) {
           }
         }
       }
-    } catch (error) {
-      // Silently fail if user location can't be retrieved
-      console.warn('Could not get user location:', error)
+    } catch {
+      console.warn('Search location unavailable')
     }
 
     // A place named in the search is where "near" is measured from, for
     // this search ("a pool near Kitchener"), over the profile's. So is a
     // point a link gives (near=lat,lng&nearName=, the campus pages).
-    const near = (searchParams.get('near') || '').split(',').map(Number)
+    const near = (searchParams.get('near') || '').split(',').map(value => value.trim() ? Number(value) : NaN)
     if (near.length === 2 && near.every(Number.isFinite) && Math.abs(near[0]) <= 90 && Math.abs(near[1]) <= 180) {
       userLocation = { lat: near[0], lng: near[1], province: 'ON' }
       place = (searchParams.get('nearName') || '').slice(0, 80) || 'that point'
     } else if (understood?.place) {
       userLocation = { lat: understood.place.lat, lng: understood.place.lng, province: understood.place.province }
       place = `${understood.place.name}, ${understood.place.province}`
+    }
+
+    if (strict && maxDistance !== undefined && !userLocation) {
+      return NextResponse.json({ code: 'location_required' }, { status: 422 })
     }
 
     // "Local" community groups: community groups in the person's city (about
@@ -234,13 +254,14 @@ export async function GET(request: NextRequest) {
 
     // Build filters
     const filters: SearchFilters = {
-      query,
+      query: strict ? undefined : query,
+      support,
       tagGroups: tagGroups.length ? tagGroups : undefined,
       costType,
       delivery,
       shortWait: shortWait || undefined,
       startedAfter,
-      groups: asked?.groups.length ? asked.groups : undefined,
+      groups,
       keywordGroups: keywordGroups.length ? keywordGroups : undefined,
       softWords: asked?.softWords.length ? asked.softWords : undefined,
       categories,
@@ -263,7 +284,7 @@ export async function GET(request: NextRequest) {
     // Option 1: Semantic search using vector DB (if query provided). Not for
     // an understood search, which already says what kind of place it wants.
     let semanticResults: any[] = []
-    if (query && query.trim().length > 0 && !understood) {
+    if (!strict && query && query.trim().length > 0 && !understood) {
       try {
         semanticResults = await semanticResourceSearch(query, pageSize * 2, 0.7, categories?.[0])
 
@@ -343,14 +364,14 @@ export async function GET(request: NextRequest) {
     // mention" picker: include=products).
     const wantsProducts = searchParams.get('include') === 'products'
     let products: any[] = []
-    if (shopCategorySelected || (wantsProducts && !normFilterActive)) {
+    if (!strict && (shopCategorySelected || (wantsProducts && !normFilterActive))) {
       products = await searchProducts({ query: typed, categories, minPrice, maxPrice })
     }
 
     // Tidbits as commentaries (lib/search/tidbitCommentaries.ts), on the
     // first page, beside the listings.
     let tidbits: TidbitCommentary[] = []
-    if (page === 1 && wantsTidbitCommentaries(categories, sourceTypes)) {
+    if (!strict && page === 1 && wantsTidbitCommentaries(categories, sourceTypes)) {
       try {
         tidbits = await tidbitCommentaries(typed)
       } catch {
@@ -529,8 +550,9 @@ export async function GET(request: NextRequest) {
         return { team, mine: await mineFor([...keywordResult.results, ...products], team) }
       })()),
     })
-  } catch (error) {
-    console.error('Error in search API:', error)
+  } catch {
+    // A database or provider error can contain the search or location.
+    console.error('Resource search unavailable')
     return NextResponse.json(
       { error: 'Failed to search resources', results: [], total: 0, page: 1, pageSize: 20 },
       { status: 500 }

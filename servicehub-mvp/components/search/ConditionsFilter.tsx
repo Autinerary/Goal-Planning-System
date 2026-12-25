@@ -19,10 +19,17 @@ interface ConditionsFilterProps {
   /** Only these top-level groups; or all but these (personality is shown apart from norms). */
   only?: string[]
   except?: string[]
+  available?: Set<string>
 }
 
-export default function ConditionsFilter({ selected, onChange, embedded = false, only, except }: ConditionsFilterProps) {
-  const groups = CONDITION_GROUPS.filter((g) => (!only || only.includes(g.id)) && !(except || []).includes(g.id))
+export default function ConditionsFilter({ selected, onChange, embedded = false, only, except, available }: ConditionsFilterProps) {
+  function populated(group: ConditionGroup): ConditionGroup[] {
+    if (!available) return [group]
+    const conditions = group.conditions?.filter(c => available.has(c.id))
+    const groups = group.groups?.flatMap(populated)
+    return conditions?.length || groups?.length ? [{ ...group, conditions, groups, hint: group.id === 'combined' ? undefined : group.hint }] : []
+  }
+  const groups = CONDITION_GROUPS.filter((g) => (!only || only.includes(g.id)) && !(except || []).includes(g.id)).flatMap(populated)
   // Which top-level group + nested group is currently expanded (one at a time
   // for top-level; nested groups can be independently expanded).
   const [expandedTop, setExpandedTop] = useState<string | null>(null)

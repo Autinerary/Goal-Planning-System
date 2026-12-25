@@ -397,7 +397,12 @@ async def create_reflection(
 # ---------------------------------------------------------------------------
 
 @router.get("/user/{user_id}")
-async def get_user_reflections(user_id: str, caller_id: str = Depends(current_user_id)):
+async def get_user_reflections(
+    user_id: str,
+    caller_id: str = Depends(current_user_id),
+    latest_only: bool = False,
+    include_text: bool = False,
+):
     """Return a user's reflection history, from Supabase: their own entries,
     newest first, and [] when they have none. 503 when they can't be read.
 
@@ -416,19 +421,35 @@ async def get_user_reflections(user_id: str, caller_id: str = Depends(current_us
 
     uid = learning._try_parse_uuid(user_id)
     supa = get_supabase()
+    limit = 1 if latest_only else 50
+    # The local review may need words beyond the 140-character preview. Don't
+    # expand the response for other consumers, including a guardian's history.
+    include_text = include_text and caller_id == user_id
     if supa is None or uid is None:
         # Without a database (local runs), only the entries this process saw.
-        return [r for r in _in_memory_reflections if r.get("userId") == user_id]
+        own = [r.copy() for r in _in_memory_reflections if r.get("userId") == user_id][:limit]
+        for row in own:
+            text = row.pop("freeFormText", None)
+            if include_text and isinstance(text, str):
+                row["freeFormText"] = text[:16000]
+        return own
     try:
-        rows = await asyncio.to_thread(_read_reflections, supa, uid)
+        rows = await asyncio.to_thread(_read_reflections, supa, uid, limit)
     except Exception as e:
-        print(f"[reflections] read failed: {type(e).__name__}: {e}")
+        print(f"[reflections] read failed: {type(e).__name__}")
         raise HTTPException(status_code=503, detail="Your journal couldn't be loaded just now. Please try again.")
-    return [_row_to_legacy_shape(r) for r in rows]
+    result = []
+    for row in rows[:limit]:
+        entry = _row_to_legacy_shape(row)
+        text = row.get("free_form_text")
+        if include_text and isinstance(text, str):
+            entry["freeFormText"] = text[:16000]
+        result.append(entry)
+    return result
 
 
-def _read_reflections(supa, uid: str) -> List[Dict[str, Any]]:
-    """Their 50 newest entries. Raises when the read fails."""
+def _read_reflections(supa, uid: str, limit: int = 50) -> List[Dict[str, Any]]:
+    """Their newest entries. Raises when the read fails."""
     res = (
         supa.table("reflections")
         .select(
@@ -437,7 +458,7 @@ def _read_reflections(supa, uid: str) -> List[Dict[str, Any]]:
         )
         .eq("user_id", uid)
         .order("created_at", desc=True)
-        .limit(50)
+        .limit(limit)
         .execute()
     )
     return res.data or []

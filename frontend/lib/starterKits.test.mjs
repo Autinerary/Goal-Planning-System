@@ -2,15 +2,15 @@
 //   node --experimental-strip-types lib/starterKits.test.mjs
 import assert from 'node:assert/strict'
 import { STARTER_KITS, starterKit, kitDate, KIT_AUDIENCES } from './starterKits.ts'
-import { orderForAnswers, REFINE_QUESTIONS, refineQuestionsFor, PATHWAY_ITEM_IDS, suggestedStart, START_GOALS } from './startHere.ts'
+import { kitOrder, offerTmu, orderForAnswers, REFINE_QUESTIONS, refineQuestionsFor, PATHWAY_ITEM_IDS, suggestedStart, START_GOALS } from './startHere.ts'
 
-assert.deepEqual(STARTER_KITS.map((k) => k.id), ['assessment', 'school'])
+assert.deepEqual(STARTER_KITS.map((k) => k.id), ['assessment', 'school', 'tmu'])
 for (const kit of STARTER_KITS) {
   assert.ok(kit.steps.length >= 5, kit.id)
-  assert.ok(kit.places.length >= 2, kit.id)
+  if (kit.id !== 'tmu') assert.ok(kit.places.length >= 2, kit.id)
   // Every kit names where its facts come from: official pages only.
   assert.ok(kit.sources.length >= 2, kit.id)
-  for (const src of kit.sources) assert.match(src.href, /^https:\/\/(www\.ontario\.ca|accessoap\.ca)\//, src.href)
+  for (const src of kit.sources) assert.match(src.href, kit.id === 'tmu' ? /^https:\/\/www\.torontomu\.ca\// : /^https:\/\/(www\.ontario\.ca|accessoap\.ca)\//, src.href)
   for (const step of kit.steps) if (step.link) assert.match(step.link.href, /^https:\/\//, step.link.href)
   assert.match(kit.checked, /^\d{4}-\d{2}-\d{2}$/)
   // "Reviewed by" appears only once a real person has reviewed it.
@@ -19,6 +19,19 @@ for (const kit of STARTER_KITS) {
     assert.doesNotMatch(text, /\bbarriers?\b/i, 'The app says norms, never barrier')
   }
 }
+const campus = starterKit('tmu')
+const { template, optionalLine, support } = campus.inquiry
+assert.match(campus.steps[0].title, /Draft/)
+for (const need of [/assignments/, /afford/, /while I wait/, /online/, /afternoon/]) assert.match(template, need)
+assert.doesNotMatch(template, /Black|ADHD|diagnos/i)
+assert.match(optionalLine, /Black students/)
+assert.match(campus.steps[3].body, /not guaranteed/)
+for (const link of [support, ...campus.steps.flatMap(step => step.link || [])]) assert.ok(campus.sources.some(s => s.href === link.href))
+assert.deepEqual(kitOrder(STARTER_KITS.map(k => k.id), 'school_work', { age: '6to12' }), ['school', 'assessment'])
+assert.equal(offerTmu('self', 'school_work', {}), true)
+assert.equal(offerTmu('self', 'school_work', { where: 'outside' }), false)
+assert.equal(offerTmu('child', 'services', { age: 'under6' }), false)
+assert.equal(offerTmu('self', 'urgent', {}), false)
 assert.equal(starterKit('school').title, 'Support at school and an IEP in Ontario')
 assert.equal(starterKit('nope'), undefined)
 assert.equal(kitDate('2026-10-12'), '12 October 2026')

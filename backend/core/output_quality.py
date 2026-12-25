@@ -10,6 +10,10 @@ from __future__ import annotations
 
 import re
 from typing import Any, Dict, List, Tuple
+from uuid import uuid4
+
+# The Calendar appends ~YYYY-MM-DD to a moved occurrence (120 characters total).
+_MAX_TASK_ID = 120 - len('~YYYY-MM-DD')
 
 _BAD_PHRASES = (
     "as an ai",
@@ -43,9 +47,11 @@ def _fallback_for_goal(raw_goal: str, goal_index: int) -> List[Dict[str, Any]]:
     """Stable template milestones for ONE goal (keeps its real raceId/index)."""
     goal = _clean_text(raw_goal, minimum=2, maximum=160) or "General wellbeing"
     milestones: List[Dict[str, Any]] = []
+    # The wording can repeat across plans. The saved completion must not.
+    generation = uuid4().hex
     for stage_index, (name, description) in enumerate(_FALLBACK_STAGES):
         milestones.append({
-            "id": f"milestone_quality_{goal_index}_{stage_index}",
+            "id": f"milestone_quality_{goal_index}_{stage_index}_p{generation}",
             "raceId": f"race_{goal_index}",
             "name": name,
             "description": f"{description} Goal: {goal}",
@@ -80,8 +86,11 @@ def _fallback_tasks(milestones: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     tasks: List[Dict[str, Any]] = []
     for milestone in milestones:
         milestone_id = milestone["id"]
+        task_id = f"task_{milestone_id}_quality"
+        if len(task_id) > _MAX_TASK_ID or not re.search(r"_p[0-9a-f]{32}$", milestone_id):
+            task_id = f"task_quality_{uuid4().hex}"
         tasks.append({
-            "id": f"task_{milestone_id}_quality",
+            "id": task_id,
             "milestoneId": milestone_id,
             "name": f"Start: {milestone['name']}",
             "description": "Choose one action that can be completed in the next 20 minutes.",
@@ -110,7 +119,7 @@ def ensure_generation_quality(
     # empty races.
     seen_names_by_race: Dict[str, set] = {}
 
-    for index, raw in enumerate(raw_milestones if isinstance(raw_milestones, list) else []):
+    for raw in raw_milestones if isinstance(raw_milestones, list) else []:
         if not isinstance(raw, dict):
             continue
         name = _clean_text(raw.get("name"), minimum=3, maximum=100)
@@ -118,9 +127,9 @@ def ensure_generation_quality(
         seen_names = seen_names_by_race.setdefault(race_key, set())
         if not name or name.lower() in seen_names:
             continue
-        milestone_id = _clean_text(raw.get("id"), minimum=3, maximum=120) or f"milestone_repaired_{index}"
-        if milestone_id in seen_ids:
-            milestone_id = f"{milestone_id}_{index}"
+        milestone_id = _clean_text(raw.get("id"), minimum=3, maximum=121)
+        if not milestone_id or len(milestone_id) > 120 or milestone_id in seen_ids:
+            milestone_id = f"milestone_repaired_p{uuid4().hex}"
         description = _clean_text(raw.get("description"), minimum=12, maximum=500)
         if not description:
             description = f"Take a concrete, manageable step toward {name}."
@@ -164,16 +173,21 @@ def ensure_generation_quality(
     milestone_ids = {milestone["id"] for milestone in milestones}
     raw_tasks = source.get("tasks")
     tasks: List[Dict[str, Any]] = []
-    for index, raw in enumerate(raw_tasks if isinstance(raw_tasks, list) else []):
+    task_ids = set()
+    for raw in raw_tasks if isinstance(raw_tasks, list) else []:
         if not isinstance(raw, dict) or raw.get("milestoneId") not in milestone_ids:
             continue
         name = _clean_text(raw.get("name"), minimum=3, maximum=140)
         if not name:
             continue
         description = _clean_text(raw.get("description"), minimum=8, maximum=500)
+        task_id = _clean_text(raw.get("id"), minimum=3, maximum=_MAX_TASK_ID + 1)
+        if not task_id or len(task_id) > _MAX_TASK_ID or task_id in task_ids:
+            task_id = f"task_repaired_{uuid4().hex}"
+        task_ids.add(task_id)
         repaired = dict(raw)
         repaired.update({
-            "id": _clean_text(raw.get("id"), minimum=3, maximum=160) or f"task_repaired_{index}",
+            "id": task_id,
             "name": name,
             "description": description or f"Complete one clear step for {name}.",
         })

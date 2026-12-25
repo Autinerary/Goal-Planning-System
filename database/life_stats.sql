@@ -31,12 +31,12 @@ create index if not exists life_stats_checkins_user_date_desc
 create table if not exists public.life_stats_snapshots (
   user_id         uuid        not null references auth.users(id) on delete cascade,
   snapshot_date   date        not null default current_date,
-  mentality       smallint    not null check (mentality between 0 and 100),
-  happiness       smallint    not null check (happiness between 0 and 100),
+  mentality       smallint    check (mentality between 0 and 100), -- historical only
+  happiness       smallint    check (happiness between 0 and 100), -- explicit check-ins only
   focus           smallint    not null check (focus     between 0 and 100),
   energy          smallint    not null check (energy    between 0 and 100),
   -- Source of the happiness number: 'checkin' = user-reported, 'inferred' = derived.
-  happiness_source text not null default 'inferred'
+  happiness_source text
     check (happiness_source in ('checkin', 'inferred')),
   computed_at     timestamptz not null default now(),
   primary key (user_id, snapshot_date)

@@ -12,9 +12,9 @@ export function generateMetadata({ params }: { params: { id: string } }): Metada
   return kit ? { title: `${kit.title} · Autinerary`, description: kit.summary } : {}
 }
 
-/** /kits/assessment and /kits/school: one starter kit for parents (lib/starterKits.ts). */
+/** Reset local draft state on a change of kit. */
 export default function KitPage({ params }: { params: { id: string } }) {
   const kit = starterKit(params.id)
   if (!kit) notFound()
-  return <KitView kit={kit} />
+  return <KitView key={kit.id} kit={kit} />
 }

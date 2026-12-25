@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Clock, Compass, Star } from 'lucide-react'
-import { costLabel, costRank, type PlanTool } from '@/lib/milestoneTools'
+import { priceLabel, costRank, verifiedRating as rating, type PlanTool } from '@/lib/milestoneTools'
 import { CrewButton, useCrew } from '../crew/Crew'
 import AgentInsightsBanner from '../components/AgentInsightsBanner'
 import { useAgentPath } from '../context/AgentPathContext'
@@ -13,7 +13,6 @@ import LifeAreasNote from '../components/LifeAreasNote'
 const sorts = { cost: 'Free first', rating: 'Highest rated', reviews: 'Most reviewed', name: 'Name' }
 type Sort = keyof typeof sorts
 const reviews = (tool: PlanTool) => Number.isSafeInteger(tool.reviews) && tool.reviews! > 0 ? tool.reviews! : 0
-const rating = (tool: PlanTool) => reviews(tool) && typeof tool.rating === 'number' && tool.rating > 0 && tool.rating <= 5 ? tool.rating : null
 
 // Apply the same free-first ordering to manually added tools too. Never
 // mutate the saved list or change which resource Scout is discussing.
@@ -32,8 +31,8 @@ function Choice({ tool }: { tool: PlanTool }) {
     <h3 className="text-lg font-bold" data-no-i18n="true">{tool.name}</h3>
     {tool.description && <p className="mt-1 max-w-prose text-slate-700" data-no-i18n="true">{tool.description}</p>}
     <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-700">
-      <strong>{costLabel(tool) ?? 'Cost not listed'}</strong>
-      {score === null ? <span>Not yet rated</span> : <span className="flex items-center gap-1">
+      <strong>{priceLabel(tool)}</strong>
+      {score === null ? <span>No rating listed</span> : <span className="flex items-center gap-1">
         <Star size={16} aria-hidden="true" /> {score.toFixed(1)} out of 5 · {reviews(tool).toLocaleString()} {reviews(tool) === 1 ? 'review' : 'reviews'}
       </span>}
       {tool.estimatedTime != null && Number.isFinite(tool.estimatedTime) && tool.estimatedTime > 0 &&

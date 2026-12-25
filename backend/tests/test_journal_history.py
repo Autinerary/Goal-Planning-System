@@ -47,15 +47,32 @@ class DB:
         return Query(self.rows, self.fail)
 
 
-def history(db, caller=USER):
+def history(db, caller=USER, latest=False, include_text=False):
     app = FastAPI()
     app.include_router(reflections.router, prefix="/api/reflections")
     app.dependency_overrides[auth_guard.current_user_id] = lambda: caller
     with patch.object(reflections, "get_supabase", lambda: db):
-        return TestClient(app).get(f"/api/reflections/user/{USER}")
+        return TestClient(app).get(f"/api/reflections/user/{USER}", params={"latest_only": latest, "include_text": include_text})
 
 
 class HistoryTests(unittest.TestCase):
+    def test_only_owner_can_opt_in_to_longer_text_for_local_review(self):
+        text = 'x' * 150 + ' Mornings are hard.' + 'y' * 16000
+        db = DB([{'id': 'latest', 'free_form_text': text}, {'id': 'old'}])
+        self.assertNotIn('freeFormText', history(db).json()[0])
+        result = history(db, latest=True, include_text=True).json()
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]['freeFormText'], text[:16000])
+        self.assertEqual(len(result[0]['summary']), 140)
+        with patch.object(reflections, 'require_self_or_guardian', return_value=None):
+            self.assertNotIn('freeFormText', history(db, caller='guardian', include_text=True).json()[0])
+
+    def test_latest_entry_is_still_scoped(self):
+        db = DB([{"id": "newest"}, {"id": "previous"}])
+        self.assertEqual([r["id"] for r in history(db, latest=True).json()], ["newest"])
+        self.assertEqual(history(db, caller="other", latest=True).status_code, 404)
+        self.assertEqual(len(history(db).json()), 2)
+
     def test_no_entries_is_an_empty_journal(self):
         response = history(DB())
         self.assertEqual((response.status_code, response.json()), (200, []))

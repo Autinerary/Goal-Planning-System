@@ -15,6 +15,7 @@ Start here:
 - [docs/debugging.md](docs/debugging.md): Problems the team has hit (deploys, cron jobs, database grants, email, search) and how to tell.
 - [docs/pitch-facts.md](docs/pitch-facts.md): Numbers (each with a date) and what makes Autinerary different, for pitches and partners.
 - [docs/product-portfolio.md](docs/product-portfolio.md): Every Autinerary product in one page (the app, ResourceHub, Tidbits, the shop, Hare World, Resource Accounts, emails): what it is, who it's for, what works, what is off.
+- [docs/student-path-pilot-2026-12.md](docs/student-path-pilot-2026-12.md): TMU accommodations guide, pending paid student review and proposed 10-versus-10 pilot. No study results.
 
 The October 2026 planning note, round by round:
 
@@ -39,6 +40,7 @@ How we write, design and run things:
 
 - [docs/voice.md](docs/voice.md): How Autinerary talks: nine rules, with before-and-after examples.
 - [docs/design-guide.md](docs/design-guide.md): How things look.
+- [setup/RUNBOOK.md](setup/RUNBOOK.md): Review database changes, configure the two apps and verify assistant availability and alerts.
 - [docs/release-checks.md](docs/release-checks.md), [docs/data-residency.md](docs/data-residency.md), [docs/admin-role.md](docs/admin-role.md): Releasing, where data lives, and the admin role.
 
 Riipen Labs students' feedback, round by round: [docs/groups-8-14.md](docs/groups-8-14.md), [docs/groups-15-19.md](docs/groups-15-19.md), [docs/groups-20-24.md](docs/groups-20-24.md), [docs/groups-25-30.md](docs/groups-25-30.md), [docs/groups-31-33.md](docs/groups-31-33.md), [docs/groups-34-36.md](docs/groups-34-36.md), and [docs/cohort-report-2026-09.md](docs/cohort-report-2026-09.md).

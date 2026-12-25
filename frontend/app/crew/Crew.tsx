@@ -3,20 +3,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import type { AgentKey } from '@/lib/agentInsights'
+import { useCalendarCompletions } from '@/lib/calendarHistory'
 import { portrait, team } from '@/lib/island/team.js'
-import { earned, islandPlan, type Goal, type IslandStep } from '@/lib/islandPlan'
+import { earned, gardenTasks, islandPlan, type Goal, type IslandStep } from '@/lib/islandPlan'
 import { noAiOn } from '@/lib/noAi'
 import { isPaused } from '@/lib/pause'
 import { PERSONAL_CLEARED_EVENT } from '@/lib/personalData'
 import { computeEnergy } from '@/lib/preferences'
-import { PROGRESS_CHANGED, readCompletedMilestoneIds } from '@/lib/raceProgress'
-import { planTaskLists } from '@/lib/taskDay'
+import { PROGRESS_CHANGED, readCompletedMilestoneIds, type ProgressChange } from '@/lib/raceProgress'
+import { planTaskLists, savedPlanTasks } from '@/lib/taskDay'
 import { useAgentPath } from '../context/AgentPathContext'
 import { useAuth } from '../context/AuthContext'
 import { AI_SETTING_SAVED, usePreferences } from '../context/usePreferences'
 import { useLifeAreasRevealed } from '../components/LifeAreasNote'
 
-export type Action = 'schedule' | 'agenda' | 'journal' | 'notes' | 'change' | 'finish' | 'undo' | 'tools' | 'path' | 'goal' | 'approach' | 'tasks'
+export type Action = 'schedule' | 'agenda' | 'journal' | 'notes' | 'observe' | 'change' | 'finish' | 'undo' | 'tools' | 'path' | 'goal' | 'approach' | 'tasks'
 type Visit = { agent: AgentKey; action?: Action; stepId?: string; serial: number }
 export type Crew = {
   userId: string; scope: string; available: boolean; manual: boolean; paused: boolean; plain: boolean
@@ -24,6 +25,8 @@ export type Crew = {
   visit: Visit | null; open: (agent: AgentKey, action?: Action, stepId?: string) => void; close: () => void
   goals: Goal[]; goal?: Goal; step?: IslandStep; select: (goal: Goal, step?: IslandStep) => void
   tasks: ReturnType<typeof planTaskLists>['week']
+  weekly: ReturnType<typeof usePreferences>['weekly']; confirmTask: ReturnType<typeof usePreferences>['confirmTask']
+  garden: { tasks: number | null; failed: boolean; retry: () => void }
   plan: ReturnType<typeof islandPlan>; reveal: () => void
   done: Set<string> | null; progressError: boolean; retry: () => void; progress: ReturnType<typeof earned>
 }
@@ -69,33 +72,43 @@ export function useProgressRevision() {
   return revision
 }
 
-function useProgress(scope: string, enabled: boolean) {
+function useProgress(owner: string, scope: string, enabled: boolean) {
   const [snapshot, setSnapshot] = useState<{ scope: string; ids: Set<string> | null; failed: boolean }>()
   const epoch = useRef(0)
   const load = useCallback(async () => {
     if (!enabled) return
     const run = ++epoch.current
     try {
-      const ids = await readCompletedMilestoneIds()
+      const ids = await readCompletedMilestoneIds(owner)
       if (run === epoch.current) setSnapshot({ scope, ids, failed: false })
     } catch {
       if (run === epoch.current) setSnapshot(last => ({ scope, ids: last?.scope === scope ? last.ids : null, failed: true }))
     }
-  }, [scope, enabled])
+  }, [owner, scope, enabled])
   useEffect(() => {
     if (!enabled) { setSnapshot(undefined); return }
     const visible = () => { if (!document.hidden) void load() }
+    const changed = (event: Event) => {
+      const value = (event as CustomEvent<ProgressChange>).detail
+      if (value?.owner === owner) setSnapshot(last => {
+        if (last?.scope !== scope || !last.ids) return last
+        const ids = new Set(last.ids)
+        if (value.done) ids.add(value.id); else ids.delete(value.id)
+        return { ...last, ids }
+      })
+      void load()
+    }
     void load()
     window.addEventListener('focus', visible)
-    window.addEventListener(PROGRESS_CHANGED, load)
+    window.addEventListener(PROGRESS_CHANGED, changed)
     document.addEventListener('visibilitychange', visible)
     return () => {
       epoch.current += 1
       window.removeEventListener('focus', visible)
-      window.removeEventListener(PROGRESS_CHANGED, load)
+      window.removeEventListener(PROGRESS_CHANGED, changed)
       document.removeEventListener('visibilitychange', visible)
     }
-  }, [enabled, load])
+  }, [enabled, owner, scope, load])
   const current = snapshot?.scope === scope ? snapshot : null
   return { done: current?.ids ?? null, progressError: !!current?.failed, retry: load }
 }
@@ -111,7 +124,7 @@ export function CrewProvider({ children }: { children: ReactNode }) {
   const userId = supabaseUser?.id || ''
   const [generation, reset] = useState(0)
   const [attempt, recheck] = useState(0)
-  const { prefs, synced, chatAllowed } = usePreferences(`${userId}:${generation}:${attempt}`)
+  const { prefs, synced, chatAllowed, weekly, weeklyFailed, retryWeekly, confirmTask } = usePreferences(`${userId}:${generation}:${attempt}`, userId)
   const manual = noAiOn(prefs) || chatAllowed !== true
   // Retrying a failed settings read keeps the chosen station, but never
   // carries turns or drafts across a change in chat permission.
@@ -136,8 +149,13 @@ export function CrewProvider({ children }: { children: ReactNode }) {
     setPick(p => p?.scope === station ? p : undefined)
   }, [station, pathname])
 
-  const state = useProgress(scope, available && !!payload && (pathname === '/path' || pathname === '/assistant' || pathname === '/recommend-choices' || !!visit))
+  const state = useProgress(userId, station, available && !!payload && (pathname === '/path' || pathname === '/assistant' || pathname === '/recommend-choices' || !!visit))
   const plan = useMemo(() => islandPlan(payload, state.done ?? undefined, revealed), [payload, state.done, revealed])
+  const calendar = useCalendarCompletions(userId, available && !!payload && (pathname === '/path' || pathname === '/races' || pathname === '/assistant'))
+  const known = useMemo(() => savedPlanTasks(payload?.schedule || calendarOptimization?.schedule, pathPlanning?.tasks ?? payload?.tasks,
+    calendarOptimization?.scenarios, plan.steps), [payload, calendarOptimization, pathPlanning, plan.steps])
+  const garden = { tasks: gardenTasks(known, weekly, calendar.ids), failed: calendar.failed || weeklyFailed,
+    retry: () => { calendar.retry(); if (weeklyFailed) retryWeekly() } }
   const { goals } = plan
   const chosen = pick?.scope === station ? pick : undefined
   // A step selected on Races can belong to an area still hidden until the
@@ -161,7 +179,7 @@ export function CrewProvider({ children }: { children: ReactNode }) {
   }
   return <Context.Provider value={{ userId, scope, available, manual, paused: isPaused(prefs), plain: computeEnergy(prefs) === 0,
     settingsUnknown: synced && chatAllowed === null, checkSettings: () => recheck(n => n + 1),
-    goals, goal, step, tasks, plan, reveal, progress, ...state, visit, open, select, close: () => show(null) }}>
+    goals, goal, step, tasks, weekly, confirmTask, garden, plan, reveal, progress, ...state, visit, open, select, close: () => show(null) }}>
     {children}
   </Context.Provider>
 }

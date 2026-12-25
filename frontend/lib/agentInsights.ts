@@ -19,7 +19,10 @@ export const CONFIDENCE_HIDDEN: ReadonlySet<AgentKey> = new Set<AgentKey>(['cale
 
 export function insightMessage(agent: AgentKey, slice: any): string | null {
   if (!slice) return null
-  if (typeof slice.explanation === 'string' && slice.explanation.trim()) return slice.explanation
+  if (typeof slice.explanation === 'string' && slice.explanation.trim()) {
+    // Older plans counted profile labels, not how many needs a step met.
+    return slice.explanation.replace(/,?\s*considering \d+ barrier types?\.?$/i, '').trim() || null
+  }
   if (typeof slice.summary === 'string' && slice.summary.trim()) return slice.summary
   if (typeof slice.insight === 'string' && slice.insight.trim()) return slice.insight
   if (Array.isArray(slice.patterns) && slice.patterns.length) {

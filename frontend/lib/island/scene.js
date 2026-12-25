@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {clamp,vec} from './kit.js'
+import {Kit,clamp,vec} from './kit.js'
+import {gardenBeds} from './garden.js'
 import {coast,grassY,home,hill,plaza,cape,meadow,eastBridge} from './coast.js'
 import {landmarks,hare} from './landmarks.js'
 import {Footpaths} from './walking.js'
@@ -56,6 +57,25 @@ function setSun(scene,renderer) {
   renderer.shadowMap.needsUpdate=true
 }
 
+// Low, non-blocking flowers in front of the library, off the route and
+// outside the robot stations. Bake once; the normal scene traversal disposes them.
+function plantGarden(scene) {
+  return gardenBeds(0).map((_,i)=>{
+    const k=new Kit()
+    k.beam([0,0,0],[0,.41,0],.033,'#528c76')
+    k.rock(-.094,.15,0,.14,.057,.06,'#71a870',0,-.45)
+    for(let n=0;n<6;n++) {
+      const a=n*Math.PI/3
+      k.rock(.165*Math.sin(a),.41+.125*Math.cos(a),-.102*Math.cos(a),.119,.105,.098,'#ffffff')
+    }
+    k.ball(0,.46,.055,.113,.107,.11,'#ffec8e')
+    const flower=k.bake(`Garden bed ${i+1}`,{cast:false})
+    flower.position.set(-10.52+(i%3)*.67,grassY+.02,4.12-Math.floor(i/3)*.55)
+    scene.add(flower)
+    return flower
+  })
+}
+
 export class Cove {
   scene = new T.Scene()
   camera = new T.PerspectiveCamera(48,1,.085,540)
@@ -108,10 +128,20 @@ export class Cove {
     this.fit=frameView(area)
     this.schedule()
   }
-  update({answers,paused,company,hasPlan=true},visible,changes=true) {
+  update({answers,paused,company,hasPlan=true,blooms=0},visible,changes=true) {
     this.visible=visible
     if(!visible || paused) this.stop()
     this.paused=paused
+    if(blooms>0 && !this.garden) this.garden=plantGarden(this.scene)
+    if(this.garden && this.blooms!==blooms) {
+      gardenBeds(blooms).forEach((bed,i)=>{
+        const flower=this.garden[i]
+        flower.visible=bed.visible
+        flower.scale.y=bed.height
+        flower.material.color.set(bed.colour)
+      })
+      this.blooms=blooms
+    }
     const wasConnected=!!this.saved.route
     this.paths.setCrossing(!!answers.route)
     if (wasConnected && !answers.route) {

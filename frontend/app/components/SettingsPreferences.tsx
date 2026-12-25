@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useState } from 'react'
-import { Languages, Layers, Palette, Maximize, MoveHorizontal, Check, Mail, Square, Flower2, Zap, PartyPopper, type LucideIcon } from 'lucide-react'
+import { Languages, Layers, Palette, Maximize, Check, Mail, Square, Flower2, Zap, PartyPopper, type LucideIcon } from 'lucide-react'
 import { usePreferences } from '../context/usePreferences'
 import { useTranslation } from '../context/LanguageContext'
 import { LANGUAGES, type LanguageCode } from '@/lib/i18n'
@@ -266,31 +266,6 @@ export default function SettingsPreferences() {
             </button>
             )
           })}
-        </div>
-      </section>
-
-      {/* ── Placement & size ───────────────────────────────────── */}
-      <section className="mb-8">
-        <label className="flex items-center gap-2 font-semibold text-slate-800 mb-1">
-          <MoveHorizontal className="w-4 h-4 text-cyan-600" /> Where things sit
-        </label>
-        <p className="text-xs text-slate-500 mb-2">Move the Races pinwheel to whichever side suits you.</p>
-        <div className="grid grid-cols-2 gap-3">
-          {(['left', 'right'] as const).map((side) => (
-            <button
-              key={side}
-              onClick={() => update({ layout: { ...prefs.layout, pinwheelSide: side } })}
-              aria-pressed={prefs.layout.pinwheelSide === side}
-              data-info={`Puts the Races pinwheel on the ${side} of the screen.`}
-              className={`px-4 py-3 rounded-xl border-2 text-sm font-semibold capitalize transition-all ${
-                prefs.layout.pinwheelSide === side
-                  ? 'border-cyan-500 bg-cyan-50 text-cyan-700'
-                  : 'border-slate-200 text-slate-700 hover:border-slate-300'
-              }`}
-            >
-              Pinwheel on the {side}
-            </button>
-          ))}
         </div>
       </section>
 

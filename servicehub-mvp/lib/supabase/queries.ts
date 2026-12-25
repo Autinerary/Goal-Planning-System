@@ -7,6 +7,7 @@ import { conditionStems } from '@/lib/search/conditions'
 import { SHORT_WAITS } from '@/lib/waits'
 import { sharedCache, cacheKey } from '@/lib/cache/shared'
 import { searchWords, cleanTerm, inNameDescriptionOrCategory, orIlikeValue } from '@/lib/search/words'
+import { combinedFilter, matchesSupport, supportGroups, supportNeeds, type Need } from '@/lib/search/support'
 import { weightFor, RELATIONSHIP_ORDER, type Relationship } from '@/lib/trust/relationship'
 import { teamStates, type TeamState } from '@/lib/team'
 import { createAdminClient } from './admin'
@@ -957,6 +958,7 @@ export async function updateModerationStatus(
 
 export interface SearchFilters {
   query?: string // Text search
+  support?: Need[] // required together, even if the sentence parser dropped words
   /**
    * Text as groups of words, each group required, any word in a group enough
    * (lib/search/understand.ts: "swimming" is swim, pool or aquatic). Used
@@ -1132,9 +1134,13 @@ const MAX_MATCHES = 20000
 
 type Page = PromiseLike<{ data: any[] | null; error: unknown; count?: number | null }>
 
-async function readAll(page: (from: number, to: number, withCount: boolean) => Page): Promise<any[]> {
+async function readAll(page: (from: number, to: number, withCount: boolean) => Page, requireComplete = false): Promise<any[]> {
   const first = await page(0, PAGE_ROWS - 1, true)
   if (first.error) throw first.error
+  if (requireComplete && (!Array.isArray(first.data) || typeof first.count !== 'number' || !Number.isSafeInteger(first.count) ||
+      first.count > MAX_MATCHES || first.data.length !== Math.min(first.count, PAGE_ROWS))) {
+    throw new Error('Incomplete search candidates')
+  }
   const rows = [...(first.data || [])]
   const total = Math.min(first.count ?? rows.length, MAX_MATCHES)
   if (rows.length >= total) return rows
@@ -1144,6 +1150,9 @@ async function readAll(page: (from: number, to: number, withCount: boolean) => P
   }
   for (const next of await Promise.all(rest)) {
     if (next.error) throw next.error
+    if (requireComplete && (!Array.isArray(next.data) || next.data.length !== Math.min(total - rows.length, PAGE_ROWS))) {
+      throw new Error('Incomplete search candidates')
+    }
     rows.push(...(next.data || []))
   }
   return rows
@@ -1484,11 +1493,20 @@ export async function searchResources(
   nearCount?: number
 }> {
   const offset = (page - 1) * pageSize
+  const support = filters.support?.length ? filters.support : supportNeeds(filters.query, filters.conditions)
+  if (support.length) {
+    filters = {
+      ...filters, support,
+      conditions: filters.conditions?.filter(id => !combinedFilter(id)),
+      groups: [...supportGroups(support), ...(filters.groups || [])],
+    }
+  }
   const { userLocation, maxDistance, ...shared } = filters
   const words = searchWords(filters.query)
 
-  // In the database, a page at a time, once STEP 77 is applied.
-  const fromDatabase = await searchPage(filters, sort, page, pageSize)
+  // The ordinary RPC uses substring matches and an any-word retry. For
+  // support searches use the existing light-row reader and verify each hit.
+  const fromDatabase = support.length ? null : await searchPage(filters, sort, page, pageSize)
   if (fromDatabase) return fromDatabase
 
   // Which venues match, with their ratings, is the same for everyone with the
@@ -1496,8 +1514,9 @@ export async function searchResources(
   // Only distance depends on the person, and it is added after.
   let matched: SearchResult[]
   try {
-    matched = await matchCache(cacheKey(shared), () => matchResources(shared))
+    matched = support.length ? await matchResources(shared) : await matchCache(cacheKey(shared), () => matchResources(shared))
   } catch (error) {
+    if (support.length) throw new Error('Support search unavailable')
     console.error('Error searching resources:', error)
     return { results: [], total: 0, page, pageSize }
   }
@@ -1509,17 +1528,16 @@ export async function searchResources(
       .map((resource) => {
         const location = resource.location as Location | null
         const distance =
-          location?.lat && location?.lng
+          typeof location?.lat === 'number' && Math.abs(location.lat) <= 90 &&
+          typeof location.lng === 'number' && Math.abs(location.lng) <= 180
             ? calculateDistance(userLocation.lat, userLocation.lng, location.lat, location.lng)
             : undefined
         return { ...resource, distance }
       })
       .filter((resource) => {
         // Filter by max distance if specified
-        if (maxDistance && resource.distance !== undefined) {
-          return resource.distance <= maxDistance
-        }
-        return true
+        if (!maxDistance) return true
+        return resource.distance === undefined ? !support.length : resource.distance <= maxDistance
       })
   }
 
@@ -1612,8 +1630,10 @@ export async function searchResources(
   try {
     full = await fullRows(pageRows.map((r) => r.id))
   } catch (error) {
+    if (support.length) throw new Error('Support listings unavailable')
     console.error('Error loading resources for the page:', error)
   }
+  if (support.length && pageRows.some(r => full[r.id]?.id !== r.id)) throw new Error('Incomplete support listings')
   const paginatedResults = pageRows.map((r) => ({ ...(full[r.id] || {}), ...r }) as SearchResult)
 
   return {
@@ -1713,8 +1733,10 @@ async function matchResources(filters: SharedSearchFilters): Promise<SearchResul
     : []
 
   let rows = await queryMatches(filters, groups, allowed, condKeys, condIds)
+  const required = filters.support
+  if (required?.length) rows = rows.filter(row => matchesSupport(row, required, filters.costType))
   // Nothing has every word: show venues with any of them, most words first.
-  if (rows.length === 0 && !filters.groups?.length && words.length > 1) {
+  else if (rows.length === 0 && !filters.groups?.length && words.length > 1) {
     rows = await queryMatches(filters, [words, ...extraGroups(filters)], allowed, condKeys, condIds)
   }
 
@@ -1760,7 +1782,7 @@ async function queryMatches(
   const base = (withCount: boolean) => {
     let query = supabase
       .from('resources')
-      .select(MATCH_COLUMNS, withCount ? { count: 'exact' } : undefined)
+      .select(filters.support?.length ? `${MATCH_COLUMNS}, cost_type, cost_source` : MATCH_COLUMNS, withCount ? { count: 'exact' } : undefined)
       .eq('status', filters.status || 'approved')
 
     // Text: every group somewhere in the name, description or category; a
@@ -1801,7 +1823,9 @@ async function queryMatches(
     for (const group of filters.tagGroups || []) {
       if (group.length > 0) query = query.overlaps('tags', group)
     }
-    if (filters.costType) query = query.eq('cost_type', filters.costType)
+    // For support searches a listed amount can override the category label.
+    // Check both fields together in matchesSupport, before sorting and paging.
+    if (filters.costType && !filters.support?.length) query = query.eq('cost_type', filters.costType)
     if (filters.delivery) query = query.in('delivery', [filters.delivery, 'both'])
     if (filters.startedAfter) query = query.gte('created_at', filters.startedAfter)
 
@@ -1852,7 +1876,11 @@ async function queryMatches(
           if (variant.keys && variant.keys.length > 0) query = query.or(inNameDescriptionOrCategory(variant.keys))
           if (variant.ids) query = query.in('id', variant.ids)
           return query.order('id').range(from, to)
-        })
+        }, Boolean(filters.support?.length))
+        if (filters.support?.length && (rows.some(row => typeof row?.id !== 'string' || !row.id.trim() ||
+            typeof row.name !== 'string' || !row.name.trim()) || new Set(rows.map(row => row.id)).size !== rows.length)) {
+          throw new Error('Invalid search candidates')
+        }
         for (const row of rows) found.set(row.id, row)
       })
     )
@@ -1898,7 +1926,7 @@ export async function getResourceCategories(): Promise<string[]> {
  * Get search suggestions based on common queries
  */
 export async function getSearchSuggestions(query: string, limit: number = 5): Promise<string[]> {
-  if (!query || query.length < 2) return []
+  if (!query || query.length < 2 || supportNeeds(query).length) return []
 
   const supabase = createClient()
   // Escaped and quoted (lib/search/words.ts): a comma, bracket, % or _ in what

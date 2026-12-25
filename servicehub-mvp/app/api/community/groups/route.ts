@@ -21,14 +21,17 @@ export async function GET() {
     data: { user },
   } = await supabase.auth.getUser()
   const { data: groups, error } = await client.from('community_groups').select('id, slug, name, description, member_count').order('sort_order')
-  if (error) return NextResponse.json({ groups: [], open: !step83Missing(error) })
+  if (error) return step83Missing(error) ? NextResponse.json({ groups: [], open: false }) : NextResponse.json({ error: 'Groups unavailable' }, { status: 503 })
   // Your own memberships, read as you (RLS: only your own rows).
-  const { data: mine } = user ? await supabase.from('community_group_members').select('group_id').eq('user_id', user.id) : { data: [] }
-  const joined = new Set(((mine as any[]) ?? []).map((m) => m.group_id))
+  const { data: mine, error: membershipError } = user ? await supabase.from('community_group_members').select('group_id').eq('user_id', user.id) : { data: [], error: null }
+  if (membershipError || !Array.isArray(groups) || !Array.isArray(mine) || mine.some(m => !m?.group_id)) {
+    return NextResponse.json({ error: 'Groups unavailable' }, { status: 503 })
+  }
+  const joined = new Set(mine.map(m => m.group_id))
   return NextResponse.json({
     open: true,
     signedIn: !!user,
-    groups: (groups ?? []).map((g) => ({ slug: g.slug, name: g.name, description: g.description, member_count: g.member_count, joined: joined.has(g.id) })),
+    groups: groups.map(g => ({ slug: g.slug, name: g.name, description: g.description, member_count: g.member_count, joined: joined.has(g.id) })),
   })
 }
 

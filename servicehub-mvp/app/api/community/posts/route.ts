@@ -19,14 +19,16 @@ import {
   getCommunityViewer,
   isPostingBlockedError,
 } from '@/lib/community/client';
-import { isContentNote, missingContentNote } from '@/lib/community/contentNotes';
+import { isContentNote } from '@/lib/community/contentNotes';
+import { missingContentNote, readPostColumns } from '@/lib/community/postColumns';
 import { loadAuthorMap, loadViewerVotes } from '@/lib/community/hydrate';
 import { keptImageUrls } from '@/lib/community/images';
 import { generatePseudonym } from '@/lib/community/pseudonym';
 import { moderateFields, reviewFlag, SLUR_MESSAGE } from '@/lib/community/moderation';
-import { LENGTHS, isLengthType, platformOf, searchWords, step83Missing, wordCount } from '@/lib/community/tidbits';
+import { LENGTHS, isLengthType, platformOf, searchWords, wordCount } from '@/lib/community/tidbits';
 import { checkedItems, dbErrorMessage, loadGroups, rulesAccepted, summarize } from '@/lib/community/tidbitsServer';
 import type { CommunityPostSummary, FeedSort } from '@/types/community';
+import { feedTopics, type TopicTags } from '@/lib/community/discovery';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,8 +41,6 @@ function parseSort(input: string | null): FeedSort {
 
 const BASE_COLUMNS =
   'id, author_id, title, body_markdown, unlocking_moment, what_didnt_work, author_relationships, barrier_tags, category_tags, image_urls, upvotes, downvotes, score, answer_count, view_count, accepted_answer_id, solved_tldr, solved_key_insight, is_locked, last_activity_at, created_at'
-const TIDBIT_COLUMNS =
-  'kind, length_type, status, is_anonymous, group_id, source, external_url, external_platform, external_platform_url, byline, word_count, published_at, bite_count, well_done_count, well_done_sum, item_count'
 
 export async function GET(request: NextRequest) {
   const client = getCommunityServiceClient();
@@ -76,10 +76,11 @@ export async function GET(request: NextRequest) {
   const wantsTidbitFilters = Boolean((kind && kind !== 'all') || length || source || integrated || groupSlug || sort === 'best');
 
   const groups = await loadGroups(client);
+  if (groupSlug && !groups.available) return NextResponse.json({ error: 'Groups unavailable' }, { status: 503 });
   const group = groupSlug ? groups.bySlug.get(groupSlug) : null;
   if (groupSlug && !group) return NextResponse.json({ posts: [], page, page_size: pageSize });
 
-  const build = (columns: string, tidbits: boolean) => {
+  const build = (columns: string, tidbits: boolean, topics?: [number, number]) => {
     let query = client.from('community_posts').select(columns).eq('is_deleted', false);
     if (tidbits) {
       // Drafts are only ever their author's (in "My Tidbits"); an anonymous
@@ -97,8 +98,8 @@ export async function GET(request: NextRequest) {
     }
     // overlaps, not contains: selecting three norms should widen the results
     // (posts matching ANY of them), not demand a post carry all three.
-    if (barriers.length) query = query.overlaps('barrier_tags', barriers);
-    if (categories.length) query = query.overlaps('category_tags', categories);
+    if (!topics && barriers.length) query = query.overlaps('barrier_tags', barriers);
+    if (!topics && categories.length) query = query.overlaps('category_tags', categories);
     if (author) query = query.eq('author_id', author);
     // Every word, in any order (lib/community/tidbits.ts searchWords); the
     // text as typed when it has no word worth searching for.
@@ -111,6 +112,7 @@ export async function GET(request: NextRequest) {
     // whether anyone's answer was accepted.
     if (sort === 'solutions') query = query.not('unlocking_moment', 'is', null);
 
+    if (topics) return query.order('id').range(...topics);
     if (sort === 'top') {
       query = query.order('score', { ascending: false }).order('last_activity_at', { ascending: false });
     } else if (sort === 'best' && tidbits) {
@@ -122,33 +124,29 @@ export async function GET(request: NextRequest) {
     return query;
   };
 
-  let tidbits = true;
-  let { data: rows, error } = (await build(`${BASE_COLUMNS}, content_note, ${TIDBIT_COLUMNS}`, true)) as { data: any[] | null; error: any };
-  if (error && step83Missing(error)) {
-    // Before STEP 83: questions only; a Tidbits filter matches nothing yet.
-    tidbits = false;
-    if (wantsTidbitFilters && kind !== 'question') return NextResponse.json({ posts: [], page, page_size: pageSize, tidbits: false });
-    ({ data: rows, error } = (await build(`${BASE_COLUMNS}, content_note`, false)) as { data: any[] | null; error: any });
+  const allowQuestions = !wantsTidbitFilters || (kind === 'question' && !length && !source && !integrated && !groupSlug && sort !== 'best');
+  const { data: rows, error, columns, tidbits } = await readPostColumns<any[]>(client, BASE_COLUMNS, build, allowQuestions);
+  if (!tidbits && !allowQuestions) {
+    return NextResponse.json({ posts: [], page, page_size: pageSize, tidbits, topics: { norms: [], areas: [] } });
   }
-  if (missingContentNote(error)) ({ data: rows, error } = (await build(BASE_COLUMNS, false)) as { data: any[] | null; error: any });
-  if (error) {
-    console.error('[community] GET /posts failed:', error.message);
-    return NextResponse.json({ error: 'Failed to load posts' }, { status: 500 });
+  if (error || !Array.isArray(rows) || rows.some(r => !r?.id || (tidbits && (r.status !== 'published' || (author && r.is_anonymous !== false))))) {
+    console.error('[community] Posts unavailable');
+    return NextResponse.json({ error: 'Failed to load posts' }, { status: 503 });
   }
 
-  const authorMap = await loadAuthorMap(client, (rows ?? []).map((r) => r.author_id));
-  const votes = await loadViewerVotes(client, viewer?.user_id ?? null, 'post', (rows ?? []).map((r) => r.id));
-  const posts: CommunityPostSummary[] = (rows ?? []).map((r) =>
+  const authorMap = await loadAuthorMap(client, rows.map((r) => r.author_id));
+  const votes = await loadViewerVotes(client, viewer?.user_id ?? null, 'post', rows.map((r) => r.id));
+  const posts: CommunityPostSummary[] = rows.map((r) =>
     summarize(r, authorMap.get(r.author_id), viewer, votes.get(r.id) ?? 0, r.group_id ? groups.byId.get(r.group_id) ?? null : null)
   );
 
   // The Chef's pick (the best-post promotion): the best-rated Tidbit of the
   // last week, with at least three Well-Dones, on the first page.
   let chefs_pick: CommunityPostSummary | null = null;
-  if (tidbits && page === 1 && kind !== 'question' && !q && !author) {
+  if (tidbits && page === 1 && !wantsTidbitFilters && !q && !author && !barriers.length && !categories.length && sort === 'recent') {
     const { data: pick } = await client
       .from('community_posts')
-      .select(`${BASE_COLUMNS}, content_note, ${TIDBIT_COLUMNS}`)
+      .select(columns)
       .eq('is_deleted', false)
       .eq('status', 'published')
       .eq('kind', 'tidbit')
@@ -157,13 +155,16 @@ export async function GET(request: NextRequest) {
       .order('well_done_score', { ascending: false })
       .limit(1);
     const p = (pick as any[] | null)?.[0];
-    if (p) {
+    if (p?.status === 'published' && p.kind === 'tidbit') {
       const pm = await loadAuthorMap(client, [p.author_id]);
       chefs_pick = summarize(p, pm.get(p.author_id), viewer, 0, p.group_id ? groups.byId.get(p.group_id) ?? null : null);
     }
   }
 
-  return NextResponse.json({ posts, page, page_size: pageSize, tidbits, chefs_pick });
+  const topics = page === 1 && !author
+    ? await feedTopics((from, to) => build('barrier_tags, category_tags', tidbits, [from, to]).returns<TopicTags[]>()).catch(() => null)
+    : null;
+  return NextResponse.json({ posts, page, page_size: pageSize, tidbits, chefs_pick, topics });
 }
 
 interface CreatePostBody {

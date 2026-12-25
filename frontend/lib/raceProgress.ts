@@ -18,20 +18,38 @@ export interface ProgressMilestone {
 const norm = (s?: string) => (s || '').trim().toLowerCase()
 
 /** A failed read must not clear the island, or unlock a second completion. */
-export async function readCompletedMilestoneIds(): Promise<Set<string>> {
+export async function readCompletedProgress(expectedOwner?: string) {
   const res = await fetch('/api/me/progress?kind=completed', { cache: 'no-store', credentials: 'include' })
   if (!res.ok) throw new Error('Progress unavailable')
-  const { progress } = await res.json()
-  if (!Array.isArray(progress)) throw new Error('Progress unavailable')
+  const { progress, owner } = await res.json()
+  if (!Array.isArray(progress) || (expectedOwner && owner !== expectedOwner)) throw new Error('Progress unavailable')
   const ids = new Set<string>()
+  const dates: Date[] = []
   for (const row of progress) {
     if (row?.kind !== 'completed' || typeof row.milestone_id !== 'string' || !row.milestone_id) throw new Error('Invalid progress')
+    if (!ids.has(row.milestone_id) && typeof row.completed_at === 'string') {
+      const date = new Date(row.completed_at)
+      if (Number.isFinite(date.getTime())) dates.push(date)
+    }
     ids.add(row.milestone_id)
   }
-  return ids
+  return { ids, dates }
+}
+
+export async function readCompletedMilestoneIds(owner?: string): Promise<Set<string>> {
+  return (await readCompletedProgress(owner)).ids
 }
 
 export const PROGRESS_CHANGED = 'hurtle:progress-changed'
+export type ProgressChange = { owner: string; id: string; done: boolean }
+export function progressSaved(change: ProgressChange) {
+  window.dispatchEvent(new CustomEvent(PROGRESS_CHANGED, { detail: change }))
+}
+
+export function confirmedMilestone(data: any, owner: string, id: string) {
+  return data?.ok === true && data.owner === owner && data.milestone_id === id &&
+    data.kind === 'completed' && typeof data.changed === 'boolean'
+}
 
 /** Legacy callers without an unavailable state. */
 export async function fetchCompletedMilestoneIds(): Promise<Set<string>> {

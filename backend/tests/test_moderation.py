@@ -338,6 +338,31 @@ class AssistantTests(unittest.TestCase):
         response, _, _ = post(said("hi"), replies=(budget.LimitExceeded("requests_per_day", "Limit reached."),))
         self.assertEqual(response.status_code, 429)
 
+    def test_proxy_deadline_accounts_for_cold_start_and_retains_care(self):
+        with self.assertLogs(assistant.log, level="ERROR"):
+            failed, model, _ = post({**said("Plan my day"), "deadline_ms": 1})
+            care, care_model, _ = post({**said("I want to end my life"), "deadline_ms": 1})
+        self.assertEqual(failed.status_code, 503)
+        self.assertEqual(care.json()["reply"], moderation.CARE_REPLY)
+        model.assert_not_awaited()
+        care_model.assert_not_awaited()
+        response, model, _ = post({**said("Plan my day"), "deadline_ms": 4_000_000_000_000})
+        self.assertEqual(response.json()["reply"], "ok")
+        model.assert_awaited_once()
+
+    def test_outage_is_not_an_answer_for_any_speaker(self):
+        for name in ("Explorer", "Architect", "Scout", "Timekeeper", "Observer", "Engineer"):
+            body = {**said("Help me start studying"), "agent": {"name": name}}
+            response, _, _ = post(body, replies=("Start with a question.",))
+            self.assertEqual(response.json()["reply"], "Start with a question.")
+            for failure in (None, "   ", RuntimeError("private provider body")):
+                with self.assertLogs(assistant.log, level="ERROR") as captured:
+                    response, _, _ = post(body, replies=(failure,))
+                self.assertEqual(response.status_code, 503)
+                self.assertNotIn("reply", response.json())
+                self.assertNotIn("private provider body", str(captured.output) + response.text)
+                self.assertNotIn("studying", str(captured.output))
+
     def test_a_reply_that_fails_is_written_again_once(self):
         fakes = Fakes(checker={"60 mg": moderation.Hit(2, "medical_advice")})
         response, model, rows = post(said("my meds aren't working"), fakes=fakes,

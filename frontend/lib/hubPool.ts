@@ -29,7 +29,7 @@ export async function hubPool(admin: SupabaseClient): Promise<{ pool: LocalRow[]
     }
     if ((data || []).length < 1000) break
   }
-  const cols = 'id, name, description, category, tags, cost_type, price, contact_info, is_first_party, location, geo_lat, geo_lng, status, source_url, source_type'
+  const cols = 'id, name, description, category, tags, cost_type, price, contact_info, is_first_party, location, geo_lat, geo_lng, delivery, status, source_url, source_type'
   const { data: checked } = await admin.from('resources').select(cols).eq('status', 'approved').eq('source_type', 'operator').limit(3000)
   const have = new Set((checked || []).map((r: any) => r.id))
   const ratedIds = Array.from(ratings.keys()).filter((id) => !have.has(id))
@@ -50,6 +50,7 @@ export async function hubPool(admin: SupabaseClient): Promise<{ pool: LocalRow[]
     is_first_party: r.is_first_party ?? null,
     contact_info: r.contact_info ?? null,
     location: r.location ?? null,
+    delivery: r.delivery ?? null,
     geo_lat: r.geo_lat ?? null,
     geo_lng: r.geo_lng ?? null,
     status: r.status ?? null,

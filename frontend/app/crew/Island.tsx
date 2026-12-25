@@ -6,7 +6,11 @@ import type { CrewCove } from '@/lib/island/robots.js'
 import { team } from '@/lib/island/team.js'
 import TrailStamp from '../components/brand/TrailStamp'
 import { Roster, type Crew } from './Crew'
+import Garden from './Garden'
 import { islandFrame } from './islandFrame'
+
+const stepsDone = (crew: Crew) => crew.plan.steps.filter(step => crew.done?.has(step.id)).length
+const bloomsFor = (crew: Crew) => stepsDone(crew) + (crew.garden.tasks ?? 0)
 
 function Scene({ crew, unavailable }: { crew: Crew; unavailable: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -19,6 +23,7 @@ function Scene({ crew, unavailable }: { crew: Crew; unavailable: () => void }) {
   const goalId = useRef(crew.goal?.id)
   const featured = team.findIndex(bot => bot.id === crew.visit?.agent)
   const { start, route, question } = crew.progress!.buildings
+  const blooms = bloomsFor(crew)
 
   useEffect(() => { latest.current = crew }, [crew])
   useEffect(() => {
@@ -33,7 +38,7 @@ function Scene({ crew, unavailable }: { crew: Crew; unavailable: () => void }) {
       const [{ CrewCove }, { controls }] = await Promise.all([import('@/lib/island/robots.js'), import('@/lib/island/controls.js')])
       if (signal.aborted) return
       const ui = {
-        embedded: true, hello: hello.current, reduceMotion: () => document.documentElement.dataset.reduceMotion === 'on',
+        embedded: true, hello: hello.current, reduceMotion: () => latest.current.plain || document.documentElement.dataset.reduceMotion === 'on',
         meet: (i: number) => { if (team[i]) latest.current.open(team[i].id) },
         onVisit: (i?: number) => {
           if (i === 1) latest.current.open('calendar_optimization')
@@ -58,7 +63,7 @@ function Scene({ crew, unavailable }: { crew: Crew; unavailable: () => void }) {
       window.addEventListener('hurtle:crew-layout', fit, { signal })
       window.addEventListener('resize', fit, { signal })
       fit()
-      scene.update({ answers: latest.current.progress!.buildings, paused: false, company: false }, true, false)
+      scene.update({ answers: latest.current.progress!.buildings, blooms: bloomsFor(latest.current), paused: false, company: false }, true, false)
       setReady(true)
     }
     void init().catch(fail)
@@ -78,8 +83,8 @@ function Scene({ crew, unavailable }: { crew: Crew; unavailable: () => void }) {
     const switched = goalId.current !== crew.goal?.id
     if (switched) { scene.reset(); goalId.current = crew.goal?.id }
     scene.feature(featured)
-    scene.update({ answers: { start, route, question }, paused: false, company: false }, true, !switched && !crew.paused)
-  }, [ready, featured, start, route, question, crew.goal?.id, crew.paused])
+    scene.update({ answers: { start, route, question }, blooms, paused: false, company: false }, true, !switched && !crew.paused)
+  }, [ready, featured, start, route, question, blooms, crew.goal?.id, crew.paused])
 
   return <>
     <div className="island-water">
@@ -122,6 +127,7 @@ export default function Island({ crew }: { crew: Crew }) {
         <strong>{progress.count} of {progress.total} steps</strong> {progress.milestone}
       </p>
       <progress aria-label="Steps on this island" value={progress.count} max={progress.total} />
+      <Garden steps={stepsDone(crew)} garden={crew.garden} plain={crew.plain} />
     </div>}
     <p className="crew-fine">{map && !fallback && progress && 'You’re in the yellow hood. Walk with Hare and Turtle or drag to look around. '}{crew.manual ? 'Choose a robot for planning controls.' : map && !fallback && progress ? 'Tap a robot to chat.' : 'Choose a robot to chat.'}</p>
     <Roster crew={crew} />

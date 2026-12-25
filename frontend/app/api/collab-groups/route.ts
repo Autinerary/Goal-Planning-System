@@ -26,7 +26,8 @@ export async function GET() {
 
   const admin = createAdminClient()
 
-  const [{ data: mine }, { data: publicGroups }] = await Promise.all([
+  const unavailable = () => NextResponse.json({ error: 'Could not load groups.' }, { status: 503 })
+  const [{ data: mine, error: mineError }, { data: publicGroups, error: publicError }] = await Promise.all([
     admin.from('collab_group_members').select('group_id, role').eq('user_id', user.id),
     admin
       .from('collab_groups')
@@ -35,14 +36,16 @@ export async function GET() {
       .order('created_at', { ascending: false }),
   ])
 
+  if (mineError || publicError) return unavailable()
   const myGroupIds = (mine || []).map((m: any) => m.group_id)
   let privateMine: any[] = []
   if (myGroupIds.length > 0) {
-    const { data } = await admin
+    const { data, error } = await admin
       .from('collab_groups')
       .select('id, name, type, rules, is_public, join_code, leader_id, created_at')
       .in('id', myGroupIds)
       .eq('is_public', false)
+    if (error) return unavailable()
     privateMine = data || []
   }
 
@@ -50,10 +53,11 @@ export async function GET() {
   if (all.length === 0) return NextResponse.json({ groups: [] })
 
   // Member counts in one query.
-  const { data: memberRows } = await admin
+  const { data: memberRows, error: membersError } = await admin
     .from('collab_group_members')
     .select('group_id')
     .in('group_id', all.map((g: any) => g.id))
+  if (membersError) return unavailable()
   const counts = new Map<string, number>()
   for (const r of memberRows || []) {
     counts.set(r.group_id, (counts.get(r.group_id) || 0) + 1)
@@ -73,7 +77,7 @@ export async function GET() {
     joined: joined.has(g.id),
   }))
 
-  return NextResponse.json({ groups })
+  return NextResponse.json({ groups: groups.filter(g => g.members > 0 || g.joined || g.isLeader) })
 }
 
 /** POST /api/collab-groups — create a group. The creator becomes its leader. */

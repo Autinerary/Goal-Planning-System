@@ -11,12 +11,15 @@ Falls back to the original behavior when there isn't enough data yet.
 See backend/core/learning.py and 2026_universal_agent_learning.sql.
 """
 
+import asyncio
 from typing import List, Dict, Any, Optional
+from uuid import uuid4
+
 from core.agents.base_agent import BaseAgent
 from core.config import Config
 from core import llm, learning
 from core import memory as mem
-import asyncio
+from core.step_fit import TRANSIT, step_matcher
 
 # Every goal gets a roadmap in four life areas, MILESTONES_PER_AREA each, so a
 # path has 16 milestones per goal, and nothing bounded the total: setup allows
@@ -392,7 +395,7 @@ class PathPlanningAgent(BaseAgent):
             'strengths': list(set(combined_strengths)),
             'accommodations': list(set(combined_accommodations)),
             'confidence': confidence,
-            'explanation': f'Generated personalized path with {len(all_milestones)} milestones for {len(goals)} goals, considering {len(barriers)} barrier types'
+            'explanation': f'Your plan has {len(all_milestones)} milestones across {len(goals)} goals.'
         }
 
     @staticmethod
@@ -516,6 +519,10 @@ class PathPlanningAgent(BaseAgent):
         shells: List[Dict[str, Any]] = []
         order_counter = 0
         templated_dims: List[str] = []
+        # Two plans can both start with goal 0, education, step 0. Keep the
+        # stage prefix for grouping, but never recycle a completion identity.
+        # Tasks, choices and calendar rows inherit this saved step ID.
+        generation = uuid4().hex
         for dim_key, dim_label, _focus in dimensions:
             generated = per_dim_names.get(dim_key)
             names = generated or fallback_map[dim_key][:per_area]
@@ -523,7 +530,7 @@ class PathPlanningAgent(BaseAgent):
                 templated_dims.append(dim_key)
             for i, template in enumerate(names):
                 shells.append({
-                    'id': f'milestone_g{goal_idx}_{dim_key}_{i}',
+                    'id': f'milestone_g{goal_idx}_{dim_key}_{i}_p{generation}',
                     'raceId': f'race_{goal_idx}',
                     'name': template,
                     # 'generated' = written for this user; 'template' = generic
@@ -799,6 +806,8 @@ class PathPlanningAgent(BaseAgent):
                         "specific imperative action of at most 9 words (e.g. 'Email the disability "
                         "office for the form'), NEVER generic phases like 'Research and gather "
                         "information'. Each description is one concrete sentence. minutes is 10-30. "
+                        "Where constraints intersect, make the first action address them together. "
+                        "Never assume someone wants to disclose an identity or can pay upfront. "
                         + (supporting_rule(for_person) if for_person else "")
                         + 'Return JSON: {"milestones": {"0": {"tasks": [{"name": "...", '
                         '"description": "...", "minutes": 20}]}}} '
@@ -874,6 +883,12 @@ class PathPlanningAgent(BaseAgent):
         # Reuse the caller-provided helper tricks when available so we don't
         # hit the LLM 5× per milestone for identical input.
         tricks = helper_tricks if helper_tricks is not None else await self._get_helper_tricks(barriers)
+        # A plan-wide hint isn't evidence for every single activity.
+        matches = step_matcher(milestone)
+        tricks = [tip for tip in tricks if matches(tip)]
+        if not tricks and TRANSIT.search(str(milestone.get('name') or '')):
+            tricks = ['Check one route, fare and arrival time before booking.',
+                      'If the commute costs too much, ask about an online appointment.']
 
         # LLM: 5 small sequential tasks with concrete, action-first names.
         llm_tasks: Optional[List[Dict[str, Any]]] = pregenerated or None
@@ -885,6 +900,7 @@ class PathPlanningAgent(BaseAgent):
                     "action of at most 9 words (e.g. 'Email the disability office for the form'), "
                     "NEVER generic phases like 'Research and gather information' or 'Create action plan'. "
                     "Each description is one concrete sentence. minutes is 10-30. "
+                    "Combine relevant constraints in the first action without assuming disclosure or upfront payment. "
                     + (supporting_rule(milestone['forPerson']) if milestone.get('forPerson') else "")
                     + llm.USER_TEXT_RULE
                 ),

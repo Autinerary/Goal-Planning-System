@@ -1,7 +1,6 @@
 /**
- * Starter kits for parents: two short, step-by-step guides with the places in
- * ResourceHub that can help, for anyone who arrives with an urgent, specific
- * need and no time for questions.
+ * Ontario starter kits: public checklists for students and parents. No
+ * profile, generated plan or AI is needed to use them.
  *
  * Riipen Labs, Group 24 (September 2026), on caregivers of autistic children:
  * "Instantly serve ... starter packages when users skip profiling: Package A:
@@ -11,7 +10,7 @@
  * NN/G's "authorship and disclaimer frameworks" and a "Clinically Reviewed"
  * stamp from a volunteer clinical advisory board.
  *
- * Every fact below comes from the Government of Ontario page cited with it,
+ * Every fact below comes from the Ontario or university page cited with it,
  * read on the date in `checked`; nothing is from memory. Each kit says who
  * wrote it, from what, when it was checked, and that it is not medical or
  * legal advice. `review` stays empty until a real clinician or advocate has
@@ -44,11 +43,11 @@ export interface KitSource {
   publisher: string
   href: string
   /** The page's own "last updated" date, as it showed it. */
-  updated: string
+  updated?: string
 }
 
 export interface StarterKit {
-  id: 'assessment' | 'school'
+  id: 'assessment' | 'school' | 'tmu'
   title: string
   /** Who it is for, in a few words. */
   forWhom: string
@@ -56,7 +55,9 @@ export interface StarterKit {
   steps: KitStep[]
   places: KitPlace[]
   /** Tidbits, ResourceHub's questions and answers: what to ask there. */
-  ask: string
+  ask?: string
+  /** Never store a student's free text or make disclosure a checklist item. */
+  inquiry?: { template: string; optionalLine: string; contact: string; support: { label: string; href: string; detail: string } }
   sources: KitSource[]
   /** When the team last read every source against the steps (YYYY-MM-DD). */
   checked: string
@@ -69,6 +70,13 @@ const SUPPORT_ORGS: KitPlace = {
   detail: 'They know what help there is near you, and some run groups for parents.',
   params: { categories: 'Support Group' },
 }
+
+const TMU = 'Toronto Metropolitan University'
+const intake = 'https://www.torontomu.ca/accommodations/contact/'
+const documents = 'https://www.torontomu.ca/accommodations/registration/documentation_requirements/'
+const funding = 'https://www.torontomu.ca/bswd/'
+const registration = 'https://www.torontomu.ca/accommodations/registration/'
+const studentSupport = 'https://www.torontomu.ca/black-student-success/'
 
 export const STARTER_KITS: StarterKit[] = [
   {
@@ -169,6 +177,56 @@ export const STARTER_KITS: StarterKit[] = [
       { title: 'Special education in Ontario: requirements under Regulation 181/98', publisher: 'Government of Ontario', href: 'https://www.ontario.ca/document/special-education-ontario-policy-and-resource-guide-kindergarten-grade-12/requirements', updated: '14 May 2026' },
     ],
     checked: '2026-10-12',
+  },
+  {
+    id: 'tmu',
+    title: 'Ask for academic accommodations at TMU',
+    forWhom: 'Toronto Metropolitan University students in Ontario',
+    summary: 'If ADHD makes it hard to start, an assessment is out of reach and the commute is long, start with one message from home. You don’t need to buy an assessment to ask.',
+    inquiry: {
+      contact: 'aasintake1@torontomu.ca',
+      template: 'Hello, I’m a TMU student. I have trouble starting assignments and keeping track of deadlines. I can’t afford an assessment upfront. What documentation can I use, and is there funding or support while I wait? I have a long commute. Could we meet online in the afternoon?',
+      optionalLine: 'Could you connect me with someone who supports Black students and can help me prepare for this conversation?',
+      support: {
+        label: 'Black Student Success and Engagement at TMU', href: studentSupport,
+        detail: 'Prefer to ask someone else first? Ask this team about academic or financial support and help preparing for intake. They don’t decide accommodations. You don’t have to identify yourself to use this guide.',
+      },
+    },
+    steps: [
+      {
+        title: 'Draft one message to Academic Accommodation Support (AAS)',
+        body: 'Change one example to fit your coursework. You can leave race and diagnosis out of this first inquiry. Stop when you have a draft you could use. No need to send it today.',
+      },
+      {
+        title: 'Ask intake before making a trip',
+        body: 'Send your draft yourself or use Intake Inquiries to request a virtual call. TMU asks for your full name and student number in emails or voicemail. Add them only when contacting TMU directly. Don’t attach medical records to this inquiry. Afternoon availability and temporary support are not guaranteed.',
+        link: { label: 'Check intake contact and virtual booking', href: intake },
+      },
+      {
+        title: 'Check what you already have',
+        body: 'If updating documents is difficult, ask whether an older report can be a starting point. If an assessment is pending, tell intake when you expect the documents. Ask which ADHD documentation a qualified provider needs to complete and how to submit it securely.',
+        link: { label: 'Check TMU documentation requirements', href: documents },
+      },
+      {
+        title: 'Check funding before agreeing to a fee',
+        body: 'Ask AAS about assessment funding even if a disability is not yet verified. The Bursary for Students with Disabilities normally requires AAS registration, disability verification, an eligible expense and OSAP eligibility with at least $1 in calculated need. Ask about referral, approval, deadlines and any upfront payment. Reimbursement is not guaranteed. If you can’t pay first, ask what you can use at no cost instead.',
+        link: { label: 'Check funding rules and assessment deadlines', href: funding },
+      },
+      {
+        title: 'Follow the registration instructions and check your inbox',
+        body: 'An inquiry isn’t registration. Check the current term deadline and portal notices. Use your TMU account for the intake form, submit documents as directed and look for the next step in your TMU email.',
+        link: { label: 'Open TMU’s registration instructions', href: registration },
+      },
+    ],
+    places: [],
+    sources: [
+      { title: 'Intake inquiries', publisher: TMU, href: intake },
+      { title: 'Documentation requirements', publisher: TMU, href: documents },
+      { title: 'Bursary for Students with Disabilities', publisher: TMU, href: funding },
+      { title: 'Registration', publisher: TMU, href: registration },
+      { title: 'Black Student Success and Engagement', publisher: TMU, href: studentSupport },
+    ],
+    checked: '2026-12-24',
   },
 ]
 

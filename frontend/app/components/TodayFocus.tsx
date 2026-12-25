@@ -5,12 +5,15 @@ import Link from 'next/link'
 import { ArrowRight, Check } from 'lucide-react'
 import PathArt from './brand/PathArt'
 import { useAgentPath } from '../context/AgentPathContext'
+import { useAuth } from '../context/AuthContext'
 import { usePreferences } from '../context/usePreferences'
 import { loadPreferences } from '@/lib/preferences'
 import { recordEnergy } from '@/lib/dayTheme'
+import { planBreak, planTiming } from '@/lib/calendarModel'
 import { doneThisWeek } from '@/lib/planTaskDone'
 import { GENERAL_TRICKS } from '@/lib/taskDay'
 import { cleanEdits, hubPath, hubSearchPath, toolsFromRecs, visibleTools } from '@/lib/milestoneTools'
+import { taskHints } from '@/lib/stepFit.js'
 import { goHubHref } from '@/lib/serviceHub'
 import {
   ENERGY_CHOICES, ENERGY_KEY, SET_ASIDE_KEY, areaSaid, energyRecord, energyToday, minutesSaid, offeredToday,
@@ -56,7 +59,8 @@ interface Step { id: string; name?: string; title?: string }
  */
 export default function TodayFocus({ nextStep, stepsDone, stepsTotal, chosenInSettings }: { nextStep?: Step; stepsDone: number; stepsTotal: number; chosenInSettings: boolean }) {
   const { payload, pathPlanning, calendarOptimization, toolRecommendation } = useAgentPath()
-  const { prefs, update } = usePreferences()
+  const { supabaseUser } = useAuth()
+  const { prefs, update, weekly, weeklyFailed, retryWeekly } = usePreferences(supabaseUser?.id)
   const [energy, setEnergy] = useState<Energy>('average')
   const [energyChosen, setEnergyChosen] = useState(false)
   const [aside, setAsideState] = useState<SetAside>(() => readSetAside(null))
@@ -79,27 +83,33 @@ export default function TodayFocus({ nextStep, stepsDone, stepsTotal, chosenInSe
   const src = {
     scenarios: calendarOptimization?.scenarios,
     schedule: ((payload as any)?.schedule || calendarOptimization?.schedule) as unknown[] | undefined,
-    planTasks: pathPlanning?.tasks as unknown[] | undefined,
+    planTasks: (pathPlanning?.tasks ?? payload?.tasks) as unknown[] | undefined,
   }
-  const done = doneThisWeek(prefs.planTaskDone)
-  const today = tasksForToday(src, energy)
-  const offered = offeredToday(today, aside, done)
+  const done = doneThisWeek(weekly?.planTaskDone)
+  const now = new Date()
+  const dayOff = planBreak(now, planTiming(prefs.planTiming).breaks)
+  const today = tasksForToday(src, energy, now, dayOff).filter(t => t.id)
+  const scheduled = tasksThisWeek(src, energy)
+  const available = new Set([...today, ...scheduled].map(t => t.id))
+  // Set-aside items can outlive a plan. Never revive them on a break or
+  // suggest a task before its completion state has been checked.
+  const offered = weekly ? offeredToday(today, dayOff ? readSetAside(null) : aside, done, now).filter(t => available.has(t.id)) : []
   const task: TodayTask | null = (swapTo ? offered.find((t) => t.id === swapTo) : null) || pickTask(offered, energy)
   const milestones = (((payload as any)?.milestones || pathPlanning?.milestones || []) as any[])
   const milestone = task?.milestoneId ? milestones.find((m) => m?.id === task.milestoneId) : milestones.find((m) => m?.id === nextStep?.id)
   const milestoneName: string = milestone?.name || milestone?.title || ''
   const area = areaSaid(milestone)
-  const week = weekProgress(tasksThisWeek(src, energy), done)
+  const week = weekProgress(scheduled, done)
   const shorter = task ? shorterThan(offered, task) : null
 
   // Tricks written with the plan for this task, else the general ones, said as such (as the task's own page does).
   const planTask = task ? ((src.planTasks as any[]) || []).find((t) => t?.id === task.id) : null
-  const own: string[] = Array.isArray(planTask?.helperTricks) ? planTask.helperTricks.filter((t: unknown) => typeof t === 'string' && t.trim()) : []
+  const own: string[] = taskHints(planTask?.helperTricks, milestoneName, task?.name)
   const tricks = (own.length ? own : GENERAL_TRICKS).slice(0, 3)
 
   // One of the step's resources, as the Milestone view lists them (its order, and without the ones taken out).
   const tool = milestone?.id
-    ? visibleTools(toolsFromRecs((toolRecommendation?.recommendations || {})[milestone.id]), cleanEdits((payload as any)?.toolEdits?.[milestone.id]))[0]
+    ? visibleTools(toolsFromRecs((toolRecommendation?.recommendations || {})[milestone.id], milestone), cleanEdits((payload as any)?.toolEdits?.[milestone.id]))[0]
     : undefined
   const toolLine = tool?.helpsWith?.[0]?.points?.[0] || (tool?.category ? `${tool.category}, for this step.` : 'Suggested for this step.')
   const hubHref = goHubHref(tool ? hubPath(tool) : milestoneName ? hubSearchPath(milestoneName) : '/')
@@ -171,7 +181,9 @@ export default function TodayFocus({ nextStep, stepsDone, stepsTotal, chosenInSe
 
       {/* One next step */}
       <section ref={nextRef} tabIndex={-1} aria-labelledby="today-next-heading" className={card} data-today-next>
-        {task ? (
+        {today.length > 0 && !weekly ? <h2 id="today-next-heading" role="status">
+          {weeklyFailed ? <>Task progress unavailable. <button className={quiet} onClick={retryWeekly}>Check again</button></> : 'Checking saved tasks…'}
+        </h2> : task ? (
           <>
             <h2 id="today-next-heading" className="text-xs font-bold uppercase tracking-wide text-indigo-900">
               Next step{area ? <span> <span aria-hidden="true">•</span> {area}</span> : null}
@@ -216,6 +228,8 @@ export default function TodayFocus({ nextStep, stepsDone, stepsTotal, chosenInSe
             <p className="mt-1 text-sm text-slate-700">Rest counts too. Anything you set aside comes back later this week.</p>
             <Link href="/calendar" className={`${quiet} mt-3 inline-block`}>See your week in the Calendar</Link>
           </>
+        ) : dayOff ? (
+          <h2 id="today-next-heading" className="font-bold">Day off for flexible suggestions.</h2>
         ) : nextStep ? (
           <>
             <h2 id="today-next-heading" className="text-xs font-bold uppercase tracking-wide text-indigo-900">
@@ -238,7 +252,7 @@ export default function TodayFocus({ nextStep, stepsDone, stepsTotal, chosenInSe
       </section>
 
       {/* The week so far: no streak to lose */}
-      {(week.total > 0 || stepsTotal > 0) && <section aria-labelledby="today-week-heading" className={card} data-today-week>
+      {(week.total > 0 ? !!weekly : stepsTotal > 0) && <section aria-labelledby="today-week-heading" className={card} data-today-week>
         <h2 id="today-week-heading" className="text-base font-bold text-slate-900">
           {week.total > 0 ? `This week: ${week.done} of ${week.total} steps` : `Your plan: ${stepsDone} of ${stepsTotal} steps`}
         </h2>

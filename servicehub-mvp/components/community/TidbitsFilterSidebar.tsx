@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import ConditionsFilter from '@/components/search/ConditionsFilter'
 import { FILTER_NORM_GROUPS } from '@/lib/norms/taxonomy'
 import { LIFE_AREAS } from '@/lib/search/lifeAreas'
+import type { FeedTopics } from '@/lib/community/discovery'
 
 /**
  * Filters for Tidbits (Odosa: "copy the Filter list from the ResourceHub, but
@@ -22,6 +23,7 @@ import { LIFE_AREAS } from '@/lib/search/lifeAreas'
  */
 
 interface TidbitsFilterSidebarProps {
+  topics: FeedTopics
   barriers: string[]
   conditions: string[]
   lifeAreas: string[]
@@ -32,6 +34,7 @@ interface TidbitsFilterSidebarProps {
 }
 
 export default function TidbitsFilterSidebar({
+  topics,
   barriers,
   conditions,
   lifeAreas,
@@ -49,6 +52,9 @@ export default function TidbitsFilterSidebar({
     })
 
   const activeCount = barriers.length + conditions.length + lifeAreas.length
+  const available = new Set(topics.norms)
+  const areas = LIFE_AREAS.filter(a => topics.areas.includes(a.id))
+  if (!available.size && !areas.length && !activeCount) return null
 
   return (
     <div className="space-y-6">
@@ -62,10 +68,12 @@ export default function TidbitsFilterSidebar({
       </div>
 
       {/* Norms — same taxonomy as onboarding and search */}
-      <div>
+      {available.size > 0 && <div>
         <h3 className="text-sm font-semibold text-gray-900 mb-3">Norms</h3>
         <div className="space-y-1 border border-gray-200 rounded-lg overflow-hidden">
           {FILTER_NORM_GROUPS.map((g) => {
+            const options = g.norms.filter(n => available.has(n.id))
+            if (!options.length) return null
             const isExpanded = !collapsed.has(g.key)
             const selectedCount = g.norms.filter((n) => barriers.includes(n.id)).length
             return (
@@ -92,7 +100,7 @@ export default function TidbitsFilterSidebar({
                 </button>
                 {isExpanded && (
                   <div className="px-4 pb-3 bg-gray-50 space-y-1 max-h-64 overflow-y-auto">
-                    {g.norms.map((n) => (
+                    {options.map((n) => (
                       <label
                         key={n.id}
                         className="flex items-center cursor-pointer hover:bg-white p-2 rounded"
@@ -111,16 +119,16 @@ export default function TidbitsFilterSidebar({
               </div>
             )
           })}
-          <ConditionsFilter embedded selected={conditions} onChange={onConditionsChange} />
+          <ConditionsFilter embedded selected={conditions} onChange={onConditionsChange} available={available} />
         </div>
-      </div>
+      </div>}
 
       {/* Life area — a post belongs to a life domain the same way a resource does */}
-      <div>
+      {areas.length > 0 && <div>
         <h3 className="text-sm font-semibold text-gray-900 mb-1">Life Category</h3>
         <p className="text-xs text-gray-500 mb-3">Filter posts by life domain.</p>
         <div className="space-y-2">
-          {LIFE_AREAS.map((area) => (
+          {areas.map((area) => (
             <label
               key={area.id}
               className="flex items-center cursor-pointer hover:bg-gray-50 p-2 rounded"
@@ -135,7 +143,7 @@ export default function TidbitsFilterSidebar({
             </label>
           ))}
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

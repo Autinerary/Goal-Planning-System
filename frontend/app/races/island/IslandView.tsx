@@ -28,6 +28,7 @@ import { loadOwnModel } from '@/lib/localModel'
 import type { StonesLayout, StoneState } from '@/lib/steppingStones'
 import type { Near } from '@/lib/island3d/scene'
 import { useCrew } from '../../crew/Crew'
+import Garden from '../../crew/Garden'
 import { islandFrame } from '../../crew/islandFrame'
 import IslandMap from './IslandMap'
 import CrewBar, { PowerPips, StatusBadge } from './CrewBar'
@@ -75,7 +76,7 @@ function shapeOf(layout: StonesLayout) {
 }
 
 const asksLessMotion = () => typeof window !== 'undefined'
-  && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reduceMotion === 'on')
+  && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reduceMotion === 'on' || document.documentElement.dataset.viewEnergy === '0')
 
 /** Less motion, asked for in the browser or in Settings. Known from the first render (the island only draws in the browser). */
 function useReducedMotion() {
@@ -86,7 +87,7 @@ function useReducedMotion() {
     read()
     media.addEventListener('change', read)
     const observer = new MutationObserver(read)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-reduce-motion'] })
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-reduce-motion', 'data-view-energy'] })
     return () => { media.removeEventListener('change', read); observer.disconnect() }
   }, [])
   return reduced
@@ -677,6 +678,7 @@ export default function IslandView(props: IslandViewProps) {
       </div>
 
       <p role="status" className="sr-only">{notice}</p>
+      {crew?.garden && <div className="mt-3"><Garden steps={layout.doneCount} garden={crew.garden} plain={crew.plain} /></div>}
 
       <dialog ref={helpRef} className="isl-dialog" aria-labelledby="isl-help-title">
         <h3 id="isl-help-title">Explore Cloud Valley</h3>

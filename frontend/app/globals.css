@@ -487,6 +487,27 @@ html:not([data-theme]) body, html[data-theme="earthy"] body {
   background: color-mix(in srgb, var(--page-bg) 32%, white);
 }
 .plan-shell { width: 100%; max-width: 90rem; margin-inline: auto; padding-inline: var(--gutter); overflow-wrap: anywhere; }
+
+/* A reserved edge on wide screens; a real row on phones and short windows.
+   A parked animal must not intercept the task, switch, nav or crew button. */
+.task-surface { display: flex; flex-direction: column; }
+.task-surface > * { min-width: 0; }
+.task-companion { position: relative; width: max-content; max-width: 100%; margin-block: .5rem; scroll-margin-top: calc(var(--nav-h, 4rem) + 1rem); }
+.task-companion[data-corner$="right"] { align-self: flex-end; }
+.task-companion[data-corner^="bottom"] { order: 1; margin-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 64rem) and (min-height: 32rem) {
+  .task-surface:has(.task-companion[data-corner$="right"]) { padding-right: calc(9rem + env(safe-area-inset-right)); }
+  .task-surface:has(.task-companion[data-corner$="left"]) { padding-left: calc(9rem + env(safe-area-inset-left)); }
+  .task-companion { position: fixed; margin: 0; }
+  .task-companion[data-corner^="top"] { top: calc(max(var(--nav-h, 4rem), env(safe-area-inset-top)) + 1rem); }
+  .task-companion[data-corner^="bottom"] { bottom: calc(5rem + env(safe-area-inset-bottom)); margin: 0; }
+  .task-companion[data-corner$="left"] { left: calc(.5rem + env(safe-area-inset-left)); }
+  .task-companion[data-corner$="right"] { right: calc(.5rem + env(safe-area-inset-right)); }
+}
+@keyframes companionHop { 35% { transform: translateY(-6px) rotate(-5deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="on"]):not([data-view-energy="0"]) .companion-hop { animation: companionHop .55s ease-in-out 2; }
+}
 .plan-title { font-size: clamp(1.5rem, 2.5vw, 1.875rem); line-height: 1.2; font-weight: bold; letter-spacing: -.025em; color: var(--page-fg); }
 .plan-action { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .5rem; border-radius: .6rem; padding: .625rem 1rem; font-weight: 700; background: rgb(var(--c-indigo-700)); color: white; }
 .plan-action:hover { background: rgb(var(--c-indigo-800)); }

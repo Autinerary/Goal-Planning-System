@@ -89,9 +89,9 @@ const GUIDES: [RegExp, PageGuide][] = [
     name: 'Task View',
     purpose: 'Today’s small tasks, and a page for each one with tricks that help you do it.',
     steps: [
-      'Tick a task when it is done, or open it: its tricks, the Motivation Wheel to spin once as you start, and “I’ve done it”.',
+      'Open a task for tips and a two-minute start. The Motivation Wheel can start the timer. Only choose “I’ve done it” when you finish.',
       '“Stop for now” leaves a note to future you; it comes back on a task’s page.',
-      'Turn on Companion to have your spirit animal with you. Drag it to any corner, or keep it on top of your other windows.',
+      'Use Companion to show or hide your spirit animal. Move it with its handle or arrow keys, or keep it on top on supported computers.',
       // One-click sign-up (lib/signups.ts), while it is switched on.
       ...(process.env.NEXT_PUBLIC_ONE_CLICK_SIGNUP === 'on'
         ? ['“Sign me up” on a resource fills in that service’s own sign-up form for you, and “Send my request” asks a local service to start with you (they reply by email); “Sign up for all” does all of this step’s services, once you say yes.']
@@ -173,7 +173,7 @@ const GUIDES: [RegExp, PageGuide][] = [
   }],
   [/^\/kits(\/|$)/, {
     name: 'Starter kits',
-    purpose: 'Step-by-step guides for parents in Ontario, with places that can help.',
+    purpose: 'Step-by-step Ontario guides for students and parents, with places that can help.',
     steps: ['Open a kit and tick each step as you go. Your ticks stay on this device.', 'Each kit says where its facts come from, and when they were checked.'],
   }],
   [/^\/start\/?$/, {

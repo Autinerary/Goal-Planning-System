@@ -46,6 +46,8 @@ export async function PATCH(req: NextRequest, ctx: { params: { id: string } }) {
 
   const id = (ctx.params?.id || '').trim()
   if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 })
+  const owner = req.headers.get('x-hurtle-owner')
+  if (owner && owner !== user.id) return NextResponse.json({ error: 'Account changed.' }, { status: 409 })
 
   let body: any
   try {
@@ -90,14 +92,25 @@ export async function PATCH(req: NextRequest, ctx: { params: { id: string } }) {
   }
   if (time !== undefined) update.time = time
   const builder = supabase.from('calendar_tasks').update(update).eq('user_id', user.id)
-  const { data: changed, error } = await (isUuid ? builder.eq('id', id) : builder.eq('client_id', id)).select('id')
+  // Task detail resolves the exact row first. A UUID can itself be a client_id.
+  const tick = owner && typeof completed === 'boolean' && !scheduledDate && !time
+  if (tick) builder.eq('completed', !completed)
+  const { data: changed, error } = await (isUuid && !owner ? builder.eq('id', id) : builder.eq('client_id', id))
+    .select('id, client_id, completed, completed_at')
 
-  if (error) {
-    console.error('PATCH /api/me/calendar/[id] error:', error)
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error || !Array.isArray(changed)) return NextResponse.json({ error: 'Calendar change not confirmed.' }, { status: 503 })
+  if (!changed.length && tick) {
+    // A first response can be lost even though the change reached storage.
+    // Acknowledge a retry without rewriting completed_at or celebrating again.
+    const check = await supabase.from('calendar_tasks').select('id, client_id, completed, completed_at')
+      .eq('user_id', user.id).eq('client_id', id).maybeSingle()
+    if (check.error) return NextResponse.json({ error: 'Calendar change not confirmed.' }, { status: 503 })
+    if (check.data?.client_id === id && check.data.completed === completed) {
+      return NextResponse.json({ ok: true, owner: user.id, task: check.data, changed: false })
+    }
   }
   // Nothing matched (the task was deleted, or isn't this person's): say so, so a page doesn't show it as done.
   if (!changed?.length) return NextResponse.json({ error: 'That task wasn’t found.' }, { status: 404 })
 
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, owner: user.id, task: changed[0], changed: true })
 }

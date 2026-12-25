@@ -1,43 +1,24 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Users } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import Breadcrumbs from '@/components/layout/Breadcrumbs'
-
-interface Group {
-  slug: string
-  name: string
-  description: string | null
-  member_count: number
-  joined: boolean
-}
+import { discoverableGroup } from '@/lib/community/discovery'
+import { GroupReadError, useCommunityGroups } from '@/components/community/GroupDirectory'
 
 /**
  * Tidbits groups (STEP 83): join the ones that fit you, to write Tidbits in
  * them. Who is in a group is private; only how many.
  */
 export default function GroupsPage() {
-  const [groups, setGroups] = useState<Group[] | null>(null)
-  const [signedIn, setSignedIn] = useState(true)
-  const [open, setOpen] = useState(true)
+  const { groups, setGroups, signedIn, open, failed, retry } = useCommunityGroups()
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    fetch('/api/community/groups', { cache: 'no-store', credentials: 'include' })
-      .then((r) => r.json())
-      .then((d) => {
-        setGroups(d.groups ?? [])
-        setSignedIn(d.signedIn !== false)
-        setOpen(d.open !== false)
-      })
-      .catch(() => setGroups([]))
-  }, [])
-
-  const toggle = async (g: Group) => {
+  const toggle = async (g: { slug: string; joined: boolean }) => {
     setBusy(g.slug)
     setError('')
     const res = await fetch('/api/community/groups', {
@@ -51,6 +32,7 @@ export default function GroupsPage() {
     setGroups((list) => list?.map((x) => (x.slug === g.slug ? { ...x, joined: !g.joined, member_count: Math.max(0, x.member_count + (g.joined ? -1 : 1)) } : x)) ?? null)
   }
 
+  const visible = groups?.filter(discoverableGroup)
   return (
     <div className="flex min-h-screen flex-col bg-gray-50">
       <Navbar />
@@ -72,13 +54,17 @@ export default function GroupsPage() {
             {error}
           </p>
         )}
-        {!open ? (
+        {failed ? (
+          <GroupReadError retry={retry} />
+        ) : !open ? (
           <p className="rounded-xl border border-gray-300 bg-white p-4 text-gray-900">Groups open soon.</p>
-        ) : groups === null ? (
+        ) : !visible ? (
           <p className="text-sm text-gray-700">Loading…</p>
+        ) : !visible.length ? (
+          <p>No active groups to show yet. <Link className="underline" href="/community/write">Write a Tidbit</Link> to start a conversation.</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
-            {groups.map((g) => (
+            {visible.map((g) => (
               <li key={g.slug} className="flex flex-col rounded-2xl border border-gray-200 bg-white p-4">
                 <h2 className="font-semibold text-gray-900">{g.name}</h2>
                 {g.description && <p className="mt-1 flex-1 text-sm text-gray-800">{g.description}</p>}

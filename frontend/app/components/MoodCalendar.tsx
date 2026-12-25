@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CalendarHeart } from 'lucide-react'
 import MoodCheckInCard from './MoodCheckInCard'
 
@@ -40,9 +40,10 @@ function band(mood: number): { cell: string; word: string } {
   return { cell: 'bg-emerald-100 text-emerald-900 border-emerald-200', word: 'good' }
 }
 
-export default function MoodCalendar({ onPayload }: { onPayload?: (payload: any) => void }) {
+export default function MoodCalendar({ owner, onSubmit }: { owner: string; onSubmit: (mood: number, note: string | null) => Promise<void> }) {
   const [moods, setMoods] = useState<Record<string, number> | null>(null)
   const [failed, setFailed] = useState(false)
+  const [revision, setRevision] = useState(0)
 
   // Five whole weeks, Monday to Sunday, ending with this week.
   const now = new Date()
@@ -58,33 +59,36 @@ export default function MoodCalendar({ onPayload }: { onPayload?: (payload: any)
     })
   )
 
-  const load = useCallback(() => {
-    fetch(`/api/me/life-stats/checkin?days=${shownDays}&tz=${encodeURIComponent(browserZone())}`, { cache: 'no-store', credentials: 'include' })
+  useEffect(() => {
+    const read = new AbortController()
+    setFailed(false)
+    setMoods(null)
+    fetch(`/api/me/life-stats/checkin?days=${shownDays}&tz=${encodeURIComponent(browserZone())}`, {
+      cache: 'no-store', credentials: 'include', signal: read.signal, headers: { 'x-hurtle-owner': owner },
+    })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j) => {
+        if (read.signal.aborted) return
+        if (!Array.isArray(j?.checkins) || j.days !== shownDays) throw Error()
         const next: Record<string, number> = {}
-        for (const c of j.checkins || []) next[c.date] = c.mood
+        for (const c of j.checkins) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date) || c.date > todayKey || c.date in next
+            || !Number.isInteger(c.mood) || c.mood < 1 || c.mood > 10) throw Error()
+          next[c.date] = c.mood
+        }
         setMoods(next)
       })
-      .catch(() => setFailed(true))
-  }, [shownDays])
-  useEffect(() => { load() }, [load])
+      .catch(() => { if (!read.signal.aborted) setFailed(true) })
+    return () => read.abort()
+  }, [owner, revision, shownDays, todayKey])
 
   const values = moods ? Object.values(moods) : []
   const average = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
   const checkedInToday = Boolean(moods && moods[todayKey] != null)
 
   const submit = async (mood: number, note: string | null) => {
-    const res = await fetch('/api/me/life-stats/checkin', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mood, note, timeZone: browserZone() }),
-    })
-    const json = await res.json().catch(() => null)
-    if (!res.ok) throw new Error(json?.error || 'Could not save your check-in. Try again?')
-    if (json?.stats && onPayload) onPayload(json)
-    load()
+    await onSubmit(mood, note)
+    setRevision(value => value + 1)
   }
 
   return (
@@ -94,12 +98,14 @@ export default function MoodCalendar({ onPayload }: { onPayload?: (payload: any)
         <h2 id="mood-calendar-heading" className="font-bold text-slate-800">Mood calendar</h2>
       </div>
       <p className="text-sm text-slate-600 mb-4">
-        Your answers to “How are you today?” over the last five weeks. They make up Happiness. Only you can see this.
+        Your answers to “How are you today?” over the last five weeks. Days without a check-in are left blank.
       </p>
 
       {moods && !checkedInToday && <MoodCheckInCard onSubmit={submit} />}
 
-      {failed && <p className="text-sm text-rose-700">Your check-ins could not be loaded just now.</p>}
+      {failed && <p role="alert" className="text-sm text-rose-700">Your check-ins could not be loaded just now.{' '}
+        <button type="button" className="font-bold underline" onClick={() => setRevision(value => value + 1)}>Try again</button>
+      </p>}
       {!moods && !failed && <p className="text-sm text-slate-600">Loading…</p>}
 
       {moods && (

@@ -3,16 +3,16 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronLeft, ExternalLink, Star, Filter, Search } from 'lucide-react'
+import { ChevronLeft, ExternalLink, Filter, Search } from 'lucide-react'
 import AgentInsightsBanner from '../components/AgentInsightsBanner'
 import { useAgentPath } from '../context/AgentPathContext'
 import { resolveToolLink } from '@/lib/toolLink'
 import { goHubHref } from '@/lib/serviceHub'
 
-// Mock tools data organized by category
-// The hardcoded tool catalogue that used to live here has been removed.
-// Tools now come from the Tool Recommendation Agent, which reads
-// ServiceHub's real `resources` table. Nothing is padded in locally.
+import { priceLabel, resourceIdOf, reviewLabel, toolsFromRecs } from '@/lib/milestoneTools'
+import { useStillListed } from '@/lib/useStillListed'
+
+const CATEGORY_KEYS = ['services', 'commentaries', 'products', 'other'] as const
 
 const barrierColors: Record<string, string> = {
   adhd: 'bg-orange-100 text-orange-700',
@@ -23,61 +23,21 @@ const barrierColors: Record<string, string> = {
   'mental-health': 'bg-pink-100 text-pink-700',
 }
 
-// Tool type definition
-interface Tool {
-  id: string
-  name: string
-  description: string
-  url: string
-  rating: number
-  reviews: number
-  barriers: string[]
-  tags: string[]
-  highlight: string
-  price?: string
-}
-
 function ToolsContent() {
   const searchParams = useSearchParams()
   const typeParam = searchParams.get('type')?.toLowerCase() || 'services'
   const [activeCategory, setActiveCategory] = useState(typeParam)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedBarrier, setSelectedBarrier] = useState<string | null>(null)
-  const { toolRecommendation, payload } = useAgentPath()
-
-  // Merge the static demo catalogue with the agent's pit-stop tools so the
-  // user sees their personalised recommendations alongside the curated set.
-  const userBarriers: string[] = (payload?.userProfile?.barrierTypes || []) as string[]
-  const agentBucketToTool = (t: any): Tool => ({
-    id: t.id,
-    name: t.name,
-    description: t.description || '',
-    url: t.url || '#',
-    rating: typeof t.rating === 'number' ? t.rating : 4.5,
-    reviews: 0,
-    barriers: userBarriers.map((b) => b.toLowerCase()),
-    tags: [t.type || 'tool'],
-    highlight: (t.description || '').split('.')[0] || 'Recommended by your agents',
-  })
-  const agentByCategory: Record<string, Tool[]> = {}
+  const { toolRecommendation } = useAgentPath()
   const pit = toolRecommendation?.pit_stop_tools || {}
-  ;(['services', 'commentaries', 'products', 'other'] as const).forEach((cat) => {
-    const arr = (pit as any)[cat] || []
-    agentByCategory[cat] = arr.map(agentBucketToTool)
+  const all = CATEGORY_KEYS.flatMap(group => toolsFromRecs(pit[group]).map(tool => ({ ...tool, group })))
+  const { labels, listed } = useStillListed(all, [])
+  const tools = all.filter(t => listed.includes(t)).map(t => {
+    // A norm belongs to a listing only when someone actually rated it for that norm.
+    const label = labels[resourceIdOf(t) || '']
+    return { ...t, barriers: label?.norms || [], tags: label?.tags || [], priceText: priceLabel(label ?? t) }
   })
-  // Agent tools ONLY. This used to spread the whole hardcoded `toolsDatabase`
-  // onto the end of each category — a merge, not a fallback — so the mock
-  // catalogue (CADDAC, Autism Canada, ASAN, Focusmate) appeared on every load
-  // no matter what the agents returned. The agent now sources these from
-  // ServiceHub's real resources table, so there is nothing to pad them with.
-  const mergedToolsByCategory: Record<string, Tool[]> = {
-    services: agentByCategory.services || [],
-    commentaries: agentByCategory.commentaries || [],
-    products: agentByCategory.products || [],
-    other: agentByCategory.other || [],
-  }
-
-  const CATEGORY_KEYS = ['services', 'commentaries', 'products', 'other'] as const
 
   useEffect(() => {
     if (typeParam && (CATEGORY_KEYS as readonly string[]).includes(typeParam)) {
@@ -85,22 +45,22 @@ function ToolsContent() {
     }
   }, [typeParam])
 
-  const categories = CATEGORY_KEYS as unknown as string[]
-  const currentTools = (mergedToolsByCategory[activeCategory] || []) as Tool[]
+  const categories = CATEGORY_KEYS.filter(group => tools.some(t => t.group === group))
+  const category = categories.find(group => group === activeCategory) ?? categories[0]
+  const currentTools = tools.filter(t => t.group === category)
+  const availableBarriers = [...new Set(currentTools.flatMap(t => t.barriers))]
+  const selected = selectedBarrier && availableBarriers.includes(selectedBarrier) ? selectedBarrier : ''
 
   // Filter tools
-  const filteredTools = currentTools.filter((tool: Tool) => {
+  const filteredTools = currentTools.filter(tool => {
     const matchesSearch = searchQuery === '' || 
       tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tool.description.toLowerCase().includes(searchQuery.toLowerCase())
+      tool.description?.toLowerCase().includes(searchQuery.toLowerCase())
     
-    const matchesBarrier = !selectedBarrier || tool.barriers.includes(selectedBarrier)
+    const matchesBarrier = !selected || tool.barriers.includes(selected)
     
     return matchesSearch && matchesBarrier
   })
-
-  // Get unique barriers from current category
-  const availableBarriers = [...new Set(currentTools.flatMap((t: Tool) => t.barriers))]
 
   return (
     <div className="min-h-screen p-8 surface-veil">
@@ -120,23 +80,23 @@ function ToolsContent() {
         {categories.map((cat) => (
           <button
             key={cat}
-            onClick={() => setActiveCategory(cat)}
+            onClick={() => { setActiveCategory(cat); setSelectedBarrier(null) }}
             className={`px-4 py-2 border-2 border-black rounded capitalize ${
-              activeCategory === cat 
+              category === cat
                 ? 'bg-gray-800 text-white font-bold' 
                 : 'hover:bg-gray-100'
             }`}
           >
-            {cat === '(tool x)' ? 'Communities' : cat}
+            {cat}
             <span className="ml-2 text-sm opacity-70">
-              ({(mergedToolsByCategory[cat] || []).length})
+              ({tools.filter(t => t.group === cat).length})
             </span>
           </button>
         ))}
       </div>
 
       {/* Search & Filters */}
-      <div className="flex gap-4 mb-6">
+      <div className="flex flex-wrap gap-4 mb-6">
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
@@ -144,58 +104,43 @@ function ToolsContent() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search tools..."
+            aria-label="Search tools"
             className="w-full border-2 border-black rounded pl-10 pr-4 py-2"
           />
         </div>
-        <div className="flex items-center gap-2">
+        {!!availableBarriers.length && <div className="flex min-w-0 items-center gap-2">
           <Filter className="w-5 h-5" />
           <select
-            value={selectedBarrier || ''}
+            value={selected}
             onChange={(e) => setSelectedBarrier(e.target.value || null)}
             aria-label="Filter by norm"
-            className="border-2 border-black rounded px-3 py-2"
+            className="min-w-0 border-2 border-black rounded px-3 py-2"
           >
             <option value="">All norms</option>
             {availableBarriers.map(b => (
               <option key={b} value={b}>{b.toUpperCase()}</option>
             ))}
           </select>
-        </div>
+        </div>}
       </div>
 
       {/* Tools Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filteredTools.map((tool: Tool) => (
+        {filteredTools.map(tool => (
           <div 
             key={tool.id}
             className="border-2 border-black rounded-lg p-4 hover:shadow-lg transition-shadow"
           >
             {/* Tool Header */}
-            <div className="flex justify-between items-start mb-2">
+            <div className="flex flex-wrap justify-between items-start gap-1 mb-2">
               <h3 className="font-bold text-lg">{tool.name}</h3>
-              <div className="flex items-center gap-1 text-yellow-500">
-                <Star className="w-4 h-4 fill-current" />
-                <span className="text-sm text-black">{tool.rating}</span>
-                <span className="text-xs text-gray-500">({tool.reviews.toLocaleString()})</span>
-              </div>
+              <span className="text-sm text-slate-700">{reviewLabel(tool)}</span>
             </div>
 
             {/* Description */}
             <p className="text-gray-600 text-sm mb-3">{tool.description}</p>
 
-            {/* Highlight */}
-            {tool.highlight && (
-              <div className="bg-yellow-50 border border-yellow-200 rounded px-3 py-1 text-sm mb-3">
-                ⭐ {tool.highlight}
-              </div>
-            )}
-
-            {/* Price (if available) */}
-            {tool.price && (
-              <div className="text-sm text-gray-600 mb-3">
-                💰 {tool.price}
-              </div>
-            )}
+            <p className="mb-3 text-sm font-semibold text-slate-800">{tool.priceText}</p>
 
             {/* Barriers */}
             <div className="flex flex-wrap gap-1 mb-3">
@@ -223,7 +168,7 @@ function ToolsContent() {
 
             {/* Action Button */}
             {(() => {
-              const link = resolveToolLink(tool.url, tool.name)
+              const link = resolveToolLink(tool.url || '', tool.name)
               return (
                 <a
                   href={link.href}

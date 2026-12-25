@@ -16,19 +16,15 @@ import {
   computeEnergy,
   computeFocus,
   computeHappiness,
-  computeMentality,
   type ActivityPing,
   type CalendarRow,
   type CheckinRow,
-  type HappinessResult,
   type MilestoneEvent,
-  type ReflectionRow,
-  type SocialEvent,
   type StatComponents,
 } from './compute'
 
 const MS_PER_DAY = 86_400_000
-// Index = Date.getDay(), for calendar tasks that repeat on a weekday.
+// Index = getUTCDay() of a date-only key in the person's time zone.
 const WEEKDAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
 export interface StatResponse extends StatComponents {
@@ -50,8 +46,8 @@ export interface LifeStatsPayload {
    * the board instead of four digits it did nothing to earn.
    */
   stats: {
-    mentality: StatResponse | null
-    happiness: (StatResponse & { source: 'checkin' | 'inferred' }) | null
+    mentality: null
+    happiness: (StatResponse & { source: 'checkin' }) | null
     focus: StatResponse | null
     energy: StatResponse | null
     /** Null until the account has enough history to judge — not a zero. */
@@ -67,6 +63,13 @@ export interface LifeStatsPayload {
  */
 function dayKey(d: Date, timeZone: string = DEFAULT_TIME_ZONE): string {
   return localParts(d, timeZone).date
+}
+
+/** A malformed check-in is not evidence that the person didn't check in. */
+export function validCheckin(row: { checkin_date: string; mood: number }) {
+  const day = row?.checkin_date
+  return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day))
+    && new Date(day).toISOString().slice(0, 10) === day && Number.isInteger(row.mood) && row.mood >= 1 && row.mood <= 10
 }
 
 /**
@@ -114,7 +117,8 @@ export async function loadAndComputeForUser(
   supabase: SupabaseClient,
   userId: string,
   now: Date = new Date(),
-  timeZone?: string
+  timeZone?: string,
+  requireSnapshot = false
 ): Promise<LifeStatsPayload> {
   const zone = timeZone ? validTimeZone(timeZone) : await personTimeZone(supabase, userId)
   const weekAgo = sevenDaysAgo(now)
@@ -125,224 +129,142 @@ export async function loadAndComputeForUser(
   const monthAgoIso = monthAgo.toISOString()
   const monthAgoDay = dayKey(monthAgo, zone)
 
-  // Fetch every signal in parallel. Errors fall back to empty arrays
-  // so a single bad query doesn't 500 the whole endpoint.
+  // Use the same confirmed rows for each window. An unavailable or truncated
+  // activity read must not overwrite today's snapshot with an apparent zero.
   const [
     calendarRes,
     progressRes,
     reflectionsRes,
     checkinsRes,
-    connectionsRes,
-    suggestionsToMeRes,
-    suggestionsFromMeRes,
-    todaysCheckinRes,
     baselineSnapRes,
-    monthMilestonesRes,
-    monthCheckinsRes,
-    monthTasksRes,
   ] = await Promise.all([
     supabase
       .from('calendar_tasks')
-      .select('day, scheduled_date, completed, completed_at, created_at')
-      .eq('user_id', userId),
+      .select('day, scheduled_date, completed, completed_at', { count: 'exact' })
+      .eq('user_id', userId)
+      .or(`scheduled_date.is.null,scheduled_date.gte.${weekAgoDay},completed_at.gte.${monthAgoIso}`),
 
     supabase
       .from('race_progress')
-      .select('completed_at, kind')
-      .eq('user_id', userId)
-      .eq('kind', 'completed')
-      .gte('completed_at', weekAgoIso),
-
-    // Will return [] today (reflections aren't persisted yet) — compute lib
-    // handles that gracefully.
-    supabase
-      .from('reflections')
-      .select('created_at, sentiment, sentiment_label')
-      .eq('user_id', userId)
-      .gte('created_at', weekAgoIso),
-
-    supabase
-      .from('life_stats_checkins')
-      .select('checkin_date, mood, created_at')
-      .eq('user_id', userId)
-      .gte('checkin_date', weekAgoDay),
-
-    supabase
-      .from('social_connections')
-      .select('updated_at, status')
-      .eq('owner_id', userId)
-      .eq('status', 'connected')
-      .gte('updated_at', weekAgoIso),
-
-    supabase
-      .from('service_suggestions')
-      .select('created_at')
-      .eq('to_user_id', userId)
-      .gte('created_at', weekAgoIso),
-
-    supabase
-      .from('service_suggestions')
-      .select('created_at')
-      .eq('from_user_id', userId)
-      .gte('created_at', weekAgoIso),
-
-    supabase
-      .from('life_stats_checkins')
-      .select('checkin_date')
-      .eq('user_id', userId)
-      .eq('checkin_date', todayDay)
-      .maybeSingle(),
-
-    supabase
-      .from('life_stats_snapshots')
-      .select('mentality, happiness, focus, energy, commitment')
-      .eq('user_id', userId)
-      .eq('snapshot_date', weekAgoDay)
-      .maybeSingle(),
-
-    // 28-day signals for Commitment. Separate queries rather than widening the
-    // 7-day ones, so the other stats keep their window exactly.
-    supabase
-      .from('race_progress')
-      .select('completed_at')
+      .select('completed_at', { count: 'exact' })
       .eq('user_id', userId)
       .eq('kind', 'completed')
       .gte('completed_at', monthAgoIso),
 
+    // Only dates count as activity; never read the text or inferred mood.
+    supabase
+      .from('reflections')
+      .select('created_at', { count: 'exact' })
+      .eq('user_id', userId)
+      .gte('created_at', weekAgoIso),
+
     supabase
       .from('life_stats_checkins')
-      .select('checkin_date')
+      .select('checkin_date, mood', { count: 'exact' })
       .eq('user_id', userId)
       .gte('checkin_date', monthAgoDay),
 
-    supabase
-      .from('calendar_tasks')
-      .select('completed_at')
+    // A trend baseline is optional. Its absence doesn't invalidate current facts.
+    Promise.resolve(supabase
+      .from('life_stats_snapshots')
+      .select('focus, commitment')
       .eq('user_id', userId)
-      .not('completed_at', 'is', null)
-      .gte('completed_at', monthAgoIso),
+      .eq('snapshot_date', weekAgoDay)
+      .maybeSingle()).catch(() => null),
   ])
+  for (const read of [calendarRes, progressRes, reflectionsRes, checkinsRes]) {
+    if (read.error || !Array.isArray(read.data) || read.count !== read.data.length) throw new Error('life_stats_read_unavailable')
+  }
 
-  // ---- Reshape rows for the pure compute functions ----
-
-  // `day` is a weekday name ("Monday") for tasks that repeat weekly, and
-  // new Date('Monday') is Invalid Date, so no calendar task ever counted
-  // towards Focus. A dated task uses its scheduled_date; a weekly one is placed
-  // on its weekday in the last seven days, and counts as done only if it was
-  // ticked in that time.
-  const calendarRows: CalendarRow[] = (calendarRes.data ?? []).map((r: any) => {
-    const completedAt = r.completed_at ? new Date(r.completed_at) : null
-    if (r.scheduled_date) return { day: new Date(`${r.scheduled_date}T12:00:00`), completed: Boolean(r.completed), completedAt }
+  // Compare date-only keys, not server noon against a student's local morning.
+  const today = new Date(todayDay)
+  const observedDay = (stamp: string | null) => {
+    const at = stamp ? new Date(stamp) : null
+    return at && at <= now ? new Date(dayKey(at, zone)) : null
+  }
+  const calendarRows: CalendarRow[] = (calendarRes.data ?? []).flatMap((r: any) => {
+    const completedAt = r.completed ? observedDay(r.completed_at) : null
+    if (r.scheduled_date) return [{ day: new Date(r.scheduled_date), completed: r.completed === true && (!r.completed_at || !!completedAt), completedAt }]
     const weekday = WEEKDAY_NAMES.indexOf(String(r.day || '').trim().toLowerCase())
-    const day = new Date(now)
-    day.setDate(day.getDate() - ((day.getDay() - (weekday < 0 ? day.getDay() : weekday) + 7) % 7))
-    const recent = completedAt !== null && now.getTime() - completedAt.getTime() < 7 * 86400000
-    return { day, completed: Boolean(r.completed) && recent, completedAt }
+    if (weekday < 0) return []
+    const day = new Date(today)
+    day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() - weekday + 7) % 7))
+    const recent = completedAt !== null && today.getTime() - completedAt.getTime() < 7 * MS_PER_DAY
+    return [{ day, completed: recent, completedAt }]
   })
 
-  const milestoneEvents: MilestoneEvent[] = (progressRes.data ?? []).map((r: any) => ({
-    completedAt: new Date(r.completed_at),
-  }))
-
-  const sentimentMap: Record<string, number> = { positive: 1, neutral: 0, negative: -1 }
-  // The journal writes sentiment_label (backend/core/learning.py); the older
-  // `sentiment` column is empty, so Mentality was never computed.
-  const reflectionRows: ReflectionRow[] = (reflectionsRes.data ?? []).map((r: any) => {
-    const label = String(r.sentiment_label || r.sentiment || '').toLowerCase()
-    return { createdAt: new Date(r.created_at), sentiment: label in sentimentMap ? sentimentMap[label] : null }
+  const milestoneEvents: MilestoneEvent[] = (progressRes.data ?? []).flatMap(r => {
+    const completedAt = observedDay(r.completed_at)
+    return completedAt ? [{ completedAt }] : []
   })
 
-  const checkinRows: CheckinRow[] = (checkinsRes.data ?? []).map((r: any) => ({
-    checkinDate: new Date(String(r.checkin_date)),
-    mood: Number(r.mood),
+  if (!checkinsRes.data?.every(validCheckin)) throw new Error('life_stats_read_unavailable')
+  const checkinRows: CheckinRow[] = checkinsRes.data.filter(r => r.checkin_date <= todayDay).map(r => ({
+    checkinDate: new Date(r.checkin_date),
+    mood: r.mood,
   }))
 
-  const socialEvents: SocialEvent[] = [
-    ...((connectionsRes.data ?? []).map((r: any) => ({
-      occurredAt: new Date(r.updated_at),
-      type: 'connection_accepted',
-    }))),
-    ...((suggestionsToMeRes.data ?? []).map((r: any) => ({
-      occurredAt: new Date(r.created_at),
-      type: 'suggestion_received',
-    }))),
-    ...((suggestionsFromMeRes.data ?? []).map((r: any) => ({
-      occurredAt: new Date(r.created_at),
-      type: 'suggestion_sent',
-    }))),
-  ]
-
-  // Activity pings = any timestamp that says "user did something today".
-  const activityPings: ActivityPing[] = [
-    ...calendarRows.filter((c) => c.completedAt).map((c) => ({ occurredAt: c.completedAt as Date })),
+  const monthPings: ActivityPing[] = [
+    ...calendarRows.flatMap(c => c.completedAt ? [{ occurredAt: c.completedAt }] : []),
     ...milestoneEvents.map((m) => ({ occurredAt: m.completedAt })),
     ...checkinRows.map((c) => ({ occurredAt: c.checkinDate })),
-    ...reflectionRows.map((r) => ({ occurredAt: r.createdAt })),
-    ...socialEvents.map((s) => ({ occurredAt: s.occurredAt })),
   ]
+  const activityPings = monthPings.concat((reflectionsRes.data ?? []).flatMap(r => {
+    const occurredAt = observedDay(r.created_at)
+    return occurredAt ? [{ occurredAt }] : []
+  }))
 
   // ---- Compute ----
 
-  const focus     = computeFocus(calendarRows, milestoneEvents, now)
-  const energy    = computeEnergy(activityPings, now)
-  const mentality = computeMentality(reflectionRows, milestoneEvents, /*barrierCount*/ 0, now)
-  const happiness = computeHappiness(checkinRows, reflectionRows, socialEvents, now)
-
-  // Commitment reads its own 28-day pings. Only signals the app actually
-  // writes are used — milestone completions and check-ins are recorded today,
-  // so the score reflects real behaviour rather than an empty column.
-  const monthMilestones: MilestoneEvent[] = (monthMilestonesRes.data ?? []).map((r: any) => ({
-    completedAt: new Date(r.completed_at),
-  }))
-  const monthPings: ActivityPing[] = [
-    ...monthMilestones.map((m) => ({ occurredAt: m.completedAt })),
-    ...((monthCheckinsRes.data ?? []).map((r: any) => ({ occurredAt: new Date(String(r.checkin_date)) }))),
-    ...((monthTasksRes.data ?? []).map((r: any) => ({ occurredAt: new Date(r.completed_at) }))),
-  ]
-  const commitment = computeCommitment(monthPings, monthMilestones, now)
+  const focus     = computeFocus(calendarRows, milestoneEvents, today)
+  const energy    = computeEnergy(activityPings, today)
+  const happiness = computeHappiness(checkinRows, today)
+  const commitment = computeCommitment(monthPings, milestoneEvents, today)
 
   // ---- Trend baselines ----
 
-  const baseline = baselineSnapRes.data
+  const baseline = baselineSnapRes?.error ? null : baselineSnapRes?.data
   const baselineFocus     = baseline?.focus     ?? null
-  const baselineEnergy    = baseline?.energy    ?? null
-  const baselineMentality = baseline?.mentality ?? null
-  const baselineHappiness = baseline?.happiness ?? null
   const baselineCommitment = baseline?.commitment ?? null
 
   // ---- Upsert today's snapshot ----
   // We re-upsert on every request — cheap and keeps the "today" value fresh
   // as the user does things during the day.
-  await supabase
+  const snapshot = await Promise.resolve(supabase
     .from('life_stats_snapshots')
     .upsert(
       {
         user_id: userId,
         snapshot_date: todayDay,
-        mentality: mentality.score,
-        happiness: happiness.score,
+        mentality: null,
+        happiness: happiness?.score ?? null,
         focus: focus.score,
         energy: energy.score,
         commitment: commitment ? commitment.score : null,
-        happiness_source: happiness.source,
+        happiness_source: happiness ? 'checkin' : null,
         computed_at: now.toISOString(),
       },
       { onConflict: 'user_id,snapshot_date' }
-    )
+    )).catch(() => null)
 
-  const happinessResponse = toResponse(happiness, baselineHappiness)
+  // No historical comparisons against discontinued estimates or streak weighting.
+  if (!snapshot || snapshot.error) {
+    if (requireSnapshot) throw new Error('life_stats_snapshot_unavailable')
+    console.warn('life_stats_snapshot_unavailable')
+  }
+  const happinessResponse = happiness && toResponse(happiness, null)
 
   return {
     asOf: todayDay,
     stats: {
-      mentality: toResponse(mentality, baselineMentality),
+      mentality: null,
       happiness: happinessResponse
-        ? { ...happinessResponse, source: happiness.source }
+        ? { ...happinessResponse, source: 'checkin' }
         : null,
       focus:     toResponse(focus, baselineFocus),
-      energy:    toResponse(energy, baselineEnergy),
+      energy:    toResponse(energy, null),
       commitment: commitment ? toResponse(commitment, baselineCommitment) : null,
     },
-    checkinPromptedToday: Boolean(todaysCheckinRes.data),
+    checkinPromptedToday: checkinRows.some(c => c.checkinDate.getTime() === today.getTime()),
   }
 }

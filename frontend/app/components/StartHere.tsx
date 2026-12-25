@@ -11,7 +11,7 @@ import { entryLine, sharedListUrl } from '@/lib/campaign'
 import {
   START_ROLES, START_GOALS, START_FOR_KEY, START_NEED_KEY,
   isStartRole, isStartGoal, pathwayFor, pathwayTitle, searchPath,
-  START_REFINE_KEY, orderForAnswers, refineQuestionsFor, answersFor, kitOrder, type RefineAnswers,
+  START_REFINE_KEY, orderForAnswers, refineQuestionsFor, answersFor, kitOrder, offerTmu, type RefineAnswers,
 } from '@/lib/startHere'
 import type { StarterItem } from '@/lib/starterItems'
 import { STARTER_KITS } from '@/lib/starterKits'
@@ -116,6 +116,7 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
   const roleInfo = START_ROLES.find((r) => r.id === role)
   const goalInfo = START_GOALS.find((g) => g.id === goal)
   const pathway = role && goal ? pathwayFor(role, goal) : null
+  const parentKits = kitOrder(STARTER_KITS.map(k => k.id), goal, answersFor(role, refine))
   const answer = `${role}.${goal}`
 
   // The answers in a link to someone's own list first, then the ones this
@@ -492,12 +493,18 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
             {/* The starter kits for parents (Riipen Labs, Group 24: "Caregiver
                 Starter Kits"), step by step, from the Government of Ontario's
                 own pages (lib/starterKits.ts). */}
-            {['child', 'family', 'work'].includes(role) && refine.where !== 'outside' && kitOrder(STARTER_KITS.map((k) => k.id), goal, answersFor(role, refine)).length > 0 && (
+            {offerTmu(role, goal, refine) && (
+              <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4">
+                <Link href="/kits/tmu" className={TEXT_BUTTON}>Studying at Toronto Metropolitan University?</Link>
+                <p className="mt-1 text-sm text-slate-800">Draft one message about accommodations, assessment costs and a remote appointment. No sign-in needed.</p>
+              </div>
+            )}
+            {['child', 'family', 'work'].includes(role) && refine.where !== 'outside' && parentKits.length > 0 && (
               <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4">
                 <p className="font-semibold text-slate-900">Starter kits for parents in Ontario</p>
                 <ul className="mt-2 space-y-1">
                   {/* Their order follows the goal and the age (lib/startHere.ts, kitOrder). */}
-                  {kitOrder(STARTER_KITS.map((k) => k.id), goal, answersFor(role, refine)).map((id) => STARTER_KITS.find((k) => k.id === id)!).map((kit) => (
+                  {parentKits.map((id) => STARTER_KITS.find((k) => k.id === id)!).map((kit) => (
                     <li key={kit.id}>
                       <Link href={`/kits/${kit.id}`} onClick={() => track('start_open', `${answer}.kit_${kit.id}`)} className={TEXT_BUTTON}>
                         {kit.title}

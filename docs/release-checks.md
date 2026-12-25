@@ -5,29 +5,56 @@ momentum and trust. This is a process issue: changes reach testers without a
 consistent check." These are the checks every change gets, and the ones to
 run by hand before a release that touches sign-up, setup or the Path.
 
-## On every change (automatic)
+## What runs automatically
 
-`.github/workflows/checks.yml` runs on every push to `main` and every pull
-request. A red run means the change should not reach testers until it is
-fixed. Vercel and Render still deploy from the push, so look at the run
-before telling testers about a change.
+The [Checks workflow](../.github/workflows/checks.yml) runs on pull requests
+and pushes to `main`. Hosting may start from a push independently of CI.
+Before inviting testers, verify the checks **and** each affected deployment
+against the same revision. Hold the release on a failed or incomplete check.
 
-| Job | What it checks |
+| Job (Ubuntu) | Checks |
 | --- | --- |
-| App | `tsc --noEmit`; the unit tests in `frontend/lib/*.test.mjs` (places, path privacy, the "Complete your profile" rules, reminder dates); `next build` |
-| ResourceHub | `tsc --noEmit`; `next build` (with placeholder public values) |
-| Backend | `python -m unittest discover -s tests` (300-odd tests, with fakes for the database and the AI) |
+| Hurtle, Node 22 | In [frontend](../frontend/package.json): `npm ci`, `npx tsc --noEmit`, recursive library tests, the [sign-up kit](../scripts/build-signup-kit.mjs) with `--check`, then `npx next build`. |
+| ResourceHub, Node 22 | Check [shop taxonomy](../scripts/qa/check-taxonomy.mjs) and [shared files](../scripts/qa/check-sponsored.mjs), including assistant responses. In [servicehub-mvp](../servicehub-mvp/package.json): `npm ci`, `npx tsc --noEmit`, recursive library tests, then `npx next build` with placeholder Supabase values. |
+| Backend, Python 3.11 | In the backend, install [requirements](../backend/requirements.txt) and run `python -m unittest discover -s tests`. Check failures, errors **and** skips; do not rely on a fixed test count. |
 
-No secrets are used, so it runs the same on the public and the private copy
-of the repository. To run the same locally:
+For a local check, follow the workflow in a clean, isolated checkout. Use
+synthetic data, model doubles and placeholder settings, not downloaded live
+environment files. Both web jobs find **every** `*.test.mjs` under their own
+`lib` directory, including nested folders. Run each separately with
+`node --experimental-strip-types` and fail on any nonzero exit. A top-level
+glob misses suites. Keep build caches and local QA outputs out of Git.
 
-```sh
-cd frontend && npx tsc --noEmit && for t in lib/*.test.mjs; do node --experimental-strip-types "$t"; done && npx next build
-cd ../servicehub-mvp && npx tsc --noEmit
-cd ../backend && ./venv/bin/python -m unittest discover -s tests
-```
+**Run `npm run lint` separately in each app.** Neither [Hurtle's build](../frontend/next.config.js)
+nor [ResourceHub's build](../servicehub-mvp/next.config.js) runs ESLint. Record
+warnings as well as errors. CI does not run the browser journeys, migrate the
+database, verify real assistant answers or deliver a test alert.
 
-(`tsc` and `next build` rewrite `frontend/tsconfig.tsbuildinfo`; don't commit it.)
+## Student journey release checks
+
+Use a disposable account and intercepted requests. Keep external providers,
+mail, publication and payments off. Record the build, device, expected and
+observed outcome, and anything not tested. Do not record private text.
+
+- Verify the production build prerenders `/kits/tmu`. As a visitor, edit and
+   copy the inquiry, with and without the optional support line. Test denied
+   clipboard access. Neither copying nor cancelling should save, submit or
+   tick anything. See the [guide and proposed pilot](student-path-pilot-2026-12.md).
+- Try “Black neurodivergent student support”. Check page two, a genuine empty
+   list, a failed read, retry, and a change to an ordinary search. No unrelated
+   venues, promoted results or stale summaries. Verify actual cost, distance
+   and review evidence. An unavailable group must not lose a Tidbits draft.
+- Simulate unavailable chat, quota, No-AI and account changes. Check retry,
+   labelled local suggestions and private Journal handling. Check that one
+   record with five answers is one entry. Review afternoon timing, cancel,
+   then apply. Fixed appointments must not move. No inferred mood scores.
+- On an older plan and a regenerated one, check relevant step resources,
+   failed saves, confirmed completion, retry, reload and undo. Only confirmed
+   progress changes the island. Check Walk, robots, cameras, Calm and reduced
+   motion. The two-minute timer, favourites and optional photos are not ticks.
+- Separately obtain approval for [steps 108–109, deployed chat and alert
+   delivery](../setup/RUNBOOK.md). A passing synthetic run is not a live check,
+   paid student review or pilot evidence.
 
 ## Before a release that changes the first session (by hand)
 
@@ -50,20 +77,21 @@ cd ../backend && ./venv/bin/python -m unittest discover -s tests
    a plan, and read it: the colours should be calmer at once, and the plan
    should use the words chosen. On a 375-pixel phone the top bar should be
    one row. (Groups 15, 16 and 19.)
-7. **Ask for the first two weeks' emails** on a new account, then open a
+7. **Ask for the first two weeks' emails** using a test mail sink, then open a
    Tidbits post with a content note: the note should show first, and the
    post only when chosen. (Group 15.)
 8. **On a phone, go through setup**: the first question shows without
    scrolling, and "Continue" opens the goal step at its card with the goal
    ideas on screen. On the home page, go through "A look inside" with the
    keyboard (arrow keys move between the screens). (Groups 12 to 14.)
-9. **Run the accessibility checker** against the build:
-   `node scripts/qa/check-accessibility.mjs` (see its header for the
-   signed-in pages, ResourceHub's included). It exits 1 on a serious or
-   critical problem.
-10. **Look at the funnel report** after the first testers
-   (`python -m scripts.onboarding_funnel` in `backend/`), comparing the new
-   onboarding version with the one before.
+9. **Run the [accessibility checker](../scripts/qa/check-accessibility.mjs)**
+   with `APP` and `HUB` explicitly pointing to approved test builds; the
+   defaults are public sites. Check where each page landed. Serious or
+   critical issues fail the run. Also test keyboard navigation, zoom and a
+   screen reader; simulated phone widths do not replace physical devices.
+10. **Review the [funnel report](../backend/scripts/onboarding_funnel.py)**
+    only with permission and actual tester data. Compare onboarding versions
+    and report denominators; don't count synthetic sessions as adoption.
 
 The browser suites used for each Riipen Labs round live outside the
 repository (they sign in with the QA accounts); the doc for each round says

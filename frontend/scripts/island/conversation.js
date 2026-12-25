@@ -114,6 +114,7 @@ export function showChat({agent,path,current,feedback,started,paused,act,redraw,
       case 'tasks':
       case 'agenda': tell(false,[report(3,path,current,feedback,started),...agenda].join('\n'));break
       case 'private': tell(false,'Nothing saved.');break
+      case 'observe': tell(false,entries.length?'In this sample, only you can read your entries. Try looking for one thing that helped or got in the way.':'There’s no sample entry yet. This walkthrough can’t access your personal journal.');break
       case 'journal': tell(false,'Only the words in this box go in the sample journal.'); edit({kind:action,text:journalText(text)});break
       case 'notes': tell(false,entries.length?entries.join('\n\n'):'No sample entries yet.');break
       case 'change':

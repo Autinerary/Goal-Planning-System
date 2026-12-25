@@ -85,8 +85,11 @@ export const CONDITION_GROUPS: ConditionGroup[] = [
     // (.qa-local/services3/drafts/combined_norms.json, 20 October 2026).
     id: 'combined',
     label: 'Combined',
-    hint: 'Names for two or more together',
+    hint: 'The first three choices require all the listed needs together. These are search filters, not diagnoses.',
     conditions: [
+      { id: 'black_neuro_students', label: 'Black neurodivergent students' },
+      { id: 'adhd_affordability', label: 'ADHD + cost support' },
+      { id: 'student_language', label: 'Students + language access' },
       { id: 'audhd', label: 'AuDHD (Autism + ADHD)' },
       { id: 'twice_exceptional', label: 'Twice-exceptional, 2e (Gifted + a learning disability, ADHD or autism)' },
       { id: 'dual_diagnosis', label: 'Dual diagnosis (Developmental disability + mental health condition)' },

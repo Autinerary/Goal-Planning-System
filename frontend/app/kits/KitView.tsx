@@ -21,6 +21,46 @@ function readProgress(): Record<string, number[]> {
   }
 }
 
+function Inquiry({ inquiry }: { inquiry: NonNullable<StarterKit['inquiry']> }) {
+  const [draft, setDraft] = useState(inquiry.template)
+  const [includeSupport, setIncludeSupport] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [manual, setManual] = useState(false)
+  const message = draft.trim() + (includeSupport ? `\n\n${inquiry.optionalLine}` : '')
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(message)
+      setManual(false)
+      setNotice('Copied to your clipboard. Nothing was sent.')
+    } catch {
+      setManual(true)
+      setNotice('Copy the text below manually. Nothing was sent.')
+    }
+  }
+  return (
+    <div className="mt-3 space-y-3 rounded-xl bg-slate-50 p-3 text-slate-900 sm:ml-8">
+      <label className="block font-semibold" htmlFor="intake-draft">Edit your draft</label>
+      <textarea id="intake-draft" className="w-full rounded-lg border border-slate-400 bg-white p-3" rows={6}
+        autoComplete="off" spellCheck={false} aria-describedby="draft-privacy" value={draft}
+        onChange={e => { setDraft(e.target.value); setNotice('') }} />
+      <p id="draft-privacy" className="text-sm">Edits stay on this page. Hurtle doesn’t save or send them. Leave out names, student numbers and private records here.</p>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={includeSupport} onChange={e => { setIncludeSupport(e.target.checked); setNotice('') }} />
+        <span>Include this optional line when copying: “{inquiry.optionalLine}”</span>
+      </label>
+      <button type="button" className="rounded-lg bg-indigo-800 px-4 py-3 font-semibold text-white disabled:opacity-50" disabled={!draft.trim()} onClick={copy}>Copy draft</button>
+      <p role="status" className="text-sm">{notice}</p>
+      {manual && <textarea aria-label="Full message for manual copying" className="w-full rounded-lg border border-slate-400 p-3" rows={5} readOnly value={message} onFocus={e => e.target.select()} />}
+      <p className="break-words text-sm">For AAS intake: <strong>{inquiry.contact}</strong>. Copying doesn’t mark this step done.</p>
+      <details className="text-sm">
+        <summary className="cursor-pointer font-semibold">Another option for Black students</summary>
+        <p className="my-2">{inquiry.support.detail}</p>
+        <a className={linkClass} href={inquiry.support.href} target="_blank" rel="noopener noreferrer">{inquiry.support.label} (new tab)</a>
+      </details>
+    </div>
+  )
+}
+
 /**
  * One starter kit (lib/starterKits.ts): its steps as a checklist kept on this
  * device, the places in ResourceHub that can help, and who wrote it, from
@@ -32,11 +72,18 @@ export default function KitView({ kit }: { kit: StarterKit }) {
   const { user } = useAuth()
   const display = useDisplayToggle()
   const [done, setDone] = useState<number[]>([])
-  useEffect(() => { setDone(readProgress()[kit.id] || []) }, [kit.id])
+  const [storageError, setStorageError] = useState(false)
+  useEffect(() => {
+    const saved = readProgress()[kit.id]
+    setDone(kit.steps.map((_, i) => i).filter(i => Array.isArray(saved) && saved.includes(i)))
+  }, [kit.id, kit.steps])
   const toggle = (i: number) => {
     const next = done.includes(i) ? done.filter((x) => x !== i) : [...done, i]
     setDone(next)
-    try { localStorage.setItem(KIT_PROGRESS_KEY, JSON.stringify({ ...readProgress(), [kit.id]: next })) } catch {}
+    try {
+      localStorage.setItem(KIT_PROGRESS_KEY, JSON.stringify({ ...readProgress(), [kit.id]: next }))
+      setStorageError(false)
+    } catch { setStorageError(true) }
   }
   const hubHref = (path: string) => (user ? goHubHref(path) : `${HUB}${path}`)
 
@@ -61,14 +108,15 @@ export default function KitView({ kit }: { kit: StarterKit }) {
           </p>
         ) : null}
         <p className={kit.review ? 'mt-1' : ''}>
-          Written by the Autinerary team from the Government of Ontario&apos;s own pages, checked {kitDate(kit.checked)}.
-          {!kit.review && ' Not yet reviewed by a clinician or advocate.'}
+          Autinerary guide based on {kit.sources[0].publisher} pages, checked {kitDate(kit.checked)}.
+          {!kit.review && (kit.inquiry ? ' Draft awaiting paid review by Black neurodivergent students.' : ' Not yet reviewed by a clinician or advocate.')}
         </p>
-        <p className="mt-1">General information, not medical or legal advice. Rules and services change, so check the linked pages, or ask your doctor or school board.</p>
+        <p className="mt-1">General information, not medical or legal advice. Check the linked pages for changes.</p>
       </div>
 
       <h2 className="mt-8 text-xl font-bold text-slate-900">Step by step</h2>
-      <p className="mt-1 text-sm text-slate-700">Tick a step when it&apos;s done. Your ticks stay on this device. Do them in any order.</p>
+      <p className="mt-1 text-sm text-slate-700">Tick a step when it&apos;s done. Ticks are stored in this browser, visible to anyone sharing it. This won’t change a saved plan.</p>
+      {storageError && <p role="alert" className="text-sm text-amber-900">Couldn’t save your latest ticks. They’ll only show until you leave this page.</p>}
       <p role="status" className="mt-1 text-sm font-medium text-slate-800">{done.length} of {kit.steps.length} done</p>
       <ol className="mt-3 space-y-3">
         {kit.steps.map((step, i) => {
@@ -82,6 +130,7 @@ export default function KitView({ kit }: { kit: StarterKit }) {
                   <span className="mt-1 block text-slate-800">{step.body}</span>
                 </span>
               </label>
+              {i === 0 && kit.inquiry && <Inquiry key={user?.id ?? 'visitor'} inquiry={kit.inquiry} />}
               {step.link && (
                 <a href={step.link.href} target="_blank" rel="noopener noreferrer" className={`ml-8 mt-2 inline-flex items-center gap-1 text-sm ${linkClass}`}>
                   {step.link.label} <ExternalLink className="h-4 w-4" aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
@@ -92,6 +141,7 @@ export default function KitView({ kit }: { kit: StarterKit }) {
         })}
       </ol>
 
+      {(kit.places.length > 0 || kit.ask) && <>
       <h2 className="mt-8 text-xl font-bold text-slate-900">Places that can help</h2>
       <ul className="mt-3 space-y-2">
         {kit.places.map((place) => (
@@ -102,19 +152,20 @@ export default function KitView({ kit }: { kit: StarterKit }) {
             <p className="mt-1 text-sm text-slate-700">{place.detail}</p>
           </li>
         ))}
-        <li className="rounded-xl border border-slate-200 bg-white p-4">
+        {kit.ask && <li className="rounded-xl border border-slate-200 bg-white p-4">
           <a href={hubHref('/community')} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1 ${linkClass}`}>
             Ask other parents in Tidbits <ExternalLink className="h-4 w-4" aria-hidden="true" /><span className="sr-only"> (opens ResourceHub in a new tab)</span>
           </a>
           <p className="mt-1 text-sm text-slate-700">For example: “{kit.ask}”{!user && ' A free account is needed to ask.'}</p>
-        </li>
+        </li>}
       </ul>
+      </>}
 
       <h2 className="mt-8 text-xl font-bold text-slate-900">Sources</h2>
       <ul className="mt-2 space-y-1 text-sm text-slate-800">
         {kit.sources.map((src) => (
           <li key={src.href}>
-            <a href={src.href} target="_blank" rel="noopener noreferrer" className={linkClass}>{src.title}</a>, {src.publisher}, updated {src.updated}.
+            <a href={src.href} target="_blank" rel="noopener noreferrer" className={linkClass}>{src.title}</a>, {src.publisher}{src.updated && `, updated ${src.updated}`}.
           </li>
         ))}
       </ul>

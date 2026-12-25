@@ -1,5 +1,7 @@
 'use client'
 
+import { cleanEdits, toolsFromRecs, visibleTools } from '@/lib/milestoneTools'
+
 import NoPlanYet from '../components/NoPlanYet'
 import LifeAreasNote, { useLifeAreasRevealed } from '../components/LifeAreasNote'
 import { useProgressRevision } from '../crew/Crew'
@@ -9,10 +11,10 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { loadChosenPathModel, pathModelShortName } from '@/lib/pathModel'
-import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronUp, Compass, Eye, Flag, GitCompare, Heart, ListChecks, Loader2, Map, Moon, Palmtree, Route, SlidersHorizontal, Sun, Target, UserCheck, UserPlus, Users, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronUp, Eye, Flag, GitCompare, Heart, ListChecks, Loader2, Map, Moon, Palmtree, Route, SlidersHorizontal, Sun, Target, UserCheck, UserPlus, Users, X } from 'lucide-react'
 import { useAgentPath } from '../context/AgentPathContext'
 import { useAuth } from '../context/AuthContext'
-import { computeRaceProgress } from '@/lib/raceProgress'
+import { computeRaceProgress, confirmedMilestone, progressSaved } from '@/lib/raceProgress'
 import { goHubHref } from '@/lib/serviceHub'
 import { usePreferences } from '../context/usePreferences'
 import { computeEnergy, loadPreferences } from '@/lib/preferences'
@@ -36,7 +38,8 @@ import { useMilestoneGuidance } from '@/lib/useMilestoneGuidance'
 import { guidanceFor, guidanceSource } from '@/lib/guidanceData'
 import { goalAreas, goalsForDimension } from '@/lib/goalCategories'
 import { useDisclosure } from '@/lib/disclosure'
-import { GameTabs, GameMeter } from '../components/GameUI'
+import { GameTabs } from '../components/GameUI'
+import { activityFacts } from '@/lib/life-stats/compute'
 import { toast } from '../components/Toaster'
 import './races.css'
 
@@ -47,9 +50,6 @@ const IslandView = dynamic(() => import('./island/IslandView'), {
 })
 
 const STATS_SHOWN_KEY = 'autinerary_races_stats_shown'
-// How many steps were done when Races last saw them, so a step finished on
-// another page still gets its "beep beep" here.
-const DONE_SEEN_KEY = 'autinerary_races_done_seen'
 // The view Races opens in, remembered in this browser: your island unless someone chose another (December 2026;
 // before, the stepping stones). The plain view energy opens in the stepping stones instead. The island's map needs
 // nothing special; its 3D needs WebGL 2, and the island offers it only where it can be drawn.
@@ -70,7 +70,7 @@ function RacesContent() {
   const { payload, pathPlanning, toolRecommendation, patternRecognition, calendarOptimization, reflectionAnalysis, adaptation, loading, refresh } = useAgentPath()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { prefs, update: updatePrefs, updateLayout } = usePreferences()
+  const { prefs, update: updatePrefs } = usePreferences()
   const { isSimple } = useDisclosure()
   const [characterAppearance, setCharacterAppearance] = useState<{ hairStyle?: string; hairColor?: string; skinColor?: string; accessory?: string; facialHair?: string; clothing?: string }>({})
   // The areas setup's goals were written under, in this browser (plans made
@@ -93,7 +93,8 @@ function RacesContent() {
   // October 2026); `honk` counts the steps done here.
   const [honk, setHonk] = useState(0)
   function celebrateStep() {
-    if (document.documentElement.dataset.viewEnergy === '0') return
+    if (isSimple || document.documentElement.dataset.viewEnergy === '0' || prefs.accessibility.reduceMotion ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     setHonk(h => h + 1)
     playCarBeep()
   }
@@ -101,8 +102,9 @@ function RacesContent() {
   const trailCharacter = <CharacterCar character={driver} honk={honk} />
   // After a milestone is done: two ways to help someone else (HelpOthersPrompt).
   const [helpFor, setHelpFor] = useState<{ id: string; name: string } | null>(null)
-  // Before that, "Capture this moment" for the milestone (Hare World Social).
-  const [captureFor, setCaptureFor] = useState<{ id: string; name: string; offered?: boolean } | null>(null)
+  // Photo and help prompts open only from explicit actions after a save.
+  const [captureFor, setCaptureFor] = useState<{ id: string; name: string } | null>(null)
+  const [receipt, setReceipt] = useState<{ id: string; name: string } | null>(null)
   // Whether "Capture this moment" can be offered at all (signed in, and Hare World Social is there).
   const [canCapture, setCanCapture] = useState(false)
   // "Your Goals, Dreams & Obstacles", opened from "Add one" under an area.
@@ -130,9 +132,6 @@ function RacesContent() {
   // team's notes, October 2026), so an old link to it shows nothing.
   const newView = (['avoidance', 'suggestions'] as const).find((v) => v === searchParams.get('newview')) || null
   const [showPreviousSteps, setShowPreviousSteps] = useState(false)
-  const [isWheelSpinning, setIsWheelSpinning] = useState(false)
-  const [wheelRotation, setWheelRotation] = useState(0)
-  const [todaysMotivation, setTodaysMotivation] = useState<string | null>(null)
   const [showCompareMenu, setShowCompareMenu] = useState(false)
   const [showNewViewsMenu, setShowNewViewsMenu] = useState(false)
   const [expandShop, setExpandShop] = useState(false)
@@ -147,7 +146,6 @@ function RacesContent() {
     setGamifiedModeState(shown)
     try { localStorage.setItem(STATS_SHOWN_KEY, shown ? '1' : '0') } catch {}
   }
-  const pinwheelRef = useRef<HTMLDialogElement>(null)
   const [activeDimension, setActiveDimension] = useState('education')
   const [activeDimRace, setActiveDimRace] = useState<string | null>(null)
   const [dimViewMode, setDimViewMode] = useState<'individual' | 'combined'>('individual')
@@ -190,18 +188,15 @@ function RacesContent() {
     setModelName(pathModelShortName(loadChosenPathModel()))
   }, [])
 
-  const [completedMilestoneIds, setCompletedMilestoneIds] = useState<Set<string>>(() => {
-    if (typeof window !== 'undefined') {
-      try { const s = localStorage.getItem('completedMilestoneIds'); return s ? new Set(JSON.parse(s)) : new Set() } catch { return new Set() }
-    }
-    return new Set()
-  })
-  const [heartedGoals, setHeartedGoals] = useState<Set<string>>(() => {
-    if (typeof window !== 'undefined') {
-      try { const s = localStorage.getItem('heartedGoals'); return s ? new Set(JSON.parse(s)) : new Set() } catch { return new Set() }
-    }
-    return new Set()
-  })
+  const [completedMilestoneIds, setCompletedMilestoneIds] = useState(new Set<string>())
+  const [heartedGoals, setHeartedGoals] = useState(new Set<string>())
+  const [progressReady, setProgressReady] = useState(false)
+  const [progressFailed, setProgressFailed] = useState(false)
+  const [retryProgress, retry] = useState(0)
+  const progressEpoch = useRef(0)
+  const saving = useRef(new Set<string>())
+  const active = useRef(true)
+  useEffect(() => { active.current = true; return () => { active.current = false } }, [])
   // Extra barriers the user adds directly on the Race checklist view (Odosa's
   // "Add here" arrow). Persisted locally and merged with onboarding barriers.
   const [extraBarriers, setExtraBarriers] = useState<string[]>(() => {
@@ -213,121 +208,91 @@ function RacesContent() {
   const [addingBarrier, setAddingBarrier] = useState(false)
   const [newBarrierText, setNewBarrierText] = useState('')
 
-  // Auth-aware persistence: localStorage for guests, Supabase for signed-in users.
   const { supabaseUser } = useAuth()
   const isSignedIn = Boolean(supabaseUser)
+  const owner = supabaseUser?.id
 
-  // Live life-stats from /api/me/life-stats (real backend loader — mentality,
-  // happiness, focus, energy computed from reflections + milestones + calendar
-  // + check-ins). Null until the first fetch resolves.
-  // Each stat is individually nullable: the API returns null for any stat it
-  // has no signal for. A new account with no check-ins gets nulls, not zeros
-  // and not a computed-looking number it did nothing to earn.
-  type LiveStat = { value: number; change: number | null }
-  const [liveStats, setLiveStats] = useState<null | {
-    mentality: LiveStat | null
-    happiness: LiveStat | null
-    focus: LiveStat | null
-    energy: LiveStat | null
-  }>(null)
+  const [liveStats, setLiveStats] = useState<string[] | null>(null)
 
-  // On sign-in: replace local state with whatever Supabase has.
+  // Loading an existing island is never a completion. Keep the last verified
+  // state on a failed refresh; invalidate stale reads on a confirmed write.
   const progressRevision = useProgressRevision()
   useEffect(() => {
-    if (!isSignedIn) return
+    if (!owner) return
+    const epoch = ++progressEpoch.current
     let cancelled = false
-    // Read before the local mirror effect runs. A first visit with saved
-    // steps is not a new achievement.
-    let seen = -1
-    try { seen = Number(localStorage.getItem(DONE_SEEN_KEY) ?? -1) } catch {}
     ;(async () => {
       try {
         const res = await fetch('/api/me/progress', { cache: 'no-store', credentials: 'include' })
-        if (!res.ok) return
-        const json = await res.json()
-        if (cancelled) return
+        const json = res.ok && await res.json()
+        if (cancelled || epoch !== progressEpoch.current) return
+        if (json?.owner !== owner || !Array.isArray(json.progress)) throw new Error('Unavailable')
         const completed = new Set<string>()
         const hearted = new Set<string>()
-        for (const row of json.progress || []) {
+        for (const row of json.progress) {
+          if (typeof row?.milestone_id !== 'string' || !row.milestone_id.trim()) throw new Error('Invalid progress')
           if (row.kind === 'completed') completed.add(row.milestone_id)
           else if (row.kind === 'hearted') hearted.add(row.milestone_id)
         }
         setCompletedMilestoneIds(completed)
         setHeartedGoals(hearted)
-        try {
-          if (seen >= 0 && completed.size > seen) celebrateStep()
-          localStorage.setItem(DONE_SEEN_KEY, String(completed.size))
-        } catch {}
+        setProgressReady(true)
+        setProgressFailed(false)
       } catch {
-        /* keep local state */
+        if (!cancelled && epoch === progressEpoch.current) setProgressFailed(true)
       }
     })()
     return () => { cancelled = true }
-  }, [isSignedIn, progressRevision])
+  }, [owner, progressRevision, retryProgress])
 
-  // On sign-in: hydrate live life-stats from the real backend loader.
+  // Bind activity to the same signed-in account as this island.
   useEffect(() => {
-    if (!isSignedIn) { setLiveStats(null); return }
+    if (!owner) { setLiveStats(null); return }
     let cancelled = false
     ;(async () => {
       try {
-        const res = await fetch('/api/me/life-stats', { cache: 'no-store', credentials: 'include' })
+        const res = await fetch('/api/me/life-stats', { cache: 'no-store', credentials: 'include', headers: { 'x-hurtle-owner': owner } })
         if (!res.ok) return
         const json = await res.json()
         if (cancelled || !json?.stats) return
-        // A null stat stays null. Coercing it to 0 here was how a user with
-        // no data ended up looking scored.
-        const pick = (raw: any): LiveStat | null =>
-          raw && typeof raw.value === 'number'
-            ? { value: raw.value, change: raw.change ?? null }
-            : null
-        setLiveStats({
-          mentality: pick(json.stats.mentality),
-          happiness: pick(json.stats.happiness),
-          focus:     pick(json.stats.focus),
-          energy:    pick(json.stats.energy),
-        })
+        setLiveStats(activityFacts(json.stats))
       } catch {
         /* keep fallback */
       }
     })()
     return () => { cancelled = true }
-  }, [isSignedIn])
+  }, [owner])
 
-  // Persist hearted goals + completed milestones to localStorage
-  useEffect(() => { try { localStorage.setItem('heartedGoals', JSON.stringify([...heartedGoals])) } catch {} }, [heartedGoals])
-  useEffect(() => {
-    try {
-      localStorage.setItem('completedMilestoneIds', JSON.stringify([...completedMilestoneIds]))
-      if (isSignedIn) localStorage.setItem(DONE_SEEN_KEY, String(completedMilestoneIds.size))
-    } catch {}
-  }, [completedMilestoneIds, isSignedIn])
   useEffect(() => { try { localStorage.setItem('raceExtraBarriers', JSON.stringify(extraBarriers)) } catch {} }, [extraBarriers])
 
-  const toggleHeart = (id: string) => {
-    setHeartedGoals(prev => {
-      const next = new Set(prev)
-      const wasHearted = next.has(id)
-      if (wasHearted) next.delete(id); else next.add(id)
-      if (isSignedIn) {
-        if (wasHearted) {
-          fetch(`/api/me/progress?milestone_id=${encodeURIComponent(id)}&kind=hearted`, { method: 'DELETE', credentials: 'include' }).catch(() => {})
-        } else {
-          fetch('/api/me/progress', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ milestone_id: id, kind: 'hearted' }),
-          }).catch(() => {})
-        }
-      }
-      return next
-    })
+  const heartsSaving = useRef(new Set<string>())
+  const toggleHeart = async (id: string) => {
+    if (heartsSaving.current.has(id)) return
+    if (!owner || !progressReady || progressFailed) { toast.error('Check saved progress before changing favourites.'); return }
+    const remove = heartedGoals.has(id)
+    heartsSaving.current.add(id)
+    try {
+      const response = await fetch('/api/me/progress' + (remove ? `?milestone_id=${encodeURIComponent(id)}&kind=hearted` : ''), {
+        method: remove ? 'DELETE' : 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'x-hurtle-owner': owner },
+        ...(!remove && { body: JSON.stringify({ milestone_id: id, kind: 'hearted' }) }),
+      })
+      const saved = response.ok && await response.json()
+      if (!active.current) return
+      if (saved?.ok !== true || saved.owner !== owner || saved.kind !== 'hearted' || saved.milestone_id !== id ||
+          typeof saved.changed !== 'boolean') throw new Error('Unconfirmed')
+      progressEpoch.current++
+      setHeartedGoals(prev => {
+        const next = new Set(prev)
+        if (remove) next.delete(id); else next.add(id)
+        return next
+      })
+      retry(n => n + 1)
+    } catch {
+      if (active.current) toast.error('Favourite not confirmed. Please try again.')
+    } finally { heartsSaving.current.delete(id) }
   }
-  // A tick shows at once and is saved with the account. The request was made
-  // inside the state update and its answer never looked at, so a tick that
-  // didn't save looked saved and was gone on the next visit (bug audit, 17
-  // November 2026). Now a failed save takes the tick back and says so.
+  // Only apply changes after verifying the returned account, step and kind.
   const setMilestoneDone = (id: string, done: boolean) =>
     setCompletedMilestoneIds(prev => {
       if (prev.has(id) === done) return prev
@@ -341,44 +306,41 @@ function RacesContent() {
     socialAvailable().then((on) => { if (live) setCanCapture(on) })
     return () => { live = false }
   }, [isSignedIn])
-  // `prompts`: 'ask' opens them after the step, as List View and Track View always have. 'offer' leaves them to the
-  // stepping stones, which put the same two there as buttons beside "Step 5 done": on a path where finishing a step
-  // is the game, two windows after every step would stop it each time.
-  const toggleMilestoneComplete = async (id: string, name?: string, prompts: 'ask' | 'offer' = 'ask') => {
+  const toggleMilestoneComplete = async (id: string, name?: string, prompts: 'inline' | 'offer' = 'inline') => {
+    if (saving.current.has(id)) return false
+    if (!owner || !progressReady || progressFailed || !id || id !== id.trim() || id.length > 120 || !agentMilestoneList.some(m => m.id === id)) {
+      toast.error('Check your saved progress before changing this step.')
+      return false
+    }
     const wasCompleted = completedMilestoneIds.has(id)
-    setMilestoneDone(id, !wasCompleted)
-    if (isSignedIn) {
-      let saved = false
-      try {
-        const res = wasCompleted
-          ? await fetch(`/api/me/progress?milestone_id=${encodeURIComponent(id)}&kind=completed`, { method: 'DELETE', credentials: 'include' })
-          : await fetch('/api/me/progress', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'include',
-              body: JSON.stringify({ milestone_id: id, kind: 'completed' }),
-            })
-        saved = res.ok
-      } catch {
-        saved = false
+    saving.current.add(id)
+    try {
+      const url = '/api/me/progress' + (wasCompleted ? `?milestone_id=${encodeURIComponent(id)}&kind=completed` : '')
+      const res = await fetch(url, {
+        method: wasCompleted ? 'DELETE' : 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'x-hurtle-owner': owner },
+        ...(!wasCompleted && { body: JSON.stringify({ milestone_id: id, kind: 'completed' }) }),
+      })
+      const saved = res.ok && await res.json()
+      if (!active.current) return false
+      if (!confirmedMilestone(saved, owner, id)) throw new Error('Save not confirmed')
+      progressEpoch.current++
+      setMilestoneDone(id, !wasCompleted)
+      progressSaved({ owner, id, done: !wasCompleted })
+      setReceipt(null)
+      if (!saved.changed) return false
+      if (!wasCompleted) {
+        celebrateStep()
+        if (prompts === 'inline') {
+          toast.success('Step complete. Your island garden grew.')
+          if (name) setReceipt({ id, name })
+        }
       }
-      if (!saved) {
-        setMilestoneDone(id, wasCompleted)
-        toast.error(wasCompleted
-          ? 'That step couldn’t be unticked just now. Please try again.'
-          : 'That tick didn’t save, so it’s been taken back. Please try again.')
-        return false
-      }
-    }
-    // The tick is optimistic; the celebration and sharing offer are not.
-    if (!wasCompleted) {
-      celebrateStep()
-      if (prompts === 'ask' && name) {
-        if (isSignedIn) socialAvailable().then(on => on ? setCaptureFor({ id, name }) : !helpPromptOff() && setHelpFor({ id, name }))
-        else if (!helpPromptOff()) setHelpFor({ id, name })
-      }
-    }
-    return true
+      return true
+    } catch {
+      if (active.current) toast.error('Step change not confirmed. Please try again.')
+      return false
+    } finally { saving.current.delete(id) }
   }
 
   /* ═══ REAL CONNECTIONS for the compare picker (no mock people) ═══ */
@@ -392,22 +354,10 @@ function RacesContent() {
     return () => { cancelled = true }
   }, [])
 
-  // Only include stats that the life-stats loader could measure.
-  const stats: { name: string; value: number; max: number; change: number | null }[] = liveStats
-    ? ([
-        ['Mentality', liveStats.mentality],
-        ['Happiness', liveStats.happiness],
-        ['Focus',     liveStats.focus],
-        ['Activity',  liveStats.energy],
-      ] as [string, LiveStat | null][])
-        .filter((pair): pair is [string, LiveStat] => pair[1] !== null)
-        .map(([name, st]) => ({ name, value: st.value, max: 10, change: st.change }))
-    : []
-  const motivations = ['Focus on progress, not perfection', 'One small step at a time', 'Your differences are your superpowers', 'Rest is part of the journey', 'Celebrate every win', 'You are enough']
   // The Norms checklist only needs actual suggestion names, not ratings.
   const _agentMs: any[] = (pathPlanning?.milestones || []) as any[]
   const _currentMsId: string | undefined = _agentMs[0]?.id
-  const _currentRecs: any[] = _currentMsId ? ((toolRecommendation?.recommendations || {})[_currentMsId] || []) : []
+  const _currentRecs = _currentMsId ? visibleTools(toolsFromRecs(toolRecommendation?.recommendations?.[_currentMsId], _agentMs[0]), cleanEdits((payload as any)?.toolEdits?.[_currentMsId])) : []
   const recommendedChoices = _currentRecs.slice(0, 4).map((t, i) => ({
     id: `c${i + 1}`,
     name: t.name || 'Recommended resource',
@@ -543,41 +493,6 @@ function RacesContent() {
     { key: 'barrier', label: 'Norms' },
   ]
 
-  const spinWheel = () => {
-    if (isWheelSpinning) return
-    setIsWheelSpinning(true)
-    setWheelRotation(prev => prev + 1080 + Math.random() * 720)
-    setTimeout(() => {
-      const m = motivations[Math.floor(Math.random() * motivations.length)]
-      setTodaysMotivation(m)
-      try {
-        localStorage.setItem('todaysMotivation', m)
-        localStorage.setItem('todaysMotivationDate', new Date().toDateString())
-      } catch {}
-      setIsWheelSpinning(false)
-    }, 2000)
-  }
-
-  // Motivation is picked ONCE at the start of each day and stays put (Eliyana:
-  // the wheel generating a fresh quote every visit got repetitive). Spinning is
-  // still available to change it on purpose.
-  useEffect(() => {
-    try {
-      const today = new Date().toDateString()
-      const savedDate = localStorage.getItem('todaysMotivationDate')
-      const saved = localStorage.getItem('todaysMotivation')
-      if (savedDate === today && saved) {
-        setTodaysMotivation(saved)
-      } else {
-        const m = motivations[Math.floor(Math.random() * motivations.length)]
-        setTodaysMotivation(m)
-        localStorage.setItem('todaysMotivation', m)
-        localStorage.setItem('todaysMotivationDate', today)
-      }
-    } catch { /* ignore */ }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   const day = isDayTheme
   // Global dark mode inverts ordinary surfaces. The route paints its own night colours.
   const light = day !== Boolean(prefs.accessibility?.darkMode)
@@ -655,6 +570,9 @@ function RacesContent() {
   if (!hasRaces) {
     return <NoPlanYet what="Each goal becomes a race here, made of small steps," />
   }
+  if (!progressReady) return <div className="plan-shell py-10 text-center" role="status">
+    {!owner ? 'Sign in to see your saved progress.' : progressFailed ? <>Progress unavailable. <button className="underline" onClick={() => retry(n => n + 1)}>Try again</button></> : 'Checking saved progress…'}
+  </div>
 
   return (
     <div className="race-page" data-night={!day}>
@@ -683,10 +601,6 @@ function RacesContent() {
               setShowCompareMenu(false); setShowNewViewsMenu(false)
             }
           }}>
-            <button type="button" className="race-icon pref-widget pref-gamify" style={{ order: prefs.layout.pinwheelSide === 'right' ? 1 : -1 }}
-              onClick={() => pinwheelRef.current?.showModal()} aria-haspopup="dialog" aria-label="Open the motivation pinwheel" title="Motivation pinwheel">
-              <Compass size={19} aria-hidden="true" />
-            </button>
             <button type="button" className="race-icon" onClick={() => setIsDayTheme(!day)} aria-pressed={!light} aria-label={light ? 'Night colours' : 'Day colours'} title={light ? 'Night colours' : 'Day colours'}>
               {light ? <Moon size={19} aria-hidden="true" /> : <Sun size={19} aria-hidden="true" />}
             </button>
@@ -791,6 +705,13 @@ function RacesContent() {
           </section>
         )}
 
+        {progressFailed && <p role="status" className="race-sheet mb-4 p-3">Showing last saved progress. <button className="underline" onClick={() => retry(n => n + 1)}>Check again</button></p>}
+        {receipt && completedMilestoneIds.has(receipt.id) && <div className="race-sheet mb-4 flex flex-wrap items-center gap-3 p-3">
+          <strong>Done: {receipt.name}</strong>
+          {canCapture && <button className="race-link" onClick={() => setCaptureFor(receipt)}>Capture this moment (optional)</button>}
+          {!helpPromptOff() && <button className="race-link" onClick={() => setHelpFor(receipt)}>Help someone at this step</button>}
+          <button className="race-link" onClick={() => setReceipt(null)}>Dismiss</button>
+        </div>}
         <div className="flex min-w-0 flex-col items-center">
           {layoutMode === 'island' && islandNotesInput && (
             <div className="w-full" data-race-view="island">
@@ -806,7 +727,7 @@ function RacesContent() {
                 onReveal={revealAreas}
                 onOpen={mapProps.onOpen}
                 onToggle={mapProps.onToggle}
-                onCapture={canCapture ? (id, name) => setCaptureFor({ id, name, offered: true }) : undefined}
+                onCapture={canCapture ? (id, name) => setCaptureFor({ id, name }) : undefined}
                 onHelp={helpPromptOff() ? undefined : (id, name) => setHelpFor({ id, name })}
               />
             </div>
@@ -819,7 +740,7 @@ function RacesContent() {
                 character={myCharacter ? <UserAvatar {...myCharacter} size={36} /> : undefined}
                 dreamSelf={prefs.dreamAppearance ? <UserAvatar {...prefs.dreamAppearance} size={42} /> : undefined}
                 dreamText={ultimateDream}
-                onCapture={canCapture ? (id, name) => setCaptureFor({ id, name, offered: true }) : undefined}
+                onCapture={canCapture ? (id, name) => setCaptureFor({ id, name }) : undefined}
                 onHelp={helpPromptOff() ? undefined : (id, name) => setHelpFor({ id, name })}
                 races={rawRaces.map(r => ({
                   name: r.name,
@@ -1411,11 +1332,11 @@ function RacesContent() {
           </div>
           {gamifiedMode && (
             <div className="pb-4 text-sm">
-              {!liveStats ? <p className="race-muted">Live stats are not available yet.</p> : stats.length === 0 ? (
+              {!liveStats ? <p className="race-muted">Live stats are not available yet.</p> : liveStats.length === 0 ? (
                 <p className="race-muted">Check in with your mood or finish a milestone to see your stats here.</p>
               ) : (
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  {stats.map(st => <GameMeter key={st.name} label={st.name} value={st.value} max={st.max} />)}
+                  {liveStats.map(fact => <p key={fact}>{fact}</p>)}
                 </div>
               )}
             </div>
@@ -1443,53 +1364,20 @@ function RacesContent() {
             kind="milestone"
             refId={captureFor.id}
             title={captureFor.name}
-            onClose={() => {
-              const done = captureFor
-              setCaptureFor(null)
-              if (done && !done.offered && !helpPromptOff()) setHelpFor(done)
-            }}
+            onClose={() => setCaptureFor(null)}
           />
         )}
-
-        <dialog
-          ref={pinwheelRef}
-          aria-labelledby="pinwheel-title"
-          className="race-sheet m-auto max-h-[90dvh] w-[min(23rem,92vw)] overflow-y-auto overscroll-contain p-0 text-inherit backdrop:bg-slate-950/40"
-          onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}
-        >
-          <div className="p-4 text-center sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="pinwheel-title" className="text-left text-lg font-bold">Motivation pinwheel</h2>
-              <button type="button" aria-label="Close motivation pinwheel" onClick={() => pinwheelRef.current?.close()} className="race-icon">
-                <X size={20} aria-hidden="true" />
-              </button>
-            </div>
-            <p className="mt-3" aria-live="polite">{todaysMotivation}</p>
-            <button type="button" onClick={spinWheel} disabled={isWheelSpinning} className="my-3 inline-flex flex-col items-center rounded-xl text-sm font-bold">
-              <svg aria-hidden="true" viewBox="0 0 50 50" className="h-32 w-32 motion-safe:transition-transform motion-safe:duration-[2000ms] motion-safe:ease-out" style={{ transform: `rotate(${wheelRotation}deg)` }}>
-                {[0, 60, 120, 180, 240, 300].map((angle, i) => (
-                  <path key={angle} d="M25 25V5A20 20 0 0 1 42.32 15Z" transform={`rotate(${angle} 25 25)`}
-                    fill="var(--race-active)" fillOpacity={i % 2 ? 0.45 : 1} stroke="var(--race-paper)" />
-                ))}
-                <circle cx="25" cy="25" r="4" fill="var(--race-paper)" />
-              </svg>
-              {isWheelSpinning ? 'Spinning…' : 'Spin for another message'}
-            </button>
-            <p className="race-muted mb-2 mt-3 text-sm">Pinwheel placement</p>
-            <GameTabs<'left' | 'right'> label="Pinwheel placement" value={prefs.layout.pinwheelSide}
-              options={[{ id: 'left', label: 'Left' }, { id: 'right', label: 'Right' }]}
-              onChange={side => updateLayout({ pinwheelSide: side })} />
-          </div>
-        </dialog>
       </div>
     </div>
   )
 }
 
 export default function RacesView() {
+  const { supabaseUser } = useAuth()
+  const { payload } = useAgentPath()
   return (
     <Suspense fallback={<div className="p-8 text-center text-lg">Loading your Races…</div>}>
-      <RacesContent />
+      <RacesContent key={JSON.stringify([supabaseUser?.id, payload?.id, payload?.generatedAt])} />
     </Suspense>
   )
 }

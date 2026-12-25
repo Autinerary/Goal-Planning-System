@@ -35,6 +35,38 @@ export interface CalendarTask {
   priority: string
   source?: string
   completed?: boolean
+  /** Unlike personal bookings, a tick on a plan task belongs to one week. */
+  completedWeek?: string
+  /** Only untimed plan suggestions. Never set on imports, bookings or drag overrides. */
+  flexible?: { hour: number; breaks: PlanTiming['breaks'] }
+}
+
+export interface PlanTiming {
+  start: 'auto' | 'morning' | 'afternoon' | 'evening'
+  breaks: 'winter' | 'ontario' | 'none'
+}
+
+export function planTiming(raw?: PlanTiming): PlanTiming {
+  return {
+    start: raw?.start === 'morning' || raw?.start === 'afternoon' || raw?.start === 'evening' ? raw.start : 'auto',
+    breaks: raw?.breaks === 'none' || raw?.breaks === 'ontario' ? raw.breaks : 'winter',
+  }
+}
+
+export function startHour(start: PlanTiming['start'], automatic: number) {
+  return start === 'auto' ? automatic : { morning: 10, afternoon: 14, evening: 18 }[start]
+}
+
+/** Optional plan breaks, not school closure or statutory entitlement claims. */
+export function planBreak(date: Date, mode: PlanTiming['breaks']) {
+  if (mode === 'none') return false
+  const month = date.getMonth() + 1
+  const day = date.getDate()
+  if ((month === 12 && day === 25) || (month === 1 && day === 1)) return true
+  if (mode !== 'ontario') return false
+  if ((month === 7 && day === 1) || (month === 12 && day === 26)) return true
+  return date.getDay() === 1 && ((month === 2 && day >= 15 && day <= 21) || (month === 5 && day >= 18 && day <= 24) ||
+    (month === 9 && day <= 7) || (month === 10 && day >= 8 && day <= 14))
 }
 
 /** One task on one specific day — what a grid cell actually draws. */
@@ -46,6 +78,8 @@ export interface Occurrence {
   durationMinutes: number
   /** True when this came from a weekly template rather than a real date. */
   recurring: boolean
+  needsReview?: boolean
+  conflict?: boolean
 }
 
 /** Default block length when a task has no parsed duration. 30 minutes is the
@@ -76,6 +110,8 @@ export function minutesToTime(mins: number): string {
 export function parseDurationString(duration?: string | null): number | null {
   if (!duration) return null
   const s = duration.trim().toLowerCase()
+  const combined = /^(\d+)\s*hrs?\s+(\d+)\s*min$/.exec(s)
+  if (combined) return Number(combined[1]) * 60 + Number(combined[2])
   const hoursHalf = /^(\d+)\s*\.\s*5\s*(hr|hrs|hour|hours)$/.exec(s)
   if (hoursHalf) return Number(hoursHalf[1]) * 60 + 30
   const hours = /^(\d+)\s*(hr|hrs|hour|hours)$/.exec(s)
@@ -123,11 +159,42 @@ export function occurrencesInRange(
     // except a date whose occurrence was moved on its own (its copy is drawn).
     for (const day of days) {
       if (WEEKDAYS[day.getDay()] === task.day && !ids.has(movedOccurrenceId(task.id, toISODate(day)))) {
-        out.push({ task, date: day, startMinutes, durationMinutes: duration, recurring: true })
+        if (task.flexible && task.priority !== 'essential' && planBreak(day, task.flexible.breaks)) continue
+        const occurrence = task.completedWeek ? { ...task, completed: task.completedWeek === toISODate(startOfWeek(day, MONDAY)) } : task
+        out.push({ task: occurrence, date: day, startMinutes, durationMinutes: duration, recurring: true })
       }
     }
   }
 
+  // Allocate around fixed blocks on the actual date, not on the template's
+  // original week. Keep the original id, so a different time isn't a new tick.
+  for (const day of days) {
+    const items = out.filter(o => isSameDay(o.date, day))
+    const reserved = items.filter(o => !o.recurring || !o.task.flexible)
+    for (const occ of items) {
+      const timing = occ.task.flexible
+      if (!timing || !occ.recurring) continue
+      const free = (start: number) => reserved.every(block => start >= block.startMinutes + block.durationMinutes + 15 ||
+        start + occ.durationMinutes + 15 <= block.startMinutes)
+      let start = timing.hour * 60
+      const last = 22 * 60 - occ.durationMinutes
+      while (start <= last && !free(start)) start += 15
+      if (start > last) {
+        // A packed evening must not turn into a midnight task. Flag a fallback
+        // for review instead of hiding the task or displacing an appointment.
+        occ.needsReview = true
+        start = Math.min(last, timing.hour * 60 - 15)
+        while (start >= 8 * 60 && !free(start)) start -= 15
+        if (start < 8 * 60) {
+          occ.conflict = true
+          start = timing.hour * 60
+        }
+      }
+      occ.startMinutes = start
+      occ.task = { ...occ.task, time: minutesToTime(start) }
+      if (!occ.conflict) reserved.push(occ)
+    }
+  }
   return out.sort((a, b) =>
     a.date.getTime() - b.date.getTime() || a.startMinutes - b.startMinutes
   )

@@ -179,7 +179,7 @@ export default function NewPostPage() {
           Ask the community
         </h1>
         <p className="text-sm text-gray-600 mt-1">
-          You'll post under your pseudonym. The community sees only that — never your real name.
+          Your post shows your pseudonym. Leave identifying details out of the post itself.
         </p>
       </div>
 

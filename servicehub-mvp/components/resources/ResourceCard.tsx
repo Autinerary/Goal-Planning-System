@@ -18,6 +18,7 @@ type Listing = Resource & ListingPhotos & {
   kind?: string
   delivery?: string | null
   cost_type?: string | null
+  cost_source?: string | null
   currency?: string | null
   tags?: string[] | null
   is_first_party?: boolean
@@ -44,9 +45,7 @@ export function formatDistance(km: number): string {
   return `${Math.round(km).toLocaleString('en-CA')} km`
 }
 
-export function costLabel(r: { cost_type?: string | null; price?: number | null; currency?: string | null }): string | null {
-  if (r.cost_type === 'free') return 'Free'
-  if (r.cost_type !== 'paid') return null
+export function costLabel(r: { cost_type?: string | null; cost_source?: string | null; price?: number | null; currency?: string | null }): string | null {
   if (typeof r.price === 'number' && Number.isFinite(r.price) && r.price > 0) {
     try {
       return `Paid · ${new Intl.NumberFormat('en-CA', { style: 'currency', currency: r.currency || 'CAD' }).format(r.price)}`
@@ -54,7 +53,9 @@ export function costLabel(r: { cost_type?: string | null; price?: number | null;
       return `Paid · ${r.price}`
     }
   }
-  return 'Paid'
+  if (r.cost_source === 'usual') return r.cost_type === 'free' ? 'Usually free' : r.cost_type === 'paid' ? 'Usually paid' : null
+  if (r.cost_type === 'paid') return 'Paid · price not listed'
+  return r.cost_type === 'free' || r.price === 0 ? 'Free' : null
 }
 
 const CARD_TAGS = ['free_first_visit', 'requires_diagnosis', 'provides_diagnosis', 'funding', 'new_to_country', 'new_to_city', 'respite_care', 'siblings', 'charity', 'community_group', 'job_opportunities']
@@ -98,13 +99,9 @@ export default function ResourceCard({
     measured && `${formatDistance(distance)} away`,
     !measured && locationShared === false && location?.lat != null && 'location not shared',
   ].filter(Boolean).join(' · ') || 'Location not specified'
-  // A shop price is useful even when the item doesn't have a service cost type.
-  const { price } = listing
-  const cost = costLabel(listing) ?? (product && typeof price === 'number' && Number.isFinite(price) && price >= 0
-    ? price === 0 ? 'Free' : `$${price}`
-    : null)
-  const hasRating = typeof averageRating === 'number' && Number.isFinite(averageRating) && averageRating > 0
-  const hasCount = typeof ratingCount === 'number' && Number.isFinite(ratingCount) && ratingCount > 0
+  const cost = costLabel(listing) ?? 'Cost not listed'
+  const hasRating = typeof ratingCount === 'number' && Number.isSafeInteger(ratingCount) && ratingCount > 0 &&
+    typeof averageRating === 'number' && averageRating > 0 && averageRating <= 5
 
   return (
     <article className="hub-sheet listing-card flex min-w-0 flex-col hover:border-indigo-400 focus-within:border-indigo-600 [overflow-wrap:anywhere]">
@@ -125,18 +122,18 @@ export default function ResourceCard({
               <LocationIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{place}
             </p>
           )}
-          {(cost || hasRating || hasCount) && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
-              {cost && <strong className="text-indigo-900">{cost}</strong>}
-              {hasRating && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
+            <strong className="text-indigo-900">{cost}</strong>
+            {hasRating && (
+              <>
                 <span className="inline-flex items-center gap-1 font-bold text-slate-900">
                   <Star size={16} className="fill-amber-300 text-amber-800" aria-hidden="true" />
                   {averageRating.toFixed(1)}<span className="sr-only"> stars on average</span>
                 </span>
-              )}
-              {hasCount && <span>{ratingCount} {ratingCount === 1 ? 'review' : 'reviews'}</span>}
-            </div>
-          )}
+                <span>{ratingCount} {ratingCount === 1 ? 'review' : 'reviews'}</span>
+              </>
+            )}
+          </div>
           {listing.description && <p className="mt-2 line-clamp-2 max-w-prose text-slate-600">{listing.description}</p>}
           <Details listing={listing} mine={mine} tier={trendingTier} />
           {showBadges && barriers.length > 0 && (

@@ -7,6 +7,8 @@
 // week it was made in. Tasks people add themselves keep their own completed
 // flag in calendar_tasks.
 
+import { validTaskId } from './taskIdentity.js'
+
 export type PlanTaskDone = Record<string, string>
 
 const KEEP_WEEKS = 8
@@ -88,4 +90,70 @@ export function tickPlanTask(
     delete planTaskAt[id]
   }
   return { planTaskDone, doneHours, planTaskAt, done: !wasDone }
+}
+
+export type WeeklyProgress = { planTaskDone: PlanTaskDone; planTaskAt: PlanTaskAt; doneHours: DoneHours }
+export type TaskChange = { id: string; done: boolean; week: string; offset: number } | { reset: true }
+
+export function taskChange(id: string, done: boolean, now = new Date()): TaskChange {
+  return { id, done, week: weekKey(now), offset: now.getTimezoneOffset() }
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+function calendarDay(day: unknown) {
+  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
+  const date = new Date(`${day}T00:00:00Z`)
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(day)
+}
+
+const hour = /^(?:[0-9]|1[0-9]|2[0-3])$/
+
+/** Only read these three fields from the account. Absent in an older profile
+ * means no ticks; an invalid response is not an empty checklist. */
+export function weeklyProgress(source: unknown): WeeklyProgress | null {
+  if (!record(source)) return null
+  const { planTaskDone = {}, planTaskAt = {}, doneHours = {} } = source
+  if (!record(planTaskDone) || !record(planTaskAt) || !record(doneHours) ||
+    !Object.values(planTaskDone).every(w => calendarDay(w) && new Date(`${w}T00:00:00Z`).getUTCDay() === 1) ||
+    !Object.values(planTaskAt).every(at => typeof at === 'string' && calendarDay(at.slice(0, 10)) && at[10] === '@' && hour.test(at.slice(11))) ||
+    !Object.entries(doneHours).every(([day, hours]) => calendarDay(day) && record(hours) &&
+      Object.entries(hours).every(([key, count]) => hour.test(key) && typeof count === 'number' && Number.isSafeInteger(count) && count > 0))) return null
+  return { planTaskDone, planTaskAt, doneHours } as WeeklyProgress
+}
+
+/** Apply the requested state, not a blind toggle, to the freshly read row.
+ * The server supplies the instant; the device supplies its local UTC offset. */
+export function applyTaskChange(source: unknown, change: TaskChange, now = new Date()) {
+  if (!change || typeof change !== 'object' || Array.isArray(change)) return null
+  if ('reset' in change) return change.reset === true && Object.keys(change).length === 1 ? { progress: weeklyProgress({})!, changed: true } : null
+  const { id, done, offset, week } = change
+  const current = weeklyProgress(source)
+  if (!current || !validTaskId(id) ||
+    typeof done !== 'boolean' || !Number.isInteger(offset) || Math.abs(offset) > 840) return null
+  const local = new Date(now.getTime() - offset * 60_000)
+  const at = new Date(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), local.getUTCHours())
+  if (weekKey(at) !== week) return null
+  if ((current.planTaskDone[id] === week) === done) return { progress: current, changed: false }
+  const { planTaskDone, doneHours, planTaskAt } = tickPlanTask(current, id, at)
+  return { progress: { planTaskDone, doneHours, planTaskAt }, changed: true }
+}
+
+/** A redelivered request may confirm the state but cannot earn a second celebration. */
+export function taskReceipt(body: unknown, owner: string, change: TaskChange) {
+  if (!owner || !record(body) || body.owner !== owner || typeof body.taskChanged !== 'boolean' ||
+      !record(body.preferences) || !record(body.preferences.planTaskDone) || !record(body.preferences.planTaskAt) || !record(body.preferences.doneHours)) return null
+  const progress = weeklyProgress(body.preferences)
+  if (!progress) return null
+  if ('reset' in change) {
+    if (Object.values(progress).some(map => Object.keys(map).length)) return null
+  } else if (body.taskId !== change.id || body.week !== change.week ||
+      (progress.planTaskDone[change.id] === change.week) !== change.done) return null
+  else if (body.taskChanged && change.done) {
+    const [day, key] = (progress.planTaskAt[change.id] || '').split('@')
+    if (weekKey(new Date(`${day}T12:00:00`)) !== change.week || !progress.doneHours[day]?.[key]) return null
+  }
+  return { progress, changed: body.taskChanged }
 }

@@ -28,6 +28,8 @@ export interface ResourceLabels {
   /** Norms people rated it for, most often first. */
   norms: string[]
   cost: string | null
+  price?: number | string | null
+  costType?: string | null
   ages: string[]
 }
 

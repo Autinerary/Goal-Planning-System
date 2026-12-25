@@ -27,6 +27,8 @@
  *   node --experimental-strip-types lib/todayView.test.mjs
  */
 
+import { keptOnBreak, validTaskId } from './taskIdentity.js'
+
 export interface TodayPrefs {
   todayView?: boolean | null
   audience?: string | null
@@ -142,10 +144,11 @@ function daysFor(src: PlanSource, energy: Energy): any[] {
   return Array.isArray(src.schedule) ? src.schedule : []
 }
 
-function toTask(raw: any, index: number, planTasks: any[]): TodayTask | null {
+function toTask(raw: any, planTasks: any[]): TodayTask | null {
   const name = typeof raw?.name === 'string' && raw.name.trim() ? raw.name.trim() : typeof raw?.title === 'string' ? raw.title.trim() : ''
   if (!name) return null
-  const id = typeof raw?.id === 'string' && raw.id ? raw.id : `t${index + 1}`
+  // A title-only legacy suggestion can be read, but has no actionable identity.
+  const id = validTaskId(raw?.id) ? raw.id : ''
   const minutes = Number(raw?.adjustedDuration || raw?.estimatedDuration)
   const own = typeof raw?.milestoneId === 'string' && raw.milestoneId ? raw.milestoneId : null
   const fromPlan = planTasks.find((t) => t?.id === id)?.milestoneId
@@ -153,20 +156,22 @@ function toTask(raw: any, index: number, planTasks: any[]): TodayTask | null {
 }
 
 const tasksOf = (day: any, planTasks: any[]): TodayTask[] =>
-  (Array.isArray(day?.tasks) ? day.tasks : []).map((t: any, i: number) => toTask(t, i, planTasks)).filter((t: TodayTask | null): t is TodayTask => t !== null)
+  (Array.isArray(day?.tasks) ? day.tasks : []).map((t: any) => toTask(t, planTasks)).filter((t: TodayTask | null): t is TodayTask => t !== null)
 
 /**
  * Today's tasks at this energy: the Calendar's version of today (the same
  * weekday in its week, else its first day), else the plan's first few tasks.
  */
-export function tasksForToday(src: PlanSource, energy: Energy, now: Date = new Date()): TodayTask[] {
+export function tasksForToday(src: PlanSource, energy: Energy, now: Date = new Date(), dayOff = false): TodayTask[] {
   const planTasks = Array.isArray(src.planTasks) ? (src.planTasks as any[]) : []
   const days = daysFor(src, energy)
   if (days.length) {
-    const today = days.find((d) => weekdayOf(d) === WEEKDAY[now.getDay()]) || days[0]
-    return tasksOf(today, planTasks)
+    const today = days.find((d) => weekdayOf(d) === WEEKDAY[now.getDay()])
+    if (!dayOff) return tasksOf(today || days[0], planTasks)
+    return tasksOf({ tasks: Array.isArray(today?.tasks) ? today.tasks.filter(keptOnBreak) : [] }, planTasks)
   }
-  return planTasks.slice(0, 6).map((t, i) => toTask(t, i, planTasks)).filter((t): t is TodayTask => t !== null)
+  if (dayOff) return []
+  return planTasks.slice(0, 6).map(t => toTask(t, planTasks)).filter((t): t is TodayTask => t !== null)
 }
 
 /** Every task in this energy's week, once each. */
@@ -176,7 +181,7 @@ export function tasksThisWeek(src: PlanSource, energy: Energy): TodayTask[] {
   const all: TodayTask[] = []
   for (const day of daysFor(src, energy)) {
     for (const task of tasksOf(day, planTasks)) {
-      if (seen.has(task.id)) continue
+      if (!task.id || seen.has(task.id)) continue
       seen.add(task.id)
       all.push(task)
     }
@@ -212,7 +217,7 @@ export function readSetAside(raw: string | null | undefined, now: Date = new Dat
     if (!saved || saved.week !== empty.week || typeof saved.items !== 'object' || !saved.items) return empty
     const items: SetAside['items'] = {}
     for (const [id, t] of Object.entries(saved.items as Record<string, any>)) {
-      if (typeof t?.name === 'string' && typeof t?.day === 'string') {
+      if (validTaskId(id) && typeof t?.name === 'string' && typeof t?.day === 'string') {
         items[id] = { id, name: t.name, minutes: Number.isFinite(t.minutes) ? t.minutes : null, milestoneId: typeof t.milestoneId === 'string' ? t.milestoneId : null, day: t.day }
       }
     }
@@ -235,7 +240,7 @@ export function setAside(current: SetAside, task: TodayTask, now: Date = new Dat
 export function offeredToday(today: TodayTask[], aside: SetAside, done: ReadonlySet<string>, now: Date = new Date()): TodayTask[] {
   const todayKey = dayKey(now)
   const hiddenToday = new Set(Object.values(aside.items).filter((t) => t.day === todayKey).map((t) => t.id))
-  const own = today.filter((t) => !done.has(t.id) && !hiddenToday.has(t.id))
+  const own = today.filter((t) => validTaskId(t.id) && !done.has(t.id) && !hiddenToday.has(t.id))
   const ownIds = new Set(today.map((t) => t.id))
   const back = Object.values(aside.items)
     .filter((t) => t.day < todayKey && !done.has(t.id) && !ownIds.has(t.id))

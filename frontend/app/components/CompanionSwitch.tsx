@@ -1,11 +1,7 @@
 'use client'
 
-/**
- * Your companion (your spirit animal, on the Task tab and each task's page):
- * off unless you turn it on (the team's notes, October 2026: "Start this as
- * toggled off"). Saved with your account.
- */
-export default function CompanionSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+/** The same effective preference on both task screens. */
+export default function CompanionSwitch({ on, onChange, disabled }: { on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
   return (
     <div role="group" aria-label="Your companion" className="flex items-center gap-2">
       <span id="companion-label" className="text-sm font-medium text-slate-800">
@@ -14,6 +10,7 @@ export default function CompanionSwitch({ on, onChange }: { on: boolean; onChang
       <button
         type="button"
         role="switch"
+        disabled={disabled}
         aria-checked={on}
         aria-labelledby="companion-label"
         onClick={() => onChange(!on)}

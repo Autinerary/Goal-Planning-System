@@ -85,6 +85,21 @@ export function dailyPattern(b: DoneBucket[]) {
   return { parts, hours, bestParts: top(parts, (p) => p.count).map((p) => p.label), peakHour: peak.length ? peak[0].hour : null }
 }
 
+/** Suggest a daytime start, not a judgement about when someone is productive.
+ * One busy date or a tie is not enough evidence. Never schedule overnight. */
+export function suggestedStartHour(buckets: DoneBucket[], lowEnergy: boolean, now = new Date()) {
+  const oldest = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 55))
+  const today = dayKey(now)
+  const recent = buckets.filter(b => b.date >= oldest && b.date <= today && dayKey(parse(b.date)) === b.date &&
+    (b.date < today || b.hour <= now.getHours()) && Number.isInteger(b.hour) && b.hour >= 0 && b.hour < 24 && Number.isSafeInteger(b.count) && b.count > 0)
+  const pattern = dailyPattern(recent)
+  const peak = total(recent) >= ENOUGH && new Set(recent.map(b => b.date)).size >= 2 && pattern.bestParts.length === 1
+    ? pattern.parts.find(p => p.label === pattern.bestParts[0]) : undefined
+  const hour = peak?.id === 'night' ? 19 : peak?.id === 'evening' ? 18 : peak?.id === 'afternoon' ? 14
+    : peak ? 10 : lowEnergy ? 14 : 9
+  return { hour, peak: peak?.label ?? null, count: total(recent) }
+}
+
 /** How many of each weekday there have been from `first` to `today` (at least one). */
 function weekdaysBetween(first: string, today: Date): number[] {
   const n = Array.from({ length: 7 }, () => 0)

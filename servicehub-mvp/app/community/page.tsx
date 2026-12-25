@@ -1,7 +1,7 @@
 'use client'
 
 import RelationshipBadge from '@/components/community/RelationshipBadge'
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { contentNoteLabel } from '@/lib/community/contentNotes'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -30,12 +30,15 @@ import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import Breadcrumbs from '@/components/layout/Breadcrumbs'
 import TidbitsFilterSidebar from '@/components/community/TidbitsFilterSidebar'
+import { GroupReadError, useCommunityGroups } from '@/components/community/GroupDirectory'
 import { lengthOf } from '@/lib/community/tidbits'
+import { checkedTopics, discoverableGroup, offeredTopics, restrictsPosts, type FeedTopics } from '@/lib/community/discovery'
 
 /** Posts per page of the feed (the posts API's own default). */
 const FEED_PAGE_SIZE = 20
 
 interface FeedResponse {
+  topics?: FeedTopics | null
   posts: CommunityPostSummary[]
   page: number
   page_size: number
@@ -105,9 +108,7 @@ function FeedInner() {
   // Multi-select now (Odosa: same filter list as ResourceHub). The URL still
   // carries a comma-separated `barrier`, so existing single-value links from
   // Goal Planning keep working.
-  const [barriers, setBarriers] = useState<string[]>(
-    initialBarrier ? initialBarrier.split(',').filter(Boolean) : []
-  )
+  const barriers = useMemo(() => initialBarrier.split(',').filter(Boolean), [initialBarrier])
   const [conditions, setConditions] = useState<string[]>([])
   const [lifeAreas, setLifeAreas] = useState<string[]>([])
   const [showFilters, setShowFilters] = useState(false)
@@ -121,19 +122,15 @@ function FeedInner() {
   const group = searchParams?.get('group') ?? ''
   const [tidbitsOpen, setTidbitsOpen] = useState(true)
   const [chefsPick, setChefsPick] = useState<CommunityPostSummary | null>(null)
-  const [groups, setGroups] = useState<{ slug: string; name: string }[]>([])
+  const directory = useCommunityGroups()
+  const groups = directory.groups?.filter(discoverableGroup) ?? []
+  const [topics, setTopics] = useState<FeedTopics | null>({ norms: [], areas: [] })
   const rules = useCommunityRules()
   const [rulesOpen, setRulesOpen] = useState(false)
   // The first time someone opens Tidbits: the two pages of rules (Goal 2).
   useEffect(() => {
     if (rules.needed) setRulesOpen(true)
   }, [rules.needed])
-  useEffect(() => {
-    fetch('/api/community/groups', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((d) => setGroups((d.groups ?? []).map((g: { slug: string; name: string }) => ({ slug: g.slug, name: g.name }))))
-      .catch(() => {})
-  }, [])
 
   const withOriginContext = useCallback(
     (path: string) => {
@@ -170,7 +167,7 @@ function FeedInner() {
   )
 
   // The feed's filters, as the posts API reads them.
-  const feedParams = () => {
+  const feedParams = useCallback(() => {
     const params = new URLSearchParams()
     params.set('sort', sort)
     if (q) params.set('q', q)
@@ -189,7 +186,7 @@ function FeedInner() {
     }
     params.set('page_size', String(FEED_PAGE_SIZE))
     return params
-  }
+  }, [sort, q, barriers, conditions, lifeAreas, kind, length, source, integrated, group])
 
   // "Show more": the next page of the same feed. Only the first 20 posts
   // ever loaded (bug audit, 17 November 2026, item 33). A full page means
@@ -200,38 +197,42 @@ function FeedInner() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreError, setMoreError] = useState<string | null>(null)
   const feedVersion = useRef(0)
+  const [retryFeed, setRetryFeed] = useState(0)
 
   useEffect(() => {
-    let cancelled = false
+    const controller = new AbortController()
+    const { signal } = controller
     const version = ++feedVersion.current
     setLoading(true)
+    setPosts([])
+    setChefsPick(null)
     setError(null)
     setLoadingMore(false)
     setMoreError(null)
     const params = feedParams()
-    fetch(`/api/community/posts?${params.toString()}`)
+    fetch(`/api/community/posts?${params.toString()}`, { signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(`Load failed (${res.status})`)
         return (await res.json()) as FeedResponse
       })
       .then((data) => {
-        if (cancelled || version !== feedVersion.current) return
-        setPosts(data.posts ?? [])
+        if (signal.aborted || version !== feedVersion.current) return
+        if (!Array.isArray(data.posts)) throw new Error('Posts unavailable')
+        setPosts(data.posts)
+        setTopics(checkedTopics(data.topics))
         setFeedPage(1)
         setHasMore((data.posts ?? []).length >= FEED_PAGE_SIZE)
         setTidbitsOpen(data.tidbits !== false)
         setChefsPick(data.chefs_pick ?? null)
       })
-      .catch((err) => {
-        if (!cancelled) setError(err.message || 'Failed to load')
+      .catch(() => {
+        if (signal.aborted || version !== feedVersion.current) return
+        setTopics(null)
+        setError('Posts couldn’t be loaded just now. Please try again.')
       })
-      .finally(() => !cancelled && setLoading(false))
-    return () => {
-      cancelled = true
-    }
-    // feedParams reads exactly these.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort, q, barriers, conditions, lifeAreas, kind, length, source, integrated, group])
+      .finally(() => { if (!signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [feedParams, retryFeed])
 
   const showMore = async () => {
     if (loadingMore) return
@@ -246,7 +247,8 @@ function FeedInner() {
       if (!res.ok) throw new Error(`Load failed (${res.status})`)
       const data = (await res.json()) as FeedResponse
       if (version !== feedVersion.current) return
-      const more = data.posts ?? []
+      if (!Array.isArray(data.posts)) throw new Error('Posts unavailable')
+      const more = data.posts
       // Activity can move a post between pages while reading: never twice.
       setPosts((cur) => {
         const seen = new Set(cur.map((p) => p.id))
@@ -262,25 +264,31 @@ function FeedInner() {
   }
 
   const activeFilterCount = barriers.length + conditions.length + lifeAreas.length
+  const filtered = activeFilterCount > 0 || Boolean(q.trim() || length || source || integrated || group) || kind !== 'all' || restrictsPosts(sort)
 
   const toggleIn = (list: string[], value: string) =>
     list.includes(value) ? list.filter((x) => x !== value) : [...list, value]
 
-  const clearFilters = () => {
-    setBarriers([])
+  const clearFilters = (all = false) => {
     setConditions([])
     setLifeAreas([])
+    if (all) {
+      setQ('')
+      setQuery({ q: '', barrier: '', kind: 'all', length: '', source: '', integrated: '', group: '', sort: restrictsPosts(sort) ? 'recent' : sort })
+    } else if (initialBarrier) setQuery({ barrier: '' })
   }
 
-  const filterPanel = (
+  const offered = offeredTopics(topics, barriers, conditions, lifeAreas)
+  const filterPanel = (offered.norms.length > 0 || offered.areas.length > 0) && (
     <TidbitsFilterSidebar
+      topics={offered}
       barriers={barriers}
       conditions={conditions}
       lifeAreas={lifeAreas}
-      onBarrierToggle={(b) => setBarriers((cur) => toggleIn(cur, b))}
+      onBarrierToggle={b => setQuery({ barrier: toggleIn(barriers, b).join(',') })}
       onConditionsChange={setConditions}
       onLifeAreaToggle={(a) => setLifeAreas((cur) => toggleIn(cur, a))}
-      onClear={clearFilters}
+      onClear={() => clearFilters()}
     />
   )
 
@@ -354,9 +362,9 @@ function FeedInner() {
               {tidbitsOpen && (
                 <div className="flex flex-wrap gap-x-4 text-sm">
                   <Link href="/community/mine" className="inline-flex items-center font-bold text-indigo-800 underline underline-offset-2">My Tidbits</Link>
-                  <Link href="/community/groups" className="inline-flex items-center gap-1 font-bold text-indigo-800 underline underline-offset-2">
+                  {groups.length > 0 && <Link href="/community/groups" className="inline-flex items-center gap-1 font-bold text-indigo-800 underline underline-offset-2">
                     <Users className="h-4 w-4" aria-hidden="true" /> Groups
-                  </Link>
+                  </Link>}
                 </div>
               )}
             </div>
@@ -367,12 +375,12 @@ function FeedInner() {
           {/* Filters — same taxonomy as ResourceHub search, minus everything
               that only applies to a place you visit (cost, distance, rating,
               resource type). A post has no price and no address. */}
-          <aside className="hidden shrink-0 lg:block lg:w-72">
+          {filterPanel && <aside className="hidden shrink-0 lg:block lg:w-72">
             {/* Same self-scrolling behaviour as the search sidebar. */}
             <div className="hub-sheet hub-filters sticky top-[5.5rem] max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain p-4">
               {filterPanel}
             </div>
-          </aside>
+          </aside>}
 
           <div className="flex-1 min-w-0">
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
@@ -389,9 +397,10 @@ function FeedInner() {
             className="hub-input pl-11"
           />
         </div>
-        <button
+        {filterPanel && <button
           type="button"
           onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
           className="lg:hidden inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50"
         >
           Filters
@@ -400,7 +409,7 @@ function FeedInner() {
               {activeFilterCount}
             </span>
           )}
-        </button>
+        </button>}
       </div>
 
       {tidbitsOpen && (
@@ -418,6 +427,7 @@ function FeedInner() {
           ))}
         </div>
       )}
+      {tidbitsOpen && directory.failed && <GroupReadError retry={directory.retry} />}
       {tidbitsOpen && kind !== 'question' && (
         <div className="hub-sheet hub-filters mb-4 grid gap-3 p-3 text-sm sm:grid-cols-2 xl:grid-cols-4 [&_label]:min-w-0 [&_select]:mt-2">
           <label className="text-gray-900">
@@ -435,13 +445,14 @@ function FeedInner() {
               {SOURCES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
           </label>
-          <label className="text-gray-900">
+          {(groups.length > 0 || group) && <label className="text-gray-900">
             <span className="block text-xs font-semibold text-gray-700">Group</span>
             <select value={group} onChange={(e) => setQuery({ group: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5">
               <option value="">Every group</option>
+              {group && !groups.some(g => g.slug === group) && <option value={group}>Selected group</option>}
               {groups.map((g) => <option key={g.slug} value={g.slug}>{g.name}</option>)}
             </select>
-          </label>
+          </label>}
           <label className="flex items-end gap-2 pb-1.5 text-gray-900">
             <input type="checkbox" checked={integrated} onChange={(e) => setQuery({ integrated: e.target.checked ? '1' : '' })} className="h-4 w-4" />
             Has Integrated Resources
@@ -469,33 +480,36 @@ function FeedInner() {
       </nav>
 
       {/* Mobile filter drawer — the sidebar is hidden under lg */}
-      {showFilters && (
+      {showFilters && filterPanel && (
         <div className="lg:hidden mb-4 bg-white rounded-lg shadow-sm border border-gray-200 p-4">
           {filterPanel}
         </div>
       )}
 
       {loading && <p className="text-sm text-gray-500">Loading…</p>}
-      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {!loading && !error && topics === null && <p role="status" className="text-sm text-slate-700">Topic filters are temporarily unavailable.</p>}
+      {error && (
+        <p role="alert" className="text-sm text-rose-800">
+          {error}{' '}
+          <button type="button" onClick={() => setRetryFeed(v => v + 1)} className="min-h-[44px] font-bold underline">Retry posts</button>
+        </p>
+      )}
       {!loading && !error && posts.length === 0 && (
-        /* Odosa: "honestly the whole thing is empty". It genuinely is — there
-           are no posts yet — so rather than a bare line, say what this is for
-           and give people the two things they can actually do from here. */
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-10 text-center">
           <MessageCircleQuestion className="w-8 h-8 mx-auto text-gray-300 mb-3" aria-hidden="true" />
           <h2 className="text-base font-semibold text-gray-900">
-            {activeFilterCount > 0 || q ? 'Nothing matches those filters yet' : 'No tidbits yet'}
+            {filtered ? 'Nothing matches those filters yet' : 'No tidbits yet'}
           </h2>
           <p className="text-sm text-gray-600 mt-1 max-w-md mx-auto">
-            {activeFilterCount > 0 || q
-              ? 'Try widening your filters — the community is still small, so narrow searches often come up empty.'
+            {filtered
+              ? 'Try a different search or clear the filters to see all available posts.'
               : 'Tidbits is where people work through the things a resource listing never tells you. Ask what you are stuck on, or share what finally worked.'}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {(activeFilterCount > 0 || q) && (
+            {filtered && (
               <button
                 type="button"
-                onClick={() => { clearFilters(); setQ(''); setQuery({ q: '' }) }}
+                onClick={() => clearFilters(true)}
                 className="px-4 py-2 rounded-xl border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50"
               >
                 Clear filters

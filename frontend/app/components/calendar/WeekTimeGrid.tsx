@@ -281,7 +281,7 @@ export default function WeekTimeGrid({
                     onClick={() => { if (Date.now() - lastPress.current > 1000 && !(dragging && drag?.keyboard)) onSelect?.(occ.task) }}
                     onKeyDown={(e) => onBlockKey(e, occ, dayIndex)}
                     onBlur={() => { if (dragging && drag?.keyboard) { setDrag(null); setAnnouncement('Not moved.') } }}
-                    aria-label={`${occ.task.name}, ${format(days[effDay], 'EEEE d MMMM')}, ${minutesToTime(effStart)}${occ.recurring ? ', every week' : ''}`}
+                    aria-label={`${occ.conflict ? 'No free slot: ' : occ.needsReview ? 'Check time: ' : ''}${occ.task.name}, ${format(days[effDay], 'EEEE d MMMM')}, ${minutesToTime(effStart)}${occ.recurring ? ', every week' : ''}`}
                     aria-describedby={onMove ? hintId : undefined}
                     title={`${occ.task.name} · ${minutesToTime(effStart)}${occ.recurring ? ' · repeats weekly' : ''}${onSelect ? '. Click to open, drag to move' : ''}`}
                     className={`absolute text-left rounded-lg px-1.5 py-1 overflow-hidden border transition-shadow ${
@@ -303,7 +303,7 @@ export default function WeekTimeGrid({
                     }}
                   >
                     <span className="block text-[0.625rem] font-bold leading-tight line-clamp-2">
-                      {occ.task.name}
+                      {occ.conflict ? 'Conflict: ' : occ.needsReview ? 'Check time: ' : ''}{occ.task.name}
                     </span>
                     {height > 34 && (
                       <span className="block text-[0.5625rem]">

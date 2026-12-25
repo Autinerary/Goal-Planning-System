@@ -174,16 +174,32 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
   // vanished on refresh, and the Create modal created nothing).
   const [collabGroups, setCollabGroups] = useState<Array<{ id: string; name: string; type: string; rules?: string | null; isLeader: boolean; members: number; isPublic: boolean; code: string | null; joined: boolean }>>([])
   const [collabLoading, setCollabLoading] = useState(true)
+  const [collabUnavailable, setCollabUnavailable] = useState(false)
+  const [galleryAvailable, setGalleryAvailable] = useState(false)
+  useEffect(() => {
+    if (activeTab !== 'haveworld') return
+    const controller = new AbortController()
+    fetch('/api/role-models?preview=1', { cache: 'no-store', signal: controller.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(j => { if (!controller.signal.aborted) setGalleryAvailable(Boolean(j?.roleModels?.length)) })
+      .catch(() => { if (!controller.signal.aborted) setGalleryAvailable(false) })
+    return () => controller.abort()
+  }, [activeTab])
   const [collabError, setCollabError] = useState('')
   const [joinCodeInput, setJoinCodeInput] = useState('')
   const [groupForm, setGroupForm] = useState({ name: '', type: '', isPublic: true, rules: '' })
   const [creatingGroup, setCreatingGroup] = useState(false)
 
   const loadCollabGroups = () => {
+    setCollabUnavailable(false)
+    setCollabLoading(true)
     fetch('/api/collab-groups', { cache: 'no-store', credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (Array.isArray(j?.groups)) setCollabGroups(j.groups) })
-      .catch(() => {})
+      .then((j) => {
+        if (!Array.isArray(j?.groups)) throw Error()
+        setCollabGroups(j.groups.filter((g: { members: number; joined: boolean; isLeader: boolean }) => g.members > 0 || g.joined || g.isLeader))
+      })
+      .catch(() => setCollabUnavailable(true))
       .finally(() => setCollabLoading(false))
   }
   useEffect(() => { loadCollabGroups() }, [])
@@ -1099,18 +1115,18 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
             {/* Role Model Galleria entry point (Odosa: "Role Model Galleria
                 in Hare World"). Own route rather than inlined here — this
                 file is already the largest page in the app. */}
-            <Link href="/hare-world/role-models" className="block group">
+            {galleryAvailable && <Link href="/hare-world/role-models" className="block group">
               <div className="relative overflow-hidden rounded-2xl border border-purple-200 bg-gradient-to-br from-purple-50 via-white to-fuchsia-50 p-6 shadow-sm transition-all hover:shadow-md hover:border-purple-300">
                 <div className="flex items-center gap-3">
                   <Users className="w-6 h-6 text-purple-600 flex-shrink-0" />
                   <div>
                     <p className="font-bold text-slate-900">Role Model Galleria</p>
-                    <p className="text-sm text-slate-500">People to look to, by category: Black, Neurodivergent, and more.</p>
+                    <p className="text-sm text-slate-500">Browse profiles reviewed for the community.</p>
                   </div>
                   <ChevronRight className="w-5 h-5 text-purple-400 ml-auto group-hover:translate-x-1 transition-transform" />
                 </div>
               </div>
-            </Link>
+            </Link>}
 
             {/* Tidbits Community CTA */}
             <a
@@ -1425,10 +1441,10 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
             {haveWorldView === 'collab' && (
               <div className="space-y-6">
                 {/* Collab Types */}
-                <div className="bg-white rounded-2xl border border-indigo-200 p-6 shadow-sm">
+                {(collabGroups.length > 0 || selectedCollabType) && <div className="bg-white rounded-2xl border border-indigo-200 p-6 shadow-sm">
                   <h3 className="text-lg font-bold mb-4">Collaborate</h3>
                   <div className="grid md:grid-cols-3 gap-4">
-                    {collabTypes.map((type) => (
+                    {collabTypes.filter(type => selectedCollabType === type.id || collabGroups.some(g => g.type === type.id)).map((type) => (
                       <button
                         key={type.id}
                         onClick={() => {
@@ -1445,7 +1461,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                       </button>
                     ))}
                   </div>
-                </div>
+                </div>}
 
                 {/* Collab Groups */}
                 <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
@@ -1493,7 +1509,8 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                     {collabLoading && (
                       <p className="text-sm text-slate-500 text-center py-6">Loading groups…</p>
                     )}
-                    {!collabLoading && collabGroups.length === 0 && (
+                    {collabUnavailable && <p role="alert">Couldn’t load groups. <button className="underline" onClick={loadCollabGroups}>Try again</button></p>}
+                    {!collabUnavailable && !collabLoading && collabGroups.length === 0 && (
                       <p className="text-sm text-slate-700 text-center py-6">No groups yet. Create one above and invite your people.</p>
                     )}
                     {!collabLoading && collabGroups.length > 0 && shownGroups.length === 0 && (

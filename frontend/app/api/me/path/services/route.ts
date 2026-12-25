@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { activePathRow, planMilestones, planTools } from '@/lib/activePath'
 import { cleanEdits, resourceIdOf, visibleTools } from '@/lib/milestoneTools'
-import { localServices, studies, type PersonPlace } from '@/lib/moreTools'
+import { localServices, serviceArea, studies, type PersonPlace } from '@/lib/moreTools'
 import { hubPool } from '@/lib/hubPool'
 import { howToRequest, isPlace } from '@/lib/requests'
 import { SIGNUP_ON } from '@/lib/signups'
@@ -14,8 +14,8 @@ export const dynamic = 'force-dynamic'
  * Services near the person for one step of their plan (lib/moreTools.ts
  * localServices; the account holder's choice, 26 October 2026), shown under
  * the step's own tools in the task view with Send my request:
- *   GET ?milestone=<id>  ->  { services: [{ id, name, category, city, province }], place }
- * Their province (from their profile) or national ones; never a student-only
+ *   GET ?milestone=<id>  ->  { services: [{ id, name, category, city, province, area }], place }
+ * Nearby, online and broader matches are distinct. Never a student-only
  * service unless their plan says they study; for themselves, never one only
  * for children or teens (for their child, never one only for adults); only
  * ones a request can reach; never one already among the step's tools. Off
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
     reachable: (r) => !isPlace(r.category) && howToRequest(r) !== 'none',
   })
   return NextResponse.json({
-    services: rows.map((r) => ({ id: r.id, name: r.name, category: r.category, city: r.location?.city || null, province: r.location?.province || null })),
+    services: rows.map((r) => ({ id: r.id, name: r.name, category: r.category, city: r.location?.city || null, province: r.location?.province || null, area: serviceArea(r, place), online: r.delivery === 'both' || r.delivery === 'online' })),
     place: place ? { city: place.city || null, province: place.province || null } : null,
   })
 }

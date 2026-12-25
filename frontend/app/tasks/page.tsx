@@ -5,15 +5,18 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, BookOpen, CheckCircle2, Circle, Lightbulb, Play, Pause, Upload } from 'lucide-react'
 import { useAgentPath } from '../context/AgentPathContext'
+import { useAuth } from '../context/AuthContext'
 import { CrewButton } from '../crew/Crew'
 import AgentInsightsBanner from '../components/AgentInsightsBanner'
-import TaskCompanions from '../components/TaskCompanions'
+import TaskCompanions, { useTaskPresentation } from '../components/TaskCompanions'
+import { toast } from '../components/Toaster'
 import { playTaskCompleteSound } from '../../lib/taskSound'
 import { usePreferences } from '../context/usePreferences'
-import { loadPreferences } from '@/lib/preferences'
-import { doneThisWeek, tickPlanTask } from '@/lib/planTaskDone'
+import { planBreak, planTiming } from '@/lib/calendarModel'
+import { doneThisWeek, taskChange } from '@/lib/planTaskDone'
 import { selectTodaysAnimal } from '@/lib/spiritAnimal'
 import { planTaskLists, trickForToday } from '@/lib/taskDay'
+import { taskHints } from '@/lib/stepFit.js'
 import CompanionSwitch from '../components/CompanionSwitch'
 
 function CheckItem({ name, done, onToggle }: { name: string; done: boolean; onToggle: () => void }) {
@@ -29,10 +32,15 @@ function CheckItem({ name, done, onToggle }: { name: string; done: boolean; onTo
 
 export default function TasksPage() {
   const router = useRouter()
+  const { supabaseUser, isLoading } = useAuth()
+  const { prefs, update: updatePreferences, weekly, weeklyFailed, retryWeekly, confirmTask, synced, chatAllowed } = usePreferences(supabaseUser?.id)
+  const ready = !isLoading && synced && (!supabaseUser || chatAllowed !== null)
+  const { companionOn, quiet } = useTaskPresentation(prefs, ready)
   const { pathPlanning, calendarOptimization, payload } = useAgentPath()
   const schedule = payload?.schedule || calendarOptimization?.schedule || []
   // Prefer today's weekday in the calendar, then the plan. Never fill gaps with demo tasks.
-  const { today: tasksToRender } = planTaskLists(schedule, pathPlanning?.tasks ?? payload?.tasks)
+  const dayOff = planBreak(new Date(), planTiming(prefs.planTiming).breaks)
+  const { today: tasksToRender } = planTaskLists(schedule, pathPlanning?.tasks ?? payload?.tasks, [], undefined, dayOff)
   const profileGoals: string[] = (payload?.userProfile?.goals || []) as string[]
   const firstMilestoneName: string | undefined = pathPlanning?.milestones?.[0]?.name
   const goalsToRender = profileGoals.length
@@ -42,8 +50,8 @@ export default function TasksPage() {
       ]
     : []
   // Task ticks are shared with the calendar; the goals checklist stays local.
-  const { prefs, update: updatePreferences } = usePreferences()
-  const completedTasks = doneThisWeek(prefs.planTaskDone)
+  const completedTasks = doneThisWeek(weekly?.planTaskDone)
+  const [finished, setFinished] = useState<string>()
   const [completedGoals, setCompletedGoals] = useState<Set<string>>(new Set())
   const [isPlaying, setIsPlaying] = useState(false)
   const [musicFile, setMusicFile] = useState<string | null>(null)
@@ -52,13 +60,17 @@ export default function TasksPage() {
 
   const completionCount = tasksToRender.filter((t: { id: string }) => completedTasks.has(t.id)).length
   const totalTasks = tasksToRender.length
-  const todaysTrick = trickForToday(tasksToRender, completedTasks)
+  const todaysTrick = trickForToday(tasksToRender.map(t => ({ ...t, helperTricks: taskHints(t.helperTricks, t.name) })), completedTasks)
   const allDone = totalTasks > 0 && completionCount === totalTasks
 
-  const toggleTask = (id: string) => {
-    const { done, ...patch } = tickPlanTask(loadPreferences(), id)
-    updatePreferences(patch)
-    if (done) playTaskCompleteSound()
+  const toggleTask = async (id: string) => {
+    if (!weekly || !tasksToRender.some(t => t.id === id)) return
+    const done = !completedTasks.has(id)
+    const saved = await confirmTask(taskChange(id, done))
+    if (saved === 'failed') toast.error('Task change not confirmed. Please try again.')
+    if (saved !== 'saved') return
+    setFinished(done ? id : undefined)
+    if (done && !quiet) playTaskCompleteSound()
   }
 
   const toggleGoal = (id: string) => {
@@ -92,10 +104,10 @@ export default function TasksPage() {
   }, [musicFile])
 
   return (
-    <div className="plan-shell relative min-h-screen pb-10 pt-5 sm:pt-7">
-      {prefs.taskCompanion === true && (
+    <div className="plan-shell task-surface relative min-h-screen pb-10 pt-5 sm:pt-7">
+      {companionOn && (
         <TaskCompanions
-          energized={allDone}
+          energized={!quiet && !!finished && completedTasks.has(finished)}
           animal={selectTodaysAnimal(prefs.gamification?.animals, prefs.gamification?.mode, schedule as any)?.animal || null}
           onTurnOff={() => updatePreferences({ taskCompanion: false })}
         />
@@ -110,7 +122,7 @@ export default function TasksPage() {
         <h1 className="plan-title mr-auto">Tasks</h1>
         <div className="flex flex-wrap items-center gap-3">
           <CrewButton id="adaptation" action="tasks">This week’s tasks</CrewButton>
-          <CompanionSwitch on={prefs.taskCompanion === true} onChange={(on) => updatePreferences({ taskCompanion: on })} />
+          <CompanionSwitch on={companionOn} disabled={!ready} onChange={(on) => updatePreferences({ taskCompanion: on })} />
           <Link href="/reflection?contextType=task&mode=write" className="flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-indigo-800 hover:border-indigo-500">
             <BookOpen size={17} aria-hidden="true" />Journal
           </Link>
@@ -122,7 +134,7 @@ export default function TasksPage() {
         <section className="min-w-0 p-4 lg:p-6">
           <h2 className="mb-4 text-lg font-bold">Today&apos;s tasks</h2>
           {!totalTasks && (
-            <div className="space-y-2"><p>No tasks scheduled yet.</p>
+            <div className="space-y-2"><p>{dayOff ? 'Day off for flexible suggestions.' : 'No tasks scheduled yet.'}</p>
               <CrewButton id="calendar_optimization" action="schedule">Schedule a task</CrewButton>{' '}
               <Link href="/calendar" className="font-bold text-indigo-800 underline">Open your calendar</Link>
             </div>
@@ -130,13 +142,14 @@ export default function TasksPage() {
           <div className="space-y-2">
             {tasksToRender.map((task: { id: string; name: string }) => (
               <div key={task.id} className="flex items-stretch gap-1">
-                <CheckItem name={task.name} done={completedTasks.has(task.id)} onToggle={() => toggleTask(task.id)} />
+                {weekly ? <CheckItem name={task.name} done={completedTasks.has(task.id)} onToggle={() => toggleTask(task.id)} />
+                  : <span className="w-full self-center">{task.name}</span>}
                 <Link href={`/tasks/${encodeURIComponent(task.id)}?name=${encodeURIComponent(task.name)}`}
                   aria-label={`Open ${task.name}`} className="flex shrink-0 items-center rounded-lg px-2 text-sm font-bold text-indigo-800 hover:bg-indigo-50">Open</Link>
               </div>
             ))}
           </div>
-          {totalTasks > 0 && (
+          {totalTasks > 0 && weekly && (
             <aside className="mt-5 border-t border-slate-200 pt-4" data-todays-trick>
               <h3 className="flex items-center gap-2 font-bold"><Lightbulb size={18} className="text-amber-700" aria-hidden="true" /> Today&apos;s trick</h3>
               <p className="mt-2">{todaysTrick.trick}</p>
@@ -148,14 +161,18 @@ export default function TasksPage() {
         <section className="flex min-w-0 flex-col bg-indigo-50">
           <div className="flex-1 p-4 lg:p-6">
             <h2 className="mb-4 text-lg font-bold">Today&apos;s progress</h2>
-            {totalTasks > 0 && (
+            {totalTasks > 0 && (!weekly || weeklyFailed) && <p role="status">
+              {weeklyFailed ? <>{weekly ? 'Showing last saved progress.' : 'Task progress unavailable.'} <button className="underline" onClick={retryWeekly}>Check again</button></> : 'Checking saved tasks…'}
+            </p>}
+            {totalTasks > 0 && weekly && (
               <>
                 <p className="text-xl font-bold text-indigo-900" aria-live="polite">{completionCount} of {totalTasks} tasks done</p>
                 <progress aria-label="Tasks completed" value={completionCount} max={totalTasks} className="my-3 block h-2 w-full overflow-hidden rounded-full" />
               </>
             )}
             <p className="text-slate-700">{allDone ? 'You’ve finished today’s tasks.' : totalTasks ? 'Check off a task when you finish it. Open it for tips.' : 'Add a task to your calendar to get started.'}</p>
-            {isPlaying && prefs.taskCompanion !== true && (
+            {finished && completedTasks.has(finished) && <p className="mt-3" role="status">Task saved. <Link className="font-bold underline" href="/races?view=island">View my island</Link></p>}
+            {isPlaying && !companionOn && (
               <p className="mt-3 text-sm" role="status">Music is playing.</p>
             )}
             <AgentInsightsBanner agent="path_planning" />
@@ -176,6 +193,7 @@ export default function TasksPage() {
 
         <section className="min-w-0 p-4 lg:p-6">
           <h2 className="mb-4 text-lg font-bold">Today&apos;s goals</h2>
+          {goalsToRender.length > 0 && <p className="mb-2 text-sm">A checklist for this visit. Mark finished steps in Races.</p>}
           {!goalsToRender.length && (
             <p>No goals set yet. <Link href="/races?goals=add" className="font-bold text-indigo-800 underline">Add your goals</Link></p>
           )}

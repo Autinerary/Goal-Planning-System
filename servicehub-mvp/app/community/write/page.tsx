@@ -10,16 +10,9 @@ import Breadcrumbs from '@/components/layout/Breadcrumbs'
 import Markdown from '@/components/community/Markdown'
 import ItemPicker, { type PickedItem } from '@/components/community/ItemPicker'
 import RulesDialog, { useCommunityRules } from '@/components/community/RulesDialog'
+import { GroupReadError, useCommunityGroups } from '@/components/community/GroupDirectory'
 import { CONTENT_NOTES } from '@/lib/community/contentNotes'
 import { LENGTHS, platformOf, wordCount, type LengthType } from '@/lib/community/tidbits'
-
-interface Group {
-  slug: string
-  name: string
-  description: string | null
-  member_count: number
-  joined: boolean
-}
 
 /**
  * Write a Tidbit (the Tidbits round's planning note, Goals 2, 4 and 5): a
@@ -48,8 +41,7 @@ function WriteInner() {
   const [keyHint, setKeyHint] = useState('')
   const bodyBox = useRef<HTMLTextAreaElement>(null)
   const [preview, setPreview] = useState(false)
-  const [groups, setGroups] = useState<Group[] | null>(null)
-  const [groupsOpen, setGroupsOpen] = useState(true)
+  const { groups, setGroups, open: groupsOpen, failed, retry } = useCommunityGroups()
   const [group, setGroup] = useState('')
   const [source, setSource] = useState<'internal' | 'external'>('internal')
   const [externalUrl, setExternalUrl] = useState('')
@@ -71,17 +63,10 @@ function WriteInner() {
   const platform = useMemo(() => (source === 'external' ? platformOf(externalUrl) : null), [source, externalUrl])
 
   // The groups, yours first.
+  const choices = useMemo(() => groups?.slice().sort((a, b) => Number(b.joined) - Number(a.joined)), [groups])
   useEffect(() => {
-    fetch('/api/community/groups', { cache: 'no-store', credentials: 'include' })
-      .then((r) => r.json())
-      .then((d) => {
-        setGroupsOpen(d.open !== false)
-        const list = ((d.groups as Group[]) ?? []).sort((a, b) => Number(b.joined) - Number(a.joined))
-        setGroups(list)
-        setGroup((g) => g || list.find((x) => x.joined)?.slug || '')
-      })
-      .catch(() => setGroups([]))
-  }, [])
+    if (!editId && choices?.length) setGroup(g => g || choices.find(x => x.joined)?.slug || '')
+  }, [choices, editId])
 
   // Editing one of yours. If it can't be loaded, or isn't yours to edit, the
   // form isn't shown: an empty form saved over it would have blanked the post
@@ -148,6 +133,7 @@ function WriteInner() {
     try {
       // Choosing a group you aren't in joins it.
       const chosen = groups?.find((g) => g.slug === group)
+      if (publish && !chosen) throw new Error('Choose an available group before publishing.')
       if (publish && chosen && !chosen.joined) {
         const j = await fetch('/api/community/groups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ slug: group, join: true }) })
         if (!j.ok) throw new Error((await j.json().catch(() => null))?.error || 'Couldn’t join that group.')
@@ -198,7 +184,7 @@ function WriteInner() {
   const blockers: string[] = []
   if (title.trim().length < 8) blockers.push('a title of at least 8 characters')
   if (body.trim().length < 20) blockers.push('a little more in the Tidbit')
-  if (!group) blockers.push('a group')
+  if (!groups?.some(g => g.slug === group)) blockers.push('a group')
   if (source === 'external' && !/^https:\/\//.test(externalUrl.trim())) blockers.push('the link to the article (https://…)')
   if (words > limit) blockers.push(`under ${limit} words`)
 
@@ -350,12 +336,12 @@ function WriteInner() {
 
             <label className="block text-sm font-semibold text-gray-900">
               Group
-              <select value={group} onChange={(e) => setGroup(e.target.value)} className={`mt-1 ${input} bg-white`}>
-                <option value="">Choose a group</option>
-                {(groups ?? []).map((g) => (
+              <select value={group} disabled={!choices?.length} onChange={(e) => setGroup(e.target.value)} className={`mt-1 ${input} bg-white`}>
+                <option value="">{failed ? 'Groups unavailable' : !choices ? 'Loading groups…' : choices.length ? 'Choose a group' : 'No groups available yet'}</option>
+                {choices?.map((g) => (
                   <option key={g.slug} value={g.slug}>
                     {g.name}
-                    {g.joined ? '' : ' (you’ll join it)'}
+                    {g.joined ? '' : ' (join on publish)'}
                   </option>
                 ))}
               </select>
@@ -363,6 +349,7 @@ function WriteInner() {
                 Tidbits are written in a group you&apos;re in. <Link href="/community/groups" className="underline underline-offset-2">All groups</Link>
               </span>
             </label>
+            {failed && <GroupReadError retry={retry} />}
 
             <fieldset>
               <legend className="text-sm font-semibold text-gray-900">Where it comes from</legend>

@@ -10,6 +10,9 @@ from unittest import mock
 
 from core.agents import path_planning_agent as ppa
 from core.agents.path_planning_agent import PathPlanningAgent, supported_person
+from core.goal_steps import merge_goal
+from core.output_quality import ensure_generation_quality
+from core.path_storage import apply_adaptation
 
 CAREER_TEMPLATES = {
     'Identify career interests and strengths', 'Research inclusive employers',
@@ -61,6 +64,62 @@ class TemplatePlanTests(unittest.TestCase):
         self.assertTrue(names & CAREER_TEMPLATES)
         self.assertEqual({m['dimension']: m['dimensionLabel'] for m in ms}['workplace'], 'Workplace')
         self.assertFalse(any('forPerson' in m for m in ms))
+
+    def test_regenerating_a_plan_does_not_inherit_steps_or_weekly_ticks(self):
+        first, second = self.milestones(None), self.milestones('their child')
+        self.assertTrue(first and second)
+        self.assertTrue({m['id'] for m in first}.isdisjoint(m['id'] for m in second))
+        self.assertEqual([m['id'].rsplit('_p', 1)[0] for m in first],
+                         [m['id'].rsplit('_p', 1)[0] for m in second])
+        planner = agent()
+        with mock.patch.object(ppa.llm, 'is_enabled', return_value=False):
+            a, b = (run(planner._generate_tasks_for_milestone(ms[0], [], helper_tricks=[]))
+                    for ms in (first, second))
+        self.assertTrue(a and b)
+        self.assertTrue({t['id'] for t in a}.isdisjoint(t['id'] for t in b))
+        self.assertTrue(all(t['milestoneId'] == second[0]['id'] and len(t['id'] + '~2026-12-24') <= 120 for t in b))
+
+    def test_goal_merge_preserves_the_generation_across_tasks_choices_tools_and_adaptation(self):
+        planner = agent()
+        step = self.milestones(None)[0]
+        old = step['id']
+        with mock.patch.object(ppa.llm, 'is_enabled', return_value=False):
+            tasks = run(planner._generate_tasks_for_milestone(step, [], helper_tricks=[]))
+            step['recommendedChoices'] = run(planner._generate_recommended_choices(step, [], []))
+        plan, _ = ensure_generation_quality({'milestones': [step], 'tasks': tasks}, [])
+        base = {'races': [{'id': 'race_2', 'goal': 'Earlier', 'milestones': [{'id': 'milestone_g2_health_0'}]}]}
+        saved = merge_goal(base, 'Study', plan, {'recommendations': {old: ['tool']}})
+        result = {r['agentId']: r['result'] for r in saved['agentResponses']}
+        nested = saved['races'][-1]['milestones'][0]
+        new = old.replace('milestone_g0_', 'milestone_g3_')
+        self.assertEqual(nested['id'], new)
+        self.assertEqual(result['tool_recommendation']['recommendations'], {new: ['tool']})
+        self.assertTrue(nested['tasks'] and nested['recommendedChoices'])
+        self.assertEqual(nested['tasks'], result['path_planning']['tasks'])
+        self.assertTrue(all(t['milestoneId'] == new and new in t['id'] for t in nested['tasks']))
+        self.assertTrue(all(new in c['id'] for c in nested['recommendedChoices']))
+        adapted, counts = apply_adaptation(saved, [{'id': new, 'name': 'Edited'}, {'id': old, 'name': 'Stale'}], [])
+        self.assertEqual(counts['milestones_applied'], 1)
+        self.assertEqual(adapted['races'][-1]['milestones'][0]['name'], 'Edited')
+        self.assertEqual(adapted['races'][0], base['races'][0])
+        self.assertEqual(step['id'], old)
+
+    def test_quality_backfill_and_repaired_ids_cannot_transfer_progress(self):
+        first, second = (ensure_generation_quality({}, [goal])[0] for goal in ('Study', 'Commute'))
+        for key in ('milestones', 'tasks'):
+            self.assertTrue(first[key] and second[key])
+            self.assertTrue({r['id'] for r in first[key]}.isdisjoint(r['id'] for r in second[key]))
+        raw = {'milestones': [{'name': 'Long ID', 'id': 'x' * 120}, {'name': 'Valid', 'id': 'valid'},
+                              {'name': 'Duplicate', 'id': 'valid'}, {'name': 'Missing'}],
+               'tasks': [{'milestoneId': 'valid', 'id': i, 'name': 'Find a contact'}
+                         for i in ('saved', 'saved', '', 'a' * 110)]}
+        repaired, _ = ensure_generation_quality(raw, [])
+        again, _ = ensure_generation_quality(repaired, [])
+        for key in ('milestones', 'tasks'):
+            self.assertEqual(len({r['id'] for r in repaired[key]}), len(repaired[key]))
+            self.assertEqual(again[key], repaired[key])
+        self.assertEqual(repaired['tasks'][0]['id'], 'saved')
+        self.assertTrue(all(len(t['id'] + '~2026-12-24') <= 120 for t in repaired['tasks']))
 
 
 class PromptTests(unittest.TestCase):

@@ -1,9 +1,8 @@
 /**
  * Pure functions that turn raw activity rows into Life Stats values.
  *
- * Every score is a 0..100 integer over a 7-day rolling window. The UI
- * divides by 10 to render as "X/10". Storing as 0..100 keeps the integer
- * math clean while leaving room for finer-grained UI later.
+ * Keep the legacy 0..100 snapshot format. Show the recorded counts, not
+ * activity grades or guesses about how someone feels.
  *
  * No DB calls in this file — the route handler fetches rows and calls
  * these. That keeps the math testable in isolation.
@@ -25,12 +24,6 @@ export interface CalendarRow {
   completedAt: Date | null
 }
 
-export interface ReflectionRow {
-  createdAt: Date
-  // -1..+1 sentiment score. Null if backend didn't compute one.
-  sentiment: number | null
-}
-
 export interface MilestoneEvent {
   completedAt: Date       // a row from race_progress where kind='completed'
 }
@@ -38,14 +31,6 @@ export interface MilestoneEvent {
 export interface CheckinRow {
   checkinDate: Date
   mood: number            // 1..10
-}
-
-export interface SocialEvent {
-  occurredAt: Date
-  // 'connection_accepted' | 'suggestion_sent' | 'suggestion_accepted'
-  // We don't actually branch on type in v1 — every event counts the same —
-  // but keep the field so future weighting is easy.
-  type: string
 }
 
 export interface StatComponents {
@@ -136,118 +121,33 @@ export function computeFocus(
     parts: [
       {
         label: calScheduled > 0
-          ? `${calDone}/${calScheduled} planned items done this week`
-          : 'No items scheduled this week',
+          ? `${calDone} of ${calScheduled} planned items done in 7 days`
+          : 'No calendar items scheduled in the last 7 days',
         value: calRatio ?? 0,
         weight: 0.6,
       },
-      { label: `${recentMilestones.length} milestones completed this week`, value: milestoneRatio, weight: 0.4 },
+      { label: `${recentMilestones.length} milestone${recentMilestones.length === 1 ? '' : 's'} completed in 7 days`, value: milestoneRatio, weight: 0.4 },
     ],
   }
 }
 
-// ---------- ENERGY ----------
-// 60% active days in last 7
-// 40% streak length (consecutive active days ending today, capped at 14)
+// Legacy energy column: days with recorded activity. Spacing is immaterial.
 
 export function computeEnergy(pings: ActivityPing[], now: Date = new Date()): StatComponents {
-  const todayKey = dayKey(now)
-
-  // Days the user did *something* in the last 7 calendar days, dedup'd.
+  const today = Date.parse(dayKey(now))
   const activeDays = new Set<string>()
   for (const p of pings) {
-    const age = daysAgo(p.occurredAt, now)
-    if (age >= 0 && age <= 6) activeDays.add(dayKey(p.occurredAt))
+    if (!Number.isFinite(p.occurredAt.getTime()) || p.occurredAt > now) continue
+    const date = dayKey(p.occurredAt)
+    if (today - Date.parse(date) < 7 * MS_PER_DAY) activeDays.add(date)
   }
   const activeCount = activeDays.size
   const activeRatio = activeCount / 7
 
-  // Streak: walk backward from today, count consecutive active days.
-  // Cap at 14 so a user with a 60-day streak doesn't max it forever.
-  const STREAK_CAP = 14
-  const allActiveDayKeys = new Set<string>()
-  for (const p of pings) {
-    if (daysAgo(p.occurredAt, now) >= 0) allActiveDayKeys.add(dayKey(p.occurredAt))
-  }
-  // The streak ends today, or yesterday while nothing is logged yet today: a
-  // day isn't over in the morning. It used to drop to 0 every morning, so the
-  // number fell before anyone had a chance to do anything (Riipen Labs, Group
-  // 34: it "feels demotivating").
-  let streak = 0
-  const start = allActiveDayKeys.has(todayKey) ? 0 : 1
-  for (let i = start; i < start + STREAK_CAP; i++) {
-    const d = new Date(now.getTime() - i * MS_PER_DAY)
-    if (allActiveDayKeys.has(dayKey(d))) streak++
-    else break
-  }
-  const streakRatio = streak / STREAK_CAP
-
-  const final = (activeRatio * 0.6 + streakRatio * 0.4) * 100
   return {
-    score: clamp(final),
-    // Energy is entirely a function of activity. No activity, no reading.
+    score: clamp(activeRatio * 100),
     hasData: activeCount > 0,
-    parts: [
-      { label: `${activeCount}/7 active days this week`, value: activeRatio, weight: 0.6 },
-      { label: `${streak}-day streak`, value: streakRatio, weight: 0.4 },
-    ],
-  }
-}
-
-// ---------- MENTALITY ----------
-// 50% avg reflection sentiment (last 7d, normalized -1..1 → 0..1)
-// 30% milestones completed in last 7d (capped at 5)
-// 20% barrier-load penalty: starts at 1.0, subtracts 0.05 per barrier (floor 0.5)
-//     This is small so it nudges the baseline without being demoralising.
-
-export function computeMentality(
-  reflections: ReflectionRow[],
-  milestoneEvents: MilestoneEvent[],
-  barrierCount: number,
-  now: Date = new Date()
-): StatComponents {
-  const recentReflections = within7Days(reflections, (r) => r.createdAt, now)
-    .filter((r) => r.sentiment !== null) as Required<ReflectionRow>[]
-  const sentimentAvg = recentReflections.length > 0
-    ? recentReflections.reduce((s, r) => s + (r.sentiment as number), 0) / recentReflections.length
-    : null
-  const sentimentRatio = sentimentAvg === null ? null : (sentimentAvg + 1) / 2
-
-  const MILESTONE_CAP = 5
-  const recentMilestones = within7Days(milestoneEvents, (m) => m.completedAt, now)
-  const milestoneCount = Math.min(recentMilestones.length, MILESTONE_CAP)
-  const milestoneRatio = milestoneCount / MILESTONE_CAP
-
-  const barrierMultiplier = Math.max(0.5, 1 - 0.05 * barrierCount)
-
-  let score = 0
-  let totalWeight = 0
-  if (sentimentRatio !== null) { score += sentimentRatio * 0.5; totalWeight += 0.5 }
-  score += milestoneRatio * 0.3; totalWeight += 0.3
-  // Barrier penalty applies as a multiplier on the (renormalized) score below.
-
-  const baseFinal = totalWeight > 0 ? (score / totalWeight) : 0
-  const final = baseFinal * barrierMultiplier * 100
-
-  return {
-    score: clamp(final),
-    // Same rule as Happiness: Mentality is 50% reflection sentiment, and
-    // without any reflection the renormalised number is really just a
-    // milestone count wearing a mental-health label. Ticking boxes is
-    // already what Focus measures. The barrier multiplier is a property of
-    // the profile, not a signal about how the week went.
-    hasData: recentReflections.length > 0,
-    parts: [
-      {
-        label: recentReflections.length > 0
-          ? `Avg reflection sentiment over ${recentReflections.length} entries`
-          : 'No reflections this week',
-        value: sentimentRatio ?? 0,
-        weight: 0.5,
-      },
-      { label: `${recentMilestones.length} milestones completed this week`, value: milestoneRatio, weight: 0.3 },
-      { label: `${barrierCount} known norms (small penalty)`, value: barrierMultiplier, weight: 0.2 },
-    ],
+    parts: [{ label: `Activity on ${activeCount} of the last 7 days`, value: activeRatio, weight: 1 }],
   }
 }
 
@@ -317,19 +217,17 @@ export function computeCommitment(
   }
 }
 
-// ---------- HAPPINESS (hybrid: check-in if available, inferred otherwise) ----------
+// Only average explicit mood check-ins. Never infer from writing or connections.
 
 export interface HappinessResult extends StatComponents {
-  source: 'checkin' | 'inferred'
+  source: 'checkin'
 }
 
 export function computeHappiness(
   checkins: CheckinRow[],
-  reflections: ReflectionRow[],
-  socialEvents: SocialEvent[],
   now: Date = new Date()
-): HappinessResult {
-  const recentCheckins = within7Days(checkins, (c) => c.checkinDate, now)
+): HappinessResult | null {
+  const recentCheckins = within7Days(checkins, (c) => c.checkinDate, now).filter(c => c.mood >= 1 && c.mood <= 10)
   if (recentCheckins.length > 0) {
     // Mood is already a 1..10 rating and the card displays "X/10", so the
     // average IS the score. This previously min-max normalised with
@@ -350,48 +248,12 @@ export function computeHappiness(
     }
   }
 
-  // Inferred fallback when the user hasn't checked in this week:
-  // 70% reflection sentiment, 30% social engagement.
-  const recentReflections = within7Days(reflections, (r) => r.createdAt, now)
-    .filter((r) => r.sentiment !== null) as Required<ReflectionRow>[]
-  const sentimentAvg = recentReflections.length > 0
-    ? recentReflections.reduce((s, r) => s + (r.sentiment as number), 0) / recentReflections.length
-    : null
-  const sentimentRatio = sentimentAvg === null ? null : (sentimentAvg + 1) / 2
+  return null
+}
 
-  const SOCIAL_CAP = 5
-  const recentSocial = within7Days(socialEvents, (s) => s.occurredAt, now)
-  const socialRatio = Math.min(recentSocial.length, SOCIAL_CAP) / SOCIAL_CAP
-
-  let score = 0
-  let totalWeight = 0
-  if (sentimentRatio !== null) { score += sentimentRatio * 0.7; totalWeight += 0.7 }
-  score += socialRatio * 0.3; totalWeight += 0.3
-
-  const final = totalWeight > 0 ? (score / totalWeight) * 100 : 0
-
-  return {
-    source: 'inferred',
-    score: clamp(final),
-    // Happiness needs a subjective signal: either a mood check-in (handled
-    // above) or something the person actually wrote. Social activity is a 30%
-    // supporting weight, never a basis on its own.
-    //
-    // Without this guard the renormalisation hands social 100% of the weight,
-    // so a freshly created child account linked to three family members was
-    // shown "Happiness 6/10" having never checked in once. A tester spotted
-    // that and read the number as invented, because it was: it measured how
-    // many relatives are on the account, not how the child feels.
-    hasData: recentReflections.length > 0,
-    parts: [
-      {
-        label: recentReflections.length > 0
-          ? `Reflection sentiment (${recentReflections.length} entries)`
-          : 'No reflections — tap "How are you today?" to log a mood',
-        value: sentimentRatio ?? 0,
-        weight: 0.7,
-      },
-      { label: `${recentSocial.length} social interactions this week`, value: socialRatio, weight: 0.3 },
-    ],
-  }
+/** These facts, never a composite or a comparison between unrelated signals,
+ * are the shared display on Path, Life Stats, Races and Ideal Self. */
+export function activityFacts(stats: { focus?: StatComponents | null; energy?: StatComponents | null; commitment?: StatComponents | null }) {
+  return [stats.focus?.parts?.[0], stats.focus?.parts?.[1], stats.energy?.parts?.[0], stats.commitment?.parts?.[0]]
+    .flatMap(part => part?.label ? [part.label] : [])
 }

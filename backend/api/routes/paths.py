@@ -268,9 +268,8 @@ async def milestone_common_mistakes(milestone_id: str):
     reflections it's based on. No individual's data is identifiable from
     this, so unlike the user-path endpoints this stays open.
 
-    Milestone ids are structural (milestone_g{goal}_{dim}_{i}), so this
-    naturally pools real signal across every user whose Nth milestone in a
-    dimension is this one — not a single person's history.
+    Only this aggregate groups by the structural milestone stage. Individual
+    steps and tasks keep their generation-specific IDs for progress.
     """
     from core.learning import get_common_mistakes
 

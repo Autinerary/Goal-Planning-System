@@ -1,9 +1,11 @@
+import { confirmedMilestone } from './raceProgress'
 import { fetchWithTimeout } from './backendTimeout'
 import { occurrencesInRange, oneTimeWhen, weekdayOfISO, type CalendarTask } from './calendarModel'
 import type { EditableCalendarTask } from './calendarHistory'
 import { journalText, scheduleDraft } from './island/requests.js'
 import type { IslandStep } from './islandPlan'
 import { cleanStepText, MAX_STEP_NAME, MAX_STEP_DESCRIPTION } from './stepEdits'
+import { firstMove } from './stepStart'
 
 export type CalendarDraft = ReturnType<typeof scheduleDraft> & { kind: 'schedule'; id: string }
 export type Draft = CalendarDraft
@@ -15,13 +17,8 @@ export type Draft = CalendarDraft
 export const noteDraft = (words: string): Draft => ({ kind: 'journal', text: journalText(words), later: false })
 
 export function smallerStep(step: IslandStep, restore = false): Draft {
-  const task = step.tasks[0]
-  const first = task?.name?.trim() || task?.title?.trim()
   const original = restore && step.original
-  const name = original ? original.name : first && first !== step.name ? first : `Spend 5 minutes on: ${step.name}`
-  const description = original ? original.description : first
-    ? `Just start with “${first}”. Stop there if that’s enough for today.`
-    : `Set a five-minute timer. Start “${step.name}” and stop when it rings. It’s fine to leave the rest for later.`
+  const { name, description } = original || firstMove(step)
   return { kind: 'change', step, restore: !!original, name: name.slice(0, MAX_STEP_NAME), description: description.slice(0, MAX_STEP_DESCRIPTION) }
 }
 
@@ -45,11 +42,12 @@ const notes = '/api/future-notes'
 
 /** Only the explicit review button calls this. An HTTP 200 with an empty or
  * unrelated body is not evidence that the requested change was made. */
-export async function saveDraft(draft: Exclude<Draft, { kind: 'task' }>, signal?: AbortSignal): Promise<Receipt> {
+export async function saveDraft(draft: Exclude<Draft, { kind: 'task' }>, signal?: AbortSignal, owner?: string): Promise<Receipt> {
   const write = async (url: string, body?: object) => {
     const response = await fetchWithTimeout(url, {
       signal, credentials: 'include', method: body ? 'POST' : 'DELETE',
-      ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+      headers: { ...(body && { 'Content-Type': 'application/json' }), ...(owner && { 'x-hurtle-owner': owner }) },
+      ...(body && { body: JSON.stringify(body) }),
     })
     if (response.status === 409) throw new Error('conflict')
     if (!response.ok) throw new Error('unconfirmed')
@@ -58,8 +56,9 @@ export async function saveDraft(draft: Exclude<Draft, { kind: 'task' }>, signal?
   if (draft.kind === 'schedule') {
     const row = calendarRow(draft)
     if (!row) throw new Error('invalid')
-    const saved = (await write(calendar, row))?.task
-    if (saved?.client_id !== row.client_id || saved.scheduled_date !== row.scheduled_date || saved.name !== row.name ||
+    const receipt = await write(calendar, row)
+    const saved = receipt?.task
+    if ((owner && receipt?.owner !== owner) || saved?.client_id !== row.client_id || saved.scheduled_date !== row.scheduled_date || saved.name !== row.name ||
         saved.time !== row.time || saved.duration_minutes !== row.duration_minutes || saved.day !== row.day) throw new Error('unconfirmed')
     return {
       message: `Added “${row.name}” to your calendar for ${row.day}, ${row.scheduled_date} at ${row.time} (${row.duration}).`,
@@ -86,8 +85,9 @@ export async function saveDraft(draft: Exclude<Draft, { kind: 'task' }>, signal?
   const finish = draft.kind === 'finish'
   const saved = finish ? await write(progress, { milestone_id: milestoneId, kind: 'completed' })
     : await write(`${progress}?milestone_id=${encodeURIComponent(milestoneId)}&kind=completed`)
-  if (saved?.ok !== true) throw new Error('unconfirmed')
-  return { message: `${finish ? 'Marked done' : 'Reopened'}: ${draft.step.name}.` }
+  if (saved?.ok !== true || (owner && !confirmedMilestone(saved, owner, milestoneId))) throw new Error('unconfirmed')
+  const action = saved.changed === false ? (finish ? 'Already done' : 'Already open') : (finish ? 'Marked done' : 'Reopened')
+  return { message: `${action}: ${draft.step.name}.` }
 }
 
 /** These lists are rendered locally, never added to the conversation sent to AI. */

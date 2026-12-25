@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { noAiFor } from '@/lib/noAiServer'
 import { aboutMeForAssistant } from '@/lib/aboutMe'
+import { assistantResult } from '@/lib/assistantResult'
 
 // Proxies at request time (never prerendered).
 export const dynamic = 'force-dynamic'
@@ -42,12 +43,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Say something first.' }, { status: 400 })
   }
 
-  if (!BACKEND) {
-    return NextResponse.json({
-      configured: false,
-      reply: "I'm almost ready — the assistant backend isn't connected yet. Once it's set up I'll be able to help here.",
-    })
-  }
+  if (!BACKEND) return assistantResult('Hurtle', 'configuration')
 
   try {
     // Forwarded so the backend can attribute usage to a verified account. Read
@@ -90,6 +86,7 @@ export async function POST(request: NextRequest) {
       },
       body: JSON.stringify({
         messages,
+        deadline_ms: Date.now() + 130_000, // leave time for the response and availability alert
         context: [aboutMe, pathContext].filter(Boolean).join('\n\n'),
         llm_config: body.llm_config ?? null,
         language_style: languageStyle,
@@ -100,43 +97,9 @@ export async function POST(request: NextRequest) {
       signal: AbortSignal.timeout(140_000),
     })
 
-    if (!res.ok) {
-      const detail = await res.text().catch(() => '')
-      // A rate-limit message is actionable, so pass it through instead of
-      // replacing it with a generic "try again" that hides the real reason.
-      if (res.status === 429) {
-        let message = 'You have reached the usage limit for now. Please try again shortly.'
-        try {
-          const parsed = JSON.parse(detail)
-          if (typeof parsed?.detail === 'string') message = parsed.detail
-        } catch {
-          /* keep the default */
-        }
-        return NextResponse.json({ reply: message, rateLimited: true, failed: true }, { status: 200 })
-      }
-      console.error('[assistant] backend error:', res.status, detail.slice(0, 300))
-      return NextResponse.json(
-        { reply: "Sorry — I couldn't reach the assistant just now. Please try again in a moment.", failed: true },
-        { status: 200 }
-      )
-    }
-
-    const data = await res.json().catch(() => null)
-    // The model's name and what the safety check did (backend core/moderation.py): the answer's AI label and the
-    // crisis lines (app/components/AiNote.tsx, lib/aiSafety.ts).
-    return NextResponse.json({
-      configured: data?.configured ?? true,
-      reply: data?.reply || "I'm not sure how to answer that — could you tell me a bit more?",
-      model: typeof data?.model === 'string' ? data.model : null,
-      modelLabel: typeof data?.modelLabel === 'string' ? data.modelLabel : null,
-      safety: data?.safety && typeof data.safety === 'object' ? data.safety : null,
-    })
-  } catch (err) {
-    console.error('[assistant] proxy failed:', err)
-    return NextResponse.json(
-      { reply: 'Something went wrong reaching the assistant. Please try again.', failed: true },
-      { status: 200 }
-    )
+    return assistantResult('Hurtle', res)
+  } catch {
+    return assistantResult('Hurtle', 'connection')
   }
 }
 

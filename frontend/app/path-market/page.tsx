@@ -3,10 +3,10 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ChevronDown, ChevronUp, Loader2, Plus, Search, SlidersHorizontal, Store, ListPlus } from 'lucide-react'
+import { ArrowLeft, Loader2, Plus, Search, SlidersHorizontal, Store, ListPlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import {
-  NO_FILTERS, awaitingFor, communityModel, facetCounts, foundationsModel, isFiltered, matches, sortModels, startSeed, userNormIds,
+  NO_FILTERS, communityModel, facetCounts, foundationsModel, isFiltered, matches, sortModels, startSeed, userNormIds,
   type MarketCategory, type MarketFilters, type MarketModel,
 } from '@/lib/pathMarket'
 import PathFilters from './PathFilters'
@@ -49,8 +49,10 @@ export default function PathMarketPage() {
   const [sharing, setSharing] = useState(false)
   const [myNormLabels, setMyNormLabels] = useState<string[]>([])
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [awaitingExpanded, setAwaitingExpanded] = useState(false)
-  const AWAITING_PREVIEW = 4
+  const [modelsLoading, setModelsLoading] = useState(true)
+  const [catsFailed, setCatsFailed] = useState(false)
+  const [modelsFailed, setModelsFailed] = useState(false)
+  const loading = catsLoading || modelsLoading
 
   useEffect(() => {
     fetch('/api/path-categories', { cache: 'no-store' })
@@ -68,17 +70,23 @@ export default function PathMarketPage() {
               foundations: c.foundations,
             })),
           )
-        }
+        } else setCatsFailed(true)
       })
-      .catch(() => {})
+      .catch(() => setCatsFailed(true))
       .finally(() => setCatsLoading(false))
   }, [])
 
   const loadModels = () => {
+    setModelsLoading(true)
+    setModelsFailed(false)
     fetch('/api/path-models', { cache: 'no-store', credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (Array.isArray(j?.models)) setRows(j.models) })
-      .catch(() => {})
+      .then((j) => {
+        if (Array.isArray(j?.models)) setRows(j.models)
+        if (!Array.isArray(j?.models) || j.unavailable) setModelsFailed(true)
+      })
+      .catch(() => setModelsFailed(true))
+      .finally(() => setModelsLoading(false))
   }
   useEffect(() => { loadModels() }, [])
 
@@ -92,12 +100,11 @@ export default function PathMarketPage() {
 
   const byKey = useMemo(() => Object.fromEntries(categories.map((c) => [c.key, c])), [categories])
   const models = useMemo(
-    () => sortModels([...categories.map(foundationsModel), ...rows.map((r) => communityModel(r, byKey))], categories.map((c) => c.key)),
+    () => sortModels([...categories.map(foundationsModel), ...rows.map((r) => communityModel(r, byKey))].filter(m => m.status !== 'coming'), categories.map((c) => c.key)),
     [categories, rows, byKey],
   )
   const shown = models.filter((m) => matches(m, filters, byKey))
   const counts = facetCounts(models, filters, byKey)
-  const awaiting = awaitingFor(filters, byKey)
   const myNorms = userNormIds(myNormLabels)
   const filterCount = filters.areas.length + filters.categories.length + filters.norms.length + filters.connections.length + filters.status.length
 
@@ -123,11 +130,13 @@ export default function PathMarketPage() {
             <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Path Market</h1>
           </div>
           <p className="max-w-3xl text-slate-700">
-            Each <strong>Life Path Model</strong> is a whole path someone took: its races, their steps, and the people on it.
-            Filter by life category, norms and more, then <strong>Start this Path</strong> and take the races and steps you want.
+            Browse starter plans and shared paths. Select <strong>Start this Path</strong> and choose the races and steps you want.
             Nothing is selected for you.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/kits/tmu" className="inline-flex items-center rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-900 hover:border-emerald-600">
+              TMU student? Start an accommodations request
+            </Link>
             <button
               type="button"
               onClick={() => setSharing(true)}
@@ -175,10 +184,11 @@ export default function PathMarketPage() {
               />
             </div>
             <p className="mb-3 text-sm text-slate-700" role="status">
-              {catsLoading ? 'Loading path models…' : `${shown.length} ${shown.length === 1 ? 'path model' : 'path models'}`}
+              {loading ? 'Loading path models…' : `${shown.length} ${shown.length === 1 ? 'path model' : 'path models'}`}
             </p>
 
-            {catsLoading && (
+            {(catsFailed || modelsFailed) && <p role="alert" className="mb-3 text-sm text-amber-900">Some paths could not be loaded. Please refresh to try again.</p>}
+            {loading && (
               <div className="flex justify-center py-12 text-slate-500"><Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" /></div>
             )}
 
@@ -194,7 +204,7 @@ export default function PathMarketPage() {
               ))}
             </div>
 
-            {!catsLoading && shown.length === 0 && (
+            {!loading && !catsFailed && !modelsFailed && shown.length === 0 && (
               <div className="py-10 text-center text-sm text-slate-700">
                 {categories.length === 0 ? 'No path categories yet.' : (
                   <>
@@ -205,33 +215,6 @@ export default function PathMarketPage() {
               </div>
             )}
 
-            {awaiting.length > 0 && (
-              <section className="mt-10 border-t pt-6" aria-labelledby="awaiting-heading">
-                <h2 id="awaiting-heading" className="mb-1 text-xl font-semibold text-slate-900">Pathways awaiting content</h2>
-                <p className="mb-3 text-sm text-slate-700">Asked for, and waiting for people who have walked them (or qualified reviewers). We don’t write these ourselves.</p>
-                <div className="grid gap-x-8 sm:grid-cols-2">
-                  {(awaitingExpanded ? awaiting : awaiting.slice(0, AWAITING_PREVIEW)).map((p) => (
-                    <div key={p.name} className="border-b py-3">
-                      <h3 className="font-medium text-slate-900">{p.name}</h3>
-                      <p className="mt-1 text-sm text-slate-700">{p.note}</p>
-                    </div>
-                  ))}
-                </div>
-                {awaiting.length > AWAITING_PREVIEW && (
-                  <button
-                    type="button"
-                    onClick={() => setAwaitingExpanded((v) => !v)}
-                    className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
-                  >
-                    {awaitingExpanded ? (
-                      <><ChevronUp className="h-4 w-4" aria-hidden="true" /> Show less</>
-                    ) : (
-                      <><ChevronDown className="h-4 w-4" aria-hidden="true" /> See {awaiting.length - AWAITING_PREVIEW} more</>
-                    )}
-                  </button>
-                )}
-              </section>
-            )}
           </main>
         </div>
       </div>

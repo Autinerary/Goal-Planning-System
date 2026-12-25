@@ -1,7 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { fetchWithTimeout } from '@/lib/backendTimeout'
+import { AFTERNOON_REVIEW, entryWords, journalSignals } from '@/lib/journalSignals'
+import { createClient } from '@/lib/supabase/client'
+import { firstMove } from '@/lib/stepStart'
 import { readList, type Draft } from '@/lib/crewActions'
 import { goalAreas } from '@/lib/goalCategories'
 import { hubPath } from '@/lib/milestoneTools'
@@ -15,7 +19,49 @@ import GoalsEditor from '../races/GoalsEditor'
 import { sharedFor, useSharedChallenges } from '../races/GoalsTogether'
 import type { Action, Crew } from './Crew'
 
-export type Board = 'agenda' | 'notes' | 'path' | 'tools' | 'tasks' | 'goal' | 'approach'
+export type Board = 'agenda' | 'notes' | 'observe' | 'path' | 'tools' | 'tasks' | 'goal' | 'approach'
+
+// User-initiated and ephemeral: no future-notes read, no chat history and no model call.
+function LatestEntry({ userId }: { userId: string }) {
+  const [result, show] = useState('')
+  const [later, setLater] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const pending = useRef<AbortController>()
+  useEffect(() => () => pending.current?.abort(), [])
+  const review = async () => {
+    const controller = new AbortController()
+    pending.current = controller
+    setBusy(true)
+    setLater(false)
+    show('')
+    try {
+      const { data: { session } } = await createClient().auth.getSession()
+      if (!session || session.user.id !== userId || controller.signal.aborted) throw new Error()
+      const base = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+      const res = await fetchWithTimeout(`${base}/api/reflections/user/${encodeURIComponent(userId)}?latest_only=true&include_text=true`, {
+        headers: { Authorization: `Bearer ${session.access_token}` }, cache: 'no-store', signal: controller.signal,
+      })
+      if (!res.ok) throw new Error()
+      const items = await res.json()
+      if (!Array.isArray(items)) throw new Error()
+      if (!controller.signal.aborted) {
+        const hint = items.length ? journalSignals(entryWords(items[0])) : null
+        setLater(!!hint?.later)
+        show(hint?.observation ?? 'No saved Journal entries yet.')
+      }
+    } catch {
+      if (!controller.signal.aborted) show('I couldn’t load that entry. You can try again or check your Journal.')
+    } finally { if (!controller.signal.aborted) setBusy(false) }
+  }
+  return <>
+    <h3>Reflect on your latest entry</h3>
+    <p>Check your latest Journal entry for practical clues on this device. This skips Quick Notes and sends nothing to AI. Nothing is saved.</p>
+    <button className="crew-row" disabled={busy} onClick={review}>{busy ? 'Checking…' : 'Check my latest entry here'}</button>
+    <p role="status">{result}</p>
+    {later && <Link className="crew-row" href={AFTERNOON_REVIEW}>Review afternoon times</Link>}
+    <Link className="underline" href="/reflection/history">Review Journal entries</Link>
+  </>
+}
 
 export function LocalList({ kind }: { kind: 'agenda' | 'notes' }) {
   const [items, setItems] = useState<string[] | null>()
@@ -68,8 +114,8 @@ function GoalDesk({ crew, words }: { crew: Crew; words: string }) {
 }
 
 function TaskList({ crew, review }: { crew: Crew; review: (d: Draft) => void }) {
-  const { prefs } = usePreferences()
-  const done = doneThisWeek(prefs.planTaskDone)
+  if (!crew.weekly) return <p role="status">Task progress unavailable. <button type="button" onClick={crew.checkSettings}>Check again</button></p>
+  const done = doneThisWeek(crew.weekly.planTaskDone)
   return <>
     <h3>Plan tasks · This week</h3>
     {!crew.tasks.length && <p>No plan tasks to tick off yet.</p>}
@@ -85,6 +131,7 @@ export default function CrewBoard({ crew, board, words, act, review, close }: {
 }) {
   const { step, goal, done, progressError } = crew
   return <div className="crew-review" data-board={board}>
+    {board === 'observe' && <LatestEntry userId={crew.userId} />}
     {(board === 'agenda' || board === 'notes') && <LocalList kind={board} key={board} />}
     {board === 'goal' && <GoalDesk crew={crew} words={words} />}
     {board === 'tasks' && <TaskList crew={crew} review={review} />}
@@ -97,7 +144,7 @@ export default function CrewBoard({ crew, board, words, act, review, close }: {
     </>}
     {board === 'approach' && <>
       <h3>Try a different start</h3>
-      <p>{step?.tasks.length ? `Try only “${step.tasks[0].name || step.tasks[0].title}”.` : 'What part could you try for five minutes?'} You can stop there or choose a different step.</p>
+      <p>{step ? firstMove(step).description : 'What is one thing you need before you start?'}</p>
       <button onClick={() => act('change')}>Make it smaller</button>
     </>}
     {board === 'path' && <>

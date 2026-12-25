@@ -17,6 +17,9 @@ What the person writes, and the reply, go through the safety check first (core/m
 contact details hidden from the AI, a risky message answered with a note to the AI, the crisis lines whenever someone
 may be at risk (even when no model answers), and a reply that fails the check written again once or left out.
 """
+import asyncio
+import logging
+import time
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -26,6 +29,7 @@ from api.auth_guard import optional_user_id
 from core import budget, llm, moderation
 
 router = APIRouter()
+log = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = (
     "You are the assistant inside Autinerary, a life-planning app for people who "
@@ -38,7 +42,10 @@ SYSTEM_PROMPT = (
     "You are not a doctor, lawyer, or therapist: for medical, legal, or crisis "
     "situations, gently encourage them to reach out to a qualified professional or, "
     "in an emergency, local emergency services. Do not invent facts about their "
-    "specific situation; if you're unsure, ask a short clarifying question."
+    "specific situation; if you're unsure, ask a short clarifying question. "
+    "When the person names multiple constraints, offer one next action that works with them together, "
+    "not a separate list of tips for each. Use only constraints they shared. Don't assume they want "
+    "to disclose a diagnosis or identity. Never promise eligibility, funding or an appointment."
 )
 
 
@@ -82,6 +89,8 @@ class ChatRequest(BaseModel):
     # (Settings, "Words we use"; Riipen Labs, Group 15). Anything else is ignored.
     language_style: Optional[str] = None
     agent: Optional[AgentSpec] = None
+    # Only the web proxies set this. Their timeout includes a possible cold start.
+    deadline_ms: Optional[int] = None
 
 
 @router.post("/chat")
@@ -112,13 +121,8 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
         from core import no_ai
         if no_ai.blocked():
             return {"configured": False, "noAi": True, "reply": no_ai.REFUSED}
-        return {
-            "configured": False,
-            "reply": (
-                "I'm almost ready — the assistant just needs an LLM key configured "
-                "on the server before I can chat."
-            ),
-        }
+        log.error("assistant_unavailable reason=unconfigured")
+        raise HTTPException(status_code=503, detail="Chat isn't available right now.")
 
     context = (req.context or "").strip()
     system = SYSTEM_PROMPT + (agent_system(req.agent) if req.agent else "")
@@ -131,9 +135,12 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
         )
 
     selection = llm.parse_selection(req.llm_config)
-    asked = replied = outcome = None
+    asked = None
     surface = "agent" if req.agent else "assistant"
-    try:
+
+    async def answer():
+        nonlocal history, asked
+        replied = outcome = None
         with llm.use_selection(selection, actor=actor, verified=actor is not None,
                                language_style=req.language_style):
             where = moderation.where_words_go() if checking else "none"
@@ -160,18 +167,39 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
                         # Someone who may be at risk is never told only that there's no answer.
                         care_now = asked.action == "care"
                         reply, outcome = (moderation.CARE_REPLY if care_now else moderation.DROPPED_REPLY), "dropped"
+        await moderation.record(surface, asked, replied, outcome, actor=actor)
+        return reply, used_model, replied, outcome
+
+    try:
+        # Moderation, provider retries and a rewrite share one budget. Do not
+        # start another call after the proxy has already given up. Device jobs
+        # use their own transport and do not have a proxy deadline.
+        if req.deadline_ms is None:
+            result = await answer()
+        else:
+            remaining = min(130_000, req.deadline_ms - int(time.time() * 1000))
+            if remaining <= 0:
+                raise asyncio.TimeoutError()
+            result = await asyncio.wait_for(answer(), timeout=remaining / 1000)
+        reply, used_model, replied, outcome = result
     except budget.LimitExceeded as e:
         if in_danger or (asked is not None and asked.action == "care"):
             await moderation.record(surface, asked, None, None, actor=actor)
             return care_only
         raise HTTPException(status_code=429, detail=e.message)
-
-    await moderation.record(surface, asked, replied, outcome, actor=actor)
-    care = asked is not None and asked.action == "care"
-    if not reply:
-        if care:
+    except Exception as exc:
+        # Never include the upstream body, the person's words or their agent name in logs.
+        log.error("assistant_unavailable surface=%s exception=%s", surface, type(exc).__name__)
+        if in_danger or (asked is not None and asked.action == "care"):
             return care_only
-        return {"reply": "Sorry — I couldn't respond just now. Please try again."}
+        raise HTTPException(status_code=503, detail="Chat isn't available right now.") from None
+
+    care = asked is not None and asked.action == "care"
+    if not reply or not reply.strip():
+        log.error("assistant_unavailable surface=%s reason=no_reply", surface)
+        if in_danger or care:
+            return care_only
+        raise HTTPException(status_code=503, detail="Chat didn't return an answer. Please try again.")
 
     # A reply left out is replaced by our own words, so it carries no model and no AI label.
     by_ai = outcome != "dropped"

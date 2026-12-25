@@ -33,17 +33,23 @@ export default function RoleModelGalleriaPage() {
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
 
-  const load = (category?: string | null) => {
+  const [failed, setFailed] = useState(false)
+  const load = () => {
+    setFailed(false)
     setLoading(true)
-    const qs = category ? `?category=${encodeURIComponent(category)}` : ''
-    fetch(`/api/role-models${qs}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => setRoleModels(j?.roleModels || []))
-      .catch(() => setRoleModels([]))
+    fetch('/api/role-models', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(j => {
+        if (!Array.isArray(j?.roleModels)) throw Error()
+        setRoleModels(j.roleModels)
+      })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false))
   }
 
-  useEffect(() => { load(activeCategory) }, [activeCategory])
+  useEffect(() => { load() }, [])
+  const categories = Array.from(new Set(roleModels.flatMap(r => r.categories || []))).filter(Boolean).sort()
+  const visible = activeCategory && categories.includes(activeCategory) ? roleModels.filter(r => r.categories?.includes(activeCategory)) : roleModels
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-purple-50 to-white p-4 md:p-8">
@@ -67,14 +73,14 @@ export default function RoleModelGalleriaPage() {
           People to look to. Submitted by the community, reviewed before they go live.
         </p>
 
-        <div className="flex flex-wrap gap-2 mb-6">
+        {!failed && !loading && categories.length > 0 && <div className="flex flex-wrap gap-2 mb-6">
           <button
             onClick={() => setActiveCategory(null)}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${!activeCategory ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-600 border-slate-300'}`}
           >
             All
           </button>
-          {SUGGESTED_CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button
               key={c}
               onClick={() => setActiveCategory(c)}
@@ -83,19 +89,21 @@ export default function RoleModelGalleriaPage() {
               {c}
             </button>
           ))}
-        </div>
+        </div>}
 
         {loading ? (
           <p className="text-sm text-slate-400">Loading…</p>
+        ) : failed ? (
+          <p role="alert">Couldn’t load role models. <button onClick={load} className="font-bold underline">Try again</button></p>
         ) : roleModels.length === 0 ? (
           <div className="text-center py-12 border-2 border-dashed border-slate-200 rounded-2xl">
             <p className="text-slate-500 text-sm">
-              No one here yet{activeCategory ? ` in "${activeCategory}"` : ''}. Be the first to suggest someone.
+              No profiles have been approved yet. You can suggest someone for review.
             </p>
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 gap-4">
-            {roleModels.map((rm) => (
+            {visible.map((rm) => (
               <div key={rm.id} className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
                 <div className="flex items-center gap-3 mb-2">
                   {rm.photo_url ? (
@@ -109,7 +117,7 @@ export default function RoleModelGalleriaPage() {
                   <div>
                     <p className="font-bold text-slate-900">{rm.name}</p>
                     <div className="flex flex-wrap gap-1">
-                      {rm.categories.slice(0, 3).map((c) => (
+                      {rm.categories?.slice(0, 3).map((c) => (
                         <span key={c} className="text-[0.625rem] px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-600">{c}</span>
                       ))}
                     </div>
@@ -127,7 +135,7 @@ export default function RoleModelGalleriaPage() {
         )}
 
         {showForm && (
-          <SuggestForm onClose={() => setShowForm(false)} onSubmitted={() => load(activeCategory)} />
+          <SuggestForm onClose={() => setShowForm(false)} onSubmitted={load} />
         )}
       </div>
     </div>

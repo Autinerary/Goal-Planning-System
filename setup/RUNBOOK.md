@@ -1,155 +1,105 @@
-# Setup Runbook
+# Setup and release runbook
 
-Everything that must be done **outside the code** for the shipped features to
-actually work. Code is already deployed; these are the one-time steps.
+Hurtle, ResourceHub and the FastAPI backend use the same Supabase project
+**within an environment**. Confirm the target and release revision for all
+three. This is a checklist, not evidence that a migration, configuration,
+deployment or credential rotation has happened. Local settings can point to
+live services. Use separate test infrastructure and synthetic data for QA.
 
----
+## 1. Choose and verify database changes
 
-## 1. Database migrations — run once
+The [migration collection](all_migrations.sql) currently ends at **STEP 109**.
+It is neither an applied-migration ledger nor one transaction. The block
+through STEP 97 commits before STEP 98. Later steps have their own transaction
+boundaries or standalone statements. **Do not paste or rerun the entire file
+as an upgrade.** A later failure can leave earlier changes committed.
 
-Both apps share **one** Supabase project (`rvflowbufyhsdpugextz`), so a single
-file covers both.
+1. Check the target's migration records and actual tables, columns, functions,
+   grants and policies. Resolve any gaps before choosing the next step. For a
+   new environment review [Hurtle's base schema](../database/schema.sql),
+   [ResourceHub's schema and vector extension](../servicehub-mvp/lib/supabase/schema.sql)
+   and [Life Stats](../database/life_stats.sql). The collection assumes
+   prerequisites; it is not a complete installer for a blank database.
+2. Select only missing forward changes, in dependency order. Each STEP header
+   names its source. For example: Path Market starts at 04–05; Tidbits at 09,
+   “What didn't work” at 11, groups at 83; Shop products at 20. Later steps
+   extend them. Do not replay older definitions over newer ones.
+3. Rehearse the selected changes and recovery in isolated staging. Before a
+   live change obtain approval, a restorable backup and a rollback or forward
+   repair plan. Record revision, target, step, operator and verification outcome
+   without personal data. Confirm each result before proceeding.
+4. On failure stop, determine what committed and reconcile the schema with the
+   release record. Do not assume all statements can be run twice. The read-only
+   [Tidbits](checks/tidbits_function_security.sql) and [stored plan](checks/user_paths_read_access.sql)
+   checks cover specific database permissions, not migration completeness.
 
-1. Supabase dashboard → **SQL Editor** → New query
-2. Paste all of [`setup/all_migrations.sql`](./all_migrations.sql) → **Run**
+**Demo data:** only in an isolated disposable database. The [sample Shop
+rows](../servicehub-mvp/scripts/2026_seed_demo_products.sql) require STEP 20.
+Never seed production, mix samples with public offers, or count sample reviews,
+activity or accounts as evidence. Dispose of the test database afterwards.
 
-**Safe to re-run.** Every statement is idempotent (`IF NOT EXISTS`,
-`DROP POLICY IF EXISTS` before each `CREATE POLICY`), and the whole file is
-wrapped in one transaction — if anything fails, nothing is applied.
+### Student journey: forward steps before release
 
-It bundles 20 migrations in dependency order:
+- **[108 — optional mood fields](../backend/database/migrations/2026_life_stats_optional_mood.sql).**
+  Confirm `public.life_stats_snapshots` exists. Before enabling the new snapshot
+  writer, verify `mentality`, `happiness` and `happiness_source` allow nulls and
+  the source has no default. In staging, a snapshot without a check-in should
+  leave all three null. With a valid mood report, only the latter two should be
+  populated, with source `checkin`. Existing historical rows are not rewritten.
+  Never invent mood values to restore an old constraint.
+- **[109 — generation-specific stages](../backend/database/migrations/2026_generation_stages.sql).**
+  Requires reflections and the [STEP 26 function](../backend/database/migrations/2026_common_mistakes.sql).
+  Check `get_common_mistakes(text, integer, integer)` and its grants. In staging,
+  verify fewer than five matching reflections return nothing by default, two
+  generations of the same structural stage pool, and unrelated stages stay
+  separate. Only the aggregate normalizes IDs. Confirm stored plan, reflection
+  and completion IDs are unchanged. Never assign ambiguous legacy ticks to a
+  new plan by position or title.
 
-| # | Migration | Unlocks |
-|---|-----------|---------|
-| 01 | reflection_learning | Journal/reflection agent learning |
-| 02 | pattern_user_embeddings | Pattern-recognition matching |
-| 03 | universal_agent_learning | Agent outcome tracking |
-| 04 | path_models | Path Market community models |
-| 05 | path_categories | **Path Market categories** (page is empty without this) |
-| 06 | family_accounts | **18+ gate + parent→child supervision** |
-| 07 | collab_groups | **Hare World collab groups** (create/join/leave) |
-| 08 | servicehub_agent_learning | ResourceHub agent learning |
-| 08 | community_tidbits | Tidbits community (posts/answers/votes) |
-| 09 | post_unlocking_moment | "Unlocking moment" highlight |
-| 10 | post_what_didnt_work | **"What didn't work" highlight** |
-| 11 | rating_diagnostics | Nested rating breakdown by norm + level |
-| 12 | rater_trust | **Rater trust tiers + norm verification_method** |
-| 13 | organizations | **Orgs + leader vouching** (partnership trust layer) |
-| 14 | relationship_weighting | **Rating weight by lived experience / family / professional / ally** |
-| 15 | relationship_declared | **Declared-vs-assumed flag + profile prompt** |
-| 16 | tidbits_relationship | **Tidbits: author relationship + answer ranking** |
-| 17 | rating_groups | **Per-organisation rating breakdown** |
-| 18 | professional_verification | **One-time clinician attestation links** |
-| 19 | shop_products | **Shop** (products, cart, orders, returns, reviews) |
+These two steps were exercised twice in disposable PostgreSQL with synthetic
+tables. That does **not** verify the historical collection or any hosted schema.
 
-> Steps 09–16 `ALTER` tables created in steps 08 and in the base schema, which
-> is why the order matters. Don't reorder.
+## 2. Verify configuration in the target environment
 
----
+| Where | Confirm |
+| --- | --- |
+| Both web builds | `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the intended project. Only public values belong in `NEXT_PUBLIC_*`. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server for privileged operations. |
+| Cross-app links | Hurtle: `NEXT_PUBLIC_SERVICE_HUB_URL`. ResourceHub: `NEXT_PUBLIC_GOAL_PLANNING_URL`. Test sign-in handoff and a visitor opening the TMU guide without passing search text. |
+| Chat | Set the FastAPI origin, without a route suffix, in **both** apps. Check the [Hurtle proxy](../frontend/app/api/assistant/chat/route.ts) and [ResourceHub proxy](../servicehub-mvp/app/api/assistant/chat/route.ts). Both read `NEXT_PUBLIC_API_URL` then `BACKEND_URL`. Set `NEXT_PUBLIC_API_URL` explicitly for Hurtle: its [build config](../frontend/next.config.js) can supply `API_URL` or localhost instead of an empty value. |
+| Backend | Verify the approved [provider and model](../backend/core/model_registry.py), credentials, availability, private routing, usage budget and account settings. A web build or backend health response is not a successful model answer. |
+| Mail and jobs | Review [schedules](../frontend/vercel.json) against actual hosting limits. Check `CRON_SECRET`, `RESEND_API_KEY`, `REMINDER_FROM_EMAIL`, `NEXT_PUBLIC_APP_URL` and newsletter address where applicable. Use a test sink, not live jobs, to test delivery. |
 
-## 1b. Optional: demo products
+Confirm public build-time settings before building. Never print secrets or put
+them in a ticket. A historical service-role exposure concern needs independent
+verification by an authorized owner. If unresolved, follow the incident process
+to revoke and replace affected credentials, update authorized services and
+verify recovery. Ignoring or removing a file does not revoke a credential.
 
-Want to see the Shop and search results populated (like the seeded demo
-services)? Run this **after** the migrations:
+## 3. Verify chat and alerts before a demo
 
-```
-servicehub-mvp/scripts/2026_seed_demo_products.sql
-```
+- With approval for the deployed configuration and any costs, use a QA
+  account and a fictional, non-private question. Ask **Architect, Explorer,
+  Scout, Observer, Engineer and Timekeeper** separately. Check the signed-in
+  ResourceHub assistant too. Require a useful answer for each, not just HTTP
+  success, a local suggestion or an apology. Test after idle and while warm.
+  Check hosting limits against the 130-second shared backend deadline,
+  140-second proxy fetch timeout and 150-second route limit.
+- Verify No-AI, device-only choices, quota and care responses separately. Do
+  not switch providers to make a check pass. Use a controlled staging failure,
+  not a production outage, to verify a retry keeps the question without
+  duplicating it in history.
+- Configure the optional server-only `ASSISTANT_ALERT_WEBHOOK_URL` in **each**
+  web deployment for an approved HTTPS receiver. Without it, monitor server
+  logs. The [alert handler](../frontend/lib/assistantResult.ts) logs
+  `assistant_unavailable` and posts a JSON `text` field with app, reason and
+  status only. It rejects redirects, times out at 1.5 seconds and limits sends
+  to one attempt per warm instance per five minutes, not globally.
+- Confirm receipt from **both** apps, not just configuration. Check for
+  `assistant_alert_delivery_failed`. Record only time, app, status and outcome;
+  never prompts, Journal text, provider responses, account IDs or webhook URLs.
+  Repeat a successful request after recovery. Hold the demo if availability or
+  monitoring is unverified.
 
-16 sample products (earplugs, weighted blanket, fidget set, books, timers…).
-No image files needed — the app generates a placeholder from each name.
-
-They're all tagged `seller = 'Demo Seller'`, so removing them is one line:
-
-```sql
-DELETE FROM public.products WHERE seller = 'Demo Seller';
-```
-
-> Note: `/api/seed` (used for demo services) is blocked when
-> `NODE_ENV=production`, so it can't seed the deployed app. This SQL can.
-
----
-
-## 2. Environment variables
-
-### Frontend — Vercel project `goal-planning-app`
-
-| Variable | Status | Gates |
-|----------|--------|-------|
-| `NEXT_PUBLIC_SUPABASE_URL` | ✅ set | everything |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ set | everything |
-| `SUPABASE_SERVICE_ROLE_KEY` | ⚠️ set — **rotate**, see §4 | admin/server reads |
-| `NEXT_PUBLIC_API_URL` | ✅ set | agents + **AI Assistant** |
-| `NEXT_PUBLIC_SERVICE_HUB_URL` | ✅ set | cross-app SSO links |
-| `RESEND_API_KEY` | ❌ **needed** | **email notifications** (no-ops silently without it) |
-| `CRON_SECRET` | ❌ **needed** | secures the daily reminder cron |
-| `REMINDER_FROM_EMAIL` | optional | reminder sender address |
-| `ADMIN_EMAILS` | optional | admin alerting |
-| `NEXT_PUBLIC_APP_URL` | optional | absolute links inside emails |
-
-### ServiceHub — Vercel project `servicehub-six`
-
-| Variable | Gates |
-|----------|-------|
-| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | everything |
-| `SUPABASE_SERVICE_ROLE_KEY` | community/admin server reads |
-| `NEXT_PUBLIC_GOAL_PLANNING_URL` | "back to Goal Planning" links |
-| `OPENAI_API_KEY` / `OPENAI_MODEL` | ResourceHub agents |
-| `CRON_SECRET` | scheduled jobs |
-
-### Backend — Render
-
-| Variable | Status | Gates |
-|----------|--------|-------|
-| `OPENAI_API_KEY` | ✅ set (verified live) | agents + **AI Assistant** |
-| `OPENAI_MODEL` | optional | defaults `gpt-4o-mini` |
-| `APP_MODE` | ✅ `production` | mode |
-| `USE_AUTOGEN` | leave **unset** | keeps LangGraph orchestrator |
-
----
-
-## 3. Feature → what it needs
-
-| Feature | Migration | Env |
-|---------|-----------|-----|
-| Shop (products/cart) | 12 | — |
-| "What didn't work" on posts | 10 | — |
-| Path Market categories | 05 | — |
-| 18+ gate / parent supervision | 06 | — |
-| **Email notifications** | — | `RESEND_API_KEY`, `CRON_SECRET` |
-| AI Assistant | — | already live ✅ |
-| Progress Reels | — | none ✅ |
-| Avatar / image placeholders | — | none ✅ |
-
-Anything marked "none" already works once the frontend deploys.
-
----
-
-## 4. ⚠️ Security: rotate the service-role key
-
-`frontend/.env.vercel` has a real `SUPABASE_SERVICE_ROLE_KEY` **committed to
-the repo**. That key bypasses RLS — full read/write on every table.
-
-1. Supabase → Settings → API → **roll** the `service_role` key
-2. Update it in both Vercel projects + Render
-3. Remove the value from `frontend/.env.vercel` and gitignore that file
-
-Note: rotating does not scrub it from git history — treat the old key as
-compromised and ensure it's revoked.
-
----
-
-## 5. Known operational notes
-
-- **Read-only checks** live in `setup/checks/`. Paste one into the SQL editor
-  to see how production is set up. They only read the system catalogs and
-  change nothing. `tidbits_function_security.sql` shows whether the Tidbits
-  accept-answer and vote functions act for a user id passed in, and who can
-  execute them.
-
-- **Render free tier sleeps.** The first AI Assistant message after idle takes
-  ~40s to wake the backend; the UI shows a "waking up" note. A paid instance or
-  a keep-warm ping removes this.
-- **Vercel Hobby allows only one cron run per day** — this is what silently
-  broke *every* deploy until it was fixed. Don't add a sub-daily cron to
-  `frontend/vercel.json` on the Hobby plan.
+See [release checks](../docs/release-checks.md) and the [student pilot
+handoff](../docs/student-path-pilot-2026-12.md) for the separate product and
+research requirements.

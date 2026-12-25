@@ -1488,7 +1488,7 @@ t.isCubeTexture?bt.setTextureCube(t,0):t.isData3DTexture?bt.setTexture3D(t,0):t.
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 339:
+/***/ 787:
 /***/ ((__unused_webpack_module, __unused_webpack___webpack_exports__, __webpack_require__) => {
 
 
@@ -1838,6 +1838,23 @@ class Kit {
 }
 // EXTERNAL MODULE: ../../node_modules/three/build/three.module.js
 var three_module = __webpack_require__(995);
+;// CONCATENATED MODULE: ../../lib/island/garden.js
+// Nine beds on the near shore. Once planted, the next pass changes the
+// colour and height of one bed at a time. A pure projection, not an XP log.
+const palette = ['#f34e86', '#ff9a32', '#784bd4', '#00babb', '#d73865']
+
+/** @param {number} count */
+function gardenBeds(count) {
+  const earned = Number.isSafeInteger(count) && count > 0 ? count : 0
+  return Array.from({ length: 9 }, (_, i) => {
+    const level = Math.max(0, Math.ceil((earned - i) / 9))
+    return {
+      visible: level > 0,
+      colour: palette[(i + Math.max(0, level - 1)) % palette.length],
+      height: 1 + ((level + i) % 3) * .16,
+    }
+  })
+}
 ;// CONCATENATED MODULE: ../../lib/island/sky.js
 // No floor at the horizon: looking down between the bridges reveals a second,
 // much lower layer of clouds. All light and weather are static, even in Walk.
@@ -2925,6 +2942,7 @@ class TrailParty {
 
 
 
+
 const envelope=[[1.6,0,10.44],[-4.35,9.63,-5.7],[-10,6,.25],[12.4,8.6,-1.85]]
 for(const island of [meadow,plaza,cape,hill]) {
   for(let i=0;i<20;i++) {
@@ -2974,6 +2992,25 @@ function setSun(scene,renderer) {
   renderer.shadowMap.enabled=true
   renderer.shadowMap.autoUpdate=false
   renderer.shadowMap.needsUpdate=true
+}
+
+// Low, non-blocking flowers in front of the library, off the route and
+// outside the robot stations. Bake once; the normal scene traversal disposes them.
+function plantGarden(scene) {
+  return gardenBeds(0).map((_,i)=>{
+    const k=new Kit()
+    k.beam([0,0,0],[0,.41,0],.033,'#528c76')
+    k.rock(-.094,.15,0,.14,.057,.06,'#71a870',0,-.45)
+    for(let n=0;n<6;n++) {
+      const a=n*Math.PI/3
+      k.rock(.165*Math.sin(a),.41+.125*Math.cos(a),-.102*Math.cos(a),.119,.105,.098,'#ffffff')
+    }
+    k.ball(0,.46,.055,.113,.107,.11,'#ffec8e')
+    const flower=k.bake(`Garden bed ${i+1}`,{cast:false})
+    flower.position.set(-10.52+(i%3)*.67,grassY+.02,4.12-Math.floor(i/3)*.55)
+    scene.add(flower)
+    return flower
+  })
 }
 
 class Cove {
@@ -3028,10 +3065,20 @@ class Cove {
     this.fit=frameView(area)
     this.schedule()
   }
-  update({answers,paused,company,hasPlan=true},visible,changes=true) {
+  update({answers,paused,company,hasPlan=true,blooms=0},visible,changes=true) {
     this.visible=visible
     if(!visible || paused) this.stop()
     this.paused=paused
+    if(blooms>0 && !this.garden) this.garden=plantGarden(this.scene)
+    if(this.garden && this.blooms!==blooms) {
+      gardenBeds(blooms).forEach((bed,i)=>{
+        const flower=this.garden[i]
+        flower.visible=bed.visible
+        flower.scale.y=bed.height
+        flower.material.color.set(bed.colour)
+      })
+      this.blooms=blooms
+    }
     const wasConnected=!!this.saved.route
     this.paths.setCrossing(!!answers.route)
     if (wasConnected && !answers.route) {
@@ -3829,6 +3876,9 @@ function requestFor(words, role) {
   if (/\bprivate\s*(?:[:–—-]|$)/i.test(text)) return 'private'
   if (/\b(?:journal|diary|notes? (?:to|for) (?:myself|self|me)|private (?:notes?|reflection)|quick notes?|(?:my|this|a) notes?|(?:in|to|into) (?:my |the )?notes?)\b|\bnotes?\s*:/i.test(text)) {
     if (negative.test(text)) return 'private'
+    // A question about an existing entry isn't a new note or permission to
+    // transmit one. The separate reader asks before looking at any entry.
+    if (/\b(?:journal|diary)\b/i.test(text) && /^(?:what|why|how|do you|did you|have you|(?:please |can you |could you |would you )?(?:summari[sz]e|review|analy[sz]e|reflect on|notice|spot))\b/i.test(text)) return 'observe'
     return /^(?:(?:please|can you|could you|would you)\s+)*(?:read|show|view|open)\b/i.test(text) ? 'notes' : 'journal'
   }
   const command = text.replace(/^(?:(?:please|can you|could you|would you|i want to|i need to)\s+)+/i, '')
@@ -4022,6 +4072,7 @@ function showChat({agent,path,current,feedback,started,paused,act,redraw,resizeS
       case 'tasks':
       case 'agenda': tell(false,[report(3,path,current,feedback,started),...agenda].join('\n'));break
       case 'private': tell(false,'Nothing saved.');break
+      case 'observe': tell(false,entries.length?'In this sample, only you can read your entries. Try looking for one thing that helped or got in the way.':'There’s no sample entry yet. This walkthrough can’t access your personal journal.');break
       case 'journal': tell(false,'Only the words in this box go in the sample journal.'); edit({kind:action,text:journalText(text)});break
       case 'notes': tell(false,entries.length?entries.join('\n\n'):'No sample entries yet.');break
       case 'change':
@@ -4252,7 +4303,7 @@ function draw({animate='',focus=false,notice=''}={}) {
   if(world) {
     world.feature(spatial?agent:-1)
     if(!spatial) world.visit.clear()
-    world.update({answers:demo_path.buildings,paused,company,hasPlan:!!plan},spatial,!!animate)
+    world.update({answers:demo_path.buildings,paused,company,hasPlan:!!plan,blooms:plan?demo_path.count:0},spatial,!!animate)
     layout()
   }
   demo_$('notice').textContent=notice
@@ -4667,7 +4718,7 @@ try { init() } catch { fallback() }
 /******/ 	// startup
 /******/ 	// Load entry module and return exports
 /******/ 	// This entry module depends on other loaded chunks and execution need to be delayed
-/******/ 	var __webpack_exports__ = __webpack_require__.O(undefined, [542], () => (__webpack_require__(339)))
+/******/ 	var __webpack_exports__ = __webpack_require__.O(undefined, [542], () => (__webpack_require__(787)))
 /******/ 	__webpack_exports__ = __webpack_require__.O(__webpack_exports__);
 /******/
 /******/ })()

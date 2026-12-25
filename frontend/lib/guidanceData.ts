@@ -6,6 +6,8 @@
  * match (the team's notes, October 2026).
  */
 
+import { isTransitStep, taskHints } from './stepFit.js'
+
 export interface StepGuidance {
   name?: string
   avoid: string[]
@@ -23,7 +25,14 @@ export function guidanceFor(stored: unknown, id: string, name?: string): StepGui
   if (name && entry.name && entry.name !== name) return null
   const avoid = lines(entry.avoid, 5)
   if (!avoid.length) return null
-  return { name: entry.name, avoid, tips: lines(entry.tips, 5), source: entry.source === 'ai' ? 'ai' : 'general' }
+  const tips = lines(entry.tips, 5)
+  if (isTransitStep(name || entry.name || '')) {
+    const routeTips = taskHints(tips, name || entry.name)
+    const routeAvoid = avoid.filter(isTransitStep)
+    return { name: entry.name, avoid: routeAvoid.length ? routeAvoid : ['Assuming a route runs at the same times every day'], tips: routeTips,
+      source: entry.source === 'ai' && routeAvoid.length && routeTips.every(t => tips.includes(t)) ? 'ai' : 'general' }
+  }
+  return { name: entry.name, avoid, tips, source: entry.source === 'ai' ? 'ai' : 'general' }
 }
 
 /** Whether every one of these steps has guidance already (nothing to ask for). */

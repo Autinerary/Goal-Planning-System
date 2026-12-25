@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Send, X, Loader2, Sparkles, ChefHat } from 'lucide-react'
 import { useAuth } from '@/lib/auth/AuthContext'
+import { conversationRequest, conversationResult, type AssistantMessage } from '@/lib/assistantConversation'
 
 /**
  * Autinerary's assistant on ResourceHub (Preta, December 2026), through app/api/assistant/chat: the app's assistant,
@@ -45,15 +46,6 @@ function hiddenNote(kinds: unknown): string {
   return `We hid the ${list} in your message from the AI.`
 }
 
-interface Msg {
-  role: 'user' | 'assistant'
-  content: string
-  /** Written by a model: its name, for the label. */
-  ai?: { model: string }
-  /** Someone may be at risk: the crisis lines go under this answer. */
-  care?: boolean
-}
-
 function CareLines() {
   const link = 'font-medium text-violet-800 underline underline-offset-2'
   return (
@@ -76,42 +68,37 @@ function CareLines() {
 }
 
 export default function AssistantWidget() {
-  const pathname = usePathname()
   const { user } = useAuth()
-  const userId = user?.id || null
+  // Both the draft and the entire conversation belong to this sign-in.
+  return user?.id ? <AccountAssistant key={user.id} /> : null
+}
 
-  const [mounted, setMounted] = useState(false)
-  // Whether this person may use it: signed in and not in No-AI mode (the route says; kept for the session).
+function AccountAssistant() {
+  const pathname = usePathname()
   const [allowed, setAllowed] = useState(false)
   const [open, setOpen] = useState(false)
-  const [messages, setMessages] = useState<Msg[]>([])
+  const [messages, setMessages] = useState<AssistantMessage[]>([])
   const [input, setInput] = useState('')
-  const [sending, setSending] = useState(false)
+  const [pending, setPending] = useState('')
+  const [notice, setNotice] = useState('')
+  const [off, setOff] = useState(false)
+  const sending = !!pending
+  const request = useRef<AbortController>()
   const [hidden, setHidden] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => { setMounted(true) }, [])
   useEffect(() => {
-    setAllowed(false)
-    if (!userId) return
-    const key = `rh_assistant_ok:${userId}`
-    try {
-      const kept = sessionStorage.getItem(key)
-      if (kept !== null) { setAllowed(kept === '1'); return }
-    } catch { /* no storage: ask */ }
-    let live = true
-    fetch('/api/assistant/chat', { cache: 'no-store' })
+    const controller = new AbortController()
+    fetch('/api/assistant/chat', { cache: 'no-store', signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        const ok = !!d?.signedIn && !d?.noAi
-        try { sessionStorage.setItem(key, ok ? '1' : '0') } catch { /* fine */ }
-        if (live) setAllowed(ok)
+        if (!controller.signal.aborted) setAllowed(d?.signedIn === true && d?.noAi === false)
       })
       .catch(() => {})
-    return () => { live = false }
-  }, [userId])
+    return () => { controller.abort(); request.current?.abort() }
+  }, [])
   // Escape closes the panel wherever the focus is: while an answer is on its way the message box is disabled, and
   // the focus falls to the page.
   useEffect(() => {
@@ -127,11 +114,11 @@ export default function AssistantWidget() {
   useEffect(() => {
     if (open) {
       scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
-      setTimeout(() => inputRef.current?.focus(), 50)
+      if (!sending) inputRef.current?.focus()
     }
-  }, [messages, open])
+  }, [messages, open, sending])
 
-  if (!mounted || !userId || !allowed) return null
+  if (!allowed) return null
   if (HIDE_ON.includes(pathname)) return null
 
   const close = () => {
@@ -141,36 +128,42 @@ export default function AssistantWidget() {
 
   const send = async (text: string) => {
     const content = text.trim()
-    if (!content || sending) return
-    const next: Msg[] = [...messages, { role: 'user', content }]
-    setMessages(next)
+    if (!content || request.current || off) return
+    const controller = new AbortController()
+    request.current = controller
+    const timeout = setTimeout(() => controller.abort(), 150_000)
+    setPending(content)
     setInput('')
     setHidden('')
-    setSending(true)
+    setNotice('')
     try {
       const res = await fetch('/api/assistant/chat', {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: next.map(({ role, content }) => ({ role, content })),
+          messages: conversationRequest(messages, content),
           context: CONTEXT,
         }),
       })
       const data = await res.json().catch(() => null)
-      // Turned on since this session began: say so now, and stay away from the next page on.
-      if (data?.noAi) {
-        try { sessionStorage.setItem(`rh_assistant_ok:${userId}`, '0') } catch { /* fine */ }
+      const result = conversationResult(res.status, data, content)
+      if (!result.exchange) {
+        setOff(result.off)
+        setNotice(result.notice)
+        if (!result.off) setInput(content)
+        return
       }
-      const reply = data?.reply || (res.status === 401 ? 'Please sign in again to use the assistant.' : "Sorry, I couldn't respond just now. Try again.")
-      const model = typeof data?.modelLabel === 'string' ? data.modelLabel : typeof data?.model === 'string' ? data.model : null
-      const care = !!(data?.safety && typeof data.safety === 'object' && data.safety.care)
-      // Labelled as AI only when a model wrote it: the crisis answer given without one is ours.
-      setMessages([...next, { role: 'assistant', content: reply, care, ai: data?.reply && model ? { model } : undefined }])
+      setMessages([...messages, ...result.exchange])
       setHidden(hiddenNote(data?.safety?.hidden))
     } catch {
-      setMessages([...next, { role: 'assistant', content: 'Something went wrong. Please try again.' }])
+      setInput(content)
+      setNotice('AI chat is unavailable right now. Please try again.')
+    } finally {
+      clearTimeout(timeout)
+      request.current = undefined
+      setPending('')
     }
-    setSending(false)
   }
 
   return (
@@ -179,7 +172,7 @@ export default function AssistantWidget() {
         <section
           id="assistant-widget-panel"
           aria-label="Assistant"
-          className="w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-2xl flex flex-col overflow-hidden"
+          className="w-80 sm:w-96 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-slate-200 bg-white shadow-2xl flex flex-col overflow-hidden"
           style={{ maxHeight: '70vh' }}
         >
           {/* Header */}
@@ -219,7 +212,7 @@ export default function AssistantWidget() {
             </div>
 
             {/* Starters */}
-            {messages.length === 0 && (
+            {messages.length === 0 && !sending && !off && (
               <div className="flex flex-wrap gap-2 pl-8">
                 {STARTERS.map((s) => (
                   <button
@@ -235,7 +228,7 @@ export default function AssistantWidget() {
             )}
 
             {/* Conversation */}
-            {messages.map((m, i) => (
+            {(pending ? messages.concat({ role: 'user', content: pending }) : messages).map((m, i) => (
               <div key={i} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
                 <div className={`flex gap-2 items-start w-full ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
                   {m.role === 'assistant' && (
@@ -244,7 +237,7 @@ export default function AssistantWidget() {
                     </span>
                   )}
                   <p
-                    className={`rounded-2xl px-3 py-2 text-sm max-w-[85%] whitespace-pre-wrap ${
+                    className={`rounded-2xl px-3 py-2 text-sm max-w-[85%] whitespace-pre-wrap break-words ${
                       m.role === 'user'
                         ? 'rounded-tr-sm bg-violet-600 text-white'
                         : 'rounded-tl-sm bg-amber-50 text-slate-800'
@@ -266,9 +259,10 @@ export default function AssistantWidget() {
             )}
             {hidden && <p className="text-xs text-slate-700" role="status">{hidden}</p>}
           </div>
+          {notice && <p role="alert" className="px-4 py-2 text-sm text-slate-900">{notice}</p>}
 
           {/* Input */}
-          <form
+          {!off && <form
             onSubmit={(e) => { e.preventDefault(); send(input) }}
             className="flex gap-2 px-3 py-3 border-t border-slate-100 bg-white"
           >
@@ -278,8 +272,9 @@ export default function AssistantWidget() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask anything…"
               aria-label="Your message to the assistant"
+              maxLength={4000}
               disabled={sending}
-              className="flex-1 rounded-full border border-slate-300 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 disabled:opacity-50"
+              className="min-w-0 flex-1 rounded-full border border-slate-300 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 disabled:opacity-50"
             />
             <button
               type="submit"
@@ -289,7 +284,7 @@ export default function AssistantWidget() {
             >
               <Send className="w-4 h-4" aria-hidden="true" />
             </button>
-          </form>
+          </form>}
         </section>
       )}
 

@@ -1,6 +1,6 @@
 // Run from frontend/: node --experimental-strip-types lib/localServices.test.mjs
 import assert from 'node:assert/strict'
-import { adultOnly, localServices, provinceCode, studentOnly, studies, youthOnly } from './moreTools.ts'
+import { adultOnly, localServices, provinceCode, serviceArea, studentOnly, studies, youthOnly } from './moreTools.ts'
 import { howToRequest, isPlace } from './requests.ts'
 
 const reachable = (r) => !isPlace(r.category) && howToRequest(r) !== 'none'
@@ -53,6 +53,16 @@ const near = [
 ]
 assert.deepEqual(ids(localServices(near, step, opts(markham))), ['close', 'far'], 'within 40 km first')
 assert.deepEqual(ids(localServices(near, step, opts({ city: 'Ottawa', province: 'ON' }))), ['far', 'close'], 'no map position: the same city first')
+
+const toronto = row('club', 'Social club', { geo_lat: 43.65, geo_lng: -79.38 })
+const peterborough = row('centre', 'Newcomer centre', { location: { city: 'Peterborough', province: 'ON' }, geo_lat: 44.31, geo_lng: -78.32 })
+assert.equal(serviceArea(toronto, markham), 'nearby')
+assert.equal(serviceArea(peterborough, markham), 'broader')
+assert.equal(serviceArea(peterborough, { city: 'Markham', province: 'Ontario' }), 'broader')
+assert.equal(serviceArea(near[1], { city: 'markham', province: 'Ontario' }), 'nearby')
+assert.equal(serviceArea({ ...toronto, delivery: 'online' }, markham), 'online')
+assert.equal(serviceArea({ ...toronto, geo_lat: null, location: null }, markham), 'broader')
+assert.deepEqual(ids(localServices([peterborough, toronto], step, opts(markham, { limit: 1 }))), ['club'])
 
 assert.equal(studentOnly({ name: 'Cambrian College — Learning Centre', description: '' }), true)
 assert.equal(studentOnly({ name: 'Learning Centre', description: 'Tutoring for registered students' }), true)

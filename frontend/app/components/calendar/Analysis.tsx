@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  ENOUGH, bestDays, bucketsFrom, dailyPattern, energyByWeekday, hourLabel, listOf, monthlyPattern, weeklyPattern,
+  ENOUGH, bestDays, type DoneBucket, dailyPattern, energyByWeekday, hourLabel, listOf, monthlyPattern, weeklyPattern,
 } from '@/lib/patterns'
 
 /**
@@ -41,18 +41,13 @@ function Bars({ rows }: { rows: { label: string; value: number; text: string; be
 const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`
 
 export default function Analysis({
-  doneHours,
+  buckets,
   energyByDay,
-  ownTasks,
-  signedIn,
 }: {
-  doneHours?: Record<string, Record<string, number>>
+  buckets: DoneBucket[]
   energyByDay?: Record<string, string>
-  ownTasks: { completed?: boolean; completedAt?: string | null }[]
-  signedIn: boolean
 }) {
   const [tab, setTab] = useState<Tab>('daily')
-  const [milestones, setMilestones] = useState<Date[]>([])
 
   useEffect(() => {
     try {
@@ -60,30 +55,12 @@ export default function Analysis({
       if (TABS.some((t) => t.id === saved)) setTab(saved as Tab)
     } catch {}
   }, [])
-  useEffect(() => {
-    if (!signedIn) return
-    fetch('/api/me/progress?kind=completed', { credentials: 'include', cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        const rows: { completed_at?: string | null }[] = d?.progress || d?.rows || (Array.isArray(d) ? d : [])
-        setMilestones(rows.map((r) => (r.completed_at ? new Date(r.completed_at) : null)).filter((x): x is Date => Boolean(x)))
-      })
-      .catch(() => null)
-  }, [signedIn])
 
   const choose = (t: Tab) => {
     setTab(t)
     try { localStorage.setItem(TAB_KEY, t) } catch {}
   }
 
-  const buckets = useMemo(
-    () => bucketsFrom({
-      doneHours,
-      ownDone: ownTasks.filter((t) => t.completed && t.completedAt).map((t) => new Date(t.completedAt!)),
-      milestonesDone: milestones,
-    }),
-    [doneHours, ownTasks, milestones],
-  )
   const today = new Date()
   const best = bestDays(buckets, today)
   const enough = best.total >= ENOUGH

@@ -548,7 +548,7 @@ useEffect(() => {
 
           {/* ── Card 2: Life Stats ── */}
           <div>
-            <LifeStatsCard />
+            {supabaseUser && <LifeStatsCard key={supabaseUser.id} owner={supabaseUser.id} />}
             <Link
               href="/stats"
               className="mt-3 flex items-center justify-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm"

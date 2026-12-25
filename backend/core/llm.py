@@ -356,7 +356,7 @@ async def _client_for(model: registry.Model):
         # longer loads it at startup (main.py). Before the lock, so nothing waits inside it.
         AsyncOpenAI = (await asyncio.to_thread(importlib.import_module, "openai")).AsyncOpenAI
     except Exception as e:
-        print(f"   ⚠️  LLM client init failed ({model.provider}): {e}")
+        print(f"LLM client init failed ({model.provider}): {type(e).__name__}")
         return None
 
     async with _client_lock:
@@ -368,7 +368,7 @@ async def _client_for(model: registry.Model):
                     kwargs["base_url"] = base_url
                 _clients[model.provider] = AsyncOpenAI(**kwargs)
             except Exception as e:
-                print(f"   ⚠️  LLM client init failed ({model.provider}): {e}")
+                print(f"LLM client init failed ({model.provider}): {type(e).__name__}")
                 return None
     return _clients.get(model.provider)
 
@@ -536,19 +536,33 @@ async def complete_chat(
     client = await _client_for(model)
     if client is None:
         return None
-    tuned, planned = _tuned(model, effort, temperature, max_tokens)
-    await _guard(model, planned)
-    try:
-        resp = await client.chat.completions.create(
-            messages=_styled_messages(messages),
-            **tuned,
-            **_device_hints(model, agent, think),
-        )
-        _record(model, resp, agent)
-        return (resp.choices[0].message.content or "").strip()
-    except Exception as e:
-        print(f"   ⚠️  LLM chat call failed ({model.id}): {e}")
-        return None
+    # The SDK retries transient transport errors, but not an HTTP 200 with no
+    # visible text. Retry that case once, on the SAME model, charging both
+    # calls. Never retry a safety refusal or silently switch providers.
+    for attempt in range(2):
+        tuned, planned = _tuned(model, effort, temperature, max_tokens)
+        await _guard(model, planned)
+        try:
+            resp = await client.chat.completions.create(
+                messages=_styled_messages(messages),
+                **tuned,
+                **_device_hints(model, agent, think),
+            )
+            _record(model, resp, agent)
+            choice = resp.choices[0]
+            text = (choice.message.content or "").strip()
+            if text:
+                return text
+            if (attempt or model.provider == "device" or getattr(choice.message, "refusal", None)
+                    or getattr(choice, "finish_reason", None) not in ("length", "stop")):
+                return None
+            max_tokens = min(model.max_output_tokens, 2 * planned)
+        except Exception as e:
+            status = getattr(e, "status_code", None)
+            print(f"LLM chat unavailable provider={model.provider} reason={type(e).__name__} "
+                  f"status={status if isinstance(status, int) else 'unknown'}")
+            return None
+    return None
 
 
 async def complete_json(

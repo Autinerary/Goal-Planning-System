@@ -327,14 +327,12 @@ function ReflectionContent() {
           {/* Questions */}
           {(() => {
             const themes: string[] = (reflectionAnalysis?.keyThemes || reflectionAnalysis?.themes || []) as string[]
-            const sentiment: string | undefined = reflectionAnalysis?.overallSentiment || reflectionAnalysis?.sentiment
             const recs: any[] = (adaptation?.recommendations || adaptation?.adjustments || []) as any[]
-            const hasAny = (themes && themes.length) || sentiment || (recs && recs.length)
+            const hasAny = (themes && themes.length) || (recs && recs.length)
             if (!hasAny) return null
             return (
               <div className={`mb-6 p-4 rounded-xl border-2 ${theme === 'dark' ? 'bg-white/80 border-slate-300 text-slate-800' : 'bg-purple-50 border-purple-200 text-slate-700'}`}>
                 <div className="mb-2 flex items-center gap-2 font-bold"><BookOpen size={17} aria-hidden="true" /> AI insights from past reflections</div>
-                {sentiment && <div className="text-sm mb-1">Sentiment: <span className="font-semibold capitalize">{sentiment}</span></div>}
                 {themes && themes.length > 0 && (
                   <div className="text-sm mb-2">
                     <span className="font-semibold">Recurring themes: </span>

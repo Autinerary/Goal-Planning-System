@@ -1,10 +1,12 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import BackButton from '../../components/BackButton'
 import axios from 'axios'
-import { ChevronLeft, Calendar, ChevronDown, ChevronUp, Smile, Meh, Frown, Loader2, Upload, ClipboardList, X } from 'lucide-react'
+import { ChevronLeft, Calendar, ChevronDown, ChevronUp, Loader2, Upload, ClipboardList, X } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import { AFTERNOON_REVIEW, entryWords, journalSignals } from '@/lib/journalSignals'
 import { buildMotivationReport, MOTIVATION_META } from '@/lib/motivation'
 import { detectPatterns, MIN_ENTRIES_FOR_PATTERNS, type DetectedPattern } from '@/lib/reflection-patterns'
 import { createClient } from '@/lib/supabase/client'
@@ -22,15 +24,13 @@ interface Journal {
   contextName: string
   sentiment: 'positive' | 'neutral' | 'negative'
   summary: string
+  freeFormText?: string
   questions: { q: string; a: string }[]
   insights: string[]
 }
 
-const sentimentIcons = {
-  positive: { icon: Smile, color: 'text-green-500', bg: 'bg-green-100' },
-  neutral: { icon: Meh, color: 'text-yellow-500', bg: 'bg-yellow-100' },
-  negative: { icon: Frown, color: 'text-red-500', bg: 'bg-red-100' },
-}
+const topics = { later: 'Timing', stuck: 'Getting started', tired: 'Low energy', cost: 'Cost' }
+type Topic = keyof typeof topics
 
 const contextTypeColors: Record<string, string> = {
   path: 'bg-purple-100 text-purple-700',
@@ -41,6 +41,11 @@ const contextTypeColors: Record<string, string> = {
 }
 
 export default function JournalHistory() {
+  const { supabaseUser } = useAuth()
+  return <Entries key={supabaseUser?.id ?? 'visitor'} owner={supabaseUser?.id} />
+}
+
+function Entries({ owner }: { owner?: string }) {
   const [journals, setJournals] = useState<Journal[]>([])
   // Back from saving an entry (the Journal sends ?saved=1, and &care=1 when the safety check thinks they may be at
   // risk: backend api/routes/reflections.py, lib/aiSafety.ts).
@@ -55,18 +60,18 @@ export default function JournalHistory() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [filter, setFilter] = useState<string>('all')
+  const [filter, setFilter] = useState<Topic | 'all'>('all')
   const [showImport, setShowImport] = useState(false)
   const [importText, setImportText] = useState('')
   const [importBusy, setImportBusy] = useState(false)
   const [importMsg, setImportMsg] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  useEffect(() => {
-    fetchJournals()
-  }, [])
-
-  const fetchJournals = async () => {
+  const historyRead = useRef<AbortController>()
+  const fetchJournals = useCallback(async () => {
+    historyRead.current?.abort()
+    const read = new AbortController()
+    historyRead.current = read
     try {
       setLoading(true)
       setError(null)
@@ -76,29 +81,39 @@ export default function JournalHistory() {
       // that were not theirs. Ask for the signed-in user's own history.
       const supabase = createClient()
       const { data: { session } } = await supabase.auth.getSession()
+      if (read.signal.aborted) return
       const uid = session?.user?.id
-      if (!uid) {
+      if (!owner) {
         setJournals([])
         return
       }
-      const response = await axios.get(`${API_URL}/api/reflections/user/${uid}`, {
+      if (!uid || owner !== uid) throw new Error('Account changed')
+      const response = await axios.get(`${API_URL}/api/reflections/user/${uid}?include_text=true`, {
         headers: { Authorization: `Bearer ${session.access_token}` },
+        signal: read.signal,
         // Bounded: the backend can take over a minute to wake (lib/backendTimeout.ts).
         timeout: BACKEND_TIMEOUT_MS,
       })
-      setJournals(Array.isArray(response.data) ? response.data : [])
+      if (read.signal.aborted) return
+      if (!Array.isArray(response.data)) throw new Error('Journal unavailable')
+      setJournals(response.data)
     } catch (err) {
-      console.error('Error fetching journals:', err)
+      if (read.signal.aborted) return
       // Said as it is. It showed an empty journal, as if there were no
       // entries, which reads as everything lost (bug audit, 17 November 2026).
       setJournals([])
       setError(isTimeout(err)
-        ? 'Your entries are taking longer than usual to load. They are safe. Please try again in a minute.'
-        : 'Your entries couldn’t be loaded just now. They are safe. Please try again.')
+        ? 'Your entries are taking longer than usual to load. Please try again in a minute.'
+        : 'Your entries couldn’t be loaded just now. Please try again.')
     } finally {
-      setLoading(false)
+      if (!read.signal.aborted) setLoading(false)
     }
-  }
+  }, [owner])
+
+  useEffect(() => {
+    void fetchJournals()
+    return () => historyRead.current?.abort()
+  }, [fetchJournals])
 
   // Split pasted/uploaded text into entries. A line of only dashes (or === or
   // ***) separates entries, or else two blank lines; one blank line stays inside
@@ -190,28 +205,15 @@ export default function JournalHistory() {
     }
   }
 
-  // Motivation report — computed from the text of all loaded entries.
-  const motivationReport = buildMotivationReport(
-    journals.flatMap((j) => [
-      j.summary || '',
-      ...(j.questions || []).map((qa) => qa.a || ''),
-    ])
-  )
+  const texts = journals.map(entryWords)
+  const motivationReport = buildMotivationReport(texts)
+  const entries = journals.map((journal, i) => ({ journal, hint: journalSignals(texts[i]) }))
 
   // Patterns computed from the entries themselves. Empty when there is not
   // enough to say anything, which the UI reports honestly rather than filling.
   const patterns = detectPatterns(journals)
 
-  const filteredJournals = filter === 'all' 
-    ? journals 
-    : journals.filter(j => j.sentiment === filter)
-
-  const sentimentCounts = {
-    all: journals.length,
-    positive: journals.filter(j => j.sentiment === 'positive').length,
-    neutral: journals.filter(j => j.sentiment === 'neutral').length,
-    negative: journals.filter(j => j.sentiment === 'negative').length,
-  }
+  const filteredJournals = filter === 'all' ? entries : entries.filter(e => e.hint[filter])
 
   // After an entry that sounds like they may be at risk: shown at once, whether the entries are loading, couldn't
   // load, or are here (the backend can take a minute to wake).
@@ -295,6 +297,14 @@ export default function JournalHistory() {
           </p>
         )}
         {careCard}
+
+        {!care && entries[0]?.hint.hasClue && (
+          <section aria-label="Latest entry" className="mb-6 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-slate-900">
+            <h2 className="font-semibold">From your latest entry · checked on this device</h2>
+            <p className="mt-1">{entries[0].hint.observation}</p>
+            {entries[0].hint.later && <Link href={AFTERNOON_REVIEW} className="mt-2 inline-block font-semibold text-indigo-900 underline">Review moving flexible tasks to the afternoon</Link>}
+          </section>
+        )}
 
         {/* Import panel — bring in journals kept elsewhere (Notes app, files, etc.) */}
         {showImport && (
@@ -448,48 +458,20 @@ export default function JournalHistory() {
           )
         })()}
 
-        {/* Stats Summary */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="rounded-xl p-6 text-center surface">
-            <div className="text-4xl font-bold text-slate-800 mb-2">{journals.length}</div>
-            <div className="text-sm text-slate-700">Total Entries</div>
-          </div>
-          <div className="bg-gradient-to-br from-green-500/20 to-emerald-500/20 backdrop-blur-lg border-2 border-green-400/30 rounded-xl p-6 text-center shadow-lg">
-            <div className="text-4xl font-bold text-green-700 mb-2">{sentimentCounts.positive}</div>
-            <div className="text-sm text-green-800">Positive Days</div>
-          </div>
-          <div className="bg-gradient-to-br from-yellow-500/20 to-amber-500/20 backdrop-blur-lg border-2 border-yellow-400/30 rounded-xl p-6 text-center shadow-lg">
-            <div className="text-4xl font-bold text-amber-700 mb-2">{sentimentCounts.neutral}</div>
-            <div className="text-sm text-amber-800">Neutral Days</div>
-          </div>
-          <div className="bg-gradient-to-br from-red-500/20 to-pink-500/20 backdrop-blur-lg border-2 border-red-400/30 rounded-xl p-6 text-center shadow-lg">
-            <div className="text-4xl font-bold text-red-700 mb-2">{sentimentCounts.negative}</div>
-            <div className="text-sm text-red-800">Challenging Days</div>
-          </div>
-        </div>
-
-        {/* Filters */}
-        <div className="flex flex-wrap gap-3 mb-8">
-          {(['all', 'positive', 'neutral', 'negative'] as const).map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-4 py-2.5 rounded-lg capitalize font-medium transition-all ${
-                filter === f 
-                  ? 'bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-lg scale-105' 
-                  : 'surface text-slate-800 hover:bg-slate-50'
-              }`}
-            >
-              {f} ({sentimentCounts[f]})
+        <p className="mb-2 text-slate-800">{journals.length} {journals.length === 1 ? 'entry' : 'entries'} loaded · topics are word matches, not mood ratings.</p>
+        <div className="mb-6 flex flex-wrap gap-3">
+          {(['all', ...Object.keys(topics)] as (Topic | 'all')[]).map(f => {
+            if (f !== 'all' && filter !== f && !entries.some(e => e.hint[f])) return null
+            return <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
+              className={`rounded-lg px-4 py-2 font-medium ${filter === f ? 'bg-indigo-700 text-white' : 'surface text-slate-800'}`}>
+              {f === 'all' ? 'All entries' : topics[f]}
             </button>
-          ))}
+          })}
         </div>
 
         {/* Journal List */}
         <div className="space-y-4">
-          {filteredJournals.map((journal) => {
-            const sentimentData = sentimentIcons[journal.sentiment] || sentimentIcons.neutral
-            const SentimentIcon = sentimentData.icon
+          {filteredJournals.map(({ journal, hint }) => {
             const isExpanded = expandedId === journal.id
 
             return (
@@ -500,15 +482,9 @@ export default function JournalHistory() {
                   type="button"
                   aria-expanded={isExpanded}
                   aria-controls={`entry-${journal.id}`}
-                  className="flex w-full items-center gap-4 p-6 text-left cursor-pointer hover:bg-white/40 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600"
+                  className="flex w-full flex-wrap items-center gap-3 p-4 text-left cursor-pointer hover:bg-white/40 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600"
                   onClick={() => setExpandedId(isExpanded ? null : journal.id)}
                 >
-                  {/* Sentiment Icon */}
-                  <span className={`p-3 rounded-full ${sentimentData.bg} shadow-md`}>
-                    <SentimentIcon className={`w-6 h-6 ${sentimentData.color}`} aria-hidden="true" />
-                    <span className="sr-only">{journal.sentiment}</span>
-                  </span>
-
                   {/* Date */}
                   <span className="flex items-center gap-2 text-slate-700">
                     <Calendar className="w-4 h-4" aria-hidden="true" />
@@ -533,12 +509,16 @@ export default function JournalHistory() {
 
                 {/* Summary (always visible) */}
                 <div className="px-4 pb-4 -mt-2">
-                  <p className="text-slate-700 italic">"{journal.summary}"</p>
+                  <p className="break-words whitespace-pre-line text-slate-700 italic">{isExpanded && !journal.questions?.length ? journal.freeFormText || journal.summary : journal.summary}</p>
                 </div>
 
                 {/* Expanded Content */}
                 {isExpanded && (
                   <div id={`entry-${journal.id}`} className="border-t-2 border-slate-300 p-6 bg-white/40">
+                    {!care && hint.hasClue && journal !== entries[0]?.journal && <div className="mb-4 text-slate-800">
+                      <p>{hint.observation}</p>
+                      {hint.later && <Link className="font-semibold text-indigo-900 underline" href={AFTERNOON_REVIEW}>Review afternoon times</Link>}
+                    </div>}
                     {/* Questions & Answers */}
                     {journal.questions && journal.questions.length > 0 && (
                       <div className="mb-6">

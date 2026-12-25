@@ -3,8 +3,8 @@ import type { Metadata } from 'next'
 import { STARTER_KITS } from '@/lib/starterKits'
 
 export const metadata: Metadata = {
-  title: 'Starter kits for parents · Autinerary',
-  description: 'Step-by-step guides for parents in Ontario: getting an autism assessment, and support at school with an IEP.',
+  title: 'Ontario starter kits · Autinerary',
+  description: 'Step-by-step guides to academic accommodations at TMU, autism assessments for children and school support in Ontario.',
 }
 
 const linkClass = 'font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950'
@@ -19,8 +19,8 @@ export default function KitsPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 md:py-12">
       <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Starter kits</p>
-      <h1 className="mt-1 text-2xl sm:text-3xl font-bold text-slate-900">Starter kits for parents in Ontario</h1>
-      <p className="mt-2 text-slate-800">Short, step-by-step guides for the things parents ask about most, with places that can help. No account needed.</p>
+      <h1 className="mt-1 text-2xl sm:text-3xl font-bold text-slate-900">Ontario starter kits for students and parents</h1>
+      <p className="mt-2 text-slate-800">Start with one small step. No account or AI needed.</p>
       <ul className="mt-6 space-y-3">
         {STARTER_KITS.map((kit) => (
           <li key={kit.id} className="rounded-xl border border-emerald-300 bg-emerald-50 p-5">

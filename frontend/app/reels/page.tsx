@@ -1,5 +1,7 @@
 'use client'
 
+import { activityFacts } from '@/lib/life-stats/compute'
+
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -91,14 +93,8 @@ function buildSlides(
   // 6. Life stats snapshot.
   const s = lifeStats?.stats
   if (s) {
-    const fmt = (n: any) => (typeof n === 'number' ? n.toFixed(1) : null)
-    const bits = [
-      fmt(s.focus?.value) && `Focus ${fmt(s.focus.value)}`,
-      fmt(s.energy?.value) && `Activity ${fmt(s.energy.value)}`,
-      fmt(s.happiness?.value) && `Happiness ${fmt(s.happiness.value)}`,
-      fmt(s.mentality?.value) && `Mind ${fmt(s.mentality.value)}`,
-    ].filter(Boolean)
-    if (bits.length) out.push({ id: 'stats', emoji: '💪', title: 'Your life stats', subtitle: `${bits.join(' · ')}  (out of 10)`, bg: '' })
+    const bits = activityFacts(s)
+    if (bits.length) out.push({ id: 'stats', emoji: '💪', title: 'Recent activity', subtitle: bits.join(' · '), bg: '' })
   }
 
   // Assign rotating gradients + a motivational outro when there's real content.

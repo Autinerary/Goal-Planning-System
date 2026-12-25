@@ -194,13 +194,22 @@ class NoModelAnswers(unittest.TestCase):
 class TheAssistant(unittest.TestCase):
     def test_it_says_no_ai_mode_is_on_and_still_answers_a_crisis_by_its_rules(self):
         from api.routes import assistant
-        source = (BACKEND / "api/routes/assistant.py").read_text()
-        off = source.index("if not llm.is_enabled():")
-        # Crisis first (word rules, no model), then the No-AI answer, then "not set up".
-        self.assertLess(source.index("return care_only", off), source.index("no_ai.REFUSED", off))
-        self.assertLess(source.index("no_ai.REFUSED", off), source.index("almost ready", off))
-        self.assertIn("No-AI mode is on", no_ai.REFUSED)
-        self.assertTrue(hasattr(assistant, "chat"))
+
+        def ask(words):
+            req = assistant.ChatRequest(messages=[assistant.ChatMessage(role="user", content=words)])
+            return asyncio.run(assistant.chat(req, actor=ON))
+
+        # Exercise the route, not the wording of the old unconfigured apology.
+        with mock.patch.object(assistant.moderation, "enabled", return_value=True), \
+             mock.patch.object(llm, "complete_chat") as model, no_ai.acting_for(ON, on=True):
+            ordinary = ask("Help me plan my day")
+            self.assertTrue(ordinary["noAi"])
+            self.assertEqual(ordinary["reply"], no_ai.REFUSED)
+            care = ask("I don't want to be alive anymore")
+            self.assertEqual(care["reply"], assistant.moderation.CARE_REPLY)
+            self.assertTrue(care["safety"]["care"])
+            self.assertIsNone(care["model"])
+            model.assert_not_called()
 
 
 class NothingIsEmbedded(unittest.TestCase):
@@ -402,7 +411,7 @@ class EveryWayToAModel(unittest.TestCase):
         for folder in ("api", "core"):
             for path in (BACKEND / folder).rglob("*.py"):
                 if self.SENDS.search(path.read_text()):
-                    found.add(str(path.relative_to(BACKEND)))
+                    found.add(path.relative_to(BACKEND).as_posix())
         if self.SENDS.search((BACKEND / "main.py").read_text()):
             found.add("main.py")
         self.assertEqual(found - set(self.GUARDED), set(), "a new place sends words to a model: guard it, then add it here")

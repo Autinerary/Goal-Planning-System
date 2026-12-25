@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { validTaskId } from './taskDay'
 
 export interface EditableCalendarTask {
   id: string
@@ -17,15 +18,22 @@ export interface EditableCalendarTask {
   completedAt?: string | null
 }
 
-export async function syncCalendarChange(before: EditableCalendarTask[], after: EditableCalendarTask[], request: typeof fetch = fetch) {
+export async function syncCalendarChange(before: EditableCalendarTask[], after: EditableCalendarTask[], request: typeof fetch = fetch, owner?: string) {
   const previous = new Map(before.map(task => [task.id, task]))
   const next = new Map(after.map(task => [task.id, task]))
   const write = async (id: string, task?: EditableCalendarTask) => {
     const response = await request(task ? '/api/me/calendar' : `/api/me/calendar?client_id=${encodeURIComponent(id)}`, {
-      method: task ? 'POST' : 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      method: task ? 'POST' : 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json', ...(owner && { 'x-hurtle-owner': owner }) },
       ...(task ? { body: JSON.stringify({ client_id: task.id, name: task.name, day: task.day, time: task.time, duration: task.duration, priority: task.priority, source: task.from, scenario: task.scenario, scheduled_date: task.scheduledDate ?? null, duration_minutes: task.durationMinutes, completed: task.completed, completed_at: task.completedAt }) } : {}),
     })
     if (!response.ok) throw new Error('Calendar change could not be saved.')
+    const receipt = await response.json()
+    if ((owner && receipt?.owner !== owner) || (task ? receipt?.task?.client_id !== id ||
+        (typeof task.completed === 'boolean' && receipt.task.completed !== task.completed) ||
+        (owner && (receipt.task.scheduled_date !== (task.scheduledDate ?? null) || receipt.task.day !== task.day || receipt.task.time !== task.time))
+      : receipt?.deleted !== true || (owner && receipt.client_id !== id))) {
+      throw new Error('Calendar change not confirmed. Reload before trying again.')
+    }
   }
   const changed = [...new Set([...previous.keys(), ...next.keys()])].filter(id => JSON.stringify(previous.get(id)) !== JSON.stringify(next.get(id)))
   const applied: string[] = []
@@ -36,6 +44,70 @@ export async function syncCalendarChange(before: EditableCalendarTask[], after: 
     if (rollback.some(result => result.status === 'rejected')) throw new Error('Some changes may have been saved. Reload the calendar before trying again.')
     throw error
   }
+}
+
+export const CALENDAR_PROGRESS_CHANGED = 'hurtle:calendar-progress-changed'
+
+/** A failed lookup cannot safely fall through to the repeating task writer. */
+export async function readCalendarTask(owner: string, id: string, signal?: AbortSignal) {
+  const response = await fetch('/api/me/calendar', { cache: 'no-store', credentials: 'include', signal })
+  const data = response.ok && await response.json()
+  if (!owner || data?.owner !== owner || !Array.isArray(data.tasks) || data.tasks.some((t: any) => !validTaskId(t?.client_id))) {
+    throw new Error('Calendar unavailable')
+  }
+  const row = data.tasks.find((t: any) => t.client_id === id)
+  if (!row) return null
+  if (typeof row.completed !== 'boolean' || typeof row.name !== 'string') throw new Error('Invalid task')
+  return { completed: row.completed as boolean, name: row.name as string }
+}
+
+export async function setCalendarCompletion(owner: string, id: string, completed: boolean, signal?: AbortSignal) {
+  if (!owner || !validTaskId(id)) throw new Error('Invalid task')
+  const response = await fetch(`/api/me/calendar/${encodeURIComponent(id)}`, {
+    method: 'PATCH', credentials: 'include', signal, headers: { 'Content-Type': 'application/json', 'x-hurtle-owner': owner },
+    body: JSON.stringify({ completed }),
+  })
+  const saved = response.ok && await response.json()
+  if (signal?.aborted || saved?.owner !== owner || saved.ok !== true || typeof saved.changed !== 'boolean' ||
+      saved.task?.client_id !== id || saved.task.completed !== completed) {
+    throw new Error('Save not confirmed')
+  }
+  window.dispatchEvent(new Event(CALENDAR_PROGRESS_CHANGED))
+  return saved.changed as boolean
+}
+
+/** Keep the last verified garden on a transient error, never across accounts. */
+export function useCalendarCompletions(owner: string, enabled: boolean) {
+  const [snapshot, setSnapshot] = useState<{ owner: string; ids: Set<string> | null; failed: boolean }>()
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    if (!enabled || !owner) { setSnapshot(undefined); return }
+    let epoch = 0
+    const read = async () => {
+      const run = ++epoch
+      try {
+        const response = await fetch('/api/me/calendar?completed=1', { cache: 'no-store', credentials: 'include' })
+        const data = response.ok && await response.json()
+        if (data?.owner !== owner || !Array.isArray(data.ids) || !data.ids.every(validTaskId)) throw new Error('Invalid calendar')
+        if (run === epoch) setSnapshot({ owner, ids: new Set(data.ids), failed: false })
+      } catch {
+        if (run === epoch) setSnapshot(last => ({ owner, ids: last?.owner === owner ? last.ids : null, failed: true }))
+      }
+    }
+    const visible = () => { if (!document.hidden) void read() }
+    void read()
+    window.addEventListener(CALENDAR_PROGRESS_CHANGED, read)
+    window.addEventListener('focus', visible)
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      epoch++
+      window.removeEventListener(CALENDAR_PROGRESS_CHANGED, read)
+      window.removeEventListener('focus', visible)
+      document.removeEventListener('visibilitychange', visible)
+    }
+  }, [enabled, owner, attempt])
+  const current = enabled && snapshot?.owner === owner ? snapshot : undefined
+  return { ids: current?.ids ?? null, failed: !!current?.failed, retry: () => retry(n => n + 1) }
 }
 
 // An addition from the crew belongs in every undo snapshot, not just the
@@ -91,7 +163,7 @@ export function useCalendarHistory(userId?: string, authLoading = false) {
           const response = await fetch('/api/me/calendar', { cache: 'no-store', credentials: 'include' })
           if (!response.ok) throw new Error('Could not load your calendar. Reload before making changes.')
           const data = await response.json()
-          if (!Array.isArray(data.tasks)) throw new Error('Calendar response was invalid. Reload before making changes.')
+          if (data?.owner !== userId || !Array.isArray(data.tasks) || data.tasks.some((task: any) => !validTaskId(task?.client_id))) throw new Error('Calendar response was invalid. Reload before making changes.')
           loaded = data.tasks.map((task: any) => ({ id: task.client_id, name: task.name, day: task.day, time: task.time, duration: task.duration, priority: task.priority, from: task.source, scheduledDate: task.scheduled_date, durationMinutes: task.duration_minutes, scenario: task.scenario, completed: task.completed, completedAt: task.completed_at }))
         } else {
           const saved = JSON.parse(localStorage.getItem(storageKey) || '[]')
@@ -127,13 +199,14 @@ export function useCalendarHistory(userId?: string, authLoading = false) {
     setBusy(true)
     setError('')
     try {
-      if (userId) await syncCalendarChange(tasks, next)
+      if (userId) await syncCalendarChange(tasks, next, fetch, userId)
       if (generation.current !== current) return false
       if (direction === 'undo') { setPast(past.slice(0, -1)); setFuture([...future, tasks]) }
       else if (direction === 'redo') { setFuture(future.slice(0, -1)); setPast([...past, tasks].slice(-30)) }
       else { setPast([...past, tasks].slice(-30)); setFuture([]) }
       setTasks(next)
       try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch {}
+      if (userId) window.dispatchEvent(new Event(CALENDAR_PROGRESS_CHANGED))
       return true
     } catch (failure) { if (generation.current === current) setError(failure instanceof Error ? failure.message : 'Calendar change failed.'); return false }
     finally { if (generation.current === current) { locked.current = false; mergeAdditions(); setBusy(false) } }

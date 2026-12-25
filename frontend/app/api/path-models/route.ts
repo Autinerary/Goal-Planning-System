@@ -38,7 +38,7 @@ export async function GET(_req: NextRequest) {
   }
   if (error) {
     // Table not migrated yet, etc. — degrade to empty so Path Market still works.
-    return NextResponse.json({ models: [], byCategory: {} })
+    return NextResponse.json({ models: [], byCategory: {}, unavailable: true })
   }
 
   const models = (data || [])

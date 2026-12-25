@@ -314,10 +314,17 @@ export function answersFor(role: string, answers: RefineAnswers): RefineAnswers 
  * offered.
  */
 export function kitOrder(kitIds: string[], goal: string, answers: RefineAnswers): string[] {
+  kitIds = kitIds.filter(id => id !== 'tmu')
   if (answers.age === 'adult') return []
   const schoolFirst = goal === 'school_work' || answers.age === '6to12' || answers.age === '13to17'
   const first = schoolFirst ? 'school' : answers.age === 'under6' ? 'assessment' : null
   return first && kitIds.includes(first) ? [first, ...kitIds.filter((id) => id !== first)] : kitIds
+}
+
+/** Offer a campus guide for a relevant goal, not an inferred identity or diagnosis. */
+export function offerTmu(role: string, goal: string, answers: RefineAnswers) {
+  return (!answers.where || answers.where === 'ontario') && (goal === 'school_work' || goal === 'services') &&
+    (role === 'self' || (SUPPORTING.includes(role) && answers.age === 'adult'))
 }
 
 // Which items come first for each way of starting.

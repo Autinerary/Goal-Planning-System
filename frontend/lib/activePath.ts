@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { toolsFromRecs, type PlanTool } from './milestoneTools'
+import { savedPlanTasks } from './taskDay'
 
 /**
  * The signed-in person's active plan (user_paths, the row /api/me/path
@@ -53,6 +54,23 @@ export function agentResult(payload: Record<string, any>, agentId: string): Reco
   return found?.result && typeof found.result === 'object' ? found.result : null
 }
 
+/** A route parameter is not a saved identity. Recheck the active row on
+ * writes, including older flat/nested plans and energy-specific tasks. */
+export async function activePlanHas(client: SupabaseClient, owner: string, kind: 'task' | 'step', id: string) {
+  const row = await activePathRow(client, owner)
+  if (!row) return false
+  const { payload } = row
+  const planning = agentResult(payload, 'path_planning')
+  const calendar = agentResult(payload, 'calendar_optimization')
+  const array = (items: unknown): any[] => Array.isArray(items) ? items : []
+  const steps = [
+    ...array(planning?.milestones), ...array(payload.milestones), ...array(payload.path?.milestones),
+    ...array(payload.races).flatMap(r => array(r?.milestones)),
+  ].filter(m => typeof m?.id === 'string' && m.id.trim())
+  if (kind === 'step') return steps.some(m => m.id === id)
+  return savedPlanTasks(payload.schedule || calendar?.schedule, planning?.tasks ?? payload.tasks, calendar?.scenarios, steps).has(id)
+}
+
 export interface PlanMilestone {
   id: string
   name: string
@@ -76,5 +94,6 @@ export function planMilestones(payload: Record<string, any>): PlanMilestone[] {
 
 /** The tools the plan recommended for a milestone, as the pages show them. */
 export function planTools(payload: Record<string, any>, milestoneId: string): PlanTool[] {
-  return toolsFromRecs(agentResult(payload, 'tool_recommendation')?.recommendations?.[milestoneId])
+  const step = planMilestones(payload).find(m => m.id === milestoneId)
+  return step ? toolsFromRecs(agentResult(payload, 'tool_recommendation')?.recommendations?.[milestoneId], step) : []
 }

@@ -29,8 +29,3 @@ export function isContentNote(value: unknown): value is ContentNoteId {
 export function contentNoteLabel(id: string | null | undefined): string | null {
   return CONTENT_NOTES.find((n) => n.id === id)?.label ?? null
 }
-
-/** A query error that means the content_note column is not there yet (before STEP 75). */
-export function missingContentNote(error: { message?: string; code?: string } | null | undefined): boolean {
-  return Boolean(error && (error.code === '42703' || error.code === 'PGRST204' || /content_note/.test(error.message || '')))
-}

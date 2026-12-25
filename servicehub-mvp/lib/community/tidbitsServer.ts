@@ -15,8 +15,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** The groups, by id (for the feed) and by slug (for filters and posting). */
 export async function loadGroups(client: SupabaseClient) {
   const { data, error } = await client.from('community_groups').select('id, slug, name').order('sort_order');
-  const rows = error ? [] : ((data ?? []) as { id: string; slug: string; name: string }[]);
-  return { byId: new Map(rows.map((g) => [g.id, g])), bySlug: new Map(rows.map((g) => [g.slug, g])) };
+  const available = !error && Array.isArray(data);
+  const rows = (available ? data : []) as { id: string; slug: string; name: string }[];
+  return { available, byId: new Map(rows.map((g) => [g.id, g])), bySlug: new Map(rows.map((g) => [g.slug, g])) };
 }
 
 /** A feed row as the page shows it, with who it shows as. */

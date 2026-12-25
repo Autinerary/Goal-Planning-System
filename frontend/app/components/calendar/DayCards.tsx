@@ -2,7 +2,7 @@
 
 import { type ReactNode } from 'react'
 import { format, isToday } from 'date-fns'
-import { occurrencesInRange, minutesToTime, type CalendarTask } from '@/lib/calendarModel'
+import { occurrencesInRange, minutesToTime, planBreak, type CalendarTask } from '@/lib/calendarModel'
 import { weekKey } from '@/lib/planTaskDone'
 import { dateKey, themeLabel, type DayTheme } from '@/lib/dayTheme'
 import type { DayForecast } from '@/lib/weather'
@@ -104,6 +104,9 @@ export default function DayCards({
               {template?.motivation && <p className="text-sm italic text-pink-800">&ldquo;{template.motivation}&rdquo;</p>}
             </header>
 
+            {tasks.some(t => t.day === weekday && t.flexible && t.priority !== 'essential' && planBreak(date, t.flexible.breaks)) && (
+              <p className="mb-2 text-sm text-slate-700">Day off for nonessential plan suggestions. You can change this in Review times and days off.</p>
+            )}
             {occs.length === 0 ? (
               <p className="text-sm text-slate-700">Nothing planned.</p>
             ) : (
@@ -125,20 +128,21 @@ export default function DayCards({
                           : 'border-cyan-300 bg-cyan-50'
                       } ${done ? 'opacity-70' : ''}`}
                     >
-                      <input
+                      {(own || planDone) && <input
                         type="checkbox"
                         className="h-5 w-5 shrink-0 cursor-pointer disabled:cursor-not-allowed"
                         aria-label={locked ? `Done: ${task.name} (ticked in its own week)` : `Done: ${task.name}`}
                         checked={done}
                         disabled={locked}
                         onChange={() => toggleTask(task.id)}
-                      />
+                      />}
                       <button
                         type="button"
                         onClick={() => onOpen(task)}
                         className={`min-w-0 flex-1 text-left text-sm text-slate-900 hover:underline ${done ? 'line-through' : ''}`}
                       >
                         <span className="font-medium">{minutesToTime(occ.startMinutes)}</span> {task.name}
+                        {occ.needsReview && <span className="block text-sm">{occ.conflict ? 'Time conflict · no free slot, choose another day' : 'Limited space · review this time'}</span>}
                         {task.source && <span className="ml-1 text-xs text-purple-800">(from {task.source})</span>}
                       </button>
                       {task.durationMinutes ? <span className="shrink-0 rounded bg-white/70 px-2 py-1 text-xs text-slate-700">{lengthOf(task.durationMinutes)}</span> : null}

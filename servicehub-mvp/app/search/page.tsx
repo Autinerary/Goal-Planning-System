@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef, Suspense } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react'
 import Link from 'next/link'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
@@ -16,6 +16,7 @@ import EmptyState from '@/components/feedback/EmptyState'
 import ErrorState from '@/components/feedback/ErrorState'
 import { useDialogFocus } from '@/components/ui/useDialogFocus'
 import { findCondition, decodeCondition } from '@/lib/search/conditions'
+import { combinedFilter, completeSearchPage, supportNeeds } from '@/lib/search/support'
 import { SlidersHorizontal, X, MapPin } from 'lucide-react'
 import type { SearchResult } from '@/lib/supabase/queries'
 import AddTopicPrompt from '@/components/prompts/AddTopicPrompt'
@@ -45,7 +46,8 @@ interface NearInfo {
   signedIn: boolean
 }
 
-const isNear = (r: { distance?: number }, radiusKm: number) => r.distance !== undefined && r.distance <= radiusKm
+const isNear = (r: { distance?: number }, radiusKm: number) =>
+  typeof r.distance === 'number' && r.distance >= 0 && r.distance <= radiusKm
 
 /** Fewer near results than this, and the page says how few (Group 8:
  *  "a clear fallback message when local results are sparse"). */
@@ -99,7 +101,7 @@ function SearchResults() {
   // was discarding it. Without it, filtering to a Shop category shows a
   // count with no hint that every row is a product, not a service.
   const [productCount, setProductCount] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const [settledSearch, setSettledSearch] = useState<string | null>(null)
   const [error, setError] = useState<{ message: string; type?: string } | null>(null)
   const [showFilters, setShowFilters] = useState(false)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
@@ -120,23 +122,21 @@ function SearchResults() {
   // One rh_search event per search, not per render.
   const trackedSearch = useRef<string>('')
 
-  // Extract filters from URL
+  // Keep each list stable while the URL is unchanged. Changing a filter
+  // must start a new search, but rendering the response must not.
   const query = searchParams.get('q') || ''
-  const categories = searchParams.get('categories')?.split(',').filter(Boolean) || []
-  const barriers = searchParams.get('barriers')?.split(',').filter(Boolean) || []
-  const conditions = searchParams.get('conditions')?.split(',').filter(Boolean) || []
-  const lifeAreas = searchParams.get('lifeAreas')?.split(',').filter(Boolean) || []
-  // Odosa's three new groups. Same URL-derived pattern as the others, so a
-  // filtered search stays shareable and survives a refresh.
-  const connectionTypes = searchParams.get('connectionTypes')?.split(',').filter(Boolean) || []
-  const ageRanges = searchParams.get('ageRanges')?.split(',').filter(Boolean) || []
-  const specialTags = searchParams.get('specialTags')?.split(',').filter(Boolean) || []
-  const sourceTypes = searchParams.get('sourceTypes')?.split(',').filter(Boolean) || []
-  // Activities and therapy kinds (the team's notes, October 2026).
-  const activities = searchParams.get('activities')?.split(',').filter(Boolean) || []
-  const therapy = searchParams.get('therapy')?.split(',').filter(Boolean) || []
-  const ratingStarsRaw = searchParams.get('ratingStars')?.split(',').filter(Boolean) || []
-  const ratingStars = ratingStarsRaw.map((s) => Number(s)).filter((n) => !Number.isNaN(n))
+  const { categories, barriers, conditions, lifeAreas, connectionTypes, ageRanges, specialTags, sourceTypes,
+    activities, therapy, ratingStars, drop, tags } = useMemo(() => {
+    const list = (key: string) => searchParams.get(key)?.split(',').filter(Boolean) ?? []
+    return {
+      categories: list('categories'), barriers: list('barriers'), conditions: list('conditions'), lifeAreas: list('lifeAreas'),
+      connectionTypes: list('connectionTypes'), ageRanges: list('ageRanges'), specialTags: list('specialTags'),
+      sourceTypes: list('sourceTypes'), activities: list('activities'), therapy: list('therapy'),
+      ratingStars: list('ratingStars').map(Number).filter(Number.isFinite), drop: list('drop'), tags: list('tags'),
+    }
+  }, [searchParams])
+  const needs = useMemo(() => supportNeeds(query, conditions), [query, conditions])
+  const strict = needs.length > 0
   const minRating = searchParams.get('minRating') ? Number(searchParams.get('minRating')) : undefined
   const minPrice = searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : undefined
   const maxPrice = searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : undefined
@@ -148,14 +148,13 @@ function SearchResults() {
       : sortRules.length === 1
       ? `${sortRules[0].key}:${sortRules[0].direction}`
       : encodeSortRules(sortRules)
-  const page = Number(searchParams.get('page') || '1')
+  const requestedPage = Number(searchParams.get('page'))
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
   // Enter on a sentence asks AI to read it (ai=1); exact=1 is "Search the
   // exact words instead"; drop= the parts taken away from what was understood.
-  const ai = searchParams.get('ai') === '1'
+  const ai = !strict && searchParams.get('ai') === '1'
   const exact = searchParams.get('exact') === '1'
-  const drop = searchParams.get('drop')?.split(',').filter(Boolean) || []
   // Tags, free or paid, online, and the age of a service (lib/filters/tags.ts).
-  const tags = searchParams.get('tags')?.split(',').filter(Boolean) || []
   const costType = (['free', 'paid'] as const).find((c) => c === searchParams.get('cost'))
   const online = searchParams.get('online') === '1'
   const shortWait = searchParams.get('wait') === 'short'
@@ -194,6 +193,10 @@ function SearchResults() {
 
   // "Try Again" after an error: the same search, asked for again.
   const [retryKey, setRetryKey] = useState(0)
+  // The URL changes one render before the fetch effect. Never show the old
+  // cards, or send their IDs to a summary for the new search, in that render.
+  const searchKey = `${retryKey}:${searchParams.toString()}`
+  const loading = settledSearch !== searchKey
 
   // The filters drawer on small screens.
   const filtersPanel = useRef<HTMLElement>(null)
@@ -220,8 +223,9 @@ function SearchResults() {
     let stale = false
     const controller = new AbortController()
     async function fetchResults() {
-      setLoading(true)
+      setSettledSearch(null)
       setError(null)
+      setNearInfo(null)
       try {
         const apiParams = new URLSearchParams({
           q: query,
@@ -257,19 +261,24 @@ function SearchResults() {
         const response = await fetch(`/api/search?${apiParams.toString()}`, { signal: controller.signal })
         if (stale) return
 
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}))
-          throw new Error(errorData.error || 'Failed to fetch search results')
-        }
-
         const data = await response.json()
         if (stale) return
+        if (!response.ok) {
+          if (response.status === 422 && data?.code === 'location_required') {
+            setError({ message: 'Remove the distance filter or set a starting location to check distances.', type: 'validation' })
+            return
+          }
+          throw new Error('Search unavailable')
+        }
+        if (!completeSearchPage(data, needs, page, RESULT_COUNT_PER_PAGE, { costType, maxDistance })) {
+          throw new Error('Incomplete search')
+        }
         setUnderstood(data.understood || null)
         setTeam(data.team || {})
         setMine(data.mine || {})
         setCountry(data.you?.country || null)
-        setResults(data.results || [])
-        setTidbits(Array.isArray(data.tidbits) ? data.tidbits : [])
+        setResults(data.results)
+        setTidbits(!strict && Array.isArray(data.tidbits) ? data.tidbits : [])
         // The page's Trending tiers, in one request (get_resource_badges).
         const ids = (data.results || []).filter((r: any) => r.kind !== 'product').map((r: any) => r.id)
         setTiers({})
@@ -284,7 +293,7 @@ function SearchResults() {
             })
             .catch(() => {})
         }
-        setTotal(data.total || 0)
+        setTotal(data.total)
         setProductCount(data.productCount || 0)
         const info: NearInfo = {
           nearFirst: Boolean(data.nearFirst),
@@ -310,19 +319,16 @@ function SearchResults() {
       } catch (error) {
         // Cancelled because a newer search started: nothing to say.
         if (stale) return
-        console.error('Error fetching search results:', error)
-        const errorMessage = error instanceof Error ? error.message : 'Failed to fetch search results'
-        const isNetworkError = errorMessage.includes('fetch') || errorMessage.includes('network')
         setError({
-          message: errorMessage,
-          type: isNetworkError ? 'network' : 'server',
+          message: 'Could not check matching listings. Please try again.',
+          type: error instanceof TypeError ? 'network' : 'server',
         })
         setResults([])
         setTidbits([])
         setTotal(0)
         setProductCount(0)
       } finally {
-        if (!stale) setLoading(false)
+        if (!stale) setSettledSearch(searchKey)
       }
     }
 
@@ -333,17 +339,19 @@ function SearchResults() {
     }
   }, [
     query,
-    categories.join(','),
-    barriers.join(','),
-    conditions.join(','),
-    lifeAreas.join(','),
-    connectionTypes.join(','),
-    ageRanges.join(','),
-    specialTags.join(','),
-    sourceTypes.join(','),
-    activities.join(','),
-    therapy.join(','),
-    ratingStars.join(','),
+    strict,
+    categories,
+    barriers,
+    conditions,
+    lifeAreas,
+    connectionTypes,
+    ageRanges,
+    specialTags,
+    sourceTypes,
+    needs,
+    activities,
+    therapy,
+    ratingStars,
     minRating,
     minPrice,
     maxPrice,
@@ -352,15 +360,15 @@ function SearchResults() {
     page,
     ai,
     exact,
-    drop.join(','),
+    drop,
     near,
     nearName,
-    tags.join(','),
+    tags,
     costType,
     online,
     shortWait,
     serviceAge,
-    retryKey,
+    searchKey,
   ])
 
   // A new search starts a new reading: AI only on Enter.
@@ -372,9 +380,9 @@ function SearchResults() {
   )
   const handleQuerySubmit = useCallback(
     (newQuery: string) => {
-      updateSearchParams({ q: newQuery, ai: '1', exact: undefined, drop: undefined })
+      updateSearchParams({ q: newQuery, ai: supportNeeds(newQuery, conditions).length ? undefined : '1', exact: undefined, drop: undefined })
     },
-    [updateSearchParams]
+    [updateSearchParams, conditions]
   )
 
 
@@ -543,7 +551,9 @@ function SearchResults() {
 
   const clearFilters = useCallback(() => {
     updateSearchParams({
-      q: '',
+      // The words in the search box have their own Clear search control.
+      ai: undefined,
+      drop: undefined,
       categories: undefined,
       barriers: undefined,
       conditions: undefined,
@@ -651,6 +661,7 @@ function SearchResults() {
             </div>
             <SearchBar
               query={query}
+              showSuggestions={!conditions.some(combinedFilter)}
               onQueryChange={handleQueryChange}
               onSubmit={handleQuerySubmit}
               placeholder="What do you need?"
@@ -730,7 +741,8 @@ function SearchResults() {
                   {filters.length > 1 && <button type="button" onClick={clearFilters} className="px-2 text-sm font-bold text-indigo-800 hover:underline">Clear all filters</button>}
                 </div>
               )}
-              {!error && !loading && understood && (
+              {!error && !loading && strict && <p className="mb-4 text-sm text-slate-700">Only listings that mention these needs together. Check fit and eligibility with the service.</p>}
+              {!strict && !error && !loading && understood && (
                 <UnderstoodBanner
                   understood={understood}
                   onDrop={(part) => updateSearchParams({ drop: Array.from(new Set([...drop, part])) })}
@@ -742,11 +754,11 @@ function SearchResults() {
                 />
               )}
               {/* A sponsored listing, only when the team turns them on (Resource Accounts; off: the privacy page says we don't show ads). */}
-              {page === 1 && !loading && !error && (searchParams.get('q') || categories.length > 0) && (
+              {!strict && page === 1 && !loading && !error && (searchParams.get('q') || categories.length > 0) && (
                 <SponsoredCard q={searchParams.get('q') || ''} category={categories[0] || understood?.intents[0]?.id || ''} province={understood?.place?.province || ''} />
               )}
               {/* People who just want the full list can jump past the summary. */}
-              {ai && page === 1 && !loading && !error && results.some((r: any) => r.kind !== 'product') && (
+              {!strict && ai && page === 1 && !loading && !error && results.some((r: any) => r.kind !== 'product') && (
                 <FoundSummary
                   services={results.filter((r: any) => r.kind !== 'product')}
                   understood={understood}
@@ -757,13 +769,14 @@ function SearchResults() {
                   onTeamChange={(id, state) => setTeam((t) => ({ ...t, [id]: state }))}
                 />
               )}
-              <CommunityChoiceBanner />
+              {!strict && !loading && !error && <CommunityChoiceBanner />}
               {/* Toolbar */}
               <div id="all-results" tabIndex={-1} className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <div className="text-slate-700 sm:flex-1" role="status">
                   {loading ? 'Searching…' : !error && (total > 0 ? (
                     <>
-                      <strong>Showing {(page - 1) * RESULT_COUNT_PER_PAGE + 1}–{Math.min(page * RESULT_COUNT_PER_PAGE, total)} of {total}</strong>
+                      {results.length ? <strong>Showing {(page - 1) * RESULT_COUNT_PER_PAGE + 1}–{Math.min(page * RESULT_COUNT_PER_PAGE, total)} of {total}</strong>
+                        : <button className="font-semibold underline" onClick={() => handlePageChange(1)}>No more listings on this page. Show the first page.</button>}
                       {/* A Shop category can legitimately return products only. */}
                       {productCount > 0 && (
                         <span className="block text-sm text-slate-600">
@@ -772,7 +785,7 @@ function SearchResults() {
                         </span>
                       )}
                     </>
-                  ) : 'No results found')}
+                  ) : strict ? 'Nothing found yet' : 'No results found')}
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <SortMultiSelect
@@ -806,8 +819,7 @@ function SearchResults() {
                     Nothing within {radiusKm} km of {nearInfo?.place || 'you'} matches this search
                   </p>
                   <p className="mt-1 text-sm text-violet-900/80">
-                    Showing organisations for your province or all of Canada first, then the nearest places
-                    farther away.{' '}
+                    These options are farther away or have no confirmed distance. Check where they provide services.{' '}
                     <Link href="/profile#location" className="font-medium underline">
                       Change location
                     </Link>
@@ -828,7 +840,7 @@ function SearchResults() {
                   </Link>
                 </div>
               )}
-              {!loading && topicSearched && profile?.signedIn && (
+              {!strict && !loading && !error && topicSearched && profile?.signedIn && (
                 <AddTopicPrompt norm={topicSearched} profile={profile} onSaved={setProfile} />
               )}
 
@@ -850,7 +862,7 @@ function SearchResults() {
               )}
 
               {/* Tidbits as commentaries, when Commentaries or the Tidbits source is chosen. */}
-              {!error && !loading && page === 1 && <TidbitCommentaries tidbits={tidbits} query={query} />}
+              {!strict && !error && !loading && page === 1 && <TidbitCommentaries tidbits={tidbits} query={query} />}
 
               {/* Results */}
               {!error && loading ? (
@@ -922,20 +934,30 @@ function SearchResults() {
                     onPageChange={handlePageChange}
                   />
                 </>
-              ) : error || tidbits.length > 0 ? null : (
+              ) : error || total > 0 || tidbits.length > 0 ? null : (
                 <div className="hub-sheet p-2 sm:p-5">
                   <EmptyState
                     type="search"
                     message={
-                      shortWait
-                        ? 'Few services have a wait on record yet. People say how long they waited when they rate a service, and services can say their own wait. Try without “Short wait”, or rate a service you used to help others.'
+                      strict ? 'No listing matched all of these needs and filters. Try another term or remove a filter.' +
+                        (needs.includes('student') ? ' For school support, ask accessibility services what you can start before paying for documentation.' : '') : shortWait
+                        ? 'Only services with a short wait on record match this filter. Try removing “Short wait”.'
                         : communityFilterActive
-                        ? 'Some of these filters use ratings and saves from the community, and few places have been rated yet. Try fewer filters, or rate a place you know to help others.'
+                        ? 'Some filters depend on ratings or saves. Try removing one to see more options.'
                         : undefined
                     }
                     actionLabel={hasActiveFilters ? 'Clear all filters' : undefined}
                     onAction={hasActiveFilters ? clearFilters : undefined}
                   />
+                  {needs.includes('student') && (needs.includes('neuro') || needs.includes('adhd')) && (
+                    <p className="mt-3 text-center text-sm text-slate-800">
+                      At Toronto Metropolitan University in Ontario?{' '}
+                      <a className="font-semibold text-indigo-800 underline" rel="noreferrer noopener" target="_blank"
+                        href={`${(process.env.NEXT_PUBLIC_GOAL_PLANNING_URL || 'https://app.autinerary.ca').replace(/\/$/, '')}/kits/tmu`}>
+                        Draft an accommodations inquiry in Hurtle (new tab)
+                      </a>. This is a guide, not a matching listing.
+                    </p>
+                  )}
                 </div>
               )}
             </div>

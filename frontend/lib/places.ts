@@ -43,7 +43,7 @@ const BASE: Record<PlaceKey, Omit<Place, 'key'>> = {
   help: { href: '/help', name: 'What things are called', what: 'The app’s words, explained', info: 'What things are called: every name in Autinerary, in plain words.' },
   // Riipen Labs, Group 24: "Surface 2 pre-curated 'Caregiver Starter Kits' on
   // the main dashboard" (lib/starterKits.ts).
-  kits: { href: '/kits', name: 'Starter kits', what: 'Assessment and school, step by step', info: 'Starter kits: step-by-step guides for parents in Ontario, on getting an autism assessment and on support at school.' },
+  kits: { href: '/kits', name: 'Starter kits', what: 'Assessment and school, step by step', info: 'Ontario guides for students and parents: academic accommodations at TMU, autism assessment and school support.' },
 }
 
 type Entry = PlaceKey | [PlaceKey, string]

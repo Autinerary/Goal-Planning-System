@@ -55,22 +55,22 @@ export default function HelpOthersPrompt({ milestone, onClose }: { milestone: { 
           </button>
         </div>
         <p className="mt-2 text-sm text-slate-800">
-          Someone else is working on a step like this right now. What you learned could help them. There are two ways, both in Tidbits:
+          You can look for related questions in Tidbits. There may not be any yet. Opening a search doesn’t post anything.
         </p>
         <div className="mt-4 space-y-3">
           <a href={link('unanswered')} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 rounded-xl border-2 border-sky-200 p-3 hover:border-sky-400 hover:bg-sky-50">
             <MessageCircleQuestion className="mt-0.5 h-6 w-6 flex-shrink-0 text-sky-700" aria-hidden="true" />
             <span>
-              <span className="block font-semibold text-slate-900">Answer someone’s question</span>
-              <span className="block text-sm text-slate-800">Open questions about a step like this one that are still waiting for an answer, and answer one.</span>
+              <span className="block font-semibold text-slate-900">Find unanswered questions</span>
+              <span className="block text-sm text-slate-800">If you find one you can help with, you can choose to reply.</span>
             </span>
             <ExternalLink className="ml-auto mt-1 h-4 w-4 flex-shrink-0 text-slate-600" aria-hidden="true" /><span className="sr-only">(opens in a new tab)</span>
           </a>
           <a href={link('solved')} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 rounded-xl border-2 border-emerald-200 p-3 hover:border-emerald-400 hover:bg-emerald-50">
             <CheckCircle2 className="mt-0.5 h-6 w-6 flex-shrink-0 text-emerald-700" aria-hidden="true" />
             <span>
-              <span className="block font-semibold text-slate-900">Share what worked, or what didn’t</span>
-              <span className="block text-sm text-slate-800">Open solved Tidbits about it, and add what worked for you (or didn’t), so the next person knows.</span>
+              <span className="block font-semibold text-slate-900">Find solved questions</span>
+              <span className="block text-sm text-slate-800">Read other approaches or add what worked for you.</span>
             </span>
             <ExternalLink className="ml-auto mt-1 h-4 w-4 flex-shrink-0 text-slate-600" aria-hidden="true" /><span className="sr-only">(opens in a new tab)</span>
           </a>
@@ -78,7 +78,7 @@ export default function HelpOthersPrompt({ milestone, onClose }: { milestone: { 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-sm text-slate-800">
             <input type="checkbox" checked={dontAsk} onChange={(e) => setDontAsk(e.target.checked)} className="h-4 w-4" />
-            Don’t ask after each milestone
+            Hide this option after future steps
           </label>
           <button type="button" onClick={close} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
             Not now

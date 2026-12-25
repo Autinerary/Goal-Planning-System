@@ -1,0 +1,81 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import ts from 'typescript'
+import { assistantResult } from './assistantResult.ts'
+
+test('a missing answer is observable, but no text, identity or upstream detail reaches alerts', async t => {
+  const old = process.env.ASSISTANT_ALERT_WEBHOOK_URL
+  t.after(() => { if (old === undefined) delete process.env.ASSISTANT_ALERT_WEBHOOK_URL; else process.env.ASSISTANT_ALERT_WEBHOOK_URL = old })
+  process.env.ASSISTANT_ALERT_WEBHOOK_URL = 'https://example.invalid/test-hook'
+  const log = t.mock.method(console, 'error', () => {})
+  const send = t.mock.method(globalThis, 'fetch', async () => new Response('ok'))
+  const result = (data, status = 200) => assistantResult('Hurtle', Response.json(data, { status }))
+  const success = { reply: 'private', model: 'example', safety: { by: 'rules', care: true } }
+  assert.deepEqual((await (await result(success)).json()).safety, success.safety)
+  assert.ok((await (await result({ noAi: true, configured: false })).json()).noAi)
+  assert.equal((await result({}, 429)).status, 429)
+  assert.equal(send.mock.callCount(), 0)
+  for (const r of [await result({ reply: 'Sorry — I couldn’t respond just now. Please try again.' }),
+    await result({ reply: '  ' }), await result(null), await result({ detail: 'private' }, 503),
+    await result({ failed: true, reply: 'private' }), await assistantResult('Hurtle', 'connection')]) {
+    assert.equal(r.status, 503)
+    assert.equal((await r.json()).failed, true)
+  }
+  assert.equal(send.mock.callCount(), 1)
+  assert.equal(log.mock.callCount(), 6)
+  assert.match(send.mock.calls[0].arguments[1].body, /assistant_unavailable app=Hurtle reason=no_reply/)
+  assert.doesNotMatch(JSON.stringify(log.mock.calls.map(c => c.arguments)), /private|test-hook|couldn/)
+})
+
+test('both web routes enforce No-AI, issue one bounded request and handle unusable answers', async t => {
+  const sent = []
+  let blocked = true
+  let response = () => Response.json({ reply: 'Start here', model: 'synthetic' })
+  const log = t.mock.method(console, 'error', () => {})
+  const auth = {
+    getUser: async () => ({ data: { user: { id: 'synthetic' } } }),
+    getSession: async () => ({ data: { session: null } }),
+  }
+  const client = () => ({ auth })
+  const deps = {
+    'next/server': { NextResponse: Response }, '@/lib/assistantResult': { assistantResult },
+    '@/lib/supabase/server': { createClient: client, createServerSupabase: client },
+    '@/lib/noAiServer': { noAiFor: async () => blocked }, '@/lib/aboutMe': {},
+  }
+  const previous = process.env.ASSISTANT_ALERT_WEBHOOK_URL
+  delete process.env.ASSISTANT_ALERT_WEBHOOK_URL
+  t.after(() => { if (previous !== undefined) process.env.ASSISTANT_ALERT_WEBHOOK_URL = previous })
+  for (const app of ['frontend', 'servicehub-mvp']) {
+    const source = readFileSync(new URL(`../../${app}/app/api/assistant/chat/route.ts`, import.meta.url), 'utf8')
+    const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } })
+    const route = {}
+    new Function('exports', 'require', 'process', 'fetch', outputText)(route, id => deps[id],
+      { env: { NEXT_PUBLIC_API_URL: 'https://backend.invalid/' } }, (url, options) => {
+        sent.push({ url, body: JSON.parse(options.body), signal: options.signal })
+        return response()
+      })
+    const llm_config = { model: 'synthetic', effort: 'high' }
+    const ask = () => route.POST({ json: async () => ({ messages: [{ role: 'user', content: 'private' }],
+      context: 'private', agent: { name: 'Architect' }, llm_config, deadline_ms: 1 }) })
+    blocked = true
+    sent.length = 0
+    assert.ok((await (await ask()).json()).noAi)
+    assert.equal(sent.length, 0)
+    blocked = false
+    response = () => Response.json({ reply: 'Start here', model: 'synthetic' })
+    const start = Date.now()
+    assert.equal((await (await ask()).json()).reply, 'Start here')
+    assert.equal(sent[0].url, 'https://backend.invalid/api/assistant/chat')
+    assert.ok(sent[0].body.deadline_ms >= start + 130000 && sent[0].body.deadline_ms <= Date.now() + 130000)
+    assert.ok(sent[0].signal instanceof AbortSignal)
+    assert.deepEqual(sent[0].body.llm_config, app === 'frontend' ? llm_config : undefined)
+    response = () => new Response('not JSON')
+    assert.equal((await ask()).status, 503)
+    response = () => { throw new Error('private') }
+    assert.equal((await ask()).status, 503)
+    assert.equal(sent.length, 3)
+  }
+  assert.equal(log.mock.callCount(), 4)
+  assert.doesNotMatch(JSON.stringify(log.mock.calls.map(c => c.arguments)), /private|Architect|not JSON/)
+})

@@ -3,6 +3,9 @@
  * task's Task View).
  */
 
+import { keptOnBreak, validTaskId } from './taskIdentity.js'
+export { validTaskId }
+
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 /**
@@ -24,28 +27,57 @@ export function todayIn<T>(schedule: T[]): T | undefined {
   return schedule.find((d) => weekdayOf(d) === name) || schedule[0]
 }
 
-type Task = { id?: string; name?: string; title?: string; milestoneId?: string; helperTricks?: unknown }
+type Task = { id?: string; name?: string; title?: string; milestoneId?: string; helperTricks?: unknown;
+  estimatedDuration?: number; adjustedDuration?: number; priority?: string; time?: string; startTime?: string; start_time?: string }
 type ChecklistTask = { id: string; name: string; helperTricks?: unknown }
+
+/** The detail page and the island must recognise exactly the same saved
+ * tasks, including nested legacy steps and energy-specific schedules. */
+export function savedPlanTasks(schedule: { tasks?: Task[] }[] | undefined, planning: Task[] | undefined,
+  scenarios: Record<string, { days?: { tasks?: Task[] }[] }> | undefined, steps: { id: string; tasks: Task[] }[]) {
+  const tasks = new Map<string, Task & { id: string; name: string }>()
+  function add(rows?: Task[], milestoneId?: string) {
+    if (!Array.isArray(rows)) return
+    for (const task of rows) {
+      const id = task?.id, name = task?.name || task?.title
+      if (!validTaskId(id) || typeof name !== 'string' || !name.trim()) continue
+      const previous = tasks.get(id)
+      tasks.set(id, { ...task, ...previous, id, name: previous?.name || name,
+        milestoneId: previous?.milestoneId || task.milestoneId || milestoneId })
+    }
+  }
+  add(planning)
+  for (const step of steps) add(step.tasks, step.id)
+  for (const day of Array.isArray(schedule) ? schedule : []) add(day?.tasks)
+  for (const scenario of Object.values(scenarios || {})) {
+    if (Array.isArray(scenario?.days)) for (const day of scenario.days) add(day?.tasks)
+  }
+  return tasks
+}
 
 /** Tasks and the crew share the calendar's actual plan-task IDs. An index
  * can't identify a repeating task: tomorrow it might tick a different one.
  * User-added calendar events have separate storage and never enter this list. */
 export function planTaskLists(schedule: { tasks?: Task[] }[] | undefined, planning: Task[] | undefined,
-                              stepTasks: Task[] = [], visible?: Set<string>) {
+                              stepTasks: Task[] = [], visible?: Set<string>, dayOff = false) {
   const days = Array.isArray(schedule) ? schedule : []
   const tasks = new Map<string, ChecklistTask>()
   const include = (rows?: Task[]) => {
     if (!Array.isArray(rows)) return
     for (const row of rows) {
       const id = row?.id, name = row?.name || row?.title
-      if (typeof id !== 'string' || !id || id !== id.trim() || tasks.has(id) || typeof name !== 'string' || !name.trim()) continue
+      if (!validTaskId(id) || tasks.has(id) || typeof name !== 'string' || !name.trim()) continue
       if (visible && row.milestoneId && !visible.has(row.milestoneId)) continue
       tasks.set(id, { id, name, helperTricks: row.helperTricks })
     }
   }
-  include(todayIn(days)?.tasks)
+  const day = todayIn(days)
+  if (!dayOff) include(day?.tasks)
+  else if (day && weekdayOf(day) === WEEKDAY[new Date().getDay()] && Array.isArray(day.tasks)) {
+    include(day.tasks.filter(keptOnBreak))
+  }
   const scheduled = tasks.size > 0
-  if (!scheduled) include(planning)
+  if (!scheduled && !dayOff) include(planning)
   const today = [...tasks.values()].slice(0, scheduled ? 8 : 6)
   include(stepTasks)
   for (const day of days) include(day?.tasks)

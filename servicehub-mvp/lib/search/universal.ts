@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { searchProducts } from './products'
 import { orIlikeValue } from './words'
+import { supportNeeds } from './support'
+import { searchResources } from '@/lib/supabase/queries'
 
 /**
  * Search across every kind of thing ResourceHub holds (Odosa).
@@ -60,6 +62,7 @@ export async function universalSearch(
 ): Promise<UniversalResults> {
   const term = (query || '').trim()
   if (!term) return EMPTY
+  const support = supportNeeds(term)
 
   const wanted = (k: ResultKind) =>
     !filters.kinds || filters.kinds.length === 0 || filters.kinds.includes(k)
@@ -92,6 +95,7 @@ export async function universalSearch(
   const [services, products, posts] = await Promise.all([
     safe(async () => {
       if (!wanted('service')) return []
+      if (support.length) return (await searchResources({ support, barriers: norms }, filters.sort || 'relevance', 1, perKind)).results
       let q = supabase
         .from('resources')
         .select('id, name, description, category, location')
@@ -103,7 +107,7 @@ export async function universalSearch(
     }, [] as any[]),
 
     safe(async () => {
-      if (!wanted('product') || normFilterActive) return []
+      if (!wanted('product') || normFilterActive || support.length) return []
       return (await searchProducts({ query: term })).slice(0, perKind)
     }, [] as any[]),
 

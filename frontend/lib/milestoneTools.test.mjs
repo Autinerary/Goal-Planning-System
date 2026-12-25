@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import {
   MAX_TOOLS, canRate, cleanEdits, costLabel, excludedKeys, hubPath, hubSearchPath, nextStatus, resourceIdOf,
-  stillListed, toolKey, toolsFromRecs, visibleTools, withAdded, withRemoved, withRestored,
+  stillListed, toolKey, toolsFromRecs, visibleTools, withAdded, withRemoved, withRestored, reviewLabel, priceLabel,
 } from './milestoneTools.ts'
+import { taskHints } from './stepFit.js'
 import { fit, isSelfListing, normWords, rankMore, typeFor, words } from './moreTools.ts'
 import { labelsFor, normLabel } from './resourceLabels.ts'
 import { tagLabel } from './filters/tags.ts'
@@ -97,11 +98,30 @@ const pool = [
 ]
 const ratings = new Map([[U(25), { sum: 9, count: 2, norms: { adhd: 2 } }]])
 const more = rankMore(pool, { name: 'Set up a structured study schedule' }, { exclude: new Set([U(24)]), norms: ['ADHD'], ratings, limit: 5, hubUrl: 'https://hub.example/' })
-// Free first among the ones that fit; nothing that shares no words or norms; nothing excluded.
-assert.deepEqual(more.map((t) => t.name), ['Campus study hall', 'Study skills workshop', 'Rated for ADHD'])
+// Free first among the ones that fit. Norm scores alone don't make a step match.
+assert.deepEqual(more.map((t) => t.name), ['Campus study hall', 'Study skills workshop'])
 assert.equal(more[0].url, `https://hub.example/resources/${U(22)}`)
 assert.equal(more[0].resourceId, U(22))
-assert.equal(more[2].rating, 4.5)
+const rated = rankMore(pool, { name: 'Try coaching' }, { exclude: new Set(), norms: ['ADHD'], ratings, limit: 5, hubUrl: 'x' }).find(t => t.resourceId === U(25))
+assert.equal(rated.rating, 4.5)
+assert.equal(reviewLabel(rated), '4.5 out of 5 · 2 reviews')
+assert.equal(reviewLabel({ rating: 4.5 }), 'No rating listed')
+assert.equal(reviewLabel({ rating: 6, reviews: 10 }), 'No rating listed')
+assert.equal(priceLabel({ price: '  ' }), 'Cost not listed')
+assert.equal(priceLabel({ costType: 'paid' }), 'Paid · price not listed')
+assert.equal(priceLabel({ price: '2.25' }), '$2.25')
+const transport = { name: 'Plan transport to campus', description: 'For a student with ADHD', goal: 'Finish university' }
+const saved = ['Calm', 'Todoist', 'TED Talks', 'Immigrant support group'].map((name, i) => tool(i, { name, description: 'Help for university students with ADHD', rating: 5, reviews: 400 }))
+saved.push(tool(8, { name: 'Transit planner', price: '2.25', helpsWith: [{ category: 'Design', points: ['Label colour palettes'] }] }))
+const matched = toolsFromRecs(saved, transport)
+assert.deepEqual(matched.map(t => t.name), ['Transit planner'])
+assert.deepEqual(matched[0].helpsWith, [])
+assert.deepEqual(visibleTools(matched, { removed: [U(8)], added: [saved[0]] }).map(t => t.name), ['Calm'])
+assert.equal(visibleTools(base, { removed: [], added: [saved[4]] })[4].name, 'Transit planner')
+assert.equal(saved[4].helpsWith.length, 1, 'never rewrite the original plan')
+assert.match(taskHints(['Join an immigrant group', 'Label colour palettes'], transport.name)[0], /route and its fare/)
+assert.equal(toolsFromRecs([{ name: 'Campus hotel accommodations' }], { name: 'Ask for academic accommodations' }).length, 0)
+assert.deepEqual(toolsFromRecs([{ name: 'Calm', description: 'Guided meditation' }], { name: 'Try meditation' }).map(t => t.name), ['Calm'])
 assert.equal(rankMore(pool, { name: 'Go on' }, { exclude: new Set(), norms: [], ratings, limit: 1, hubUrl: 'x' }).length, 0)
 assert.equal(fit(pool[2], words('study schedule'), normWords([]), undefined), 0)
 // Never our own listing.

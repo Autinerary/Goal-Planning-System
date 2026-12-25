@@ -68,7 +68,7 @@ function MilestoneView() {
     planMilestoneList[planMilestoneList.length - 1] ||
     null
   const currentName: string = currentMilestone?.name || currentMilestone?.title || ''
-  const baseTools: PlanTool[] = currentMilestone ? toolsFromRecs((toolRecommendation?.recommendations || {})[currentMilestone.id]) : []
+  const baseTools: PlanTool[] = currentMilestone ? toolsFromRecs((toolRecommendation?.recommendations || {})[currentMilestone.id], currentMilestone) : []
   const { guidance, loading: guidanceLoading, failed: guidanceFailed, why: guidanceWhy } = useMilestoneGuidance(
     payload as any,
     currentMilestone ? [{ id: currentMilestone.id, name: currentName }] : [],

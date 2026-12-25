@@ -4,7 +4,7 @@
 // the hub-only PAYMENTS_ON line, they must be the same: run in CI.
 //   node scripts/qa/check-sponsored.mjs
 import { readFileSync } from 'fs'
-const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 // Drop the first doc comment (each says where it lives) and the hub-only lines.
 const body = (s) =>
   s
@@ -17,7 +17,7 @@ const body = (s) =>
 // lib/filters/taxonomy.ts), which the Path Market's filters use. "Safe and
 // private" (lib/familyPrivacy.ts) says the same thing to parents in both.
 let failed = false
-for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts', 'familyPrivacy.ts']) {
+for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts', 'familyPrivacy.ts', 'assistantResult.ts']) {
   const a = body(read(`servicehub-mvp/lib/${file}`))
   const b = body(read(`frontend/lib/${file}`))
   if (a !== b) {

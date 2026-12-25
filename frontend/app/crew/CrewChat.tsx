@@ -7,12 +7,11 @@ import type { AgentKey } from '@/lib/agentInsights'
 import { crisisIn, hiddenNotice, type Safety } from '@/lib/aiSafety'
 import { calendarTaskSaved } from '@/lib/calendarHistory'
 import { noteDraft, saveDraft, smallerStep, type Draft } from '@/lib/crewActions'
-import { question, replyTo, type ChatTurn } from '@/lib/crewReply'
+import { localSuggestion, question, replyTo, type ChatTurn } from '@/lib/crewReply'
 import { requestFor, scheduleDraft } from '@/lib/island/requests.js'
 import { team } from '@/lib/island/team.js'
-import { doneThisWeek, tickPlanTask, weekKey } from '@/lib/planTaskDone'
-import { loadPreferences } from '@/lib/preferences'
-import { PROGRESS_CHANGED } from '@/lib/raceProgress'
+import { taskChange, weekKey } from '@/lib/planTaskDone'
+import { progressSaved } from '@/lib/raceProgress'
 import { speak } from '@/lib/speech'
 import { useAgentPath } from '../context/AgentPathContext'
 import { usePreferences } from '../context/usePreferences'
@@ -24,19 +23,19 @@ import Review, { Care } from './Review'
 
 type Message = ChatTurn & { safety?: Safety | null; care?: boolean; receipt?: boolean }
 type Thread = {
-  input: string; messages: Message[]; busy?: 'answer' | 'save'; error?: string
+  input: string; messages: Message[]; busy?: 'answer' | 'save'; error?: string; sending?: Message
   board?: Board; words?: string; draft?: Draft
 }
 const empty: Thread = { input: '', messages: [] }
 const labels: Record<Action, string> = {
   schedule: 'Schedule a task', agenda: 'My added tasks', journal: 'Private journal note', notes: 'Read my notes',
-  change: 'Make it smaller', finish: 'Finish step', undo: 'Reopen step', tools: 'Saved resources',
+  observe: 'Reflect on my latest entry', change: 'Make it smaller', finish: 'Finish step', undo: 'Reopen step', tools: 'Saved resources',
   path: 'My steps', goal: 'Edit goals', approach: 'Try another way', tasks: 'Check off tasks',
 }
 const shortcuts: Record<AgentKey, Action[]> = {
   pattern_recognition: ['approach', 'path'], path_planning: ['path', 'tasks', 'goal'],
   tool_recommendation: ['tools', 'path'], calendar_optimization: ['schedule', 'agenda'],
-  reflection_analysis: ['journal', 'notes'], adaptation: ['change', 'tasks'],
+  reflection_analysis: ['observe', 'journal', 'notes'], adaptation: ['change', 'tasks'],
 }
 const welcome: Record<AgentKey, string> = {
   pattern_recognition: 'Where do you usually get stuck? We can try a different way in.',
@@ -51,12 +50,12 @@ const welcome: Record<AgentKey, string> = {
  * storage adapter for a transcript. Each bot has its own turns and drafts. */
 export default function CrewChat({ crew, full = false }: { crew: Crew; full?: boolean }) {
   const { visit, step, goal, manual, done } = crew
-  const { prefs, update } = usePreferences()
+  const { prefs } = usePreferences()
   const { refresh, loading } = useAgentPath()
   const [threads, setThreads] = useState<Partial<Record<AgentKey, Thread>>>({})
   const id = visit?.agent ?? 'pattern_recognition'
   const bot = member(id)
-  const { input, messages, draft, board, words, busy, error } = threads[id] ?? empty
+  const { input, messages, draft, board, words, busy, error, sending } = threads[id] ?? empty
   // Focus a newly opened review, not every edit to its fields.
   const draftKind = draft?.kind
   const dialog = useRef<HTMLDialogElement>(null)
@@ -128,7 +127,7 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
   const review = (draft: Draft) => set({ draft, board: undefined, error: '' })
   const act = (action: Action, text = '') => {
     if (busy) return
-    const turns: Message[] = text ? [{ role: 'user', content: action === 'journal' || action === 'notes' ? labels[action] : text, care: crisisIn(text) }] : []
+    const turns: Message[] = text ? [{ role: 'user', content: action === 'journal' || action === 'notes' || action === 'observe' ? labels[action] : text, care: crisisIn(text) }] : []
     const start = { input: '', error: '', board: undefined, draft: undefined, words: '' }
     const tell = (content: string) => set(start, ...turns, { role: 'assistant', content })
     if (action === 'schedule') {
@@ -161,19 +160,25 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
     }
     if (action !== 'talk') return act(action, content)
     const user: Message = { role: 'user', content, conversational: true, care: crisisIn(content) }
-    set({ busy: 'answer', input: '', error: '' }, user)
+    set({ busy: 'answer', sending: user, input: '', error: '' })
     const controller = new AbortController()
     pending.current.add(controller)
     try {
       const answer = await replyTo(question(id, [...messages, user], goal?.name, step), full, controller.signal)
       if (controller.signal.aborted) return
-      set({ busy: undefined }, { role: 'assistant', ...answer, conversational: true, care: !user.care && !!answer.safety?.care })
+      // Keep both halves of a rules-only exchange visible here, but neither
+      // half belongs in the next request to a model.
+      set({ busy: undefined, sending: undefined }, { ...user, conversational: answer.conversational },
+        { role: 'assistant', ...answer, care: !user.care && !!answer.safety?.care })
       if (aloud) speak(answer.content)
     } catch (e) {
-      if (!controller.signal.aborted) set({ busy: undefined, error: e instanceof Error && e.message === 'limit'
-        ? 'You’ve reached the chat limit for now. The actions below still work.'
-        : (e as { ownModel?: boolean })?.ownModel ? 'This device isn’t ready to chat. Check your settings or use the actions below.'
-        : 'I couldn’t answer just now. Try again, or use the actions below.' })
+      if (controller.signal.aborted) return
+      const why = e instanceof Error && e.message === 'limit' ? 'You’ve reached the chat limit for now.'
+        : (e as { ownModel?: boolean })?.ownModel ? 'This device isn’t ready to chat.' : 'AI chat is unavailable. You can retry your message.'
+      // Put the text back for an explicit retry, without feeding a failed
+      // exchange or a local suggestion to this or any other model.
+      set({ busy: undefined, sending: undefined, input: content, error: why }, { role: 'assistant', care: user.care,
+        content: user.care ? 'You can get support now, even when chat is unavailable.' : `Local suggestion · not AI: ${localSuggestion(id, content, step)}` })
     } finally { pending.current.delete(controller) }
   }
 
@@ -217,19 +222,17 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
     try {
       let message: string
       if (draft.kind === 'task') {
-        const current = loadPreferences()
-        if (!crew.tasks.some(t => t.id === draft.id && t.name === draft.name) || weekKey() !== draft.week ||
-          doneThisWeek(current.planTaskDone).has(draft.id) === draft.done) throw new Error('conflict')
-        const { done: ticked, ...patch } = tickPlanTask(current, draft.id)
-        const saved = await update(patch)
-        message = saved ? `${ticked ? 'Checked off' : 'Reopened'} “${draft.name}” for this week.` : 'Changed here, but I couldn’t confirm the change on your account.'
+        if (!crew.tasks.some(t => t.id === draft.id && t.name === draft.name) || weekKey() !== draft.week) throw new Error('conflict')
+        const saved = await crew.confirmTask(taskChange(draft.id, draft.done))
+        if (saved === 'failed') throw new Error('unconfirmed')
+        message = `${draft.done ? 'Checked off' : 'Reopened'} “${draft.name}” for this week.`
       } else {
         if ('step' in draft) {
           const current = crew.goals.flatMap(g => g.steps).find(m => m.id === draft.step.id)
           if (!current || current.name !== draft.step.name || current.description !== draft.step.description || !done || crew.progressError ||
               (draft.kind !== 'change' && done.has(current.id) !== (draft.kind === 'undo'))) throw new Error('conflict')
         }
-        const saved = await saveDraft(draft, controller.signal)
+        const saved = await saveDraft(draft, controller.signal, crew.userId)
         if (controller.signal.aborted) return
         message = saved.message
         if (saved.calendar) calendarTaskSaved(crew.userId, saved.calendar)
@@ -237,7 +240,7 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
         if (draft.kind === 'change') void refresh()
         if (draft.kind === 'finish' || draft.kind === 'undo') {
           if (goal) crew.select(goal)
-          window.dispatchEvent(new Event(PROGRESS_CHANGED))
+          progressSaved({ owner: crew.userId, id: draft.step.id, done: draft.kind === 'finish' })
         }
       }
       if (!controller.signal.aborted) set({ busy: undefined, draft: undefined }, { role: 'assistant', content: message, receipt: true })
@@ -277,7 +280,7 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
               {crew.settingsUnknown ? <>I couldn’t check your chat settings. The planning controls still work. <button type="button" onClick={crew.checkSettings}>Check settings again</button></>
                 : manual ? 'AI chat is off. You can still use these controls.' : welcome[id]}
             </p>
-            {messages.map((m, i) => <div key={i} className="crew-turn">
+            {(sending ? [...messages, sending] : messages).map((m, i) => <div key={i} className="crew-turn">
               <p className={`crew-bubble ${m.role === 'user' ? 'crew-mine' : m.receipt ? 'crew-receipt' : ''}`} data-no-i18n="true">
                 <span className="sr-only">{m.role === 'user' ? 'You' : m.receipt ? 'Hurtle' : bot.name}: </span>
                 {m.receipt && <CheckCircle2 size={18} aria-hidden="true" />}{m.content}
@@ -297,7 +300,7 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
     </div>
     {!draft && !board && <footer>
       {!manual && <form className="crew-composer" onSubmit={e => { e.preventDefault(); void send(input) }}>
-        <textarea rows={1} ref={field} aria-label={`Message ${bot.name}`} placeholder={`Ask ${bot.name}…`} maxLength={1000} value={input}
+        <textarea rows={1} ref={field} aria-label={`Message ${bot.name}`} placeholder={`Ask ${bot.name}…`} maxLength={1000} value={input} readOnly={!!busy}
           onChange={e => set({ input: e.target.value })} onKeyDown={e => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(input) }
           }} />

@@ -180,7 +180,7 @@ def _prompts_in(tree: ast.Module, function: str, render: _Render) -> List[str]:
 def built_in_agents() -> Dict[str, Any]:
     agents = []
     for number, spec in enumerate(AGENTS, 1):
-        tree = ast.parse((HERE / "agents" / spec["file"]).read_text())
+        tree = ast.parse((HERE / "agents" / spec["file"]).read_text(encoding="utf-8"))
         render = _Render(tree)
         prompts = []
         for function, label in spec["prompts"]:
@@ -198,7 +198,7 @@ def as_json() -> str:
 
 if __name__ == "__main__":
     if "--write" in sys.argv:
-        OUT.write_text(as_json())
+        OUT.write_text(as_json(), encoding="utf-8")
         print(f"wrote {OUT}")
     else:
         print(as_json())

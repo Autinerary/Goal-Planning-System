@@ -49,11 +49,11 @@ export async function POST(req: NextRequest) {
   // ~50ms-ish per user; 200 users = 10s, well within Vercel's 300s cron budget.
   for (const userId of userIds) {
     try {
-      await loadAndComputeForUser(admin, userId, now)
+      await loadAndComputeForUser(admin, userId, now, undefined, true)
       succeeded++
-    } catch (err: any) {
+    } catch {
       failed++
-      console.error(`life-stats snapshot failed for ${userId}:`, err?.message ?? err)
+      console.error('life_stats_snapshot_failed')
     }
   }
 

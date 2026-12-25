@@ -57,6 +57,8 @@ class ReadingTheAnswerTests(unittest.TestCase):
 class StepMatchingTests(unittest.TestCase):
     def test_the_models_picks_come_first(self):
         agent = _agent()
+        agent._resource_pool.extend([_svc('pool2', 'Swimming lessons', 'Second pool'),
+                                     _svc('pool3', 'Adapted swimming', 'Third pool')])
 
         async def answer(system, user, **kw):
             return {"S1": [3, 1]}                    # whatever the shortlist order, the model's own order wins
@@ -66,6 +68,21 @@ class StepMatchingTests(unittest.TestCase):
         shortlist = agent._shortlist(agent._for_place(agent._resource_pool), SWIM, ["Autism"])
         self.assertEqual([t["id"] for t in tools[:2]], [shortlist[2]["id"], shortlist[0]["id"]])
         self.assertTrue(all("relevanceScore" in t for t in tools))   # the confidence formula still has its scores
+        self.assertEqual(len(tools), 2, 'a shorter decision must not be padded')
+
+    def test_no_step_match_is_not_a_popularity_contest(self):
+        agent = _agent()
+        step = {'id': 'bus', 'name': 'Compare bus fares for the commute', 'description': 'Student with ADHD'}
+        agent._resource_pool.append(dict(_svc('app', 'Reminder app', 'For students with ADHD'), rating=5, reviews=100))
+        with mock.patch('core.llm.is_enabled', return_value=False):
+            self.assertEqual(asyncio.run(agent._find_relevant_tools(step, ['ADHD'], {})), [])
+            agent._resource_pool.append(_svc('fare', 'Transit planner', 'Look up your route'))
+            tools = asyncio.run(agent._find_relevant_tools(step, ['ADHD'], {}))
+            self.assertEqual([t['resourceId'] for t in tools], ['fare'])
+
+    def test_explicit_no_match_is_not_a_model_failure(self):
+        with mock.patch('core.llm.is_enabled', return_value=True), mock.patch('core.llm.complete_json', return_value={'S1': []}):
+            self.assertEqual(asyncio.run(_agent()._find_relevant_tools(SWIM, ['Autism'], {})), [])
 
     def test_a_plan_makes_one_call_per_group_of_steps(self):
         agent = _agent()

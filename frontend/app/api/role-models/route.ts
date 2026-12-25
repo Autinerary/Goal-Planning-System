@@ -15,11 +15,11 @@ export async function GET(req: NextRequest) {
     .order('created_at', { ascending: false })
 
   if (category) query = query.contains('categories', [category])
+  if (req.nextUrl.searchParams.get('preview') === '1') query = query.limit(1)
 
   const { data, error } = await query
   if (error) {
-    console.error('[role-models GET]', error.message)
-    return NextResponse.json({ roleModels: [] })
+    return NextResponse.json({ error: 'Could not load role models.' }, { status: 503 })
   }
   return NextResponse.json({ roleModels: data || [] })
 }

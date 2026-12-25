@@ -82,7 +82,7 @@ export default function MonthGrid({
                     key={`${occ.task.id}-${day.toISOString()}`}
                     type="button"
                     onClick={() => onSelectTask?.(occ.task)}
-                    title={`${occ.task.name}: open`}
+                    title={`${occ.conflict ? 'No free slot: ' : occ.needsReview ? 'Check time: ' : ''}${occ.task.name}: open`}
                     className={`block w-full text-left text-[0.5625rem] leading-tight truncate rounded px-1 py-0.5 transition-opacity hover:brightness-105 ${
                       occ.task.completed
                         ? 'bg-slate-100 text-slate-600 line-through'
@@ -91,7 +91,7 @@ export default function MonthGrid({
                         : 'bg-cyan-100 text-cyan-800'
                     }`}
                   >
-                    {occ.task.name}
+                    {occ.conflict ? 'Conflict: ' : occ.needsReview ? 'Check time: ' : ''}{occ.task.name}
                   </button>
                 ))}
                 {extra > 0 && (

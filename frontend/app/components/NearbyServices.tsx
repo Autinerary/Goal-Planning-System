@@ -13,6 +13,8 @@ export interface NearbyService {
   category: string | null
   city: string | null
   province: string | null
+  area?: 'nearby' | 'online' | 'broader'
+  online?: boolean
 }
 
 export interface NearbyPlace {
@@ -31,6 +33,8 @@ export function useNearbyServices(milestoneId: string): { nearby: NearbyService[
   const [nearby, setNearby] = useState<NearbyService[]>([])
   const [place, setPlace] = useState<NearbyPlace | null | undefined>(undefined)
   useEffect(() => {
+    setNearby([])
+    setPlace(undefined)
     if (!SIGNUP_ON || !milestoneId) return
     let live = true
     fetch(`/api/me/path/services?milestone=${encodeURIComponent(milestoneId)}`, { credentials: 'include', cache: 'no-store' })
@@ -56,14 +60,18 @@ export default function NearbyServices({ app, nearby, place }: { app: Signups; n
   return (
     <div className="mt-4" data-nearby-services>
       <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-        <MapPin className="h-4 w-4" aria-hidden="true" /> Services that can start with you{place?.city ? ` near ${place.city}` : ''}
+        <MapPin className="h-4 w-4" aria-hidden="true" /> Services for this step
       </h3>
       <p className="mt-0.5 text-xs text-slate-700">
-        Matched to this step{place ? '' : ' (add your city to your profile to see ones near you)'}. Send my request asks them to start with you, and they
-        reply by email.
+        {place?.city ? `Nearby means within about 50 km of ${place.city}, or in the same city when distance is unknown.` : 'Add your city to your profile to find nearby options.'} Check eligibility before sending a request.
       </p>
-      <ul className="mt-2 space-y-2">
-        {nearby.map((s) => (
+      {(['nearby', 'online', 'broader'] as const).map(area => {
+        const matches = nearby.filter(s => (s.area ?? 'broader') === area)
+        if (!matches.length) return null
+        return <div key={area}>
+          <h4 className="mt-3 text-xs font-bold text-slate-700">{area === 'nearby' ? 'Nearby' : area === 'online' ? 'Online' : 'Broader options · check location'}</h4>
+          <ul className="mt-2 space-y-2">
+        {matches.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2" data-nearby-service={s.id}>
             <span className="min-w-0">
               <a href={goHubHref(`/resources/${s.id}`)} target="_blank" rel="noopener noreferrer" className="block font-semibold text-slate-900 underline-offset-2 hover:underline">
@@ -71,13 +79,15 @@ export default function NearbyServices({ app, nearby, place }: { app: Signups; n
                 <span className="sr-only"> (opens ResourceHub in a new tab)</span>
               </a>
               <span className="block text-xs text-slate-700">
-                {[label(s.category), [s.city, s.province].filter(Boolean).join(', ') || 'Online or across Canada'].filter(Boolean).join(' · ')}
+                {[label(s.category), [s.city, s.province].filter(Boolean).join(', ') || 'Location not listed', s.online && 'Online available'].filter(Boolean).join(' · ')}
               </span>
             </span>
             <SignupButton app={app} service={app.requestFor(s.id)} resourceId={s.id} compact />
           </li>
         ))}
-      </ul>
+          </ul>
+        </div>
+      })}
     </div>
   )
 }

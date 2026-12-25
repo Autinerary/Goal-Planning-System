@@ -10,6 +10,9 @@ import NoAiSetting from '../../components/NoAiSetting'
 import HereForSetting from '../../components/HereForSetting'
 import GamificationSettings from '../../components/GamificationSettings'
 import { usePreferences } from '../../context/usePreferences'
+import { useAuth } from '../../context/AuthContext'
+import { PROGRESS_CHANGED } from '@/lib/raceProgress'
+import { CALENDAR_PROGRESS_CHANGED } from '@/lib/calendarHistory'
 import FeedbackButton from '../../components/FeedbackButton'
 
 // The parts of a backup, in words (app/api/me/data names them by table).
@@ -30,7 +33,8 @@ export default function ProfileSettingsPage() {
   // ── Data & Progress management ──
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [dataBusy, setDataBusy] = useState<null | 'backup' | 'restore' | 'reset' | 'wipe'>(null)
-  const { update: updatePreferences } = usePreferences()
+  const { supabaseUser } = useAuth()
+  const { confirmTask } = usePreferences(supabaseUser?.id)
   const [dataMsg, setDataMsg] = useState<string | null>(null)
   const [dataErr, setDataErr] = useState<string | null>(null)
   // A restore that left parts out: the page waits, with a button to reload, so the list can be read.
@@ -161,10 +165,13 @@ export default function ProfileSettingsPage() {
         body: JSON.stringify({ scope }),
       })
       const json = await res.json()
-      if (!res.ok) throw new Error(json?.error || `HTTP ${res.status}`)
+      if (!res.ok || json?.ok !== true || json.scope !== scope || !Array.isArray(json.skipped)) throw new Error('The reset could not be confirmed.')
       // Ticks on plan tasks live with the preferences (lib/planTaskDone.ts).
-      await updatePreferences({ planTaskDone: {} })
+      window.dispatchEvent(new Event(PROGRESS_CHANGED))
+      window.dispatchEvent(new Event(CALENDAR_PROGRESS_CHANGED))
+      if (await confirmTask({ reset: true }) === 'failed') throw new Error('Account data cleared, but weekly tasks could not be reset. Please retry the reset.')
       clearLocal(scope === 'all' ? [...PROGRESS_LS_KEYS, ...PLAN_LS_KEYS] : PROGRESS_LS_KEYS)
+      if (json.skipped.length) throw new Error(`Some data couldn’t be reset: ${partNames(json.skipped)}. Please retry.`)
       if (scope === 'all') {
         setDataMsg('Everything cleared. Starting fresh…')
         setTimeout(() => { window.location.href = '/onboarding' }, 1200)

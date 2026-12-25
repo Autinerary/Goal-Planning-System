@@ -28,7 +28,7 @@ export default function GoogleRating({ resourceId }: { resourceId: string }) {
         <span className="text-xl font-semibold">{r.rating.toFixed(1)}</span> out of 5, from {r.count.toLocaleString('en-CA')} Google reviews
       </p>
       <p className="mt-1 text-sm text-gray-600">
-        This is Google's rating, not ours: it comes from people outside Autinerary and isn't part of the community ratings above.{' '}
+        This Google rating is separate from Autinerary community ratings.{' '}
         {safeHref(r.mapsUri) ? <a className="underline" href={safeHref(r.mapsUri)!} target="_blank" rel="noopener noreferrer">Google Maps</a> : <span>Google Maps</span>}
       </p>
     </section>

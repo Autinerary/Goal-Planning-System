@@ -1,27 +1,27 @@
 -- ============================================================================
 --  AUTINERARY — CONSOLIDATED MIGRATION RUNBOOK
 --
---  Both apps (Goal Planning + ServiceHub/ResourceHub) share ONE Supabase
---  project, so this single file covers both.
+--  Hurtle and ResourceHub share a Supabase project per environment.
+--  This is the ordered collection of changes, not an applied-step ledger.
 --
---  HOW TO RUN
---    1. Supabase dashboard -> SQL Editor -> New query
---    2. Paste this entire file, Run.
+--  Read setup/RUNBOOK.md before use. Confirm the target, installed schema
+--  and migration history. Select only missing forward changes, in dependency
+--  order. Review in staging; require a backup and approval for live changes.
 --
---  SAFE TO RE-RUN. Every statement is idempotent (IF NOT EXISTS / DROP POLICY
---  IF EXISTS ... CREATE POLICY), so running it twice changes nothing. Already
---  applied migrations are simply skipped.
+--  Do not replay this file as an upgrade. Earlier definitions can overwrite
+--  later ones. Check each migration's prerequisites and repeatability; there
+--  is no global check that skips previously applied migrations.
 --
---  Wrapped in a single transaction: if anything fails, NOTHING is applied and
---  you can fix and re-run cleanly. (No CONCURRENTLY statements, so this is safe.)
+--  Multiple transaction boundaries: the first COMMIT is before STEP 98.
+--  On failure, stop and verify which changes committed before resuming.
 --
---  Ordered by dependency: tables are created before the migrations that ALTER
---  them (notably community_posts before the unlocking_moment / what_didnt_work
---  columns).
+--  Keep dependent changes in order (e.g. community_posts before the
+--  unlocking_moment / what_didnt_work columns). Some prerequisites are
+--  outside this collection.
 --
---  PREREQUISITE: the two base schemas must already be applied (they are, in
---  production): servicehub-mvp/lib/supabase/schema.sql provides `ratings`,
---  `resources`, `profiles`, `saved_resources`, which some steps below ALTER.
+--  Check database/schema.sql, database/life_stats.sql and the ResourceHub
+--  base schema in servicehub-mvp/lib/supabase/schema.sql (ratings, resources,
+--  profiles and saved_resources). Do not assume a hosted schema is current.
 -- ============================================================================
 
 BEGIN;
@@ -14818,3 +14818,49 @@ GRANT EXECUTE ON FUNCTION public.island_cheers_seen() TO authenticated;
 COMMIT;
 
 NOTIFY pgrst, 'reload schema';
+
+-- =============================================================================
+-- STEP 108 — backend/database/migrations/2026_life_stats_optional_mood.sql
+-- =============================================================================
+-- Apply before releasing the activity-only Life Stats display. Retain older
+-- snapshots for exports. No placeholder zero or inferred mood on new rows.
+alter table public.life_stats_snapshots
+  alter column mentality drop not null,
+  alter column happiness drop not null,
+  alter column happiness_source drop not null,
+  alter column happiness_source drop default;
+
+-- =============================================================================
+-- STEP 109 — backend/database/migrations/2026_generation_stages.sql
+-- =============================================================================
+-- After 2026_common_mistakes.sql. Pool the structural stage only in this
+-- aggregate. Never rewrite individual reflections, progress or plan IDs.
+CREATE OR REPLACE FUNCTION public.get_common_mistakes(
+  p_context_id TEXT, min_samples INT DEFAULT 5, max_results INT DEFAULT 5
+)
+RETURNS TABLE (indicator TEXT, pct REAL, sample_size INT)
+LANGUAGE SQL STABLE
+AS $$
+  WITH stage AS (
+    SELECT '^(milestone_(g[0-9]+_[a-z]+|quality_[0-9]+)_[0-9]+)_p[0-9a-f]{32}$' AS pattern
+  ), scoped AS (
+    SELECT r.indicators
+    FROM public.reflections r CROSS JOIN stage s
+    WHERE regexp_replace(r.context_id, s.pattern, '\1') = regexp_replace(p_context_id, s.pattern, '\1')
+  ), total AS (
+    SELECT COUNT(*)::INT AS n FROM scoped
+  ), counted AS (
+    SELECT i.indicator, COUNT(*)::INT AS n
+    FROM scoped CROSS JOIN LATERAL unnest(indicators) AS i(indicator)
+    WHERE i.indicator IN ('task_avoidance', 'sleep_issues', 'social_withdrawal',
+                          'sensory_overload', 'energy_crash', 'meal_skipping')
+    GROUP BY i.indicator
+  )
+  SELECT c.indicator, ROUND((c.n::REAL / t.n) * 100)::REAL, t.n
+  FROM counted c CROSS JOIN total t
+  WHERE t.n >= min_samples
+  ORDER BY c.n DESC, c.indicator
+  LIMIT max_results;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_common_mistakes(TEXT, INT, INT) TO authenticated, service_role;

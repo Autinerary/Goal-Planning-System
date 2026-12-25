@@ -154,7 +154,7 @@ export default function FoundSummary({
           <p className="mt-2 text-sm text-gray-700">Looking…</p>
         ) : found.experiences.length === 0 ? (
           <p className="mt-2 text-sm text-gray-800">
-            Nobody has written about these yet.{' '}
+            No related experiences to show for these services.{' '}
             <Link href="/community/new" className="font-medium text-blue-800 underline">
               Ask the community in Tidbits
             </Link>
@@ -180,7 +180,7 @@ export default function FoundSummary({
           <p className="mt-2 text-sm text-gray-700">Looking…</p>
         ) : found.info.length === 0 ? (
           <p className="mt-2 text-sm text-gray-800">
-            Nothing to read on this yet.{' '}
+            No related reading to show for this search.{' '}
             <Link href="/community" className="font-medium text-blue-800 underline">
               Browse Tidbits
             </Link>

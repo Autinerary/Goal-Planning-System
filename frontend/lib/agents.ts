@@ -370,9 +370,10 @@ export function cloudRunner(agent: Agent, context: string, llmConfig: unknown = 
         agent: { name: agent.name, purpose: agent.purpose, instructions: agent.instructions, lens: agent.lens.map(tagLabel) } }),
     })
     const out = await res.json().catch(() => ({}))
+    if (res.status === 429) throw new Error('Chat limit reached. Please try again later.')
     if (!res.ok) throw new Error(typeof out?.error === 'string' ? out.error : 'The cloud model didn’t answer. Please try again.')
     // A limit reached, or the server unreachable: said as it is, never shown as the agent's answer.
-    if (out?.failed) throw new Error(typeof out?.reply === 'string' ? out.reply : 'The cloud model didn’t answer. Please try again.')
+    if (out?.failed || out?.noAi) throw new Error(typeof out?.reply === 'string' ? out.reply : 'The cloud model didn’t answer. Please try again.')
     if (out?.configured === false || typeof out?.reply !== 'string') throw new Error('The cloud model isn’t set up yet.')
     opts?.onAnswer?.({ safety: readSafety(out.safety), model: typeof out.modelLabel === 'string' ? out.modelLabel : null, onDevice: false })
     return out.reply

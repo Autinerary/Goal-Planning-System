@@ -12,7 +12,7 @@ from core.model_registry import AGENT_IDS
 class BuiltInAgentsTests(unittest.TestCase):
     def test_the_file_matches_the_code(self):
         self.assertTrue(built_in_agents.OUT.exists(), "run: ./venv/bin/python -m core.built_in_agents --write")
-        self.assertEqual(json.loads(built_in_agents.OUT.read_text()), built_in_agents.built_in_agents(),
+        self.assertEqual(json.loads(built_in_agents.OUT.read_text(encoding="utf-8")), built_in_agents.built_in_agents(),
                          "the agents' instructions changed: run ./venv/bin/python -m core.built_in_agents --write")
 
     def test_all_six_in_order(self):

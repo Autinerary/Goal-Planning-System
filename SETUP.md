@@ -1,10 +1,15 @@
 # Setup Instructions
 
+Use a separate test environment. A local server can still write to a live
+Supabase project or call a paid model. See the [setup runbook](setup/RUNBOOK.md)
+for configuration and the [release checks](docs/release-checks.md) for tests
+that use synthetic data instead.
+
 ## Prerequisites
 
-- Node.js 18+ and npm
-- Python 3.10+
-- PostgreSQL 14+
+- Node.js 22 and npm for the CI checks
+- Python 3.10+ (CI uses 3.11)
+- An isolated Supabase environment for integrated testing
 - Redis (optional, for caching)
 
 ## Backend Setup
@@ -25,20 +30,11 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-4. Set up environment variables:
-```bash
-cp .env.example .env
-# Edit .env with your database credentials and API keys
-```
+4. Configure the backend with approved test settings only. Keep local settings
+	out of Git. Live provider keys are not needed for the automated tests.
 
-5. Set up database:
-```bash
-# Create database
-createdb goal_planning
-
-# Run schema
-psql goal_planning < ../database/schema.sql
-```
+5. Verify the shared test database and [migration prerequisites](setup/RUNBOOK.md#1-choose-and-verify-database-changes).
+	The base Hurtle schema alone is not sufficient for both apps.
 
 6. Run backend:
 ```bash
@@ -56,29 +52,32 @@ cd frontend
 
 2. Install dependencies:
 ```bash
-npm install
+npm ci
 ```
 
-3. Set up environment variables:
-```bash
-cp .env.example .env.local
-# Edit .env.local with your API URL
-```
+3. Set the [web configuration](setup/RUNBOOK.md#2-verify-configuration-in-the-target-environment)
+	for the same test project. For local cross-app testing set Hurtle's backend
+	to http://localhost:8000 and ResourceHub link to http://localhost:3001.
 
 4. Run frontend:
 ```bash
-npm run dev
+npm run dev -- --port 3000
 ```
 
 Frontend will be available at http://localhost:3000
 
+For ResourceHub, use a separate terminal in [servicehub-mvp](servicehub-mvp/package.json).
+Set `NEXT_PUBLIC_GOAL_PLANNING_URL` to http://localhost:3000 and use the same
+test backend and Supabase project. Run `npm ci` and then
+`npm run dev -- --port 3001`. Both apps default to port 3000 unless specified.
+
 ## Usage
 
-1. Start the backend server first
-2. Start the frontend server
-3. Navigate to http://localhost:3000
-4. Complete the onboarding questionnaire
-5. Your personalized path will be generated!
+- **Visitor:** With Hurtle running, open <http://localhost:3000/kits/tmu>.
+	The guide needs no onboarding, sign-in or AI. See the [student walkthrough](docs/student-path-pilot-2026-12.md).
+- **Integrated test:** Start the backend and both web apps. Use a test account
+	at <http://localhost:3000> to check onboarding, the plan and the handoff to
+	ResourceHub at <http://localhost:3001>.
 
 ## Architecture
 
@@ -92,12 +91,4 @@ Frontend will be available at http://localhost:3000
 
 - Backend API docs: http://localhost:8000/docs
 - Frontend hot-reload: Enabled in dev mode
-- Database migrations: Use Alembic (to be set up)
-
-## Next Steps
-
-1. Apply pgvector migrations (`servicehub-mvp/lib/supabase/schema.sql` and `backend/database/migrations/2026_pattern_user_embeddings.sql`)
-2. Set up LLM API keys (OpenAI/Anthropic)
-3. Add real data to knowledge base
-4. Train/configure AI agents with actual models
-5. Set up production deployment
+- Database migrations: follow the [reviewed forward steps](setup/RUNBOOK.md), not a blanket replay.

@@ -130,16 +130,15 @@ export interface UserPreferences {
   planTaskAt?: Record<string, string>
   /** The energy level chosen each day in the Calendar, for Analysis (lib/dayTheme.ts). */
   energyByDay?: Record<string, 'worst' | 'average' | 'best'>
+  /** Only the person's explicit choice; never why they chose it or Journal text. */
+  planTiming?: import('./calendarModel').PlanTiming
   /** Sunny Day or Grey Day, chosen for a date in the Calendar (lib/dayTheme.ts). */
   dayThemes?: Record<string, 'sunny' | 'grey'>
   /** The weekly email: what they saved, plus new picks (lib/weeklyPicks.ts; default off). */
   weeklyPicks?: { enabled: boolean; consent?: string; updatedAt: string }
   /** What motivates them and their life stage, from the "Complete your profile" card (lib/motivationChoices.ts). */
   motivation?: import('./motivationChoices').MotivationAnswer
-  /**
-   * Your spirit animal keeping you company on the Task View (the team's
-   * notes, October 2026: "Start this as toggled off"). Off unless turned on.
-   */
+  /** An explicit choice always wins over the full-view companion default. */
   taskCompanion?: boolean
   /**
    * How the app and its AI write about autism and other differences:
@@ -398,6 +397,12 @@ export function computeEnergy(prefs: UserPreferences): number {
   if (prefs.techSavvy === 'not_at_all') cap = Math.min(cap, 1)
   else if (prefs.techSavvy === 'somewhat') cap = Math.min(cap, 2)
   return Math.min(base, cap)
+}
+
+export function taskPresentation(prefs: UserPreferences, ready: boolean, simple: boolean, systemReduced: boolean) {
+  const plain = simple || computeEnergy(prefs) === 0
+  const quiet = !ready || plain || systemReduced || prefs.accessibility.reduceMotion
+  return { plain, quiet, companionOn: ready && (prefs.taskCompanion ?? !quiet) }
 }
 
 // ── Persistence ──

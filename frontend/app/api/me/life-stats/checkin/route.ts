@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
-import { loadAndComputeForUser, personTimeZone } from '@/lib/life-stats/loader'
+import { loadAndComputeForUser, personTimeZone, validCheckin } from '@/lib/life-stats/loader'
 import { localParts } from '@/lib/reminderSchedule'
 
 /**
@@ -22,6 +22,8 @@ export async function POST(req: NextRequest) {
   if (authError || !user) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
   }
+  const owner = req.headers.get('x-hurtle-owner')
+  if (owner && owner !== user.id) return NextResponse.json({ error: 'Account changed.' }, { status: 409 })
 
   let body: any
   try {
@@ -30,7 +32,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
 
-  const moodRaw = Number(body?.mood)
+  const moodRaw = body?.mood
   if (!Number.isInteger(moodRaw) || moodRaw < 1 || moodRaw > 10) {
     return NextResponse.json(
       { error: 'mood must be an integer between 1 and 10' },
@@ -45,7 +47,7 @@ export async function POST(req: NextRequest) {
   const now = new Date()
   const todayDay = localParts(now, zone).date
 
-  const { error: upsertError } = await supabase
+  const saved = await Promise.resolve(supabase
     .from('life_stats_checkins')
     .upsert(
       {
@@ -56,18 +58,20 @@ export async function POST(req: NextRequest) {
       },
       { onConflict: 'user_id,checkin_date' }
     )
+    .select('checkin_date, mood')
+    .single()).catch(() => null)
 
-  if (upsertError) {
-    console.error('POST /api/me/life-stats/checkin upsert error:', upsertError.message)
-    return NextResponse.json({ error: upsertError.message }, { status: 500 })
+  if (!saved || saved.error || saved.data?.checkin_date !== todayDay || saved.data.mood !== moodRaw) {
+    console.error('checkin_save_unconfirmed')
+    return NextResponse.json({ error: 'Could not confirm your check-in. Please try again.' }, { status: 503 })
   }
 
   // Re-run the pipeline so the response reflects the new check-in.
   try {
     const payload = await loadAndComputeForUser(supabase, user.id, now, zone)
     return NextResponse.json(payload)
-  } catch (err: any) {
-    console.error('POST /api/me/life-stats/checkin recompute failed:', err?.message ?? err)
+  } catch {
+    console.warn('checkin_activity_refresh_unavailable')
     // Check-in was saved; just return success without the recomputed payload.
     return NextResponse.json({ ok: true })
   }
@@ -90,26 +94,30 @@ export async function GET(req: NextRequest) {
   if (authError || !user) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
   }
+  const owner = req.headers.get('x-hurtle-owner')
+  if (owner && owner !== user.id) return NextResponse.json({ error: 'Account changed.' }, { status: 409 })
 
   const days = Math.min(92, Math.max(7, Math.trunc(Number(req.nextUrl.searchParams.get('days')) || 35)))
   const zone = await personTimeZone(supabase, user.id, req.nextUrl.searchParams.get('tz'))
-  const since = localParts(new Date(Date.now() - (days - 1) * 86_400_000), zone).date
+  const today = localParts(new Date(), zone).date
+  const since = new Date(Date.parse(today) - (days - 1) * 86_400_000).toISOString().slice(0, 10)
 
-  const { data, error } = await supabase
+  const result = await Promise.resolve(supabase
     .from('life_stats_checkins')
-    .select('checkin_date, mood')
+    .select('checkin_date, mood', { count: 'exact' })
     .eq('user_id', user.id)
     .gte('checkin_date', since)
-    .order('checkin_date', { ascending: true })
+    .lte('checkin_date', today)
+    .order('checkin_date', { ascending: true })).catch(() => null)
 
-  if (error) {
-    console.error('GET /api/me/life-stats/checkin error:', error.message)
-    return NextResponse.json({ error: 'Your check-ins could not be loaded.' }, { status: 500 })
+  if (!result || result.error || !Array.isArray(result.data) || result.count !== result.data.length || !result.data.every(validCheckin)) {
+    console.error('checkins_unavailable')
+    return NextResponse.json({ error: 'Your check-ins could not be loaded.' }, { status: 503 })
   }
 
   return NextResponse.json({
     days,
-    checkins: (data || []).map((row: any) => ({ date: row.checkin_date as string, mood: Number(row.mood) })),
+    checkins: result.data.map(row => ({ date: row.checkin_date, mood: row.mood })),
   })
 }
 

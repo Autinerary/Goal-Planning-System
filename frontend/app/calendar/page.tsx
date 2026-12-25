@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, Suspense, useMemo } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
 import { noAiOn } from '@/lib/noAi'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -10,7 +10,10 @@ import ScheduleFeedback from '../components/ScheduleFeedback'
 import { useAgentPath } from '../context/AgentPathContext'
 import { useAuth } from '../context/AuthContext'
 import { buildIcs, downloadIcs, parseIcs } from '../../lib/ics'
-import { fetchCompletedMilestoneIds, type ProgressMilestone } from '../../lib/raceProgress'
+import { readCompletedProgress, type ProgressMilestone } from '../../lib/raceProgress'
+import { bucketsFrom, suggestedStartHour } from '@/lib/patterns'
+import TimingReview from '../components/calendar/TimingReview'
+import { cleanEdits, toolsFromRecs, visibleTools } from '@/lib/milestoneTools'
 import { CrewButton, useProgressRevision } from '../crew/Crew'
 import { playTaskCompleteSound } from '../../lib/taskSound'
 import WeatherLayer from '../components/calendar/WeatherLayer'
@@ -23,7 +26,7 @@ import WeekTimeGrid from '../components/calendar/WeekTimeGrid'
 import MonthGrid from '../components/calendar/MonthGrid'
 import GamificationSettings, { useGamification } from '../components/GamificationSettings'
 import { animalForDay, themeForDate, ANIMAL_COLORS, WEEKDAYS, type GamificationPreferences } from '@/lib/gamification'
-import { movedOccurrenceId, oneTimeWhen, parseDurationString, weekDays, weekdayOfISO, type CalendarTask as DatedTask } from '@/lib/calendarModel'
+import { minutesToTime, movedOccurrenceId, occurrencesInRange, oneTimeWhen, parseDurationString, planTiming, startHour, weekDays, weekdayOfISO, type CalendarTask as DatedTask } from '@/lib/calendarModel'
 import { addDays, addMonths, format as fmtDate } from 'date-fns'
 import { useCalendarHistory } from '@/lib/calendarHistory'
 import { Undo2, Redo2, ListChecks, Clock, BarChart3 } from 'lucide-react'
@@ -31,9 +34,9 @@ import { toast } from '../components/Toaster'
 import { LOW_ENERGY_TRIED_KEY } from '../components/StarterChecklist'
 import { usePreferences } from '../context/usePreferences'
 import { loadPreferences } from '@/lib/preferences'
-import { doneThisWeek, tickPlanTask, weekKey } from '@/lib/planTaskDone'
+import { doneThisWeek, taskChange, weekKey } from '@/lib/planTaskDone'
 import { calendarIdeas } from '@/lib/calendarIdeas'
-import { weekdayOf } from '@/lib/taskDay'
+import { validTaskId, weekdayOf } from '@/lib/taskDay'
 // Scenario-specific task data
 const scenarioData = {
   worst: {
@@ -262,8 +265,9 @@ function CalendarContent() {
   // and so did the energy level and the period below (Riipen Labs, Group 34:
   // "Calendar resets"). The energy level holds for the rest of the day: it is
   // how today feels. The period is a view choice, kept on this device.
-  const { prefs, update: updatePreferences } = usePreferences()
-  const agentCompletedTasks = doneThisWeek(prefs.planTaskDone)
+  const { supabaseUser, isLoading: authLoading } = useAuth()
+  const { prefs, update: updatePreferences, confirmTiming, confirmTask, weekly, weeklyFailed, retryWeekly, synced } = usePreferences(supabaseUser?.id)
+  const agentCompletedTasks = doneThisWeek(weekly?.planTaskDone)
   useEffect(() => {
     try {
       const energy = JSON.parse(localStorage.getItem(ENERGY_KEY) || 'null')
@@ -286,7 +290,6 @@ function CalendarContent() {
     setPeriod(next)
     try { localStorage.setItem(PERIOD_KEY, next) } catch {}
   }
-  const { supabaseUser, isLoading: authLoading } = useAuth()
   const isSignedIn = Boolean(supabaseUser)
   const [showAddTask, setShowAddTask] = useState(false)
   const [showPhotoImport, setShowPhotoImport] = useState(false)
@@ -312,8 +315,6 @@ function CalendarContent() {
     if (energyFromWeather && todayKind) setScenario(energyForKind(todayKind))
   }, [energyFromWeather, todayKind])
   const addedTasks = history.tasks
-  const completedTasks = new Set([...agentCompletedTasks, ...addedTasks.filter(task => task.completed).map(task => task.id)])
-  const serverTasks = addedTasks.map(task => ({ ...task, client_id: task.id, scheduled_date: task.scheduledDate, duration_minutes: task.durationMinutes, source: task.from }))
   // Real connections for the mentor/role-model comparison (no fake schedules).
   const [realConnections, setRealConnections] = useState<Record<string, any[]>>({ friends: [], mentors: [], rolemodels: [] })
   useEffect(() => {
@@ -329,20 +330,27 @@ function CalendarContent() {
   const [showComparison, setShowComparison] = useState(false)
   const [showCustomize, setShowCustomize] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
-  const [completedMilestoneIds, setCompletedMilestoneIds] = useState<Set<string>>(new Set())
+  const [progress, setProgress] = useState<{ owner: string; ids: Set<string>; dates: Date[] }>()
+  const ownProgress = progress?.owner === supabaseUser?.id ? progress : undefined
+  const completedMilestoneIds = ownProgress?.ids ?? new Set<string>()
   const progressRevision = useProgressRevision()
 
   // Real "current milestone" — first incomplete milestone in agent order
   // (Odosa: header badge was hardcoded and never updated).
   useEffect(() => {
-    if (!isSignedIn) return
+    const owner = supabaseUser?.id
+    if (!owner) return
     let cancelled = false
-    ;(async () => {
-      const ids = await fetchCompletedMilestoneIds()
-      if (!cancelled) setCompletedMilestoneIds(ids)
-    })()
+    readCompletedProgress(owner).then(data => { if (!cancelled) setProgress({ owner, ...data }) }).catch(() => {})
     return () => { cancelled = true }
-  }, [isSignedIn, progressRevision])
+  }, [supabaseUser?.id, progressRevision])
+
+  const buckets = bucketsFrom({ doneHours: weekly?.doneHours, milestonesDone: ownProgress?.dates,
+    ownDone: addedTasks.flatMap(t => t.completed && t.completedAt ? [new Date(t.completedAt)] : []) })
+  const timing = planTiming(prefs.planTiming)
+  const suggestion = suggestedStartHour(buckets, scenario === 'worst')
+  const hour = startHour(timing.start, suggestion.hour)
+  const defaultTime = minutesToTime(hour * 60)
 
   // Pull the live calendar-optimization scenarios from the agent payload.
   const { calendarOptimization, pathPlanning, payload, toolRecommendation } = useAgentPath()
@@ -359,7 +367,8 @@ function CalendarContent() {
   })()
   const currentMilestoneName = currentMilestone?.name || currentMilestone?.title || payload?.races?.[0]?.name || 'Getting started'
   // Ideas for a free slot (lib/calendarIdeas.ts), from the milestone you're on.
-  const currentTool = currentMilestone?.id ? ((toolRecommendation?.recommendations || {})[currentMilestone.id] || [])[0]?.name : null
+  const currentTool = currentMilestone?.id ? visibleTools(toolsFromRecs(toolRecommendation?.recommendations?.[currentMilestone.id], currentMilestone),
+    cleanEdits((payload as any)?.toolEdits?.[currentMilestone.id]))[0]?.name : null
   const ideas = calendarIdeas({ milestoneName: currentMilestone ? currentMilestoneName : null, toolName: currentTool, energy: scenario, dayTheme: todayTheme || (todayForecast ? themeOfKind(todayForecast.kind) : null) })
 
   const scenarioKeyMap = { worst: 'worst_case', average: 'average_case', best: 'best_case' } as const
@@ -370,7 +379,6 @@ function CalendarContent() {
     // "2026-11-16" is that calendar day. new Date() read it as midnight UTC,
     // the evening before anywhere west of UTC, so in Toronto every planned day
     // showed one weekday early (bug audit, 17 November 2026; lib/taskDay.ts).
-    const weekday = (iso: string) => weekdayOf({ date: iso }) || 'Day'
     const formatMinutes = (m: number | undefined) => {
       if (!m) return '30 min'
       if (m >= 60) {
@@ -381,22 +389,20 @@ function CalendarContent() {
       return `${m} min`
     }
     const days = agentScenario.days.map((d: any) => {
-      let cursorMinutes = 9 * 60 // 09:00
       const tasks = (d.tasks || []).map((t: any) => {
-        const hh = String(Math.floor(cursorMinutes / 60)).padStart(2, '0')
-        const mm = String(cursorMinutes % 60).padStart(2, '0')
-        const dur = t.adjustedDuration || t.estimatedDuration || 30
-        cursorMinutes += dur + 15 // 15-min buffer between tasks
+        const explicit = String(t.time || t.startTime || t.start_time || '').trim().match(/^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/)
+        const dur = Number(t.adjustedDuration || t.estimatedDuration) || 30
         return {
           id: t.id,
-          time: `${hh}:${mm}`,
-          name: t.name,
+          time: explicit ? `${explicit[1].padStart(2, '0')}:${explicit[2]}` : defaultTime,
+          flexible: explicit ? undefined : { hour, breaks: timing.breaks },
+          name: t.name || t.title,
           duration: formatMinutes(dur),
           priority: t.priority || 'medium',
         }
       })
       return {
-        name: weekday(d.date),
+        name: weekdayOf(d) || 'Day',
         // Per-day theme from the agent. The old fallback reached into the
         // mock's FIRST day and stamped that one theme across the whole week —
         // the same defect that was in `motivation` directly below.
@@ -438,7 +444,10 @@ function CalendarContent() {
   useEffect(() => {
     if (rawView !== 'week' && rawView !== 'month') return
     choosePeriod(rawView)
-    router.replace(`/calendar?view=${rawView === 'week' ? 'timeblock' : 'list'}&comparison=${comparisonType}`, { scroll: false })
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('view', rawView === 'week' ? 'timeblock' : 'list')
+    params.set('comparison', comparisonType)
+    router.replace(`/calendar?${params}`, { scroll: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rawView])
 
@@ -486,18 +495,18 @@ function CalendarContent() {
   }, [suggestionParam, fromParam, dateParam, timeParam, router, viewType, comparisonType])
 
   const toggleTask = async (taskId: string) => {
+    if (!history.ready) { toast.error('Check your calendar connection before ticking a task.'); return }
     const added = addedTasks.find(task => task.id === taskId)
     if (added) {
       const saved = await history.change(addedTasks.map(task => task.id === taskId ? { ...task, completed: !task.completed, completedAt: task.completed ? null : new Date().toISOString() } : task))
       if (saved && !added.completed) playTaskCompleteSound()
       return
     }
-    // Read fresh, not from this render: two quick ticks must both be kept.
-    // Its week, and when it was done (for Analysis).
-    const { done, ...patch } = tickPlanTask(loadPreferences(), taskId)
-    updatePreferences(patch)
-    // Liam: satisfying "bubble wrap pop" feedback when a task is checked off.
-    if (done) playTaskCompleteSound()
+    if (!weekly || !datedTasks.some(t => t.id === taskId)) { toast.error('Task progress unavailable. Please reload.'); return }
+    const done = !agentCompletedTasks.has(taskId)
+    const result = await confirmTask(taskChange(taskId, done))
+    if (result === 'failed') toast.error('Task change not confirmed. Please try again.')
+    else if (result === 'saved' && done) playTaskCompleteSound()
   }
 
   /**
@@ -526,38 +535,35 @@ function CalendarContent() {
   // Everything the real-date views draw: server rows (which may carry a real
   // date) plus the agent's weekly template, which genuinely has no dates and
   // so is expanded as a weekly recurrence.
-  const datedTasks: DatedTask[] = useMemo(() => {
-    const fromServer: DatedTask[] = serverTasks.map((t: any) => ({
-      id: String(t.client_id || t.id),
-      name: String(t.name || ''),
-      day: String(t.day || 'Monday'),
-      time: String(t.time || '09:00'),
-      scheduledDate: t.scheduled_date || null,
-      durationMinutes:
-        typeof t.duration_minutes === 'number' ? t.duration_minutes : parseDurationString(t.duration),
-      priority: String(t.priority || 'medium'),
-      source: t.source || undefined,
-      completed: Boolean(t.completed),
-    }))
-
-    const seen = new Set(fromServer.map((t) => t.id))
-    const fromAgent: DatedTask[] = (currentData.days || []).flatMap((d: any) =>
-      (d.tasks || [])
-        .filter((t: any) => !seen.has(String(t.id)))
-        .map((t: any) => ({
-          id: String(t.id),
-          name: String(t.name || ''),
-          day: String(d.name),
-          time: String(t.time || '09:00'),
-          scheduledDate: null,
-          durationMinutes: parseDurationString(t.duration),
-          priority: String(t.priority || 'medium'),
-          completed: completedTasks.has(String(t.id)),
-        }))
-    )
-
-    return [...fromServer, ...fromAgent]
-  }, [serverTasks, currentData, completedTasks])
+  const datedTasks: DatedTask[] = addedTasks.map(t => ({
+    id: t.id,
+    name: t.name,
+    day: t.day || 'Monday',
+    time: t.time || '09:00',
+    scheduledDate: t.scheduledDate || null,
+    durationMinutes: t.durationMinutes ?? parseDurationString(t.duration),
+    priority: t.priority || 'medium',
+    source: t.from,
+    completed: Boolean(t.completed),
+  }))
+  const personalIds = new Set(datedTasks.map(t => t.id))
+  for (const day of currentData.days) {
+    for (const task of day.tasks || []) {
+      if (!validTaskId(task?.id) || typeof task.name !== 'string' || !task.name.trim() || personalIds.has(task.id)) continue
+      datedTasks.push({
+        id: task.id,
+        name: task.name,
+        day: String(day.name),
+        time: task.time,
+        flexible: task.flexible,
+        scheduledDate: null,
+        durationMinutes: parseDurationString(task.duration),
+        priority: task.priority || 'medium',
+        completed: agentCompletedTasks.has(task.id),
+        completedWeek: weekly?.planTaskDone[task.id],
+      })
+    }
+  }
 
   // Drag-to-reschedule on the week grid. Writes the real date server-side and
   // updates locally so the block doesn't snap back while the request is in
@@ -568,9 +574,15 @@ function CalendarContent() {
   const rescheduleTask = (taskId: string, newDateISO: string, newTime: string, fromDateISO?: string) => {
     const agent = datedTasks.find((t) => t.id === taskId)
     if (!agent) return
-    const day = new Date(`${newDateISO}T12:00:00`).toLocaleDateString('en', { weekday: 'long' })
     const existing = addedTasks.find(task => task.id === taskId)
+    if (!existing && !weekly) { toast.error('Check saved tasks before moving this occurrence.'); return }
+    if (!agent.scheduledDate && fromDateISO && (existing ? existing.completed : agent.completedWeek === weekKey(new Date(`${fromDateISO}T12:00:00`)))) {
+      toast.info('Reopen the task before moving this occurrence. Its saved tick hasn’t changed.')
+      return
+    }
+    const day = new Date(`${newDateISO}T12:00:00`).toLocaleDateString('en', { weekday: 'long' })
     const id = !agent.scheduledDate && fromDateISO ? movedOccurrenceId(taskId, fromDateISO) : taskId
+    if (!validTaskId(id)) { toast.error('This occurrence cannot be moved. The original task is unchanged.'); return }
     const before = addedTasks.find(task => task.id === id)
     const moved = { ...existing, ...before, id, day, time: newTime, scheduledDate: newDateISO, durationMinutes: agent.durationMinutes, name: agent.name, duration: before?.duration || existing?.duration || `${agent.durationMinutes || 30} min`, priority: agent.priority, scenario }
     void history.change(before ? addedTasks.map(task => task.id === id ? moved : task) : [...addedTasks, moved])
@@ -643,24 +655,12 @@ function CalendarContent() {
   // Export the whole week (scenario tasks + user-added tasks) to an .ics file
   // that Google Calendar, Outlook, Apple Calendar, etc. can import.
   const handleExportIcs = () => {
-    const scenarioTasks = (currentData.days || []).flatMap((d: any) =>
-      (d.tasks || []).map((t: any) => ({
-        day: d.name,
-        time: t.time,
-        name: t.name,
-        duration: t.duration,
-        priority: t.priority,
-      })),
-    )
-    const userTasks = addedTasks.map((t) => ({
-      scheduledDate: t.scheduledDate,
-      day: t.day,
-      time: t.time,
-      name: t.name,
-      duration: t.duration,
-      priority: t.priority,
+    const week = weekDays(anchorDate)
+    const projected = occurrencesInRange(datedTasks, week[0], week[6])
+    if (projected.some(o => o.conflict)) toast.info('Tasks without a free time are not included in this export.')
+    const all = projected.filter(o => !o.conflict).map(o => ({
+      ...o.task, scheduledDate: dateKey(o.date), time: minutesToTime(o.startMinutes), duration: `${o.durationMinutes} min`,
     }))
-    const all = [...scenarioTasks, ...userTasks]
     if (all.length === 0) {
       toast.info('Nothing to export yet. Add some tasks first.')
       return
@@ -732,7 +732,7 @@ function CalendarContent() {
                   const saved = await addTaskToCalendar({
                     name,
                     day: String(f.get('day') || 'Monday'),
-                    time: String(f.get('time') || '09:00'),
+                    time: String(f.get('time') || defaultTime),
                     duration: String(f.get('duration') || 'Not sure yet'),
                     priority: String(f.get('priority') || 'medium'),
                   })
@@ -767,7 +767,7 @@ function CalendarContent() {
                   </div>
                   <div>
                     <label htmlFor="add-task-time" className="block text-sm font-medium text-slate-700 mb-1">Time</label>
-                    <select id="add-task-time" name="time" defaultValue="09:00" size={1} className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-cyan-500 text-slate-800">
+                    <select id="add-task-time" name="time" defaultValue={defaultTime} size={1} className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-cyan-500 text-slate-800">
                       {Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`).map((t) => (
                         <option key={t} value={t}>{t}</option>
                       ))}
@@ -899,7 +899,7 @@ function CalendarContent() {
                     id="suggestion-time"
                     size={8}
                     className="w-full px-4 py-2 rounded-lg focus:outline-none focus:border-purple-500 text-slate-800 max-h-56 overflow-y-auto surface"
-                    defaultValue={pendingSuggestion.time || '14:00'}
+                    defaultValue={pendingSuggestion.time || defaultTime}
                   >
                     {/* Full 24-hour clock, hour by hour, scrollable (Odosa); and the suggestion's own time, when it
                         isn't on the hour (2:30 PM in a message). */}
@@ -1035,6 +1035,22 @@ function CalendarContent() {
             </button>
           </div>
         </div>
+
+        {isSignedIn && hasAgentSchedule && (!weekly || weeklyFailed) && <p role="status">
+          {weeklyFailed ? <>{weekly ? 'Showing last saved task progress.' : 'Task progress unavailable.'} <button className="underline" onClick={retryWeekly}>Check again</button></> : 'Checking saved tasks…'}
+        </p>}
+        {isSignedIn && synced && history.ready && (hasAgentSchedule || searchParams.get('review') === 'afternoon') && (
+          <TimingReview key={supabaseUser?.id} current={timing} suggestion={suggestion} tasks={datedTasks}
+            afternoon={searchParams.get('review') === 'afternoon'} save={confirmTiming}
+            close={() => {
+              const params = new URLSearchParams(searchParams.toString())
+              params.delete('review')
+              router.replace(params.size ? `/calendar?${params}` : '/calendar', { scroll: false })
+            }} />
+        )}
+        {searchParams.get('review') === 'afternoon' && !authLoading && (!isSignedIn || (!history.ready && history.error)) && (
+          <p role="status">{isSignedIn ? 'Calendar unavailable. No timing changes were made.' : 'Sign in to review and save your task times.'}</p>
+        )}
 
         {/* Controls: view type, period, undo/redo, import/export */}
         <div className="mb-6 space-y-3 [&_button]:min-h-[44px] [&_button]:min-w-[44px]">
@@ -1215,7 +1231,7 @@ function CalendarContent() {
 
         <div className="rounded-2xl p-3 sm:p-6 md:p-8 surface">
           {viewType === 'analysis' ? (
-            <Analysis doneHours={prefs.doneHours} energyByDay={prefs.energyByDay} ownTasks={addedTasks} signedIn={isSignedIn} />
+            <Analysis buckets={buckets} energyByDay={prefs.energyByDay} />
           ) : (
           <>
           {/* Scenario Info Banner */}
@@ -1290,7 +1306,7 @@ function CalendarContent() {
                 tasks={datedTasks}
                 templateDays={_allDays}
                 ownTaskIds={new Set(addedTasks.map((task) => task.id))}
-                planDone={prefs.planTaskDone}
+                planDone={weekly?.planTaskDone}
                 toggleTask={toggleTask}
                 onOpen={(task) => router.push(`/tasks/${encodeURIComponent(task.id)}?name=${encodeURIComponent(task.name)}`)}
                 renderIdentity={renderDayIdentity}
