@@ -4,6 +4,7 @@ import { activePlanHas } from '@/lib/activePath'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { NO_AI_KEY } from '@/lib/noAi'
+import { childWithoutAi } from '@/lib/noAiServer'
 import { applyTaskChange, type TaskChange } from '@/lib/planTaskDone'
 
 const SERVER_ONLY_KEYS = ['lookups', 'planTaskVersion']
@@ -49,7 +50,9 @@ export async function GET() {
     return NextResponse.json({ preferences: null })
   }
 
-  return NextResponse.json({ owner: user.id, preferences: data?.preferences ?? null, noSavedPreferences: data?.preferences == null })
+  return NextResponse.json({ owner: user.id, preferences: data?.preferences ?? null, noSavedPreferences: data?.preferences == null,
+    // Chat is off on a child's account (lib/childAccount.ts), as in No-AI mode.
+    ...(childWithoutAi(user) && { childAccount: true }) })
 }
 
 /**

@@ -186,8 +186,8 @@ assert.equal(planRoute({ ok: true, models: [], hasModel: false }, true).route, '
 const asked = planRoute({ ok: false, reason: 'blocked' }, true, 'https://app.autinerary.ca')
 assert.equal(asked.route, 'ask')
 assert.match(asked.why, /OLLAMA_ORIGINS/)
-const question = cloudFallbackQuestion(asked.why, 'gpt-4o-mini')
-assert.match(question, /Make this plan with gpt-4o-mini instead\?/)
+const question = cloudFallbackQuestion(asked.why, 'Gemini 3.5 Flash-Lite (Google)')
+assert.match(question, /Make this plan with Gemini 3\.5 Flash-Lite \(Google\) instead\?/)
 assert.match(question, /runs in the cloud/)
 assert.match(cloudFallbackQuestion('x'), /our usual cloud model/)
 

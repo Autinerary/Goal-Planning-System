@@ -41,6 +41,7 @@ from typing import Any, Dict, Iterable, Optional, Tuple
 
 from core import model_registry as registry
 from core import budget
+from core import child_accounts
 from core import device_llm
 
 # Read at call time, never captured at import: this module is imported before
@@ -67,6 +68,12 @@ def call_timeout_seconds() -> float:
 # Reasoning tokens are billed against the same cap as the visible answer, so a
 # budget sized for prose leaves nothing to reply with.
 REASONING_MIN_TOKENS = 2000
+# The same for Gemini when it is asked to think: added to the cap, never taken from the answer. It used 1,000 to 2,200
+# on a plan (25 December 2026). A cap costs nothing; only the tokens it uses do.
+GEMINI_THINKING_ROOM = 4000
+# Without thinking, Gemini answers in two to ten seconds. One that hasn't answered by now has stalled (1 in about 370
+# calls on 25 December 2026): the library then asks again (CALL_MAX_RETRIES), rather than hold up a plan for a minute.
+GEMINI_STALLED_SECONDS = 25.0
 
 
 # Text people typed (conditions, goals, notes, journal entries) reaches the
@@ -249,9 +256,7 @@ def _legacy_default_model() -> Optional[str]:
     if os.getenv("LOCAL_LLM_BASE_URL", "").strip():
         return "local-fused"
     configured = os.getenv("OPENAI_MODEL", "").strip()
-    if os.getenv("OPENAI_API_KEY", "").strip() and configured in registry.MODELS:
-        return configured
-    return None
+    return configured if registry.is_model_available(configured) else None
 
 
 PRIVATE_MODES = ("off", "prefer", "require")
@@ -306,22 +311,29 @@ def resolve(agent: Optional[str] = None) -> Tuple[Optional[registry.Model], regi
             return (None, registry.resolve_effort(effort_id))
 
     model_id = model_id or _legacy_default_model() or registry.default_model_id()
+    if model_id and not registry.is_model_available(model_id):
+        model_id = registry.default_model_id()
     model = registry.MODELS.get(model_id) if model_id else None
-    if model is not None and not registry.is_model_available(model.id):
-        fallback = registry.default_model_id()
-        model = registry.MODELS.get(fallback) if fallback else None
+
+    if model is not None and model.provider == "google" and child_accounts.current():
+        # Google's terms for Gemini rule out people under 18, so nothing a child's account does reaches it: the
+        # agents use their rules, as for an account with No-AI mode on (core/child_accounts.py).
+        model = None
 
     return (model, registry.resolve_effort(effort_id))
 
 
 def is_enabled() -> bool:
     """True if a model can answer: any configured provider, or with PRIVATE_MODE=require only our own, or the
-    person's own device while their connection is open. Never inside without_a_model(), and never for an account
-    with No-AI mode on (core/no_ai.py)."""
+    person's own device while their connection is open. Never inside without_a_model(), never for an account
+    with No-AI mode on (core/no_ai.py), and for a child's account only when it isn't Google's model that would
+    answer (core/child_accounts.py)."""
     if no_model_here():
         return False
     if device_llm.current() is not None:
         return True
+    if child_accounts.current():
+        return resolve()[0] is not None
     if private_mode() == "require":
         return registry.is_model_available("private")
     return bool(registry.available_model_ids())
@@ -366,6 +378,8 @@ async def _client_for(model: registry.Model):
                                           "max_retries": CALL_MAX_RETRIES}
                 if base_url:
                     kwargs["base_url"] = base_url
+                if model.provider == "google":
+                    kwargs["default_headers"] = {"x-goog-api-key": key}      # and _tuned drops the usual one
                 _clients[model.provider] = AsyncOpenAI(**kwargs)
             except Exception as e:
                 print(f"LLM client init failed ({model.provider}): {type(e).__name__}")
@@ -387,7 +401,7 @@ def _tuned(
     temperature: float,
     max_tokens: int,
 ) -> Tuple[Dict[str, Any], int]:
-    """Apply the chosen effort to the caller's budget. Returns (kwargs, planned)."""
+    """Apply the chosen effort to the caller's budget. Returns (kwargs, planned tokens for the answer)."""
     token_budget = max(64, min(int(max_tokens * effort.token_multiplier), model.max_output_tokens))
     kwargs: Dict[str, Any] = {
         "model": registry.wire_name(model),
@@ -409,7 +423,43 @@ def _tuned(
         reasoning = (os.getenv("PRIVATE_LLM_REASONING") or "low").strip().lower()   # blank: low; "default": the server's
         if reasoning in ("low", "medium", "high"):
             kwargs["reasoning_effort"] = reasoning
+    if model.provider == "google":
+        # Google Cloud takes our key only in its own header (_client_for) and refuses a call that carries the
+        # library's as well. The library lets go of its header only when each call says so.
+        from openai._types import Omit
+        kwargs["extra_headers"] = {"Authorization": Omit()}
+        thinking = model.thinking.get(effort.id)
+        if thinking:
+            kwargs["reasoning_effort"] = thinking
+            kwargs["max_tokens"] = token_budget + GEMINI_THINKING_ROOM
+        else:
+            kwargs["timeout"] = min(GEMINI_STALLED_SECONDS, call_timeout_seconds())
     return kwargs, token_budget
+
+
+def _answer(resp) -> Tuple[str, Any]:
+    """The words of an answer, and its choice. Gemini can send a choice with no message in it (it was cut off before
+    any words, or its own filter stopped it), or no choice at all: that is an answer with no words, not an error."""
+    choices = getattr(resp, "choices", None) or []
+    choice = choices[0] if choices else None
+    return (getattr(getattr(choice, "message", None), "content", None) or "").strip(), choice
+
+
+# The app shows an answer's words as they are, so Markdown's marks would show too. Gemini put them in 3 of 4 chat answers,
+# and in none of 41 JSON ones (25 December 2026). The web apps' version: lib/cloudAi.ts, plain.
+_MARKDOWN = [(re.compile(pattern, re.MULTILINE), plain) for pattern, plain in (
+    (r"^[ \t]*#{1,6}[ \t]+", ""),                                             # a heading
+    (r"^([ \t]*)\*[ \t]+", r"\1- "),                                         # a list
+    (r"\[([^\]\n]+)\]\((https?://[^\s)]+)\)", r"\1 (\2)"),                  # a link
+    (r"(?<![\w*])(\*{1,3})(?=[^\s*])([^*\n]*[^\s*])\1(?![\w*])", r"\2"),   # bold and italics, not f**k
+)]
+
+
+def without_markdown(text: str) -> str:
+    for _ in range(2):          # italics inside bold
+        for pattern, plain in _MARKDOWN:
+            text = pattern.sub(plain, text)
+    return text
 
 
 # A plan is many calls in a row, and some agents run side by side. Riipen
@@ -469,11 +519,15 @@ def _record(model: registry.Model, resp, agent: Optional[str] = None) -> None:
     usage = getattr(resp, "usage", None)
     if usage is None:
         return
+    written = int(getattr(usage, "completion_tokens", 0) or 0)
+    if model.provider == "google":
+        # OpenAI counts the thinking in completion_tokens; Google leaves it out, though it charges for it the same.
+        written += int(getattr(getattr(usage, "completion_tokens_details", None), "reasoning_tokens", 0) or 0)
     budget.record(
         _actor.get(),
         model.id,
         int(getattr(usage, "prompt_tokens", 0) or 0),
-        int(getattr(usage, "completion_tokens", 0) or 0),
+        written,
         agent_id=agent,
         verified=_actor_verified.get(),
     )
@@ -514,7 +568,7 @@ async def complete_text(
             **_device_hints(model, agent, think),
         )
         _record(model, resp, agent)
-        return (resp.choices[0].message.content or "").strip()
+        return without_markdown(_answer(resp)[0])
     except Exception as e:
         print(f"   ⚠️  LLM text call failed ({model.id}): {e}")
         return None
@@ -549,11 +603,10 @@ async def complete_chat(
                 **_device_hints(model, agent, think),
             )
             _record(model, resp, agent)
-            choice = resp.choices[0]
-            text = (choice.message.content or "").strip()
+            text, choice = _answer(resp)
             if text:
-                return text
-            if (attempt or model.provider == "device" or getattr(choice.message, "refusal", None)
+                return without_markdown(text)
+            if (attempt or model.provider == "device" or getattr(getattr(choice, "message", None), "refusal", None)
                     or getattr(choice, "finish_reason", None) not in ("length", "stop")):
                 return None
             max_tokens = min(model.max_output_tokens, 2 * planned)
@@ -562,6 +615,57 @@ async def complete_chat(
             print(f"LLM chat unavailable provider={model.provider} reason={type(e).__name__} "
                   f"status={status if isinstance(status, int) else 'unknown'}")
             return None
+    return None
+
+
+async def _json_answer(
+    model: registry.Model,
+    effort: registry.Effort,
+    messages: list,
+    temperature: float,
+    max_tokens: int,
+    agent: Optional[str],
+    hints: Optional[Dict[str, Any]] = None,
+    picture_tokens: int = 0,
+) -> Optional[Dict[str, Any]]:
+    """The JSON a model sends back, or None.
+
+    Gemini's JSON mode can leave a quotation mark inside a sentence as it is, and then the whole answer can't be read:
+    1 in 120 of the safety check's (25 December 2026). Plans and the safety check rest on these answers, so Gemini is
+    asked once more, with more room when the answer was cut off. The others are asked once, as before."""
+    client = await _client_for(model)
+    if client is None:
+        return None
+    for attempt in range(2):
+        tuned, planned = _tuned(model, effort, temperature, max_tokens)
+        await _guard(model, planned + picture_tokens)
+        try:
+            kwargs: Dict[str, Any] = {"messages": messages, **tuned, **(hints or {})}
+            if registry.PROVIDERS[model.provider].supports_json_mode:
+                kwargs["response_format"] = {"type": "json_object"}
+            resp = await client.chat.completions.create(**kwargs)
+            _record(model, resp, agent)
+            content, choice = _answer(resp)
+            # Some models wrap the JSON in ```json fences — strip them.
+            if content.startswith("```"):
+                content = content.strip("`")
+                if content.lower().startswith("json"):
+                    content = content[4:].lstrip()
+            problem = "no words"
+            if content:
+                try:
+                    return json.loads(content)
+                except json.JSONDecodeError as e:
+                    problem = str(e)          # where it broke, never the words
+        except Exception as e:
+            print(f"   ⚠️  LLM JSON call failed ({model.id}): {e}")
+            return None
+        ended = getattr(choice, "finish_reason", None)
+        if attempt or model.provider != "google" or ended not in ("length", "stop"):
+            print(f"   ⚠️  LLM JSON answer couldn't be read ({model.id}): {problem}")
+            return None
+        if ended == "length":
+            max_tokens *= 2
     return None
 
 
@@ -575,52 +679,29 @@ async def complete_json(
 ) -> Optional[Dict[str, Any]]:
     """Return parsed JSON object, or None on failure / no backend.
 
-    Only OpenAI enforces response_format={'type':'json_object'} the way this
-    helper expects. Every other provider — including the local fine-tune —
-    relies on the strengthened "Respond ONLY with valid JSON" suffix, so the
-    fenced-block cleanup below applies to all of them.
+    OpenAI and Gemini enforce response_format={'type':'json_object'} the way this
+    helper expects (registry: supports_json_mode). Every other provider — including
+    the local fine-tune — relies on the strengthened "Respond ONLY with valid JSON"
+    suffix, so the fenced-block cleanup above applies to all of them.
     """
     model, effort = resolve(agent)
     if model is None:
         return None
-    client = await _client_for(model)
-    if client is None:
-        return None
-    tuned, planned = _tuned(model, effort, temperature, max_tokens)
-    await _guard(model, planned)
-    try:
-        kwargs: Dict[str, Any] = {
-            "messages": [
-                {"role": "system", "content": _styled(system) + " Respond ONLY with valid JSON."},
-                {"role": "user", "content": user},
-            ],
-            **tuned,
-            **_device_hints(model, agent, think),
-        }
-        if registry.PROVIDERS[model.provider].supports_json_mode:
-            kwargs["response_format"] = {"type": "json_object"}
-        resp = await client.chat.completions.create(**kwargs)
-        _record(model, resp, agent)
-        content = (resp.choices[0].message.content or "").strip()
-        if not content:
-            return None
-        # Some models wrap the JSON in ```json fences — strip them.
-        if content.startswith("```"):
-            content = content.strip("`")
-            if content.lower().startswith("json"):
-                content = content[4:].lstrip()
-        return json.loads(content)
-    except Exception as e:
-        print(f"   ⚠️  LLM JSON call failed ({model.id}): {e}")
-        return None
+    return await _json_answer(model, effort, [
+        {"role": "system", "content": _styled(system) + " Respond ONLY with valid JSON."},
+        {"role": "user", "content": user},
+    ], temperature, max_tokens, agent, hints=_device_hints(model, agent, think))
+
+
+_READS_PICTURES = ("google", "openai")
 
 
 def reads_images(agent: Optional[str] = None) -> bool:
-    """True when the model that would answer can read a picture: an OpenAI model (all of ours read images). Not the
-    person's own model on their device, nor ours, which read words only; nor another company's, whose picture format
-    differs. The picture is never sent to a different model than the one chosen."""
+    """True when the model that would answer can read a picture: Google's and OpenAI's (all of ours read images). Not
+    the person's own model on their device, nor ours, which read words only; nor another company's, whose picture
+    format differs. The picture is never sent to a different model than the one chosen."""
     model, _effort = resolve(agent)
-    return bool(model is not None and model.provider == "openai")
+    return bool(model is not None and model.provider in _READS_PICTURES)
 
 
 async def complete_json_image(
@@ -635,29 +716,13 @@ async def complete_json_image(
     (api/routes/stream.py). The same guards as every call: resolve() (No-AI mode, the person's choice), the budget,
     the usage record. None when the chosen model can't read pictures (reads_images) or the call fails."""
     model, effort = resolve(agent)
-    if model is None or model.provider != "openai":
+    if model is None or model.provider not in _READS_PICTURES:
         return None
-    client = await _client_for(model)
-    if client is None:
-        return None
-    tuned, planned = _tuned(model, effort, temperature, max_tokens)
     # A picture is read as about a thousand tokens of input: counted, so the budget sees it.
-    await _guard(model, planned + 1100)
-    try:
-        resp = await client.chat.completions.create(
-            messages=[
-                {"role": "system", "content": _styled(system) + " Respond ONLY with valid JSON."},
-                {"role": "user", "content": [
-                    {"type": "text", "text": text},
-                    {"type": "image_url", "image_url": {"url": image_url, "detail": "high"}},
-                ]},
-            ],
-            response_format={"type": "json_object"},
-            **tuned,
-        )
-        _record(model, resp, agent)
-        content = (resp.choices[0].message.content or "").strip()
-        return json.loads(content) if content else None
-    except Exception as e:
-        print(f"   ⚠️  LLM image call failed ({model.id}): {e}")
-        return None
+    return await _json_answer(model, effort, [
+        {"role": "system", "content": _styled(system) + " Respond ONLY with valid JSON."},
+        {"role": "user", "content": [
+            {"type": "text", "text": text},
+            {"type": "image_url", "image_url": {"url": image_url, "detail": "high"}},
+        ]},
+    ], temperature, max_tokens, agent, picture_tokens=1100)

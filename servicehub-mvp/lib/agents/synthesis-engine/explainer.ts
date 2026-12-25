@@ -6,7 +6,7 @@ import { completeText, isLLMEnabled, USER_TEXT_RULE, userList, userText } from '
 
 /**
  * Generates a human-readable top-line synthesis explanation.
- * Uses OpenAI when configured, falls back to rule-based concatenation.
+ * Uses our cloud model when configured, falls back to rule-based concatenation.
  */
 export async function generateExplanation(
   results: RankedResult[],

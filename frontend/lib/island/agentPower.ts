@@ -35,9 +35,9 @@ export interface PowerCatalogue {
 }
 
 export interface AgentPower {
-  /** The model's name: "GPT-4o mini", "llama3.2:3b", "text-embedding-ada-002". */
+  /** The model's name: "Gemini 3.5 Flash-Lite", "llama3.2:3b", "gemini-embedding-001". */
   model: string
-  /** Who makes or runs it: "OpenAI", "Your device". */
+  /** Who makes or runs it: "Google", "Your device". */
   maker: string | null
   kind: ModelKind
   /** One sentence about what the model does for this agent. */
@@ -55,12 +55,13 @@ export interface AgentPower {
 
 /** The server's list as of December 2026 (backend/core/model_registry.py), for when it can't be reached. */
 export const KNOWN_MODELS: Record<string, { label: string; maker: string; about: string }> = {
+  'gemini-flash-lite': { label: 'Gemini 3.5 Flash-Lite', maker: 'Google', about: 'Fast and inexpensive. The default for everything.' },
+  'gemini-flash': { label: 'Gemini 3.8 Flash', maker: 'Google', about: 'Stronger reasoning, slower, at higher cost.' },
   'gpt-4o-mini': { label: 'GPT-4o mini', maker: 'OpenAI', about: 'Fast and inexpensive. The default for onboarding.' },
   'gpt-4o': { label: 'GPT-4o', maker: 'OpenAI', about: 'Stronger general reasoning at higher cost.' },
   'o4-mini': { label: 'o4-mini', maker: 'OpenAI', about: 'Reasoning model; honours thinking effort natively.' },
   'claude-sonnet': { label: 'Claude Sonnet', maker: 'Anthropic', about: 'Strong long-form planning and careful instructions.' },
   'claude-opus': { label: 'Claude Opus', maker: 'Anthropic', about: 'Highest-capability Anthropic model.' },
-  'gemini-flash': { label: 'Gemini Flash', maker: 'Google', about: 'Very fast, good for bulk suggestions.' },
   'llama-groq': { label: 'Llama 3.3 70B', maker: 'Groq', about: 'Open-weight model served at low latency.' },
   private: { label: 'Autinerary’s own model', maker: 'Autinerary', about: 'An open-weight model on a server we run, so people’s words stay with us.' },
   'local-fused': { label: 'Local fine-tune', maker: 'Local fine-tune', about: 'A fine-tune running on our machine.' },
@@ -116,8 +117,11 @@ export function agentPower(agent: AgentKey, { prefs, catalogue, own, noAi }: Pow
         power: 0, powerWord: NO_LEVEL, powerAbout: 'It writes nothing, so there is no thinking effort to set.',
       }
     }
+    // The server uses Google's embedding model whenever Google's models are on, and OpenAI's otherwise.
+    const google = !catalogue || catalogue.models.some((m) => m.available && m.id.startsWith('gemini'))
     return {
-      model: 'text-embedding-ada-002', maker: 'OpenAI', kind: 'embedding', short: 'ada-002 embeddings', tunable: false,
+      model: google ? 'gemini-embedding-001' : 'text-embedding-ada-002', maker: google ? 'Google' : 'OpenAI',
+      kind: 'embedding', short: google ? 'Gemini embeddings' : 'ada-002 embeddings', tunable: false,
       about: 'Turns your goals and norms (as categories, never your words) into numbers, and finds people whose numbers are close. It writes nothing.',
       power: 0, powerWord: NO_LEVEL, powerAbout: 'It writes nothing, so there is no thinking effort to set.',
     }

@@ -14,7 +14,7 @@ import { DEFAULT_HAIR_COLOR, DEFAULT_SKIN_TONE, DEFAULT_CLOTHING } from '@/lib/a
 import { type Appearance } from '@/app/components/AvatarEditor'
 import { ageBandFromDob, isAdult } from '@/lib/age'
 import { playPageTurnSound } from '@/lib/taskSound'
-import { toLlmConfig } from '@/lib/modelPrefs'
+import { cloudModelName, toLlmConfig } from '@/lib/modelPrefs'
 import { cloudFallbackQuestion, loadOwnModel, pingOwnModel, planRoute } from '@/lib/localModel'
 import { makePlanOnDevice, ownModelError } from '@/lib/deviceRun'
 import { createClient } from '@/lib/supabase/client'
@@ -1166,7 +1166,7 @@ function OnboardingSetup() {
             )
           }
         } else if (route.route === 'ask') {
-          if (!window.confirm(cloudFallbackQuestion(route.why, toLlmConfig().model))) {
+          if (!window.confirm(cloudFallbackQuestion(route.why, await cloudModelName(API_URL)))) {
             throw ownModelError(`Your plan wasn’t made, because your own model isn’t ready: ${route.why} Try again when it is, or turn off “Use my own model” in Settings.`)
           }
         }

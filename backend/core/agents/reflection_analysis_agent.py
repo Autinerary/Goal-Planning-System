@@ -110,7 +110,7 @@ class ReflectionAnalysisAgent(BaseAgent):
         }
         
         self.initialized = True
-        mode = "with OpenAI sentiment" if llm.is_enabled() else "with pattern detection"
+        mode = "with AI sentiment" if llm.is_enabled() else "with pattern detection"
         print(f"   ✓ {self.agent_name} initialized {mode}")
     
     async def cleanup(self):

@@ -212,7 +212,7 @@ class PathPlanningAgent(BaseAgent):
         self.barrier_models['visible_minority'] = self.barrier_models['race_visible_minority']
 
         self.initialized = True
-        mode = "with OpenAI" if llm.is_enabled() else "(simulation mode)"
+        mode = "with AI" if llm.is_enabled() else "(simulation mode)"
         print(f"   ✓ {self.agent_name} initialized {mode}")
     
     async def cleanup(self):

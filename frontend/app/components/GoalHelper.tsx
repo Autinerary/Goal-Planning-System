@@ -156,7 +156,7 @@ function GoalHelperInner({
         className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-400"
       />
       <p className="mt-1 text-xs text-slate-700">
-        What you type is sent to OpenAI to make suggestions, and is not saved. You don&apos;t need to include health details.
+        What you type is sent to Google’s Gemini to make suggestions, and is not saved. You don&apos;t need to include health details.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button

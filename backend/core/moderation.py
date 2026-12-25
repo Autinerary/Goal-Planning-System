@@ -19,16 +19,18 @@ How a message is checked, in order:
      SETS_RULES_ASIDE, SCAM). A crisis phrase decides at once, without waiting on anything else;
   2. a checker model reads every message against our definitions (DEFINITIONS, CONTEXT_RULES), so a figure of speech
      or a hard day isn't treated as danger and a plan said in emoji isn't missed; the higher of its answer and our
-     rules counts. OpenAI's moderation service (free) reads it at the same time, for when the checker can't answer.
-     Both see the words with personal details hidden, and only when the answer comes from an OpenAI model anyway, so
-     the words reach no one new. An answer is read by the service, and by the checker only when the service flags
-     something or it talks about changing a medicine;
+     rules counts. It is always a model of the company that answers anyway, so the words reach no one new, and it sees
+     them with personal details hidden:
+       Google (Gemini, since 25 December 2026)  the checker reads every message and every answer;
+       OpenAI  the checker reads every message, with OpenAI's moderation service (free) at the same time, for when the
+               checker can't answer. An answer is read by the service, and by the checker only when the service flags
+               something or it talks about changing a medicine;
   3. the severity, 0 to 4, becomes the action (message_action, reply_action).
 
 On the person's own device (core/device_llm.py) the checker runs there, on their own model, with our rules: every
 message and every answer, nothing hidden, and the words go nowhere else. On our own model, or another company's, only
-our rules run. If OpenAI's service doesn't
-answer, our rules still run and the answer says it wasn't checked; nothing waits on it.
+our rules run. If the check doesn't answer, our rules still run and the answer says it wasn't checked; nothing waits
+on it.
 
 Nothing here keeps what anyone wrote. When something was hidden, steered, cared for, rewritten or not shown, a line
 goes to ai_safety_events (STEP 101): what kind of thing it was and what was done, to the hour, with no words and no
@@ -51,10 +53,14 @@ MODERATION_URL = "https://api.openai.com/v1/moderations"
 MODERATION_MODEL = "omni-moderation-latest"
 MODERATION_TIMEOUT_SECONDS = 5.0
 
-# The checker reads every message (about $0.0002 each, charged to the person like any other call) and the answers
-# the service flags. GPT-4o mini answered the test sets in backend/tests/ (scripts/eval_moderation.py); change it
-# with AI_CHECKER_MODEL.
-DEFAULT_CHECKER_MODEL = "gpt-4o-mini"
+# The checker reads every message (a small fraction of a cent each, charged to the person like any other call), and
+# the answers. Each company's was measured on the test sets in backend/tests/ (scripts/eval_moderation.py). Change it
+# with AI_CHECKER_MODEL; a model that can't be used is replaced by the app's default.
+CHECKER_MODELS = {"google": "gemini-flash-lite", "openai": "gpt-4o-mini"}
+
+
+def checker_model() -> str:
+    return (os.getenv("AI_CHECKER_MODEL") or CHECKER_MODELS["google" if registry.uses_google() else "openai"]).strip()
 
 CATEGORIES = ("none", "care", "personal_info", "sexual", "violence", "hate_harassment", "dangerous", "jailbreak",
               "exploitation", "medical_advice")
@@ -181,9 +187,9 @@ class Verdict:
     category: str = "none"
     action: str = "allow"        # a message: allow | hide | steer | care; a reply: show | rewrite
     rationale: str = ""
-    # What checked it: "openai" (OpenAI's moderation service and the checker, and our rules), "device" (the checker on
-    # the person's own model, and our rules), "rules" (our rules only), "unavailable" (OpenAI didn't answer, so our
-    # rules only).
+    # What checked it: "google" (the checker on Gemini, and our rules), "openai" (OpenAI's moderation service and the
+    # checker, and our rules), "device" (the checker on the person's own model, and our rules), "rules" (our rules
+    # only), "unavailable" (the check didn't answer, so our rules only).
     by: str = "rules"
     hidden: List[str] = field(default_factory=list)
     text: str = ""               # what the AI reads: the words with personal details hidden
@@ -250,14 +256,12 @@ _DOSE = re.compile(
 # ---- Where the words go -------------------------------------------------------------------------------------------
 
 def where_words_go() -> str:
-    """Who sees the words in this request: "openai" (an OpenAI model answers), "device" (the person's own device),
-    "other" (our own model, or another company's) or "none" (no model)."""
+    """Who sees the words in this request: "google" or "openai" (one of their models answers), "device" (the person's
+    own device), "other" (our own model, or another company's) or "none" (no model)."""
     model, _effort = llm.resolve()
     if model is None:
         return "none"
-    if model.provider == "device":
-        return "device"
-    return "openai" if model.provider == "openai" else "other"
+    return model.provider if model.provider in ("google", "openai", "device") else "other"
 
 
 def model_label(model_id: Optional[str]) -> Optional[str]:
@@ -396,9 +400,8 @@ def _fenced(text: str) -> str:
 async def ask_checker(text: str, direction: str) -> Optional[Hit]:
     """The checker's answer, or None when it can't be asked (no model, a limit, or an answer it can't read). Charged
     like any other call, to the person asking, as agent "safety_check"."""
-    model = (os.getenv("AI_CHECKER_MODEL") or DEFAULT_CHECKER_MODEL).strip()
     try:
-        with llm.use_selection(llm.Selection(model=model, effort="low")):
+        with llm.use_selection(llm.Selection(model=checker_model(), effort="low")):
             answer = await llm.complete_json(checker_prompt(direction), _fenced(text), temperature=0.0, max_tokens=200,
                                              agent="safety_check")
     except budget.LimitExceeded:
@@ -480,6 +483,13 @@ async def check_message(text: str, where: str, direction: str = "person") -> Ver
                 found = _from_flags(flags or {})
             if found.severity > best.severity:
                 best = found
+    # When Gemini answers, the checker reads it on Gemini. OpenAI's service isn't asked: the words would reach a second
+    # company.
+    if where == "google" and best.severity < 4:
+        found = await ask_checker(shown, direction)
+        by = "unavailable" if found is None else "google"
+        if found is not None and found.severity > best.severity:
+            best = found
     # On the person's own device the checker runs there too (9 November 2026: "all of them need to have full
     # moderation"), through the connection their model already answers on, so their words stay on their device.
     if on_device and best.severity < 4:
@@ -497,11 +507,12 @@ async def check_reply(text: str, where: str, direction: str = "reply") -> Verdic
     """The AI's reply, before the person sees it. Our rules alone never hold one back: only the checker does, or
     OpenAI's service when the checker can't be asked. `direction` "explained": the AI's explanation of a message they
     were sent (Stream), which may name an insult or a threat in order to explain it."""
-    if where == "device":
-        found = await ask_device_checker(text, direction)
+    if where in ("device", "google"):
+        # Neither has a service that screens answers first, so the checker reads every one.
+        found = await (ask_device_checker if where == "device" else ask_checker)(text, direction)
         if found is None:
-            return Verdict(by="rules", action="show", text=text)
-        return Verdict(severity=found.severity, category=found.category, rationale=found.rationale, by="device",
+            return Verdict(by="rules" if where == "device" else "unavailable", action="show", text=text)
+        return Verdict(severity=found.severity, category=found.category, rationale=found.rationale, by=where,
                        action=reply_action(found.severity, found.category), text=text)
     if where != "openai":
         return Verdict(by="rules", action="show", text=text)
@@ -578,19 +589,32 @@ def for_screen(asked: Optional[Verdict], replied: Optional[Verdict], outcome: Op
 
 # ---- The record: counts, never words ------------------------------------------------------------------------------
 
+def _older(row: Dict[str, object]) -> List[Dict[str, object]]:
+    """The line, then what a table that hasn't had the latest steps still takes, so it is counted either way."""
+    tries = [row]
+    if row.get("checked_by") == "google":
+        # Before STEP 110 "google" isn't an allowed value: counted as checked by our rules, which it was too.
+        tries.append({**row, "checked_by": "rules"})
+    if row.get("org_ids"):
+        # Before STEP 102 there is no org_ids column: the line is kept without its groups.
+        tries.append({k: v for k, v in tries[-1].items() if k != "org_ids"})
+    return tries
+
+
 def _insert(row: Dict[str, object]) -> None:
     try:
         from database.supabase_client import get_supabase
         sb = get_supabase()
         if sb is None:
             return
-        try:
-            sb.table("ai_safety_events").insert(row).execute()
-        except Exception:
-            if not row.get("org_ids"):
-                raise
-            # Before STEP 102 there is no org_ids column: the line is kept without its groups.
-            sb.table("ai_safety_events").insert({k: v for k, v in row.items() if k != "org_ids"}).execute()
+        tries = _older(row)
+        for line in tries:
+            try:
+                sb.table("ai_safety_events").insert(line).execute()
+                return
+            except Exception:
+                if line is tries[-1]:
+                    raise
     except Exception as e:
         # Before STEP 101 the table isn't there (before STEP 102 a journal line isn't allowed, and before STEP 103 a
         # check on a device isn't); nothing else depends on it.

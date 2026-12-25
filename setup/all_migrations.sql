@@ -14864,3 +14864,18 @@ AS $$
 $$;
 
 GRANT EXECUTE ON FUNCTION public.get_common_mistakes(TEXT, INT, INT) TO authenticated, service_role;
+
+-- ============================================================================
+-- STEP 110 — backend/database/migrations/2026_google_safety_checks.sql
+-- The safety check's counts can say the check ran on Google's Gemini (checked_by 'google'). Until it is run, those
+-- lines are counted as 'rules'. Safe to run twice.
+-- ============================================================================
+BEGIN;
+
+ALTER TABLE public.ai_safety_events DROP CONSTRAINT IF EXISTS ai_safety_events_checked_by_check;
+ALTER TABLE public.ai_safety_events ADD CONSTRAINT ai_safety_events_checked_by_check
+  CHECK (checked_by IN ('google', 'openai', 'device', 'rules', 'unavailable'));
+
+COMMIT;
+
+NOTIFY pgrst, 'reload schema';

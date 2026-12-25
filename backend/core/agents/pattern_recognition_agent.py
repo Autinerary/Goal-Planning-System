@@ -17,6 +17,9 @@ import importlib
 import os
 from typing import List, Dict, Any, Optional
 
+import httpx
+
+from core import child_accounts, model_registry as registry
 from core.agents.base_agent import BaseAgent
 from core.condition_taxonomy import match_keys
 from core.embedding_privacy import EMBEDDING_TEXT_VERSION, build_embedding_text
@@ -37,6 +40,15 @@ EMBEDDING_DIM = 1536
 # and _vector_search logs when that happens. Kept under PostgREST's 1000-row
 # response cap.
 CANDIDATE_POOL = 500
+
+
+def vector_version() -> str:
+    """Which text and which model a stored vector was made from (embedding_text_version). Vectors that differ in either
+    can't be compared: a search with Gemini's finds only people whose vector is Gemini's too, because the others score
+    near zero, far below the threshold. The threshold holds for both: made-up profiles score 0.76 to 0.99 with
+    Gemini's (25 December 2026), and 0.84 to 1.00 with ada-002 (docs/research/local-embedding-models.md)."""
+    return (f"{EMBEDDING_TEXT_VERSION}/{registry.GOOGLE_EMBEDDING_MODEL}" if registry.uses_google()
+            else EMBEDDING_TEXT_VERSION)
 
 
 def apply_condition_filter(
@@ -180,8 +192,8 @@ class PatternRecognitionAgent(BaseAgent):
     ) -> Optional[List[float]]:
         """Embed a profile, or return None if that is not possible.
 
-        The text sent to OpenAI comes from build_embedding_text, which uses
-        only normalised conditions, allow-listed goal words, a coarse age band
+        The text sent to Google (or OpenAI) comes from build_embedding_text, which
+        uses only normalised conditions, allow-listed goal words, a coarse age band
         and the motivation option. It used to be the stringified onboarding
         dict, which carried the user's email and id to a third party on every
         call. Raw fields are still stored in our own database unchanged.
@@ -192,7 +204,11 @@ class PatternRecognitionAgent(BaseAgent):
         perfect matches that are not similar at all. None of the 61 stored
         vectors is that placeholder today; this keeps it that way.
         """
-        if not self._openai_client:
+        google = registry.uses_google()
+        if not google and not self._openai_client:
+            return None
+        # Google's terms rule out people under 18 (core/child_accounts.py).
+        if google and child_accounts.current():
             return None
         # While a plan is made on the person's own device (Settings, "Use my own model"), nothing about them goes to
         # an AI company, this summary included: no embedding, so this run neither finds nor joins similar people.
@@ -206,18 +222,35 @@ class PatternRecognitionAgent(BaseAgent):
             return None
         text = build_embedding_text(barriers=barriers, goals=goals, profile=profile)
         try:
-            response = await self._openai_client.embeddings.create(
-                model="text-embedding-ada-002",
-                input=text,
-            )
-            vector = response.data[0].embedding
+            if google:
+                vector = await self._google_vector(text)
+            else:
+                response = await self._openai_client.embeddings.create(
+                    model="text-embedding-ada-002",
+                    input=text,
+                )
+                vector = response.data[0].embedding
         except Exception as e:
-            print(f"[pattern_recognition] embedding failed: {e}")
+            print(f"[pattern_recognition] embedding failed: {type(e).__name__}: {e}")
             return None
         if len(vector) != EMBEDDING_DIM:
             print(f"[pattern_recognition] unexpected embedding size {len(vector)}")
             return None
         return vector
+
+    async def _google_vector(self, text: str) -> List[float]:
+        """The summary as numbers, from Google's embedding model on our Google Cloud project. Raises when it fails."""
+        key, _base = registry.provider_credentials("google")
+        body = {"instances": [{"content": text, "task_type": "SEMANTIC_SIMILARITY"}],
+                "parameters": {"outputDimensionality": EMBEDDING_DIM}}
+        async with httpx.AsyncClient(timeout=30) as client:
+            for attempt in range(2):
+                response = await client.post(registry.google_embedding_url(), json=body, headers={"x-goog-api-key": key})
+                if response.status_code not in (429, 500, 502, 503, 504) or attempt:
+                    break
+                await asyncio.sleep(1)
+        response.raise_for_status()
+        return response.json()["predictions"][0]["embeddings"]["values"]
 
     async def _vector_search(
         self,
@@ -361,10 +394,10 @@ class PatternRecognitionAgent(BaseAgent):
                 'goals': [str(g) for g in goals],
                 'success_rate': float(success_rate),
                 'journey': journey or f"Goals: {', '.join(goals)}",
-                # Which text the vector was built from. Vectors from different
-                # text versions are not comparable; this is how the backfill
+                # Which text and model the vector was built from. Vectors from
+                # different versions are not comparable; this is how the backfill
                 # and the experiments tell them apart.
-                'embedding_text_version': EMBEDDING_TEXT_VERSION,
+                'embedding_text_version': vector_version(),
             }
             motivation = user_profile.get('motivationType')
             if motivation:

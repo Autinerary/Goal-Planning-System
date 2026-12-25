@@ -22,6 +22,7 @@ import SkyBackdrop from './components/SkyBackdrop'
 import CookieConsent from './components/CookieConsent'
 import SiteFooter from './components/SiteFooter'
 import TermsNotice from './components/TermsNotice'
+import AiChangeNotice from './components/AiChangeNotice'
 import Paywall from './components/Paywall'
 import PageFooter from './components/PageFooter'
 import UserWay from './components/UserWay'
@@ -142,6 +143,7 @@ export default function RootLayout({
             <AppWideTranslator />
             <Navigation />
             <TermsNotice />
+            <AiChangeNotice />
             <Paywall />
             <ViewTabs />
             <MovementTracker />

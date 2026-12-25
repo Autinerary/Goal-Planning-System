@@ -11,10 +11,10 @@ import { CHECKER_POLICY } from './checkerPolicy'
 
 /** What the server's check did for one answer (backend core/moderation.py, for_screen). */
 export type Safety = {
-  /** "openai": our checker and OpenAI's moderation service, and our rules; "device": the checker on the person's own
-   *  model, on their device, and our rules; "rules": our rules only; "unavailable": OpenAI didn't answer, so our rules
-   *  only. */
-  by: 'openai' | 'device' | 'rules' | 'unavailable'
+  /** "google": our checker on Gemini, and our rules; "openai": our checker and OpenAI's moderation service, and our
+   *  rules; "device": the checker on the person's own model, on their device, and our rules; "rules": our rules only;
+   *  "unavailable": the company's model didn't answer, so our rules only. */
+  by: 'google' | 'openai' | 'device' | 'rules' | 'unavailable'
   /** Someone may be at risk: show the crisis lines. */
   care?: boolean
   /** Kinds of personal details hidden from the AI: email, phone, id_number, address, password. */
@@ -23,10 +23,12 @@ export type Safety = {
   dropped?: boolean
 }
 
+const CHECKED_BY: readonly Safety['by'][] = ['google', 'openai', 'device', 'rules', 'unavailable']
+
 export function readSafety(raw: unknown): Safety | null {
   if (!raw || typeof raw !== 'object') return null
   const s = raw as Record<string, unknown>
-  const by = s.by === 'openai' || s.by === 'device' || s.by === 'rules' || s.by === 'unavailable' ? s.by : null
+  const by = CHECKED_BY.find((b) => b === s.by)
   if (!by) return null
   return {
     by,
@@ -121,7 +123,7 @@ export function aboutAnswer(source: AnswerSource, safety: Safety | null, style: 
       : 'It was checked for safety before you saw it, on your own device, by your own model: your words didn’t go anywhere else. A model on a phone or laptop catches a little less than our check in the cloud.')
   } else if (source.onDevice) {
     lines.push('It ran on your own device, and only our own rules checked it there: your words didn’t go anywhere else. If a message sounds like you may be in danger, the crisis lines are still shown.')
-  } else if (safety?.by === 'openai') {
+  } else if (safety?.by === 'google' || safety?.by === 'openai') {
     lines.push('It was checked for safety before you saw it.')
   } else if (safety?.by === 'rules') {
     lines.push(style === 'chat' ? 'Only Hurtle’s safety rules checked this reply.' : 'Only our own rules checked it, because your words went to your own model and nowhere else.')
@@ -150,7 +152,7 @@ export type SafetyEvent = {
   hidden: string[] | null
 }
 
-/** What the check did, in the team's words, in the order shown. "unchecked": OpenAI's service didn't answer. */
+/** What the check did, in the team's words, in the order shown. "unchecked": the checking model didn't answer. */
 export const ACTION_WORDS: [string, string][] = [
   ['care', 'Answered with care, crisis lines shown'],
   ['steer', 'Answered with a note to the AI (something risky asked)'],

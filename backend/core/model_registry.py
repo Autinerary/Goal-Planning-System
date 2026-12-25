@@ -33,7 +33,7 @@ class Provider:
     api_key_env: str
     # None means "the SDK default" (OpenAI itself).
     base_url: Optional[str] = None
-    # Only OpenAI enforces response_format={'type':'json_object'} the way our
+    # OpenAI and Gemini enforce response_format={'type':'json_object'} the way our
     # JSON helper expects. Everything else relies on the prompt suffix.
     supports_json_mode: bool = False
 
@@ -51,11 +51,16 @@ PROVIDERS: Dict[str, Provider] = {
         api_key_env="ANTHROPIC_API_KEY",
         base_url="https://api.anthropic.com/v1",
     ),
+    # Gemini, through our own Google Cloud project (25 December 2026), not the separate Gemini API: there, Google
+    # doesn't train on what is sent, and it is processed in the United States only (docs/gemini.md). Where it is
+    # called is google_base_url(). While its key is set, Google's models answer in place of OpenAI's
+    # (is_model_available); take the key away and OpenAI's are back.
     "google": Provider(
         id="google",
         label="Google",
-        api_key_env="GEMINI_API_KEY",
-        base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+        api_key_env="GOOGLE_VERTEX_API_KEY",
+        base_url=None,
+        supports_json_mode=True,
     ),
     "groq": Provider(
         id="groq",
@@ -112,6 +117,9 @@ class Model:
     # Models that accept OpenAI's `reasoning_effort` parameter directly.
     native_reasoning: bool = False
     max_output_tokens: int = 4096
+    # How much a Gemini model is asked to think at each of our effort levels. A level that isn't here isn't sent:
+    # Flash-Lite then answers without thinking, in a few seconds.
+    thinking: Dict[str, str] = field(default_factory=dict)
 
 
 MODELS: Dict[str, Model] = {
@@ -154,11 +162,21 @@ MODELS: Dict[str, Model] = {
             description="Highest-capability Anthropic model.",
         ),
         Model(
-            id="gemini-flash",
-            label="Gemini Flash",
+            id="gemini-flash-lite",
+            label="Gemini 3.5 Flash-Lite",
             provider="google",
-            model_name="gemini-2.0-flash",
-            description="Very fast, good for bulk suggestions.",
+            model_name="google/gemini-3.5-flash-lite",
+            description="Fast and inexpensive. The default for everything.",
+            thinking={"high": "medium"},
+        ),
+        Model(
+            id="gemini-flash",
+            label="Gemini 3.8 Flash",
+            provider="google",
+            model_name="google/gemini-3.8-flash",
+            description="Stronger reasoning, slower, at higher cost.",
+            # It can't be asked not to think ("minimal" is refused), and left to itself it thinks at length.
+            thinking={"low": "low", "medium": "low", "high": "medium"},
         ),
         Model(
             id="llama-groq",
@@ -258,6 +276,39 @@ AGENT_LABELS: Dict[str, str] = {
 }
 
 
+# Where Google Cloud answers: its "us" address keeps the processing in the United States; "global" may use any country.
+_GOOGLE_HOSTS = {"global": "aiplatform.googleapis.com", "us": "aiplatform.us.rep.googleapis.com",
+                 "eu": "aiplatform.eu.rep.googleapis.com"}
+
+
+def _google_place(location: str) -> str:
+    project = os.getenv("GOOGLE_VERTEX_PROJECT", "").strip() or "autinerary-ai"
+    host = _GOOGLE_HOSTS.get(location, f"{location}-aiplatform.googleapis.com")
+    return f"https://{host}/v1/projects/{project}/locations/{location}"
+
+
+def google_base_url() -> str:
+    """Our Google Cloud project's address for Gemini, in the OpenAI format. Only the key has to be set; the project
+    and the place have defaults. GOOGLE_VERTEX_BASE_URL replaces the whole address (the tests' stand-in server)."""
+    return (os.getenv("GOOGLE_VERTEX_BASE_URL", "").strip().rstrip("/")
+            or _google_place(os.getenv("GOOGLE_VERTEX_LOCATION", "").strip().lower() or "us") + "/endpoints/openapi")
+
+
+# Google's model for the numbers a profile summary becomes (Pattern Recognition). It isn't on the "us" address, so a
+# region in the United States answers.
+GOOGLE_EMBEDDING_MODEL = "gemini-embedding-001"
+
+
+def google_embedding_url() -> str:
+    region = os.getenv("GOOGLE_VERTEX_EMBEDDING_REGION", "").strip().lower() or "us-central1"
+    return f"{_google_place(region)}/publishers/google/models/{GOOGLE_EMBEDDING_MODEL}:predict"
+
+
+def uses_google() -> bool:
+    """Whether Google's models answer for the app (its key is set), in place of OpenAI's."""
+    return bool(os.getenv(PROVIDERS["google"].api_key_env, "").strip())
+
+
 def provider_credentials(provider_id: str) -> tuple[Optional[str], Optional[str]]:
     """Return (api_key, base_url) for a provider, or (None, None) if unset."""
     provider = PROVIDERS.get(provider_id)
@@ -275,6 +326,16 @@ def provider_credentials(provider_id: str) -> tuple[Optional[str], Optional[str]
             return (None, None)
         # The local server needs no auth, but the OpenAI SDK rejects an empty key.
         return ("local-no-auth", base)
+
+    if provider.id == "google":
+        key = os.getenv(provider.api_key_env, "").strip()
+        return (key, google_base_url()) if key else (None, None)
+
+    if provider.id == "openai" and uses_google():
+        # One of the two at a time, so words go to the company the Privacy Policy names. Someone who had chosen an
+        # OpenAI model gets the default instead. OPENAI_API_KEY can stay set: a few checks still use it on their own
+        # (docs/gemini.md).
+        return (None, None)
 
     key = os.getenv(provider.api_key_env, "")
     if not key:
@@ -321,7 +382,7 @@ def default_model_id() -> Optional[str]:
     if configured and configured in MODELS and is_model_available(configured):
         return configured
 
-    for candidate in ("gpt-4o-mini", "gpt-4o", "claude-sonnet", "gemini-flash"):
+    for candidate in ("gemini-flash-lite", "gpt-4o-mini", "gpt-4o", "claude-sonnet"):
         if is_model_available(candidate):
             return candidate
 

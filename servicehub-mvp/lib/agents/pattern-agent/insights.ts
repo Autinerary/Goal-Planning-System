@@ -6,7 +6,7 @@ import { completeText, isLLMEnabled } from '@/lib/llm'
 /**
  * Generate human-readable insights from discovered patterns
  * Agent explains its discoveries in natural language.
- * Uses OpenAI when configured, falls back to rule-based phrasing.
+ * Uses our cloud model when configured, falls back to rule-based phrasing.
  */
 export async function generateInsight(pattern: DiscoveredPattern): Promise<string> {
   const ruleBased = await ruleBasedInsight(pattern)

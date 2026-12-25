@@ -31,7 +31,8 @@ export async function assistantResult(app: 'Hurtle' | 'ResourceHub', upstream: R
     return fail('upstream', upstream.status >= 500 ? upstream.status : 502)
   }
   const data = await upstream.json().catch(() => null)
-  if (data?.noAi) return json({ noAi: true, reply: 'No-AI mode is on. Chat is off.' })
+  if (data?.noAi) return json({ noAi: true, childAccount: data.childAccount === true,
+    reply: data.childAccount ? 'AI chat isn’t available on accounts for people under 18.' : 'No-AI mode is on. Chat is off.' })
   if (data?.configured === false) return fail('configuration')
   // Also recognise the old backend during a rolling deploy.
   const reply = typeof data?.reply === 'string' ? data.reply.trim() : ''

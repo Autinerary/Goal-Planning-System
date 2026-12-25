@@ -1,29 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
-import { noAiFor, noAiRefusal } from '@/lib/noAiServer'
+import { childWithoutAi, noAiFor, noAiRefusal } from '@/lib/noAiServer'
+import { askCloudForJson, cloudAiReady } from '@/lib/cloudAi'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 90
 
 /**
  * POST /api/calendar/extract-photo — Odosa: "Extract info from pic /
  * Confirm via bullet points & allow you to edit".
  *
- * Sends the photo to a real vision-capable model and asks for structured
- * JSON back. Nothing is added to the calendar here — this only returns a
- * list of candidates for the user to review, edit, or discard client-side,
- * per the "confirm & readjust" requirement.
- *
- * Model chain, same reasoning as the ideal-self portrait route: a hardcoded
- * single model name is how that broke when OpenAI retired dall-e-3. Verified
- * against the live models endpoint on this account — gpt-4o-mini is real,
- * vision-capable, and inexpensive for a single-image extraction call.
+ * Sends the photo to our cloud model (lib/cloudAi.ts), which can read
+ * pictures, and asks for structured JSON back. Nothing is added to the
+ * calendar here — this only returns a list of candidates for the user to
+ * review, edit, or discard client-side, per the "confirm & readjust"
+ * requirement.
  */
-const VISION_MODELS = [
-  process.env.OPENAI_VISION_MODEL,
-  'gpt-4o-mini',
-  'gpt-4o',
-].filter(Boolean) as string[]
-
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 export async function POST(req: NextRequest) {
@@ -32,13 +24,10 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Sign-in required' }, { status: 401 })
   // No-AI mode (lib/noAi.ts): this route only exists to send what they gave us to a model.
   if (await noAiFor(supabase, user.id)) return noAiRefusal()
+  if (childWithoutAi(user)) return noAiRefusal('child')
 
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: 'Photo import is not configured. Set OPENAI_API_KEY.', code: 'no_api_key' },
-      { status: 503 }
-    )
+  if (!cloudAiReady()) {
+    return NextResponse.json({ error: 'Photo import isn’t set up yet.', code: 'no_api_key' }, { status: 503 })
   }
 
   let body: any
@@ -66,74 +55,38 @@ export async function POST(req: NextRequest) {
     `Respond with ONLY a JSON array, no prose, shaped like: ` +
     `[{"name":"Dentist","date":"2026-09-12","weekday":"Saturday","time":"14:00","confidence":"high"}]`
 
-  let lastError: { status: number; text: string } | null = null
-
-  for (const model of VISION_MODELS) {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: prompt },
-              { type: 'image_url', image_url: { url: imageDataUrl } },
-            ],
-          },
-        ],
-        max_tokens: 1200,
-      }),
-    })
-
-    if (res.ok) {
-      const json = await res.json()
-      const raw = String(json?.choices?.[0]?.message?.content || '[]')
-      // Models sometimes wrap JSON in a ```json fence despite instructions.
-      const cleaned = raw.replace(/^```(?:json)?\s*|\s*```$/g, '').trim()
-
-      let items: any[] = []
-      try {
-        const parsed = JSON.parse(cleaned)
-        if (Array.isArray(parsed)) items = parsed
-      } catch (e) {
-        console.error('[calendar/extract-photo] could not parse model output:', cleaned.slice(0, 300))
-        return NextResponse.json({ error: 'Could not read a schedule from that image.', code: 'unparseable' }, { status: 502 })
-      }
-
-      const events = items
-        .filter((it) => it && typeof it.name === 'string' && it.name.trim())
-        .slice(0, 20)
-        .map((it, i) => {
-          let weekday = typeof it.weekday === 'string' && WEEKDAYS.includes(it.weekday) ? it.weekday : null
-          if (!weekday && typeof it.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.date)) {
-            const d = new Date(it.date + 'T00:00:00')
-            if (!isNaN(d.getTime())) weekday = WEEKDAYS[d.getDay()]
-          }
-          return {
-            id: `photo_${Date.now()}_${i}`,
-            name: String(it.name).slice(0, 120),
-            date: typeof it.date === 'string' ? it.date : null,
-            weekday,
-            time: typeof it.time === 'string' && /^\d{2}:\d{2}$/.test(it.time) ? it.time : null,
-            confidence: it.confidence === 'high' ? 'high' : 'low',
-          }
-        })
-
-      return NextResponse.json({ events, model })
-    }
-
-    const text = await res.text()
-    lastError = { status: res.status, text }
-    if (!/does not exist|not found|unknown model/i.test(text)) break
+  let items: any
+  try {
+    items = await askCloudForJson([{
+      role: 'user',
+      content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: imageDataUrl } }],
+    }], 'list', { maxTokens: 1200, timeoutMs: 20_000, openaiModel: process.env.OPENAI_VISION_MODEL })
+  } catch (e) {
+    console.error('[calendar/extract-photo]', (e as Error).message)
+    return NextResponse.json({ error: 'Couldn’t read that photo just now. Please try again in a minute.', code: 'vision_error' }, { status: 502 })
+  }
+  if (!Array.isArray(items)) {
+    return NextResponse.json({ error: 'Could not read a schedule from that image.', code: 'unparseable' }, { status: 502 })
   }
 
-  console.error('[calendar/extract-photo] OpenAI error:', lastError?.status, lastError?.text?.slice(0, 300))
-  let reason = ''
-  try { reason = String(JSON.parse(lastError?.text || '{}')?.error?.message || '').slice(0, 200) } catch {}
-  return NextResponse.json(
-    { error: reason ? `Photo import failed: ${reason}` : 'Photo import failed.', code: 'vision_error' },
-    { status: 502 }
-  )
+  const events = items
+    .filter((it) => it && typeof it.name === 'string' && it.name.trim())
+    .slice(0, 20)
+    .map((it, i) => {
+      let weekday = typeof it.weekday === 'string' && WEEKDAYS.includes(it.weekday) ? it.weekday : null
+      if (!weekday && typeof it.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.date)) {
+        const d = new Date(it.date + 'T00:00:00')
+        if (!isNaN(d.getTime())) weekday = WEEKDAYS[d.getDay()]
+      }
+      return {
+        id: `photo_${Date.now()}_${i}`,
+        name: String(it.name).slice(0, 120),
+        date: typeof it.date === 'string' ? it.date : null,
+        weekday,
+        time: typeof it.time === 'string' && /^\d{2}:\d{2}$/.test(it.time) ? it.time : null,
+        confidence: it.confidence === 'high' ? 'high' : 'low',
+      }
+    })
+
+  return NextResponse.json({ events })
 }

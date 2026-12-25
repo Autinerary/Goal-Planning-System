@@ -1,6 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { childsAccount } from '@/lib/childAccount'
+import { usesGoogle } from '@/lib/cloudAi'
 import { noAiOn } from '@/lib/noAi'
 
 /**
@@ -57,6 +59,19 @@ export async function viewerNoAi(): Promise<boolean> {
     return false
   }
   return noAiFor(userId)
+}
+
+/** Whether this is a child's account while Google's model is the one that answers: then nothing it writes goes to it. */
+export const childWithoutAi = (user: Parameters<typeof childsAccount>[0]): boolean => usesGoogle() && childsAccount(user)
+
+/** The same for the person this request is from, read from the sign-in cookie as viewerNoAi does. */
+export async function viewerIsChild(): Promise<boolean> {
+  try {
+    const { data } = await createClient().auth.getSession()
+    return childWithoutAi(data.session?.user)
+  } catch {
+    return false
+  }
 }
 
 /**

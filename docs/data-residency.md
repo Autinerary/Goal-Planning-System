@@ -2,6 +2,10 @@
 
 **Status:** report only. Nothing was changed. Checked 2026-09-30.
 
+**Update, 25 December 2026:** Google's Gemini now does what the OpenAI rows below describe, apart from portraits. It is
+processed in the United States as well, so the answer is the same. The summary used for matching no longer holds anyone's
+email, id or own words. See [gemini.md](gemini.md).
+
 ## Short answer
 
 **Real user data is not in Canada.** The Supabase database is in **AWS `us-east-2`

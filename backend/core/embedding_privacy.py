@@ -1,7 +1,8 @@
 """What leaves the system when a profile is embedded.
 
-Pattern Recognition sends text to OpenAI's embedding API for every indexed
-user and every search. That text used to be
+Pattern Recognition sends text to an embedding API (Google's; OpenAI's when
+Google's key isn't set) for every indexed user and every search. That text
+used to be
 
     f"barriers: {barriers}. goals: {goals}. profile: {profile}"
 

@@ -22,7 +22,7 @@ const deps = (over = {}) => {
     token: async () => 'tok',
     run: async (job, request, settings, token) => { log.runs.push({ job, request, token, runtime: settings.runtime }); return { from: 'device' } },
     confirm: (q) => { log.asked.push(q); return false },
-    cloudModel: () => 'gpt-4o-mini',
+    cloudModel: async () => 'Gemini 3.5 Flash-Lite (Google)',
     ...over,
   }
   return { d, log }
@@ -45,7 +45,7 @@ assert.equal(log.cloud, 0)
 const refused = await withOwnModel('reflection', {}, cloud(log), { ask: true }, d).catch((e) => e)
 assert.equal(log.asked.length, 1)
 assert.match(log.asked[0], /Your own model isn't ready: Ollama isn’t running/)
-assert.match(log.asked[0], /Do this with gpt-4o-mini instead\? That model runs in the cloud, so what it needs to read goes to that AI company\./)
+assert.match(log.asked[0], /Do this with Gemini 3\.5 Flash-Lite \(Google\) instead\? That model runs in the cloud, so what it needs to read goes to that AI company\./)
 assert.equal(log.cloud, 0)
 assert.equal(refused.ownModel, true)
 assert.match(refused.message, /^Not done, because your own model isn’t ready: Ollama isn’t running/)

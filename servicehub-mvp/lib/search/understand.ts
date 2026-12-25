@@ -15,8 +15,8 @@
  *   other words        quiet            (puts matching listings first)
  *
  * First by the words themselves (this file, always), then, when the search is
- * a sentence and the person pressed Enter, by OpenAI with the same lists to
- * choose from (lib/llm.ts), so it cannot invent a kind of place, a norm or a
+ * a sentence and the person pressed Enter, by our cloud model with the same
+ * lists to choose from (lib/llm.ts), so it cannot invent a kind of place, a norm or a
  * town. Nothing typed is kept.
  */
 

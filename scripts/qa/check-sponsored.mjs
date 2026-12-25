@@ -15,9 +15,12 @@ const body = (s) =>
 // ResourceHub's tags (lib/filters/tags.ts), which the app uses to label a
 // milestone's tools, and its norms and filter lists (lib/norms/taxonomy.ts,
 // lib/filters/taxonomy.ts), which the Path Market's filters use. "Safe and
-// private" (lib/familyPrivacy.ts) says the same thing to parents in both.
+// private" (lib/familyPrivacy.ts) says the same thing to parents in both. And
+// so are the way to a cloud model and whose accounts it isn't for
+// (lib/cloudAi.ts, lib/childAccount.ts), and when the company behind it changed
+// (lib/aiChange.ts).
 let failed = false
-for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts', 'familyPrivacy.ts', 'assistantResult.ts']) {
+for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts', 'familyPrivacy.ts', 'assistantResult.ts', 'cloudAi.ts', 'childAccount.ts', 'aiChange.ts']) {
   const a = body(read(`servicehub-mvp/lib/${file}`))
   const b = body(read(`frontend/lib/${file}`))
   if (a !== b) {

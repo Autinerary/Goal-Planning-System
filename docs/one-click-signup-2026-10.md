@@ -258,7 +258,8 @@ switched off. To switch off, remove those and redeploy.
 | `NEXT_PUBLIC_SIGNUP_EXTENSION_URL` | the app's Vercel project | its store page, once published: Microsoft Edge Add-ons (free; offered to Edge only) or the Chrome Web Store (offered to Chrome and Edge). Unset: nobody is sent to get it |
 | `RESEND_API_KEY` | the app's Vercel project (already set) | sends requests by email |
 | `APPLY_FROM_EMAIL` | the app's Vercel project (optional) | the From of a request; otherwise `REMINDER_FROM_EMAIL` |
-| `OPENAI_API_KEY`, `OPENAI_FORM_MODEL` | the app's Vercel project | reading a website form's words (default `gpt-4o-mini`) |
+| `GOOGLE_VERTEX_API_KEY` | the app's Vercel project | reading a website form's words, with Gemini ([gemini.md](gemini.md)) |
+| `OPENAI_API_KEY` | the app's Vercel project | finding a listing's missing website or email. Also reads a form's words when Google's key isn't set (`OPENAI_FORM_MODEL`, default `gpt-4o-mini`) |
 
 - **Website forms need the server robot** (`SIGNUP_ROBOT=on`). Without it,
   only listings with an email address get Send my request.

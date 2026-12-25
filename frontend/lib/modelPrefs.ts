@@ -128,6 +128,21 @@ export async function fetchCatalogue(apiBase: string): Promise<Catalogue | null>
   }
 }
 
+/**
+ * The cloud model that would answer now, with its company: "Gemini 3.5 Flash-Lite (Google)". For the question asked
+ * before someone's words go to the cloud. As the server decides (backend core/llm.py, resolve): their choice when it
+ * has that model, else its default. Undefined when the server doesn't say within five seconds.
+ */
+export async function cloudModelName(apiBase: string): Promise<string | undefined> {
+  const list = await Promise.race([
+    fetchCatalogue(apiBase),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
+  ])
+  const has = (id?: string | null) => list?.models.find((m) => m.available && m.id === id)
+  const model = has(loadModelPrefs().model) ?? has(list?.default_model)
+  return model && `${model.label} (${model.provider_label})`
+}
+
 export async function fetchUsage(apiBase: string, accessToken?: string): Promise<Usage | null> {
   try {
     // Without no-store the browser can serve a cached response, so the panel

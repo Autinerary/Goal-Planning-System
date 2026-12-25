@@ -313,8 +313,9 @@ export default function HelpPage() {
               Autinerary suggests is medical or clinical advice.
             </p>
             <p>
-              AI gets only what it needs, such as your goals and any norms you chose to share. We don’t sell your information,
-              show ads, or use it to train AI. <Link href="/privacy" className={linkClass}>Read Privacy</Link>
+              Our AI is Google’s Gemini. It gets only what it needs, such as your goals and any norms you chose to share. We don’t
+              sell your information, show ads, or use it to train AI, and neither does Google with what it is sent. AI answers are
+              off on accounts for people under 18. <Link href="/privacy" className={linkClass}>Read Privacy</Link>
             </p>
             {/* Stream (app/stream; docs/stream-2026-12.md): from the Humber FAST team's prototype. */}
             <h3 id="stream" className="scroll-mt-20 pt-2 text-lg font-bold text-slate-900">Stream: make sense of a message</h3>
@@ -329,7 +330,7 @@ export default function HelpPage() {
             <p>
               Stream is AI, so it can be wrong. What you paste goes to the AI model you chose (or your own model, if you use one),
               with phone numbers and email addresses hidden, and goes through the safety check like the assistant. A screenshot
-              is sent as it is, and needs an OpenAI model to read it. Nothing is kept: not the words, the picture or the answer.
+              is sent as it is, and only our cloud models can read one. Nothing is kept: not the words, the picture or the answer.
               Stream began as a prototype by the Humber FAST team.
             </p>
             {/* No-AI mode (lib/noAi.ts): the switch that turns all of the above off. */}
@@ -359,9 +360,9 @@ export default function HelpPage() {
               <li>If an answer doesn’t pass the check, for example one telling you to change a medicine’s dose, it is written again. If that one doesn’t pass either, you’re told, instead of seeing it.</li>
             </ul>
             <p>
-              Our own rules run first, on our server. Then, when the answer comes from an OpenAI model, a second AI reads your
-              message against rules written for the people who use Autinerary, so a figure of speech or a hard day isn’t taken
-              as danger, and OpenAI’s moderation service reads it too; both see it with your personal details already hidden.
+              Our own rules run first, on our server. Then, when the answer comes from Gemini, Gemini reads your message and the
+              answer a second time, against rules written for the people who use Autinerary, so a figure of speech or a hard day
+              isn’t taken as danger. It sees them with your personal details already hidden.
               When the AI runs on your own device, the check runs there too: our rules, then your own model reading every message
               and every answer (Llama 3.2 3B, if Ollama has it), and nothing leaves your device. The label under each answer says
               which. Before you train your own model, each item is checked on your device, and anything about someone at risk, or

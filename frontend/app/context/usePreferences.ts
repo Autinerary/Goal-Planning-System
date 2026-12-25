@@ -161,7 +161,7 @@ export function usePreferences(readFor?: string, owner = readFor) {
         const progress = weeklyProgress(server)
         if (owner && progress && ticks === taskRevision) { setSnapshot({ owner, account, progress }); hasWeekly = true }
         if (empty || (server.noAi !== undefined && typeof server.noAi !== 'boolean')) return
-        chatAllowed = !server.noAi
+        chatAllowed = !server.noAi && !json.childAccount
         if (cancelled || pendingWrites > 0 || preferenceRevision !== revision || loadPreferences().updatedAt !== localVersion) return
         const local = loadPreferences()
         // Prefer server as the source of truth for layout/view (last saved wins),

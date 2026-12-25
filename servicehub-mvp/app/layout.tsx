@@ -14,6 +14,7 @@ import ViewSync from '@/components/layout/ViewSync'
 import UserWay from '@/components/layout/UserWay'
 import InfoModeProvider from '@/components/layout/InfoModeProvider'
 import AssistantWidget from '@/components/layout/AssistantWidget'
+import AiChangeNotice from '@/components/layout/AiChangeNotice'
 
 const bodyFont = Atkinson_Hyperlegible({
   subsets: ['latin'],
@@ -68,6 +69,7 @@ export default function RootLayout({
           <Suspense fallback={null}><ProfileSync /></Suspense>
           <VisitTracker />
           <ViewSync />
+          <AiChangeNotice />
           {children}
           <InfoModeProvider />
           <AssistantWidget />

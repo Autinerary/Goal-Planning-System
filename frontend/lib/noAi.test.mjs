@@ -63,9 +63,10 @@ assert.equal(localVoice([voices[0]], 'en'), null, 'no voice on this device: noth
 }
 
 // ── Every way to a model from this app's servers ──
-// Files under app/ and lib/ that name a model service. Each is listed with the guard that stands in front of it:
-// in the file itself, or in the only route that calls it.
-const SENDS = /api\.openai\.com|\/v1\/chat\/completions|\/v1\/responses|\/v1\/images|\/v1\/moderations|\/v1\/embeddings|generativelanguage|api\.anthropic\.com/
+// Files under app/ and lib/ that name a model service, or ask through the one that does (lib/cloudAi.ts). Each is
+// listed with the guard that stands in front of it: in the file itself, or in the only route that calls it.
+const SENDS = /api\.openai\.com|\/v1\/chat\/completions|\/v1\/responses|\/v1\/images|\/v1\/moderations|\/v1\/embeddings|generativelanguage|aiplatform|api\.anthropic\.com|\baskCloud(?:ForJson)?\(/
+const CLIENT = 'lib/cloudAi.ts'
 const GUARDS = {
   'app/api/help/chat/route.ts': { guard: 'await noAiHere()' },
   'app/api/bulk-import/parse/route.ts': { guard: 'await noAiFor(supabase, user.id)' },
@@ -81,9 +82,9 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =
   return /\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name) ? [full] : []
 })
 const sources = [...walk(path.join(root, 'app')), ...walk(path.join(root, 'lib'))]
-const found = sources.filter((f) => SENDS.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f))
+const found = sources.filter((f) => SENDS.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f)).filter((f) => f !== CLIENT)
 // Pages and notes that only name the service in words (the privacy page, a comment) don't send anything.
-const TALKS_ABOUT_IT = found.filter((f) => !/fetch\(|new OpenAI|\.create\(/.test(fs.readFileSync(path.join(root, f), 'utf8')))
+const TALKS_ABOUT_IT = found.filter((f) => !/fetch\(|new OpenAI|\.create\(|askCloud/.test(fs.readFileSync(path.join(root, f), 'utf8')))
 const sending = found.filter((f) => !TALKS_ABOUT_IT.includes(f))
 assert.deepEqual(sending.filter((f) => !(f in GUARDS)), [], 'a new file sends words to a model: guard it, then list it in lib/noAi.test.mjs')
 for (const [file, g] of Object.entries(GUARDS)) {
@@ -91,7 +92,7 @@ for (const [file, g] of Object.entries(GUARDS)) {
   assert.ok(guarded.includes(g.guard), `${g.caller || file} lost its No-AI guard`)
   if (!g.caller) {
     // The guard comes before the request to the model.
-    const send = guarded.search(/fetch\(\s*['"`]https:\/\/api\.openai\.com|fetch\(`\$\{/)
+    const send = guarded.search(/fetch\(\s*['"`]https:\/\/api\.openai\.com|askCloud(?:ForJson)?\(/)
     assert.ok(send > 0 && guarded.indexOf(g.guard) < send, `${file}: the guard comes before the request`)
   } else {
     if (g.before) assert.ok(guarded.indexOf(g.guard) < guarded.indexOf(g.before), `${g.caller}: the guard comes before ${g.before}`)
@@ -100,6 +101,27 @@ for (const [file, g] of Object.entries(GUARDS)) {
     const users = sources.filter((f) => new RegExp(`\\b${name}\\b`).test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f)).filter((f) => f !== file)
     assert.deepEqual(users, [g.caller], `only ${g.caller} uses ${name}`)
   }
+}
+// Google's model isn't for people under 18 (lib/childAccount.ts): wherever Gemini may answer, a child's account is
+// refused before the request, in the same place as No-AI mode. Sign me up isn't open to them at all.
+{
+  const refused = {
+    'app/api/help/chat/route.ts': "off === 'child'",
+    'app/api/bulk-import/parse/route.ts': "if (childWithoutAi(user)) return noAiRefusal('child')",
+    'app/api/calendar/extract-photo/route.ts': "if (childWithoutAi(user)) return noAiRefusal('child')",
+    'lib/formMapper.ts': null,
+  }
+  const asks = found.filter((f) => /\baskCloud(?:ForJson)?\(/.test(fs.readFileSync(path.join(root, f), 'utf8'))).sort()
+  assert.deepEqual(asks, Object.keys(refused).sort(), 'a new file asks our cloud model: refuse a child’s account first, then list it here')
+  for (const [file, words] of Object.entries(refused)) {
+    if (!words) continue
+    const source = fs.readFileSync(path.join(root, file), 'utf8')
+    assert.ok(source.indexOf(words) > 0 && source.indexOf(words) < source.search(/\baskCloud(?:ForJson)?\(/), `${file}: a child’s account is refused first`)
+  }
+  assert.ok(read('./signups.ts').includes('managed'), 'Sign me up asks whether a guardian manages the account')
+  assert.ok(read('./noAiServer.ts').includes("return childWithoutAi(user) ? 'child' : false"))
+  assert.ok(read('../app/api/me/preferences/route.ts').includes('childWithoutAi(user) && { childAccount: true }'), 'the browser is told, so chat is off there')
+  assert.ok(read('../app/context/usePreferences.ts').includes('chatAllowed = !server.noAi && !json.childAccount'))
 }
 // The assistant goes through the backend, which refuses too; the app's own route stops first.
 {

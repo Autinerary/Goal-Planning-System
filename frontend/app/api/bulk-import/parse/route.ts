@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
-import { noAiFor, noAiRefusal } from '@/lib/noAiServer'
+import { childWithoutAi, noAiFor, noAiRefusal } from '@/lib/noAiServer'
+import { askCloudForJson, cloudAiReady } from '@/lib/cloudAi'
 
 export const dynamic = 'force-dynamic'
+// A long list takes the model a while to write out.
+export const maxDuration = 120
 
 /**
  * POST /api/bulk-import/parse — freeform text in, structured items out.
@@ -20,12 +23,6 @@ export const dynamic = 'force-dynamic'
  * invisible forever.
  */
 
-const MODELS = [
-  process.env.OPENAI_PARSE_MODEL,
-  'gpt-4o-mini',
-  'gpt-4o',
-].filter(Boolean) as string[]
-
 // Matches CategorySelect in ServiceHub — a resource must land in a category
 // the rest of the app can actually filter on.
 const RESOURCE_CATEGORIES = [
@@ -36,19 +33,19 @@ const RESOURCE_CATEGORIES = [
 // Matches the path planner's dimension keys.
 const DIMENSIONS = ['education', 'workplace', 'relationships', 'health', 'barrier'] as const
 
+const LINES_AT_ONCE = 25
+const MOST_PARTS = 8
+
 export async function POST(req: NextRequest) {
   const supabase = createServerSupabase()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Sign-in required' }, { status: 401 })
   // No-AI mode (lib/noAi.ts): this route only exists to send what they gave us to a model.
   if (await noAiFor(supabase, user.id)) return noAiRefusal()
+  if (childWithoutAi(user)) return noAiRefusal('child')
 
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: 'Bulk import is not configured. Set OPENAI_API_KEY.', code: 'no_api_key' },
-      { status: 503 }
-    )
+  if (!cloudAiReady()) {
+    return NextResponse.json({ error: 'Reading a list isn’t set up yet.', code: 'no_api_key' }, { status: 503 })
   }
 
   let body: any
@@ -77,7 +74,7 @@ export async function POST(req: NextRequest) {
   const categories = (catRows || []).map((c: any) => ({ key: String(c.key), title: String(c.title) }))
   const categoryKeys = new Set(categories.map((c) => c.key))
 
-  const prompt =
+  const promptFor = (list: string) =>
     `Read this list and pull out every distinct MILESTONE (a step someone takes) ` +
     `and RESOURCE (a service, place, app, book, person or organisation).\n\n` +
     `For each item return:\n` +
@@ -88,91 +85,75 @@ export async function POST(req: NextRequest) {
     `  dimension: milestones only, one of [${DIMENSIONS.join(', ')}]\n` +
     `  resourceCategory: resources only, one of [${RESOURCE_CATEGORIES.join(', ')}]\n` +
     `  confidence: "high" if it is clearly stated, "low" if you inferred it\n\n` +
-    `Rules: do not invent items that are not in the text. Do not invent details ` +
+    `Rules: return an item for every line that has one; never merge or leave out lines ` +
+    `because they look alike. Do not invent items that are not in the text. Do not invent details ` +
     `the text does not contain — leave description null rather than embellishing. ` +
     `Use ONLY the category values listed above.\n\n` +
-    `Respond with ONLY a JSON array.\n\nLIST:\n${text}`
+    `Respond with ONLY a JSON array.\n\nLIST:\n${list}`
 
-  let lastError: { status: number; text: string } | null = null
+  // A long list is read in parts, side by side. Asked for 140 lines at once, the model gave back 20 of them, or ran
+  // out of room (25 December 2026).
+  const lines = text.split('\n').filter((l) => l.trim())
+  const atOnce = Math.max(LINES_AT_ONCE, Math.ceil(lines.length / MOST_PARTS))
+  const parts: string[] = []
+  for (let i = 0; i < lines.length; i += atOnce) parts.push(lines.slice(i, i + atOnce).join('\n'))
 
-  for (const model of MODELS) {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: 4000,
-      }),
-    })
-
-    if (res.ok) {
-      const json = await res.json()
-      const raw = String(json?.choices?.[0]?.message?.content || '[]')
-      const cleaned = raw.replace(/^```(?:json)?\s*|\s*```$/g, '').trim()
-
-      let parsed: any[]
-      try {
-        const p = JSON.parse(cleaned)
-        parsed = Array.isArray(p) ? p : []
-      } catch {
-        console.error('[bulk-import/parse] unparseable model output:', cleaned.slice(0, 300))
-        return NextResponse.json(
-          { error: 'Could not read a list from that text.', code: 'unparseable' },
-          { status: 502 }
-        )
-      }
-
-      const items = parsed
-        .filter((it) => it && typeof it.name === 'string' && it.name.trim())
-        .slice(0, 200)
-        .map((it, i) => {
-          const kind = it.kind === 'resource' ? 'resource' : 'milestone'
-          // Re-validate every classification. Anything the model invented
-          // falls back to a safe default the user can then correct, rather
-          // than being written as-is.
-          const categoryKey =
-            typeof it.categoryKey === 'string' && categoryKeys.has(it.categoryKey)
-              ? it.categoryKey
-              : null
-          return {
-            id: `bulk_${Date.now()}_${i}`,
-            kind,
-            name: String(it.name).trim().slice(0, 200),
-            description:
-              typeof it.description === 'string' && it.description.trim()
-                ? it.description.trim().slice(0, 500)
-                : null,
-            categoryKey,
-            dimension:
-              kind === 'milestone' && DIMENSIONS.includes(it.dimension)
-                ? it.dimension
-                : kind === 'milestone'
-                ? 'education'
-                : null,
-            resourceCategory:
-              kind === 'resource' && RESOURCE_CATEGORIES.includes(it.resourceCategory)
-                ? it.resourceCategory
-                : kind === 'resource'
-                ? 'other'
-                : null,
-            confidence: it.confidence === 'high' ? 'high' : 'low',
-          }
-        })
-
-      return NextResponse.json({ items, categories, model })
-    }
-
-    const t = await res.text()
-    lastError = { status: res.status, text: t }
-    if (!/does not exist|not found|unknown model/i.test(t)) break
+  let read: any[]
+  try {
+    read = await Promise.all(parts.map((part) => askCloudForJson([{ role: 'user', content: promptFor(part) }], 'list',
+      { maxTokens: 4000, timeoutMs: 25_000, openaiModel: process.env.OPENAI_PARSE_MODEL })))
+  } catch (e) {
+    console.error('[bulk-import/parse]', (e as Error).message)
+    return NextResponse.json({ error: 'Couldn’t read that list just now. Please try again in a minute.' }, { status: 502 })
+  }
+  // A part that couldn't be read would be missing without a word, so say it instead.
+  if (!read.every(Array.isArray)) {
+    return NextResponse.json({ error: 'Could not read a list from that text.', code: 'unparseable' }, { status: 502 })
   }
 
-  console.error('[bulk-import/parse] OpenAI error:', lastError?.status, lastError?.text?.slice(0, 300))
-  let reason = ''
-  try { reason = String(JSON.parse(lastError?.text || '{}')?.error?.message || '').slice(0, 200) } catch {}
-  return NextResponse.json(
-    { error: reason ? `Couldn't read that list: ${reason}` : "Couldn't read that list." },
-    { status: 502 }
-  )
+  // The same place can be in two parts.
+  const seen = new Set<string>()
+  const items = read
+    .flat()
+    .filter((it) => it && typeof it.name === 'string' && it.name.trim())
+    .filter((it) => {
+      const same = `${it.kind} ${it.name.trim().toLowerCase()}`
+      return !seen.has(same) && seen.add(same)
+    })
+    .slice(0, 200)
+    .map((it, i) => {
+      const kind = it.kind === 'resource' ? 'resource' : 'milestone'
+      // Re-validate every classification. Anything the model invented
+      // falls back to a safe default the user can then correct, rather
+      // than being written as-is.
+      const categoryKey =
+        typeof it.categoryKey === 'string' && categoryKeys.has(it.categoryKey)
+          ? it.categoryKey
+          : null
+      return {
+        id: `bulk_${Date.now()}_${i}`,
+        kind,
+        name: String(it.name).trim().slice(0, 200),
+        description:
+          typeof it.description === 'string' && it.description.trim()
+            ? it.description.trim().slice(0, 500)
+            : null,
+        categoryKey,
+        dimension:
+          kind === 'milestone' && DIMENSIONS.includes(it.dimension)
+            ? it.dimension
+            : kind === 'milestone'
+            ? 'education'
+            : null,
+        resourceCategory:
+          kind === 'resource' && RESOURCE_CATEGORIES.includes(it.resourceCategory)
+            ? it.resourceCategory
+            : kind === 'resource'
+            ? 'other'
+            : null,
+        confidence: it.confidence === 'high' ? 'high' : 'low',
+      }
+    })
+
+  return NextResponse.json({ items, categories })
 }

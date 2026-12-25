@@ -1,6 +1,6 @@
 // Run from servicehub-mvp/: node --experimental-strip-types lib/noAi.test.mjs
 // No-AI mode in ResourceHub (lib/noAi.ts, lib/noAiServer.ts): the switch, and that every place in this code that
-// reaches a model is one of the three listed here, each with its guard in front. A new one fails until it is too.
+// reaches a model is one of those listed here, each with its guard in front. A new one fails until it is too.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -18,7 +18,8 @@ assert.ok(fs.readFileSync(path.join(root, '../backend/core/no_ai.py'), 'utf8').i
 assert.equal(new NoAiError().noAi, true)
 
 // ── Every way to a model ──
-const SENDS = /chat\.completions\.create|api\.openai\.com|@xenova\/transformers|new OpenAI\(|\/v1\/moderations|\/v1\/embeddings|api\.anthropic\.com|generativelanguage/
+// lib/cloudAi.ts is the way to a cloud model; the files that ask through it count as reaching one.
+const SENDS = /chat\.completions\.create|api\.openai\.com|@xenova\/transformers|new OpenAI\(|\/v1\/moderations|\/v1\/embeddings|api\.anthropic\.com|generativelanguage|aiplatform|\baskCloud(?:ForJson)?\(/
 const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []).flatMap((e) => {
   const full = path.join(dir, e.name)
   if (e.isDirectory()) return ['node_modules', '.next'].includes(e.name) ? [] : walk(full)
@@ -26,19 +27,22 @@ const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes:
 })
 const sources = ['app', 'lib', 'components', 'hooks'].flatMap((d) => walk(path.join(root, d)))
 const sending = sources.filter((f) => SENDS.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f)).sort()
-assert.deepEqual(sending, ['lib/community/moderation.ts', 'lib/embeddings/generator.ts', 'lib/llm.ts'],
+assert.deepEqual(sending, ['lib/cloudAi.ts', 'lib/community/moderation.ts', 'lib/embeddings/generator.ts', 'lib/llm.ts'],
   'a new file reaches a model: put the guard in front (lib/noAiServer.ts), then list it in lib/noAi.test.mjs')
 
-// lib/llm.ts: both completions ask first.
+// lib/llm.ts: both completions go through one function, which asks first about No-AI mode, and about a child's
+// account (Google's model isn't for people under 18: lib/childAccount.ts).
 {
   const llm = read('lib/llm.ts')
-  const guard = 'if (await viewerNoAi()) return null'
-  assert.equal(llm.split(guard).length - 1, 2, 'both completeText and completeJSON ask')
-  assert.equal(llm.split('client.chat.completions.create').length - 1, 2)
-  for (const name of ['export async function completeText', 'export async function completeJSON']) {
-    const body = llm.slice(llm.indexOf(name))
-    assert.ok(body.indexOf(guard) > 0 && body.indexOf(guard) < body.indexOf('client.chat.completions.create'), `${name}: the guard comes before the request`)
+  const ask = llm.slice(llm.indexOf('async function ask'), llm.indexOf('export const completeText'))
+  const send = ask.indexOf('await send(')
+  for (const guard of ['if (await viewerNoAi()) return null', 'if (await viewerIsChild()) return null']) {
+    assert.ok(ask.indexOf(guard) > 0 && ask.indexOf(guard) < send, `${guard}, before the request`)
   }
+  assert.equal(llm.match(/\baskCloud(?:ForJson)?\(/g).length, 2)
+  assert.equal(llm.match(/\(await ask\(/g).length, 2, 'both completeText and completeJSON ask')
+  // The assistant isn't shown to either. (The backend refuses both, with the crisis lines when they are needed.)
+  assert.ok(read('app/api/assistant/chat/route.ts').includes('noAi: childWithoutAi(user) || await noAiFor(user.id)'))
 }
 // The model on our own server: one function runs it, and it asks first. Everything else goes through that function.
 {

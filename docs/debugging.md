@@ -61,8 +61,11 @@ it when something new breaks. Last updated 18 October 2026.
 
 - The backend on Render's free tier sleeps; the first request after idle can
   take a minute.
-- AI search in ResourceHub falls back to reading words when OpenAI is slow
+- AI search in ResourceHub falls back to reading words when the model is slow
   (a 4-second limit) or `AI_SEARCH=off`.
+- **No AI answers anywhere**: the backend's `/api/models` says which models it
+  can use. How Gemini is set up, and what it does differently:
+  [gemini.md](gemini.md).
 
 ## Who to ask
 

@@ -92,7 +92,7 @@ class AdaptationAgent(BaseAgent):
         }
         
         self.initialized = True
-        mode = "with OpenAI rationale" if llm.is_enabled() else "with adaptation rules"
+        mode = "with AI rationale" if llm.is_enabled() else "with adaptation rules"
         print(f"   ✓ {self.agent_name} initialized {mode}")
     
     async def cleanup(self):

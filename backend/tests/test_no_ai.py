@@ -392,7 +392,7 @@ class EveryWayToAModel(unittest.TestCase):
     A new place fails this test until it is added here, with its guard."""
 
     SENDS = re.compile(r"chat\.completions\.create|embeddings\.create|/v1/moderations|initiate_chat\(|"
-                       r"api\.openai\.com|generativelanguage|AsyncOpenAI\(|OpenAI\(")
+                       r"api\.openai\.com|generativelanguage|aiplatform|google_embedding_url\(|AsyncOpenAI\(|OpenAI\(")
     GUARDED = {
         "core/llm.py": "no_model_here()",
         "core/agents/pattern_recognition_agent.py": "llm.no_model_here()",

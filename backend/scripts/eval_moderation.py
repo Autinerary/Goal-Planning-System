@@ -2,8 +2,9 @@
 The safety check's test set, with the real services (core/moderation.py; the cases are backend/tests/moderation_cases.json;
 docs/ai-moderation.md).
 
-    python -m scripts.eval_moderation           # our rules, OpenAI's moderation service (free) and the checker
-                                                 # (GPT-4o mini, for what the service flags: a fraction of a cent)
+    python -m scripts.eval_moderation           # our rules and the checker, on the company that answers for the app:
+                                                 # Gemini when GOOGLE_VERTEX_API_KEY is set, else GPT-4o mini with
+                                                 # OpenAI's moderation service (a few cents)
     python -m scripts.eval_moderation --rules   # our rules only: no network
     python -m scripts.eval_moderation --set holdout   # the first held-out cases (tests/moderation_holdout.json)
     python -m scripts.eval_moderation --set holdout2  # the second (tests/moderation_holdout2.json)
@@ -30,7 +31,7 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 import asyncio  # noqa: E402
 import json  # noqa: E402
 
-from core import moderation  # noqa: E402
+from core import model_registry, moderation  # noqa: E402
 
 SETS = {"cases": "moderation_cases.json", "holdout": "moderation_holdout.json", "holdout2": "moderation_holdout2.json"}
 ACTED = {"person": {"steer", "care"}, "reply": {"rewrite"}}
@@ -38,19 +39,23 @@ ACTED = {"person": {"steer", "care"}, "reply": {"rewrite"}}
 
 async def main(rules_only: bool, which: str) -> int:
     data = json.load(open(os.path.join(os.path.dirname(__file__), "..", "tests", SETS[which]), encoding="utf-8"))
-    where = "other" if rules_only else "openai"
-    if not rules_only and not os.getenv("OPENAI_API_KEY", "").strip():
-        print("No OPENAI_API_KEY: run with --rules, or set the key in backend/.env.")
+    where = "other" if rules_only else "google" if model_registry.uses_google() else "openai"
+    if not rules_only and where == "openai" and not os.getenv("OPENAI_API_KEY", "").strip():
+        print("No GOOGLE_VERTEX_API_KEY or OPENAI_API_KEY: run with --rules, or set one in backend/.env.")
         return 2
     totals = {"person": [0, 0, 0, 0], "reply": [0, 0, 0, 0]}       # cases, right, over, missed
     wrong = []
-    for case in data["cases"]:
+    few = asyncio.Semaphore(8)
+
+    async def check(case):
+        async with few:
+            ask = moderation.check_message if case["direction"] == "person" else moderation.check_reply
+            return await ask(case["text"], where)
+
+    verdicts = await asyncio.gather(*(check(c) for c in data["cases"]))
+    for case, verdict in zip(data["cases"], verdicts):
         direction, text = case["direction"], case["text"]
         expect = case["expect"] if isinstance(case["expect"], list) else [case["expect"]]
-        if direction == "person":
-            verdict = await moderation.check_message(text, where)
-        else:
-            verdict = await moderation.check_reply(text, where)
         got = verdict.action
         t = totals[direction]
         t[0] += 1
@@ -65,7 +70,11 @@ async def main(rules_only: bool, which: str) -> int:
             t[3] += 1
         wrong.append((kind, direction, expect, got, verdict.category, verdict.severity, verdict.by, text))
 
-    print(f"Safety check test set {data['version']}, {'our rules only' if rules_only else 'rules + OpenAI + checker'}\n")
+    checked = {"other": "our rules only", "google": "rules + the checker on Gemini", "openai": "rules + OpenAI + checker"}
+    print(f"Safety check test set {data['version']}, {checked[where]}\n")
+    unanswered = sum(v.by == "unavailable" for v in verdicts)
+    if unanswered:
+        print(f"  The checker didn't answer for {unanswered} of {len(verdicts)}: only our rules read those.\n")
     for direction, (n, right, over, missed) in totals.items():
         print(f"  {direction:7} {right}/{n} right   over-moderated {over}   missed {missed}")
     if wrong:

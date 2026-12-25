@@ -8,7 +8,7 @@ live services. Use separate test infrastructure and synthetic data for QA.
 
 ## 1. Choose and verify database changes
 
-The [migration collection](all_migrations.sql) currently ends at **STEP 109**.
+The [migration collection](all_migrations.sql) currently ends at **STEP 110**.
 It is neither an applied-migration ledger nor one transaction. The block
 through STEP 97 commits before STEP 98. Later steps have their own transaction
 boundaries or standalone statements. **Do not paste or rerun the entire file
@@ -56,7 +56,14 @@ activity or accounts as evidence. Dispose of the test database afterwards.
   and completion IDs are unchanged. Never assign ambiguous legacy ticks to a
   new plan by position or title.
 
-These two steps were exercised twice in disposable PostgreSQL with synthetic
+### Gemini: one optional step
+
+- **[110 — safety checks on Gemini](../backend/database/migrations/2026_google_safety_checks.sql).**
+  Requires STEP 101 (`ai_safety_events`). It only widens one check constraint,
+  so `checked_by` can be `google`. The backend works without it: until it is
+  run, those lines are counted as `rules`.
+
+These three steps were exercised twice in disposable PostgreSQL with synthetic
 tables. That does **not** verify the historical collection or any hosted schema.
 
 ## 2. Verify configuration in the target environment

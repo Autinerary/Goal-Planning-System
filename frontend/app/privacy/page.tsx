@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 // Where privacy questions and requests go (lib/contact.ts).
 const CONTACT = CONTACT_EMAIL
-const UPDATED = '17 December 2026'
+const UPDATED = '25 December 2026'
 
 // Sponsored listings (STEP 83; lib/sponsored.ts): what this page says changes when the team turns them on.
 const SPONSORED = process.env.NEXT_PUBLIC_SPONSORED === 'on'
@@ -24,19 +24,19 @@ const PROVIDERS: { name: string; does: string; gets: string }[] = [
   { name: 'Vercel', does: 'Hosts the Autinerary and ResourceHub websites', gets: 'Your requests to the websites' },
   { name: 'Render', does: 'Runs our planning service', gets: 'What is needed to create and adapt your plan' },
   {
-    name: 'OpenAI',
-    does: 'Writes plans and suggestions',
-    gets: `The parts of your profile needed for that, such as your goals, norms you have shared and your preferences; what you type into the goal helper during setup, if you use it; what you ask the assistant, with a summary of your path, and your About me if you choose to share it; what you ask the help chat on the Help page (not saved by Autinerary); a sentence you type into ResourceHub’s search and send with Enter, to work out what you are looking for; a photo or a list you choose to import into your calendar or plan, to read the dates, tasks or steps in it for you to check; what you post in Tidbits (posts, comments and answers), to flag anything a moderator should read${SIGNUP ? '; the words on a local service’s contact form (never anything about you), when Sign me up sends your request through it and a box needs working out; the name and place of a listing with no email or website, to look on the web for its own (never anything about you)' : ''}. OpenAI’s terms for this kind of use say it does not train its models on this data`,
+    name: 'Google Cloud (Gemini, our AI)',
+    does: 'Writes plans and suggestions, and answers questions, in the United States',
+    gets: `The parts of your profile needed for that, such as your goals, norms you have shared and your preferences; a journal entry you save, for the short reading of it; what you type into the goal helper during setup, if you use it; what you ask the assistant, with a summary of your path, and your About me if you choose to share it; what you ask the help chat on the Help page (not saved by Autinerary); a sentence you type into ResourceHub’s search and send with Enter, to work out what you are looking for; a photo or a list you choose to import into your calendar or plan, to read the dates, tasks or steps in it for you to check${SIGNUP ? '; the words on a local service’s contact form (never anything about you), when Sign me up sends your request through it and a box needs working out' : ''}. Nothing from the account of someone under 18. Google’s terms for this kind of use say it does not train its models on this data. It doesn’t keep it, with one exception: text its automatic checks flag as possible misuse can be kept for up to 90 days, and read by authorized Google staff, to decide whether it is`,
   },
   {
-    name: 'OpenAI (checking shared agents)',
-    does: 'Checks an agent you share with other people for harmful instructions, after our own checks for personal details pass',
-    gets: 'The agent’s name, purpose and instructions, never who made it',
-  },
-  {
-    name: 'OpenAI (the safety check)',
-    does: 'Checks what you write to the assistant, or to an agent on our cloud model, and the answer, before you see it, and a journal entry for signs of danger; only when an OpenAI model reads it anyway',
+    name: 'Google Cloud (the safety check)',
+    does: 'Checks what you write to the assistant, or to an agent on our cloud model, and the answer, before you see it, and a journal entry for signs of danger; only when Gemini reads it anyway',
     gets: 'Your message and the answer, or the entry, with phone numbers, email addresses, ID numbers, passwords and your own address already hidden. Not saved by Autinerary',
+  },
+  {
+    name: 'OpenAI',
+    does: `Checks for harmful content in an agent you share with other people, after our own checks for personal details pass, and in what you post in Tidbits${SIGNUP ? '. Looks on the web for the website or email of a listing that has none' : ''}`,
+    gets: `The agent’s name, purpose and instructions, never who made it; your Tidbits posts, comments and answers, to flag anything a moderator should read${SIGNUP ? '; a listing’s name and place (never anything about you)' : ''}. OpenAI’s terms for this kind of use say it does not train its models on this data`,
   },
   { name: 'Resend', does: 'Sends our emails', gets: 'Your email address and the email itself' },
   {
@@ -161,7 +161,7 @@ export default function PrivacyPage() {
             <List>
               <li>Who you are here for, what you are looking for, and your goals, dreams and challenges.</li>
               <li>
-                If you use the goal helper during setup: what you type is sent to OpenAI to suggest goals, and is not saved.
+                If you use the goal helper during setup: what you type is sent to Google’s Gemini to suggest goals, and is not saved.
                 We only count that the helper was used.
               </li>
               <li>
@@ -189,7 +189,7 @@ export default function PrivacyPage() {
               <li>If you fill it in, a more detailed profile about things like diagnoses, therapies, sensory needs and accommodations.</li>
               <li>
                 If you write it, your About me: what you are good at, what helps, what is hard, and what you want people to know.
-                Only you can see it. It goes to the assistant (and so to OpenAI) only if you turn on “Share with the assistant”.
+                Only you can see it. It goes to the assistant (and so to Google’s Gemini) only if you turn on “Share with the assistant”.
               </li>
               <li>If you write them, your Dream Self’s goals.</li>
             </List>
@@ -221,8 +221,8 @@ export default function PrivacyPage() {
               </li>
               <li>When you accepted the Terms and Conditions, and which version.</li>
               <li>
-                If you search in a sentence and press Enter, the sentence is sent to OpenAI to pick the kind of place, the town
-                and who it is for. It is not saved, and nothing else about you is sent with it.
+                If you search in a sentence and press Enter, the sentence is sent to Google’s Gemini to pick the kind of place,
+                the town and who it is for. It is not saved, and nothing else about you is sent with it.
               </li>
             </List>
           </Sub>
@@ -252,8 +252,8 @@ export default function PrivacyPage() {
                   it. You get a copy of an emailed request.
                 </li>
                 <li>
-                  If a box on their form can’t be placed from its words, those words (never anything about you) go to OpenAI to work out
-                  what it asks. If it asks something only you can answer, or wants to check you’re not a robot, nothing is sent: we tell
+                  If a box on their form can’t be placed from its words, those words (never anything about you) go to Google’s Gemini to
+                  work out what it asks. If it asks something only you can answer, or wants to check you’re not a robot, nothing is sent: we tell
                   you, and you can finish on their page. With the Autinerary extension, their form opens in your browser with everything
                   else filled in, for you to finish and send; the extension notes whether it went, and nothing else about the page.
                 </li>
@@ -413,7 +413,7 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong>Use my own model.</strong> Which model, and where it runs, are kept in your browser. When it is on, the
-                AI work goes to the model on your device instead of OpenAI. Our server still puts together what the model is
+                AI work goes to the model on your device instead of Google. Our server still puts together what the model is
                 asked, and saves your plan, as it always does.
               </li>
               <li>
@@ -426,7 +426,7 @@ export default function PrivacyPage() {
               <li>
                 <strong>My agents.</strong> The agents you build, and what the six built-in agents will do for you, are kept in
                 your browser, not in your account. When an agent runs in the cloud, what you ask it, and the parts of your plan
-                and profile you let it see, go through our server to OpenAI, and are not saved; your About me is never sent to
+                and profile you let it see, go through our server to Google’s Gemini, and are not saved; your About me is never sent to
                 an agent. On your own model, they go to your device.
               </li>
               <li>
@@ -440,9 +440,9 @@ export default function PrivacyPage() {
                 <strong>The safety check</strong> (on the assistant, agents and Stream;{' '}
                 <Link href="/help#ai-safety" className="font-medium text-indigo-800 underline underline-offset-2">how it works</Link>). Before the AI reads what you write,
                 phone numbers, email addresses, ID numbers, passwords and your own address are hidden from it. When the answer
-                comes from OpenAI, your message is also read by a second OpenAI model, to tell real danger from a figure of
-                speech, and by OpenAI’s moderation service, which reads the answer too; neither is saved by us. A journal entry
-                is read the same way for signs of danger, when an OpenAI model reads it anyway. When the AI runs on your own
+                comes from Gemini, your message is also read by Gemini a second time, to tell real danger from a figure of
+                speech, and so is the answer; neither is saved by us. A journal entry is read the same way for signs of danger,
+                when Gemini reads it anyway. When the AI runs on your own
                 device, the whole check runs there, on your own model, and nothing leaves your device. When you build a training
                 set, each item is checked on your device, never by a company. When you share a model you tuned, it first takes a
                 safety test on your computer, and only its result (how many answers passed) goes with it. We keep a count of what the check found and what
@@ -458,7 +458,7 @@ export default function PrivacyPage() {
                 your crisis card. Leave at any time; deleting your account leaves every group.
               </li>
               <li>
-                <strong>Tell Autinerary what you need.</strong> What you type goes to OpenAI (or your own model) to set up your
+                <strong>Tell Autinerary what you need.</strong> What you type goes to Google’s Gemini (or your own model) to set up your
                 agents, and is not saved by us.
               </li>
               <li>
@@ -589,8 +589,8 @@ export default function PrivacyPage() {
 
         <Section id="where" title="Where it is stored">
           <p>
-            Our database is in the United States (Ohio). Some of the companies above may process information in other
-            countries. Information kept outside Canada can be accessed by courts and authorities there, under their laws.
+            Our database is in the United States (Ohio), and Google’s AI works on what it is sent in the United States. Some
+            of the other companies above may process information in other countries. Information kept outside Canada can be accessed by courts and authorities there, under their laws.
           </p>
         </Section>
 
@@ -642,6 +642,12 @@ export default function PrivacyPage() {
             You must be 18 or older to make your own account. A parent or legal guardian can add someone under 18 from their
             own Family page, and manages that account. If we learn that someone under 18 made an account themselves, we will
             close it.
+          </p>
+          <p>
+            Google’s terms don’t allow its AI for people under 18, so AI answers are off on these accounts, and nothing from
+            them is sent to it: the plan comes from our templates, the journal is saved without an AI reading, and the assistant is
+            off. The crisis lines still show when they are needed. A parent who plans for a child on their own account can
+            use AI.
           </p>
         </Section>
 

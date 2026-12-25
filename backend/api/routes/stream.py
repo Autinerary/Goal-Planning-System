@@ -43,7 +43,7 @@ NO_ANSWER = "Stream couldn't read that just now. Please try again in a minute."
 LEFT_OUT = ("Stream's answer didn't pass the safety check, so it's left out. Try a different part of the message, or "
             "ask someone you trust about it.")
 NO_PICTURES = ("The AI model you chose reads words only, so it can't read a screenshot. Copy the messages and paste "
-               "them as text instead, or choose an OpenAI model in Settings.")
+               "them as text instead, or choose the default model in Settings.")
 # The crisis lines, without a model: not when none is set up, not at a limit.
 CARE = {"by": "rules", "care": True, "hidden": [], "rewritten": False, "dropped": False}
 
@@ -76,11 +76,13 @@ def _in_danger(text: str) -> bool:
 
 
 def _off(in_danger: bool) -> Dict[str, Any]:
-    """No model answers: No-AI mode for this account, or none set up."""
-    from core import no_ai
+    """No model answers: No-AI mode for this account, a child's account (core/child_accounts.py), or none set up."""
+    from core import child_accounts, no_ai
     safety = dict(CARE) if in_danger else None
     if no_ai.blocked():
         return {"configured": False, "noAi": True, "message": no_ai.REFUSED, "safety": safety}
+    if child_accounts.current():
+        return {"configured": False, "noAi": True, "message": child_accounts.UNAVAILABLE, "safety": safety}
     return {"configured": False, "message": NOT_SET_UP, "safety": safety}
 
 

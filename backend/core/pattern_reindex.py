@@ -99,8 +99,12 @@ async def reindex_user(sb, orchestrator, user_id: str) -> bool:
     """
     # No-AI mode (core/no_ai.py): nothing about them is embedded, and the vector they had is taken out, so they are
     # no longer matched with similar people either. Turning the mode off lets the next plan or rating add them back.
-    from core import no_ai
+    from core import child_accounts, model_registry, no_ai
     if await asyncio.to_thread(no_ai.read, user_id, sb):
+        await asyncio.to_thread(forget, sb, user_id)
+        return False
+    # The same for a child's account while Google makes the vectors (core/child_accounts.py).
+    if model_registry.uses_google() and await asyncio.to_thread(child_accounts.read, user_id, sb):
         await asyncio.to_thread(forget, sb, user_id)
         return False
     state = await asyncio.to_thread(current_profile, sb, user_id)

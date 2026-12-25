@@ -94,7 +94,8 @@ def main() -> int:
     print(f"stored embedding rows      : {len(rows)}")
     if has_version:
         print(f"by embedding_text_version  : {dict(Counter(r.get('embedding_text_version') for r in rows))}")
-        stale = [r for r in rows if r.get("embedding_text_version") != EMBEDDING_TEXT_VERSION]
+        # A version that only adds a model's name ("anon-v1/gemini-embedding-001") was built from this same text.
+        stale = [r for r in rows if not str(r.get("embedding_text_version") or "").startswith(EMBEDDING_TEXT_VERSION)]
     else:
         print("embedding_text_version     : column missing -- STEP 42 not applied yet")
         stale = rows

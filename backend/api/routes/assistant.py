@@ -117,10 +117,13 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
     if not llm.is_enabled():
         if in_danger:
             return care_only
-        # No-AI mode (core/no_ai.py): say that, not that the server isn't set up.
-        from core import no_ai
+        # No-AI mode (core/no_ai.py), or a child's account (core/child_accounts.py): say that, not that the server
+        # isn't set up.
+        from core import child_accounts, no_ai
         if no_ai.blocked():
             return {"configured": False, "noAi": True, "reply": no_ai.REFUSED}
+        if child_accounts.current():
+            return {"configured": False, "noAi": True, "childAccount": True, "reply": child_accounts.UNAVAILABLE}
         log.error("assistant_unavailable reason=unconfigured")
         raise HTTPException(status_code=503, detail="Chat isn't available right now.")
 

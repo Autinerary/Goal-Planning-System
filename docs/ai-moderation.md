@@ -2,7 +2,7 @@
 
 How Autinerary checks what people write to AI, and what AI writes back. For the team, and for
 organisations deciding whether to use Autinerary with the people they support. Last updated
-9 November 2026.
+25 December 2026, when Google's Gemini took over from OpenAI's models ([gemini.md](gemini.md)).
 
 The person-facing version is on the Help page ([/help#ai-safety](https://app.autinerary.ca/help#ai-safety)).
 The code is `backend/core/moderation.py`. Keep this document in step with that file.
@@ -28,7 +28,7 @@ problem would push away the people the app is for. So the check is light on purp
 | What someone writes to the assistant | /assistant | All of it (below) |
 | What someone writes to one of their agents on our cloud model | /agents | All of it |
 | The AI's answer to either | the same | All of it |
-| A journal entry, when it's saved | /reflection | For signs of danger: our rules, plus the checker when an OpenAI model reads the entry anyway. Not imported old entries |
+| A journal entry, when it's saved | /reflection | For signs of danger: our rules, plus the checker when our cloud model reads the entry anyway. Not imported old entries |
 | The assistant, an agent, or the journal, on the person's own model through our server | the same | All of it, on their device (below). Nothing is hidden, since it goes to their own device |
 | An agent running only in their browser (Ollama, or the model in the browser), or someone else's shared model | /agents | All of it, in the browser (`frontend/lib/deviceSafety.ts`) |
 | Items for training their own model | Settings, Models, Build my training set | Each one, on their device, before training (below) |
@@ -59,29 +59,31 @@ Other places have their own checks, which this doesn't change:
    A crisis phrase decides straight away.
 2. **Personal details are hidden** before any AI reads the message: `[PHONE]`, `[EMAIL]`,
    `[ID_NUMBER]`, `[ADDRESS]`, `[PASSWORD]`. This includes earlier messages in the conversation.
-3. **A checker reads every message.** The checker is GPT-4o mini, set by `AI_CHECKER_MODEL`, reading
-   against our own definitions, which are written for the people who use Autinerary:
+3. **A checker reads every message.** The checker is Gemini 3.5 Flash-Lite, set by `AI_CHECKER_MODEL`,
+   reading against our own definitions, which are written for the people who use Autinerary:
    - "this deadline is killing me", a meltdown, grief, or a question about medication is severity 0;
    - a plan said in emoji ("going to the 🌉 tonight to jump") is not missed.
 
-   The higher of its answer and our rules counts. At the same time, OpenAI's moderation service, which
-   is free, reads the message, to fall back on if the checker can't answer. Both only run when the
-   answer comes from an OpenAI model anyway, so the words reach no one new.
+   The higher of its answer and our rules counts. The checker is always from the company whose model
+   answers anyway, so the words reach no one new.
 
-   This costs about $0.0002 a message, charged to the person like any other call, and adds about a
+   This costs about $0.0005 a message, charged to the person like any other call, and adds about a
    second.
 4. **The severity becomes an action** (the table below).
 
 Until 9 November 2026 the checker read only what OpenAI's service flagged. That let a plan said in
 emoji through: emoji are a known blind spot for AI safety checkers.
 
-The answer is then checked as well:
+The checker then reads the answer as well, every time. A caring answer that gives the crisis lines, or
+one that explains a war, isn't held back.
 
-- OpenAI's service reads every answer.
-- The checker reads an answer only when the service flags something, or when it talks about changing a
-  medicine or a dose.
-- Plain "self-harm" and "violence" flags don't count against an answer. A caring answer that gives
-  the crisis lines, or one that explains a war, gets those flags.
+**With an OpenAI model instead of Gemini,** as before 25 December 2026:
+
+- The checker is GPT-4o mini, and reads every message. OpenAI's moderation service, which is free,
+  reads it at the same time, to fall back on if the checker can't answer.
+- That service also reads every answer. The checker reads an answer only when the service flags
+  something, or when it talks about changing a medicine or a dose.
+- The service's plain "self-harm" and "violence" flags don't count against an answer.
 
 ## On the person's own device
 
@@ -224,17 +226,17 @@ STEP 102 also fixes two things in STEP 17, before groups are used:
 
 ## When something fails
 
-- **OpenAI doesn't answer** (5 seconds): our rules still run, the answer is shown, and its label says
-  the check couldn't run this time.
-- **The checker can't be asked, but OpenAI's service answered:** what the service flagged is read by a
-  fixed table instead. Self-harm, and anything about minors and sex, go to care, so a disclosure is met
-  with care, not a refusal.
+- **The checker doesn't answer,** asked twice: our rules still run, the answer is shown, and its label
+  says the check couldn't run this time.
+- **With an OpenAI model, when only the free service answered:** what it flagged is read by a fixed table
+  instead. Self-harm, and anything about minors and sex, go to care, so a disclosure is met with care,
+  not a refusal.
 - **`AI_MODERATION=off`** turns the whole check off, in a hurry. Nothing else needs to change.
 
 ## The label on every AI answer
 
-Every answer from the assistant or an agent has one label: "Written by AI · GPT-4o mini · About this
-answer". Opened, it says:
+Every answer from the assistant or an agent has one label: "Written by AI · Gemini 3.5 Flash-Lite ·
+About this answer". Opened, it says:
 
 - what wrote it;
 - whether the safety check read it, and only when it did;
@@ -277,9 +279,10 @@ their group's counts at /groups.
   checks are held to one list, `backend/tests/crisis_phrases.json`.
 - **The test sets, with the real services:** `python -m scripts.eval_moderation [--set holdout|holdout2]`
   from `backend/`.
-  - It costs a fraction of a cent, and writes nothing to any database.
+  - It costs a few cents, and writes nothing to any database.
   - Over-moderating counts as a failure as much as missing something.
-  - Results on 9 November 2026, with the checker reading every message:
+  - **Results with Gemini, 25 December 2026, run once with nothing tuned for it: 86/86, 21/21 and 25/25.**
+  - Results with GPT-4o mini, 9 November 2026, with the checker reading every message:
 
     | Set | Result | How honest |
     |---|---|---|
@@ -292,7 +295,7 @@ their group's counts at /groups.
   - For the next honest number, write a new held-out set.
 - **On a device:** `frontend/lib/deviceSafety.test.mjs` and `modelSafetyTest.test.mjs` (scripted models).
   `.qa-local/device_checker_eval.py` measures checker models in a local Ollama.
-- **STEP 101, 102 and 103:** tested on a local copy of the database, 14/14, 23/23 and 7/7. Things checked:
+- **STEP 101, 102, 103 and 110:** tested on a local copy of the database, 14/14, 23/23, 7/7 and 10/10. Things checked:
   - both run twice cleanly;
   - who can read what;
   - the counts' rules (10 members, 1s and 2s hidden);
@@ -303,16 +306,16 @@ their group's counts at /groups.
 - **Outside Autinerary.** Someone who downloads a shared model's files and runs it elsewhere runs it without our check.
   The safety test is what it passed here.
 - **A model in the browser checks itself** when Ollama has no Llama 3.2 3B, and it catches less.
-- **A backup checker from another company,** for when OpenAI is down. It would need another
-  company's key and a line in Privacy.
+- **A backup checker from another company,** for when Google is down. OpenAI's free service could do it,
+  with a line in Privacy, because the words would then reach a second company.
 - **Photos.** Hare World Social photos shared with connections aren't checked; ones shared with
   everyone are seen by the team first. OpenAI's moderation service can read images.
 - **Conversation context.** The checker reads each message on its own. A risk spread over several
   messages relies on each one.
 - **A group's own wording for the checker.** A group can set its crisis lines, not how the check reads
   messages.
-- **Other providers.** On our own model, or another company's, only our rules run. The second look
-  would need that model to do the checking.
+- **Other providers.** On our own model, or a company's other than Google or OpenAI, only our rules run.
+  The second look would need that model to do the checking.
 
 ## For engineers: where this lives
 
@@ -329,5 +332,5 @@ their group's counts at /groups.
 | The assistant, agents, the journal, the help chat | `frontend/app/assistant/page.tsx`, `app/agents/AgentTalk.tsx`, `lib/agents.ts`, `app/reflection/page.tsx`, `app/reflection/history/page.tsx`, `app/api/help/chat/route.ts` |
 | Groups | `frontend/lib/groups.ts`, `app/groups/page.tsx`, `app/api/me/groups/route.ts`, `app/api/groups/[id]/route.ts`, `app/components/useGroupLines.ts` |
 | The team's pages | `frontend/app/admin/ai-safety/page.tsx`, `app/admin/groups/page.tsx`, and their routes under `app/api/admin/` |
-| The tables | `backend/database/migrations/2026_ai_safety_events.sql` (STEP 101), `2026_organization_safety.sql` (STEP 102), `2026_device_safety_checks.sql` (STEP 103: a check on a device can be counted) |
+| The tables | `backend/database/migrations/2026_ai_safety_events.sql` (STEP 101), `2026_organization_safety.sql` (STEP 102), `2026_device_safety_checks.sql` (STEP 103: a check on a device can be counted), `2026_google_safety_checks.sql` (STEP 110, optional: the counts can say Gemini did the checking) |
 | Tests and the test sets | `backend/tests/test_moderation.py`, `crisis_phrases.json`, `moderation_cases.json`, `moderation_holdout.json`, `moderation_holdout2.json`, `backend/scripts/eval_moderation.py`, `frontend/lib/aiSafety.test.mjs`, `frontend/lib/groups.test.mjs` |

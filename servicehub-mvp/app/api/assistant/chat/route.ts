@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { noAiFor } from '@/lib/noAiServer'
+import { childWithoutAi, noAiFor } from '@/lib/noAiServer'
 import { assistantResult } from '@/lib/assistantResult'
 
 export const dynamic = 'force-dynamic'
@@ -21,12 +21,13 @@ interface ChatMessage {
 const BACKEND = (process.env.NEXT_PUBLIC_API_URL || process.env.BACKEND_URL || '').replace(/\/$/, '')
 const NO_AI = 'No-AI mode is on for this account, so the assistant is off. You can turn it back on in Settings.'
 
-/** Whether the widget shows: signed in, and not in No-AI mode. Nothing is sent to a model. */
+/** Whether the widget shows: signed in, not in No-AI mode, and not a child's account (lib/childAccount.ts; the backend
+ *  refuses those itself, and still shows the crisis lines). Nothing is sent to a model. */
 export async function GET() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ signedIn: false, noAi: false })
-  return NextResponse.json({ signedIn: true, noAi: await noAiFor(user.id) })
+  return NextResponse.json({ signedIn: true, noAi: childWithoutAi(user) || await noAiFor(user.id) })
 }
 
 export async function POST(request: NextRequest) {

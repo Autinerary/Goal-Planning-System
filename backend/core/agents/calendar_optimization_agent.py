@@ -130,7 +130,7 @@ class CalendarOptimizationAgent(BaseAgent):
         }
         
         self.initialized = True
-        mode = "with OpenAI rationale" if llm.is_enabled() else "with scheduling rules"
+        mode = "with AI rationale" if llm.is_enabled() else "with scheduling rules"
         print(f"   ✓ {self.agent_name} initialized {mode}")
     
     async def cleanup(self):

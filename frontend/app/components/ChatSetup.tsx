@@ -233,7 +233,7 @@ export default function ChatSetup({
                 <input id="chat-own" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="What would you like to do or change?" className={input} />
                 <button type="submit" className={send} disabled={!text.trim() || busy}>{busy ? 'Thinking…' : 'Send'}</button>
               </div>
-              <p className="text-xs text-slate-700">An AI helper suggests ways to put it. What you type is sent to OpenAI for that, and is not saved.</p>
+              <p className="text-xs text-slate-700">An AI helper suggests ways to put it. What you type is sent to Google’s Gemini for that, and is not saved.</p>
             </form>
           ) : (
             <>

@@ -100,9 +100,9 @@ test('private prefixes, self notes and negative instructions stay local for ever
 
 test('chat explanations omit technical names and preserve safety facts', () => {
   const source = { model: 'private-engine-01' }
-  for (const [by, check] of [['device', /on your device/], ['rules', /safety rules/], ['unavailable', /couldn’t run/], ['openai', /checked for safety/]]) {
+  for (const [by, check] of [['device', /on your device/], ['rules', /safety rules/], ['unavailable', /couldn’t run/], ['openai', /checked for safety/], ['google', /checked for safety/]]) {
     const lines = aboutAnswer(source, { by, hidden: ['email'] }, 'chat').join(' ')
-    assert.doesNotMatch(lines, /private-engine-01|model|embedding|openai/i)
+    assert.doesNotMatch(lines, /private-engine-01|model|embedding|openai|google|gemini/i)
     assert.match(lines, /Written by AI/)
     assert.match(lines, check)
     assert.match(lines, /email address was hidden/)

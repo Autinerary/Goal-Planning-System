@@ -14,6 +14,9 @@ test('a missing answer is observable, but no text, identity or upstream detail r
   const success = { reply: 'private', model: 'example', safety: { by: 'rules', care: true } }
   assert.deepEqual((await (await result(success)).json()).safety, success.safety)
   assert.ok((await (await result({ noAi: true, configured: false })).json()).noAi)
+  // A child's account (lib/childAccount.ts) is told why, not to turn a switch off.
+  const child = await (await result({ noAi: true, childAccount: true, configured: false, reply: 'from the server' })).json()
+  assert.deepEqual(child, { noAi: true, childAccount: true, reply: 'AI chat isn’t available on accounts for people under 18.' })
   assert.equal((await result({}, 429)).status, 429)
   assert.equal(send.mock.callCount(), 0)
   for (const r of [await result({ reply: 'Sorry — I couldn’t respond just now. Please try again.' }),
@@ -41,7 +44,7 @@ test('both web routes enforce No-AI, issue one bounded request and handle unusab
   const deps = {
     'next/server': { NextResponse: Response }, '@/lib/assistantResult': { assistantResult },
     '@/lib/supabase/server': { createClient: client, createServerSupabase: client },
-    '@/lib/noAiServer': { noAiFor: async () => blocked }, '@/lib/aboutMe': {},
+    '@/lib/noAiServer': { noAiFor: async () => blocked, childWithoutAi: () => false }, '@/lib/aboutMe': {},
   }
   const previous = process.env.ASSISTANT_ALERT_WEBHOOK_URL
   delete process.env.ASSISTANT_ALERT_WEBHOOK_URL

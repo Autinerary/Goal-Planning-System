@@ -84,7 +84,8 @@ function fixture(t) {
     'node:util': util, 'next/server': { NextResponse: Response }, react: {},
     '@/lib/planTaskDone': ticks, '@/lib/taskDay': tasks, '@/lib/activePath': activePath,
     '@/lib/supabase/server': { createServerSupabase: () => database(state) }, '@/lib/supabase/admin': {},
-    '@/lib/noAi': { NO_AI_KEY: 'noAi' }, '@/lib/personalData': { PERSONAL_CLEARED_EVENT: 'account-cleared' },
+    '@/lib/noAi': { NO_AI_KEY: 'noAi' }, '@/lib/noAiServer': { childWithoutAi: () => state.child === true },
+    '@/lib/personalData': { PERSONAL_CLEARED_EVENT: 'account-cleared' },
     '@/lib/preferences': { savePreferences: p => state.saves.push(p) },
     '@/lib/watchers': { notifyWatchers: async id => state.notices.push(id) },
   }
@@ -127,6 +128,10 @@ test('only saved tasks, complete reads and current-version preference writes can
   f.corrupt = result => { result.preferences.doneHours = {} }
   assert.equal((await send({ planTaskChange: ticks.taskChange('second', true) })).status, 503)
   f.corrupt = null
+  f.child = true
+  assert.equal((await (await f.prefs.GET()).json()).childAccount, true)
+  f.child = false
+  assert.equal('childAccount' in await (await f.prefs.GET()).json(), false)
   f.tables.profiles = []
   assert.deepEqual(await (await f.prefs.GET()).json(), { owner, preferences: null, noSavedPreferences: true })
   assert.equal((await send(task)).status, 200)

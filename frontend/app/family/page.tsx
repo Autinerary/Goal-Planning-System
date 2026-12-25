@@ -97,7 +97,8 @@ export default function FamilyPage() {
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Family</h1>
         </div>
         <p className="text-slate-600 mb-4">
-          Add children under 18 and supervise their journey. Each child gets their own account that you manage.
+          Add children under 18 and supervise their journey. Each child gets their own account that you manage. It
+          doesn’t use AI: their plan comes from our templates.
         </p>
 
         {/*

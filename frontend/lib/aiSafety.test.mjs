@@ -28,6 +28,11 @@ assert.equal(readSafety({ by: 'someone' }), null)
 assert.deepEqual(readSafety({ by: 'openai', care: 'yes', hidden: ['phone', 3], rewritten: true }),
   { by: 'openai', care: false, hidden: ['phone'], rewritten: true, dropped: false })
 
+// On Gemini it is checked the same way, and read the same way: an answer whose check isn't known here would lose its
+// crisis lines, so every kind the server sends (backend core/moderation.py) is one the browser knows.
+assert.deepEqual(readSafety({ by: 'google', care: true, hidden: [] }), { by: 'google', care: true, hidden: [], rewritten: false, dropped: false })
+for (const by of ['google', 'openai', 'device', 'rules', 'unavailable']) assert.equal(readSafety({ by })?.by, by)
+
 // What was hidden, in words.
 assert.equal(hiddenWords(['phone']), 'the phone number')
 assert.equal(hiddenWords(['email', 'phone', 'password']), 'the email address, phone number and password')
@@ -41,6 +46,7 @@ assert.equal(cloud[1], 'It was checked for safety before you saw it.')
 assert.equal(cloud[2], 'Your phone number and email address were hidden from the AI.')
 assert.match(cloud.at(-1), /can be wrong.*isn’t medical, legal or clinical advice/)
 assert.match(aboutAnswer({ model: 'GPT-4o mini' }, { by: 'unavailable' })[1], /couldn’t run this time/)
+assert.equal(aboutAnswer({ model: 'Gemini 3.5 Flash-Lite' }, { by: 'google' })[1], 'It was checked for safety before you saw it.')
 assert.match(aboutAnswer({}, { by: 'rules' })[1], /your own model and nowhere else/)
 const device = aboutAnswer({ agent: 'Study buddy', onDevice: true }, { by: 'rules', care: true })
 assert.match(device[0], /for your agent “Study buddy”/)

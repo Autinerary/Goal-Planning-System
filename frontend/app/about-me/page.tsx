@@ -92,7 +92,7 @@ export default function AboutMePage() {
                     When this is on, the{' '}
                     <Link href="/assistant" className="font-medium text-indigo-800 underline underline-offset-2">assistant</Link>{' '}
                     reads this page with each question you ask, so you don’t have to explain yourself again. It is sent to
-                    OpenAI with your question, as Privacy explains. Off unless you turn it on.
+                    Google’s Gemini with your question, as Privacy explains. Off unless you turn it on.
                   </p>
                 </div>
                 <button

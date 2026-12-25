@@ -16,11 +16,11 @@ export type RouteDeps = {
   token: () => Promise<string | null>
   run: (job: DeviceJob, request: unknown, settings: OwnModelSettings, token: string) => Promise<unknown>
   confirm: (question: string) => boolean
-  cloudModel: () => string | undefined
+  cloudModel: () => string | undefined | Promise<string | undefined>
 }
 
 async function browserDeps(): Promise<RouteDeps> {
-  const [{ loadOwnModel, pingOwnModel }, { runOnDevice }, { createClient }, { toLlmConfig }] = await Promise.all([
+  const [{ loadOwnModel, pingOwnModel }, { runOnDevice }, { createClient }, { cloudModelName }] = await Promise.all([
     import('./localModel'), import('./deviceRun'), import('./supabase/client'), import('./modelPrefs'),
   ])
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
@@ -30,7 +30,7 @@ async function browserDeps(): Promise<RouteDeps> {
     token: async () => (await createClient().auth.getSession()).data.session?.access_token ?? null,
     run: (job, request, settings, token) => runOnDevice({ apiUrl, token, settings, job, request }),
     confirm: (q) => window.confirm(q),
-    cloudModel: () => toLlmConfig().model,
+    cloudModel: () => cloudModelName(apiUrl),
   }
 }
 
@@ -50,7 +50,7 @@ export async function chooseRoute(opts: { ask: boolean }, deps?: RouteDeps): Pro
     return { route: 'device', token, settings: { ...settings, thinks: ping.ok && !!ping.thinks, checker: checkerFrom(settings, ping) } }
   }
   const why = route.route === 'ask' ? route.why : 'you need to be signed in to use it.'
-  if (opts.ask && d.confirm(cloudFallbackQuestion(why, d.cloudModel(), false))) return { route: 'cloud' }
+  if (opts.ask && d.confirm(cloudFallbackQuestion(why, await d.cloudModel(), false))) return { route: 'cloud' }
   return { route: 'none', why }
 }
 

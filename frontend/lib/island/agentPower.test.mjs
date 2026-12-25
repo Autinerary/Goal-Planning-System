@@ -43,6 +43,17 @@ assert.equal(explorer.model, 'text-embedding-ada-002')
 assert.equal(explorer.power, 0)
 assert.equal(explorer.tunable, false)
 assert.match(explorer.about, /writes nothing/)
+// With Google's models on, its embedding model is Google's; without the server's list, that is what we say too.
+const google = { ...base, catalogue: { ...catalogue, default_model: 'gemini-flash-lite', models: [
+  { id: 'gemini-flash-lite', label: 'Gemini 3.5 Flash-Lite', provider_label: 'Google', description: 'Fast.', available: true },
+  ...catalogue.models.map((m) => ({ ...m, available: false }))] } }
+for (const ctx of [google, { ...base, catalogue: null }]) {
+  assert.equal(agentPower('pattern_recognition', ctx).model, 'gemini-embedding-001')
+  assert.equal(agentPower('pattern_recognition', ctx).maker, 'Google')
+}
+assert.equal(agentPower('path_planning', google).model, 'Gemini 3.5 Flash-Lite')
+// Someone who had chosen a model that is gone now gets the default, by name.
+assert.equal(agentPower('path_planning', { ...google, prefs: { model: 'gpt-4o', effort: 'medium', agents: {} } }).model, 'Gemini 3.5 Flash-Lite')
 // The Observer writes with a model (it reads journal entries), with its own power level like the other four.
 const observer = agentPower('reflection_analysis', { ...base, prefs: { effort: 'medium', agents: { reflection_analysis: { effort: 'low' } } } })
 assert.equal(observer.kind, 'cloud')
