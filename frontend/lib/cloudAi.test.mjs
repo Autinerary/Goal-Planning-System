@@ -6,7 +6,8 @@ import { askCloud, askCloudForJson, cloudAiReady, plain, usesGoogle } from './cl
 
 for (const name of Object.keys(process.env)) if (/^(OPENAI|GOOGLE)_/.test(name)) delete process.env[name]
 const logged = []
-for (const how of ['log', 'warn', 'error']) console[how] = (...words) => logged.push(words.join(' '))
+// Not Node's own warnings, which Node 22 prints through console.error.
+for (const how of ['log', 'warn', 'error']) console[how] = (...words) => /^\(node:/.test(words[0]) || logged.push(words.join(' '))
 const say = process.stdout.write.bind(process.stdout)
 const allowed = []
 const timeout = AbortSignal.timeout.bind(AbortSignal)
