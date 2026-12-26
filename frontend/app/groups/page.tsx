@@ -57,7 +57,7 @@ function Leading({ group, onSaved }: { group: Group; onSaved: () => void }) {
       <section>
         <h3 className="font-semibold text-slate-900">Your group’s own crisis lines</h3>
         <p className="mt-1 text-sm text-slate-700">
-          Shown on your members’ crisis card, under the free lines everyone sees: your campus counselling, for example. Up
+          Shown on your members’ crisis card, under the country directory: your campus counselling, for example. Up
           to {MAX_LINES}. Give a number to text, to call, or both.
         </p>
         <div className="mt-2 space-y-3">

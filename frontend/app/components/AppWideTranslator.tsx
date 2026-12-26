@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { useTranslation } from '../context/LanguageContext'
-import { translatePhrase } from '@/lib/i18n'
+import { translatePhrase, type LanguageCode } from '@/lib/i18n'
 
 const ORIGINAL_TEXT = new WeakMap<Text, { source: string; rendered: string }>()
 const ORIGINAL_ATTRIBUTES = new WeakMap<Element, Map<string, { source: string; rendered: string }>>()
@@ -10,24 +10,22 @@ const ATTRS = ['placeholder', 'title', 'aria-label'] as const
 
 function shouldSkipNode(el: Element | null): boolean {
   if (!el) return true
-  if (el.closest('[data-no-i18n="true"]')) return true
-  if (el.closest('script, style, code, pre, textarea')) return true
-  if (el.closest('[contenteditable="true"]')) return true
+  if (el.closest('[data-no-i18n="true"], [translate="no"], script, style, code, pre, [contenteditable]:not([contenteditable="false"])')) return true
   return false
 }
 
-function translateTextNode(node: Text, lang: string): void {
+function translateTextNode(node: Text, lang: LanguageCode): void {
   const parent = node.parentElement
-  if (shouldSkipNode(parent)) return
+  if (shouldSkipNode(parent) || parent?.closest('textarea')) return
   const current = node.nodeValue ?? ''
   const previous = ORIGINAL_TEXT.get(node)
   const original = previous && current === previous.rendered ? previous.source : current
-  const translated = translatePhrase(lang as any, original)
+  const translated = translatePhrase(lang, original)
   ORIGINAL_TEXT.set(node, { source: original, rendered: translated })
   if (translated !== node.nodeValue) node.nodeValue = translated
 }
 
-function translateElementAttrs(el: Element, lang: string): void {
+function translateElementAttrs(el: Element, lang: LanguageCode): void {
   if (shouldSkipNode(el)) return
   const originals = ORIGINAL_ATTRIBUTES.get(el) || new Map<string, { source: string; rendered: string }>()
   ORIGINAL_ATTRIBUTES.set(el, originals)
@@ -36,7 +34,7 @@ function translateElementAttrs(el: Element, lang: string): void {
     if (!current) continue
     const previous = originals.get(attr)
     const original = previous && current === previous.rendered ? previous.source : current
-    const translated = translatePhrase(lang as any, original)
+    const translated = translatePhrase(lang, original)
     originals.set(attr, { source: original, rendered: translated })
     if (translated !== current) {
       el.setAttribute(attr, translated)
@@ -44,7 +42,7 @@ function translateElementAttrs(el: Element, lang: string): void {
   }
 }
 
-function translateSubtree(root: Node, lang: string): void {
+function translateSubtree(root: Node, lang: LanguageCode): void {
   if (root.nodeType === Node.TEXT_NODE) {
     translateTextNode(root as Text, lang)
     return

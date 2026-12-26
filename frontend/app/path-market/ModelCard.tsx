@@ -37,7 +37,7 @@ export function ModelLabels({ model, categories, className = '' }: { model: Mark
         <li key={c} className="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-xs font-semibold text-slate-800">{CONNECTION_LABEL[c] || c}</li>
       ))}
       {model.norms.length === 0 && model.connectionTypes.length === 0 && (
-        <li className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-700">For any norms</li>
+        <li className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-700">No norms specified</li>
       )}
     </ul>
   )
@@ -62,6 +62,7 @@ export default function ModelCard({
   const status = STATUS[model.status]
   return (
     <article className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm" data-model={model.key}>
+      <p className="mb-1 text-xs font-semibold text-indigo-800">{model.community ? 'Submitted template' : 'Team starter plan'}</p>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-bold text-slate-900">{model.name}</h3>
         <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${status.cls}`}>

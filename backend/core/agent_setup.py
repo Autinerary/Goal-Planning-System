@@ -36,7 +36,7 @@ limiter = _Limiter(4, 600)
 _SIX = (
     "path_planning: breaks a goal into small steps in four life areas (education, work, relationships, health), "
     "describes each step and splits it into short tasks.\n"
-    "pattern_recognition: finds people with similar norms and goals, and what worked for them.\n"
+    "pattern_recognition: explores an alternative approach, not evidence about other people.\n"
     "tool_recommendation: picks services and tools from ResourceHub, a directory, for each step.\n"
     "reflection_analysis: reads their journal, step ratings and progress for what helps and what gets in the way.\n"
     "adaptation: changes the plan when their progress says it should, and says why.\n"

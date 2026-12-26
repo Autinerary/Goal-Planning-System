@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { homeAfterSignIn, hubReturnHref } from '@/lib/serviceHub'
 import { isHalloween } from '@/lib/achievements'
+import { birthDateState } from '@/lib/age'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { trackArea, trackDailyOpen } from '@/lib/funnel'
 import { markSeenToday } from '@/lib/checkin'
@@ -26,13 +27,15 @@ interface User {
   needsDateOfBirth?: boolean
 }
 
+type SignupResult = { success: boolean; error?: string; owner?: string }
+
 interface AuthContextType {
   user: User | null
   supabaseUser: SupabaseUser | null
   isLoading: boolean
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string; user?: User }>
   loginAsGuest: () => Promise<{ success: boolean; error?: string }>
-  signup: (email: string, password: string, name: string, dateOfBirth?: string) => Promise<{ success: boolean; error?: string }>
+  signup: (email: string, password: string, name: string, dateOfBirth?: string) => Promise<SignupResult>
   logout: () => void
   completeOnboarding: (pathId: string) => Promise<void>
   /** Leave setup for now and go to the Path, without a plan. */
@@ -81,11 +84,7 @@ function profileFromSupabase(su: SupabaseUser): User {
     name: su.user_metadata?.full_name || su.user_metadata?.name || undefined,
     hasCompletedOnboarding,
     skippedSetup: !hasCompletedOnboarding && su.user_metadata?.setup_skipped === true,
-    needsDateOfBirth:
-      !hasCompletedOnboarding &&
-      !su.app_metadata?.date_of_birth &&
-      !su.user_metadata?.date_of_birth &&
-      !su.app_metadata?.managed_by_guardian,
+    needsDateOfBirth: !hasCompletedOnboarding && birthDateState(su) === 'missing',
   }
 }
 
@@ -284,7 +283,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user, isLoading, pathname, router])
 
-  const signup = useCallback(async (email: string, password: string, name: string, dateOfBirth?: string): Promise<{ success: boolean; error?: string }> => {
+  const signup = useCallback(async (email: string, password: string, name: string, dateOfBirth?: string): Promise<SignupResult> => {
     if (!supabase) return { success: false, error: 'Auth not available' }
 
     try {
@@ -300,10 +299,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const { data: signedIn, error: signInErr } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password })
       if (signInErr) return { success: false, error: signInErrorMessage(signInErr) }
+      const owner = signedIn.user?.id
+      if (!owner || owner !== body?.user?.id || signedIn.session?.user.id !== owner) {
+        return { success: false, error: 'Could not confirm the new sign-in. Please sign in again.' }
+      }
       // A new account never starts from the last person's setup draft (lib/personalData.ts).
-      if (signedIn?.user) claimBrowserFor(signedIn.user.id)
-
-      return { success: true }
+      claimBrowserFor(owner)
+      return { success: true, owner }
     } catch (err: any) {
       console.error('Signup error:', err)
       return { success: false, error: 'Network error during signup' }

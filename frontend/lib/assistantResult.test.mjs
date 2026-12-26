@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { assistantResult } from './assistantResult.ts'
+import * as children from './childAccount.ts'
 
 test('a missing answer is observable, but no text, identity or upstream detail reaches alerts', async t => {
   const old = process.env.ASSISTANT_ALERT_WEBHOOK_URL
@@ -38,11 +39,12 @@ test('both web routes enforce No-AI, issue one bounded request and handle unusab
   const log = t.mock.method(console, 'error', () => {})
   const auth = {
     getUser: async () => ({ data: { user: { id: 'synthetic' } } }),
-    getSession: async () => ({ data: { session: null } }),
+    getSession: async () => ({ data: { session: { user: { id: 'synthetic' }, access_token: 'test-only' } } }),
   }
   const client = () => ({ auth })
   const deps = {
     'next/server': { NextResponse: Response }, '@/lib/assistantResult': { assistantResult },
+    '@/lib/childAccount': children,
     '@/lib/supabase/server': { createClient: client, createServerSupabase: client },
     '@/lib/noAiServer': { noAiFor: async () => blocked, childWithoutAi: () => false }, '@/lib/aboutMe': {},
   }
@@ -81,4 +83,44 @@ test('both web routes enforce No-AI, issue one bounded request and handle unusab
   }
   assert.equal(log.mock.callCount(), 4)
   assert.doesNotMatch(JSON.stringify(log.mock.calls.map(c => c.arguments)), /private|Architect|not JSON/)
+})
+
+test('ResourceHub production origin stays pinned, with no anonymous, managed or cross-account chat', async t => {
+  const source = readFileSync(new URL('../../servicehub-mvp/app/api/assistant/chat/route.ts', import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } })
+  const env = { VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'servicehub-six.vercel.app' }
+  let user = { id: 'reader' }, session = { user, access_token: 'test-only' }
+  const deps = {
+    'next/server': { NextResponse: Response }, '@/lib/assistantResult': { assistantResult }, '@/lib/childAccount': children,
+    '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: () => ({data:{user}}), getSession: () => ({data:{session}}) } }) },
+    '@/lib/noAiServer': { noAiFor: () => false, childWithoutAi: children.childsAccount },
+  }
+  const route = {}, sent = []
+  t.mock.method(console, 'error', () => {})
+  const old = process.env.ASSISTANT_ALERT_WEBHOOK_URL
+  delete process.env.ASSISTANT_ALERT_WEBHOOK_URL
+  t.after(() => { if (old !== undefined) process.env.ASSISTANT_ALERT_WEBHOOK_URL = old })
+  new Function('exports', 'require', 'process', 'fetch', outputText)(route, id => deps[id], { env }, async (url, options) => {
+    assert.equal(options.redirect, 'error')
+    assert.equal(options.headers.Authorization, 'Bearer test-only')
+    sent.push(url)
+    return Response.json({ reply: 'Pick one step', model: 'gemini-flash-lite' })
+  })
+  const ask = () => route.POST({ json: async () => ({ messages: [{ role: 'user', content: 'An example' }] }) })
+  assert.equal((await (await ask()).json()).model, 'gemini-flash-lite')
+  env.VERCEL_ENV = 'preview'
+  assert.equal((await ask()).status, 503)
+  for (const bad of ['http://host.invalid', 'https://host.invalid/path', 'http://localhost:8000']) {
+    env.BACKEND_URL = bad
+    assert.equal((await ask()).status, 503)
+  }
+  env.BACKEND_URL = 'https://staging.invalid/api/'
+  assert.equal((await ask()).status, 200)
+  user = { id: 'reader', app_metadata: { managed_by_guardian: true } }
+  assert.equal((await (await ask()).json()).childAccount, true)
+  user = { id: 'another' }
+  assert.equal((await ask()).status, 401)
+  session = null
+  assert.equal((await ask()).status, 401)
+  assert.deepEqual(sent, ['https://goal-planning-app-mup2.onrender.com/api/assistant/chat', 'https://staging.invalid/api/assistant/chat'])
 })

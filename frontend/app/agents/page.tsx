@@ -207,12 +207,12 @@ function Directory() {
               <li key={`${crew?.scope}:${agent.id}:${agent.updatedAt}`} className="rounded-xl border border-indigo-200 p-4 space-y-3" data-mine={agent.id}>
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-lg font-semibold text-slate-900">{agent.name}</h3>
+                    <h3 translate="no" className="text-lg font-semibold text-slate-900">{agent.name}</h3>
                     <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800">
                       {agent.from?.kind === 'community' ? 'Added from Community agents' : 'Yours'}
                     </span>
                   </div>
-                  {agent.purpose && <p className="text-sm text-slate-700">{agent.purpose}</p>}
+                  {agent.purpose && <p translate="no" className="text-sm text-slate-700">{agent.purpose}</p>}
                   <p className="text-xs text-slate-500">
                     {agent.runsOn === 'cloud' ? 'Answers online' : 'Answers on this device'}
                     {agent.lens.length > 0 && ` · looks through: ${lensWords(agent.lens)}`}

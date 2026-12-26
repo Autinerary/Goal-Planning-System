@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { firstMove } from '@/lib/stepStart'
 import { readList, type Draft } from '@/lib/crewActions'
 import { goalAreas } from '@/lib/goalCategories'
-import { hubPath } from '@/lib/milestoneTools'
+import type { DirectoryResult, SourceCard } from '@/lib/directoryAnswer'
 import { ownLocalProfile } from '@/lib/personalData'
 import { doneThisWeek, weekKey } from '@/lib/planTaskDone'
 import { goHubHref } from '@/lib/serviceHub'
@@ -20,6 +20,35 @@ import { sharedFor, useSharedChallenges } from '../races/GoalsTogether'
 import type { Action, Crew } from './Crew'
 
 export type Board = 'agenda' | 'notes' | 'observe' | 'path' | 'tools' | 'tasks' | 'goal' | 'approach'
+
+export function SourceCards({ cards }: { cards: SourceCard[] }) {
+  return <div className="space-y-2 text-sm">
+    {cards.map(card => <a key={card.id} className="block break-words rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-slate-900" href={goHubHref(`/resources/${encodeURIComponent(card.id)}`)}>
+      <span className="block text-xs">ResourceHub · {card.from}</span>
+      <strong className="underline" data-no-i18n="true">{card.name}</strong>
+      <span className="block">{card.cost}</span>
+    </a>)}
+    <a href={goHubHref('/search')} className="underline">Search ResourceHub</a>
+  </div>
+}
+
+function SavedPicks({ crew }: { crew: Crew }) {
+  const { payload } = useAgentPath()
+  const [result, setResult] = useState<DirectoryResult>()
+  const body = JSON.stringify({ owner: crew.userId, pathId: payload?.id, stepId: crew.step?.id, steps: crew.goal?.steps.map(s => s.id) ?? [] })
+  useEffect(() => {
+    const controller = new AbortController()
+    setResult(undefined)
+    fetchWithTimeout('/api/me/path/picks', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body, cache: 'no-store', signal: controller.signal }).then(async r => {
+      const data = r.ok && await r.json()
+      if (typeof data?.reply !== 'string' || !Array.isArray(data?.sources)) throw new Error()
+      if (!controller.signal.aborted) setResult(data)
+    }).catch(() => { if (!controller.signal.aborted) setResult({ reply: 'Saved listings could not be checked. Reopen to retry.', sources: [] }) })
+    return () => controller.abort()
+  }, [body])
+  return <><p role="status">{result?.reply || 'Checking this goal’s saved resources…'}</p>{result && <SourceCards cards={result.sources} />}</>
+}
 
 // User-initiated and ephemeral: no future-notes read, no chat history and no model call.
 function LatestEntry({ userId }: { userId: string }) {
@@ -87,7 +116,7 @@ export function LocalList({ kind }: { kind: 'agenda' | 'notes' }) {
 // Never post a reconstructed profile containing just the new goal.
 function GoalDesk({ crew, words }: { crew: Crew; words: string }) {
   const { payload, refresh } = useAgentPath()
-  const { prefs, update } = usePreferences()
+  const { prefs, update } = usePreferences(crew.userId)
   const [note, setNote] = useState('')
   const shared = useSharedChallenges(!!payload)
   const profile = payload?.userProfile
@@ -101,7 +130,7 @@ function GoalDesk({ crew, words }: { crew: Crew; words: string }) {
   return <>
     <h3>Goals on this path</h3>
     <p>Review your goals before saving. Building steps is a separate choice.</p>
-    <GoalsEditor day goals={goals} areas={goalAreas(goals, profile.goalCategories, ownLocalProfile(crew.userId)?.goalsByCategory)}
+    <GoalsEditor owner={crew.userId} day goals={goals} areas={goalAreas(goals, profile.goalCategories, ownLocalProfile(crew.userId)?.goalsByCategory)}
       dreams={profile.dreams || []} obstacles={profile.currentChallenges || []} ultimateDream={biggest}
       sharedFor={g => sharedFor(g, shared)} onSaved={refresh} onUltimateDream={text => { if (text !== biggest) void update({ biggestDream: text }) }}
       progressFor={g => {
@@ -136,11 +165,8 @@ export default function CrewBoard({ crew, board, words, act, review, close }: {
     {board === 'goal' && <GoalDesk crew={crew} words={words} />}
     {board === 'tasks' && <TaskList crew={crew} review={review} />}
     {board === 'tools' && <>
-      <h3>Resources for {step?.name || 'this step'}</h3>
-      {!step?.tools.length ? <p>There are no saved resources for this step.</p> : step.tools.map(t => <div key={t.id}>
-        <a className="crew-row" href={goHubHref(hubPath(t))}>{t.name}<b>ResourceHub</b></a>
-        {t.description && <p data-no-i18n="true">{t.description}</p>}
-      </div>)}
+      <h3><span>Resources for {step?.name ? <span translate="no">{step.name}</span> : 'this step'}</span></h3>
+      <SavedPicks crew={crew} key={step?.id} />
     </>}
     {board === 'approach' && <>
       <h3>Try a different start</h3>
@@ -148,7 +174,7 @@ export default function CrewBoard({ crew, board, words, act, review, close }: {
       <button onClick={() => act('change')}>Make it smaller</button>
     </>}
     {board === 'path' && <>
-      <h3>{goal?.name || 'Your path'}</h3>
+      <h3>{goal?.name ? <span translate="no">{goal.name}</span> : 'Your path'}</h3>
       {goal ? <>
         {goal.steps.map(m => <button type="button" className="crew-row" key={m.id} aria-pressed={m.id === step?.id} onClick={() => crew.select(goal, m)}>
           <span data-no-i18n="true">{m.name}</span><b>{done?.has(m.id) ? 'Done' : m.id === step?.id ? 'Selected' : 'Choose'}</b>

@@ -19,6 +19,7 @@ may be at risk (even when no model answers), and a reply that fails the check wr
 """
 import asyncio
 import logging
+import re
 import time
 from typing import Any, Dict, List, Optional
 
@@ -45,8 +46,43 @@ SYSTEM_PROMPT = (
     "specific situation; if you're unsure, ask a short clarifying question. "
     "When the person names multiple constraints, offer one next action that works with them together, "
     "not a separate list of tips for each. Use only constraints they shared. Don't assume they want "
-    "to disclose a diagnosis or identity. Never promise eligibility, funding or an appointment."
+    "to disclose a diagnosis or identity. Never promise eligibility, funding or an appointment. "
+    "Do not name, recommend or link to any provider, service, organisation, app or website. "
+    "Only the app can show current directory records or saved picks. Do not say the list is empty. "
+    "You have no evidence about similar people or what worked for them."
 )
+
+# The directory renderer, not generated prose, supplies facts and links. Do
+# not send the person's lists, location, other people's data or contacts to a
+# writer. This also covers API clients without the web directory renderer.
+_DIRECTORY = re.compile(
+    r"\b(?:picks?|listings?|providers?|charit(?:y|ies)|websites?|urls?|links?|phone numbers?|"
+    r"(?:which|what) (?:ones?|\d+|two|three|four|five|six|seven|eight|nine|ten) did you (?:find|save|pick)|"
+    r"(?:adhd|autism|academic accommodation|student) (?:support|services|resources|help|therapy)|"
+    r"(?:autismo|autisme|autismus|tdah)\s+\w+|(?:apoio|apoyo|aide|assistenza|unterstützung|servicios?|services?) (?:à|en|em|in|a|perto de)\b|"
+    r"support groups?|therapists?|clinics?|doctors?|helplines?|resourcehub|(?:saved|available|your|my|these|those) "
+    r"(?:tools?|resources?|suggestions?|recommendations?|list)|(?:find|list|recommend|name|show|where|which|any)\b.{0,80}"
+    r"\b(?:services?|support|groups?|resources?|tools?|help|counsell?ing|organisations?|organizations?|pools?|libraries|library|parks?)|"
+    r"(?:services?|support|help|therapy|autism|autismo|adhd|counsell?ing|pools?|libraries|library|parks?|museums?) (?:near|around|in|at|en|em)\b|"
+    r"(?:free|low.cost|affordable|local)\b.{0,60}\b(?:therapy|help|support|services?|resources?))\b", re.I)
+_PEERS = re.compile(r"\b(?:similar (?:people|users)|success patterns?|people like me|what worked for (?:other|people)|"
+                    r"what (?:did|have) (?:others|other people|other users) (?:try|do|find|use|tried|done|used)|"
+                    r"people with (?:my|your|the same) (?:mix|barriers|norms))", re.I)
+_UNSOURCED = re.compile(
+    r"(?:https?\s*:|www\s*\.|\w@\w|\b[\w-]+\.(?:[a-z]{2,63})\b|(?:\d[\s().+-]*){7}|"
+    r"\b(?:no saved (?:tools|resources|picks)|your (?:saved )?(?:list|picks) (?:has|have|contains?|includes?)|"
+    r"(?:there (?:are|is)|you have|you['’]ve saved) \w+ (?:in your (?:saved )?list|(?:saved )?(?:picks?|tools?|listings?|matches|resources?))|"
+    r"(?:i|we) (?:found|matched) (?:\d+|\w+) (?:people|users|matches|listings|services))\b|"
+    r"\b(?:similar users|success patterns|people like you|your (?:list|picks) (?:is|are) empty)\b|"
+    r"\b(?:clinic|foundation|association|charity|organisation|organization|helpline|hotline|provider|institute|initiative)\b|"
+    r"\b(?:contact|visit|recommend|try|call|use|search for|look up) (?:the )?(?-i:[A-Z][\w-]+)|"
+    r"\b(?:is|are|offers?) (?:a )?(?:free|no.cost|paid)\b|[$€£₹]\s*\d)", re.I)
+
+
+def _grounded(kind: str, safety: Optional[Dict[str, object]] = None) -> Dict[str, Any]:
+    words = ("This plan doesn't show what worked for other people. You can browse shared experiences in Path Market."
+             if kind == 'paths' else "Check ResourceHub for current listings, costs and who can use each service.")
+    return {"configured": True, "reply": words, "grounding": kind, "model": None, "modelLabel": None, "safety": safety}
 
 
 class ChatMessage(BaseModel):
@@ -89,18 +125,20 @@ class ChatRequest(BaseModel):
     # (Settings, "Words we use"; Riipen Labs, Group 15). Anything else is ignored.
     language_style: Optional[str] = None
     agent: Optional[AgentSpec] = None
+    # A place-only response to a listing question. Only the web app knows
+    # its prior search filters. Never turn this into a writing prompt.
+    directory_only: bool = False
     # Only the web proxies set this. Their timeout includes a possible cold start.
     deadline_ms: Optional[int] = None
 
 
 @router.post("/chat")
-async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id)):
+async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id)) -> Dict[str, Any]:
     # Keep only well-formed user/assistant turns; cap history + length.
     history = [
         {"role": m.role, "content": m.content.strip()[:4000]}
         for m in req.messages
         if m.role in ("user", "assistant")
-        and isinstance(m.content, str)
         and m.content.strip()
     ][-12:]
 
@@ -110,9 +148,11 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
     checking = moderation.enabled()
     said = history[-1]["content"] if history[-1]["role"] == "user" else ""
     # The crisis lines never wait on a model: not when none is set up, not at a limit, not when it fails.
-    care_only = {"configured": True, "reply": moderation.CARE_REPLY, "model": None, "modelLabel": None,
+    care_only: Dict[str, Any] = {"configured": True, "reply": moderation.CARE_REPLY, "model": None, "modelLabel": None,
                  "safety": {"by": "rules", "care": True, "hidden": [], "rewritten": False, "dropped": False}}
     in_danger = checking and bool(moderation.crisis_in(said))
+    surface = "agent" if req.agent else "assistant"
+    lookup = 'paths' if _PEERS.search(said) else 'directory' if req.directory_only or _DIRECTORY.search(said) else None
 
     if not llm.is_enabled():
         if in_danger:
@@ -124,6 +164,15 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
             return {"configured": False, "noAi": True, "reply": no_ai.REFUSED}
         if child_accounts.current():
             return {"configured": False, "noAi": True, "childAccount": True, "reply": child_accounts.UNAVAILABLE}
+        # A verified account can still use directory data without a writer.
+        # Apply local safety rules; this never substitutes another provider.
+        if lookup and actor and said:
+            checked = await moderation.check_message(said, 'none')
+            await moderation.record(surface, checked, None, None, actor=actor)
+            if checked.action == 'care':
+                return care_only
+            if checked.action in ('allow', 'hide'):
+                return _grounded(lookup, moderation.for_screen(checked, None, None))
         log.error("assistant_unavailable reason=unconfigured")
         raise HTTPException(status_code=503, detail="Chat isn't available right now.")
 
@@ -139,7 +188,6 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
 
     selection = llm.parse_selection(req.llm_config)
     asked = None
-    surface = "agent" if req.agent else "assistant"
 
     async def answer():
         nonlocal history, asked
@@ -153,6 +201,14 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
                     # Earlier turns too: what was hidden then stays hidden.
                     history = [dict(m, content=moderation.hide(m["content"])[0]) if m["role"] == "user" else m
                                for m in history]
+            if lookup and not in_danger and (asked is None or asked.action in ('allow', 'hide')):
+                await moderation.record(surface, asked, None, None, actor=actor)
+                return None, None, None, 'lookup'
+            if req.directory_only:
+                await moderation.record(surface, asked, None, None, actor=actor)
+                if in_danger or (asked and asked.action == 'care'):
+                    return moderation.CARE_REPLY, None, None, 'care'
+                return moderation.DROPPED_REPLY, None, None, 'dropped'
             note = moderation.steering(asked)
             messages = [{"role": "system", "content": system + note}] + history
             reply = await llm.complete_chat(messages, max_tokens=700)
@@ -198,6 +254,10 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
         raise HTTPException(status_code=503, detail="Chat isn't available right now.") from None
 
     care = asked is not None and asked.action == "care"
+    if outcome == 'care':
+        return care_only
+    if lookup and outcome == 'lookup':
+        return _grounded(lookup, moderation.for_screen(asked, None, None))
     if not reply or not reply.strip():
         log.error("assistant_unavailable surface=%s reason=no_reply", surface)
         if in_danger or care:
@@ -206,6 +266,11 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
 
     # A reply left out is replaced by our own words, so it carries no model and no AI label.
     by_ai = outcome != "dropped"
+    if by_ai and (lookup or _PEERS.search(reply) or _UNSOURCED.search(reply)):
+        if care or in_danger:
+            return care_only
+        kind = lookup or ('paths' if _PEERS.search(reply) else 'directory')
+        return _grounded(kind, moderation.for_screen(asked, replied, outcome))
     return {"configured": True, "reply": reply, "model": used_model if by_ai else None,
             "modelLabel": moderation.model_label(used_model) if by_ai else None,
             "safety": moderation.for_screen(asked, replied, outcome) if asked is not None else None}

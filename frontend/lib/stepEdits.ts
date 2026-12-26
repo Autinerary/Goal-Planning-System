@@ -2,7 +2,7 @@
  * A step of the plan in the person's own words (the step's page, "Put this step in your own words";
  * app/api/me/path/step).
  *
- * A plan keeps each step in up to three places (payload.path.milestones, each race's milestones, and path
+ * A plan can keep each step in four places (flat milestones, payload.path.milestones, each race's milestones, and path
  * planning's own result), and every page reads one of them, so an edit is made in all of them. The step as the
  * planner wrote it is kept in payload.stepEdits[id].original, so "Use the original" can put it back; and
  * payload.stepEdits is what Build my training set offers as "Steps you put in your own words"
@@ -24,7 +24,7 @@ type Payload = Record<string, any>
 
 /** Every copy of a step in a plan. */
 export function stepCopies(payload: Payload, milestoneId: string): Record<string, any>[] {
-  const lists: unknown[] = [payload?.path?.milestones]
+  const lists: unknown[] = [payload?.path?.milestones, payload?.milestones]
   for (const race of Array.isArray(payload?.races) ? payload.races : []) lists.push(race?.milestones)
   for (const response of Array.isArray(payload?.agentResponses) ? payload.agentResponses : []) {
     if (response?.agentId === 'path_planning') lists.push(response?.result?.milestones)

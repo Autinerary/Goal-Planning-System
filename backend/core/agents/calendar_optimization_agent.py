@@ -103,9 +103,9 @@ class CalendarOptimizationAgent(BaseAgent):
             'general': {
                 'max_daily_tasks': 5,
                 'work_blocks': 90,  # minutes
+                # Flexible hours are chosen by Calendar using the person's local
+                # completions and explicit preferences, not a fixed working day.
                 'break_duration': 15,  # minutes
-                'start_time': '09:00',
-                'end_time': '17:00'
             }
         }
         

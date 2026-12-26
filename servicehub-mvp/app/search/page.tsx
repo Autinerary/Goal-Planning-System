@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
+import { useLanguage } from '@/components/layout/Language'
+import { fill, type Phrase } from '@/lib/language'
 import ResourceCard from '@/components/resources/ResourceCard'
 import { ResourceCardSkeleton } from '@/components/ui/Skeleton'
 import FilterSidebar from '@/components/search/FilterSidebar'
@@ -16,7 +18,8 @@ import EmptyState from '@/components/feedback/EmptyState'
 import ErrorState from '@/components/feedback/ErrorState'
 import { useDialogFocus } from '@/components/ui/useDialogFocus'
 import { findCondition, decodeCondition } from '@/lib/search/conditions'
-import { combinedFilter, completeSearchPage, supportNeeds } from '@/lib/search/support'
+import { combinedFilter, completeSearchPage, hasListingLimits, nearbyRequest, placeScope, savedCountryScope, supportNeeds } from '@/lib/search/support'
+import OutsideSearch from '@/components/search/OutsideSearch'
 import { SlidersHorizontal, X, MapPin } from 'lucide-react'
 import type { SearchResult } from '@/lib/supabase/queries'
 import AddTopicPrompt from '@/components/prompts/AddTopicPrompt'
@@ -34,7 +37,7 @@ import TidbitCommentaries from '@/components/search/TidbitCommentaries'
 import type { TidbitCommentary } from '@/lib/search/tidbitCommentaries'
 import { ACTIVITIES } from '@/lib/search/keywordFilters'
 import { LIFE_AREAS } from '@/lib/search/lifeAreas'
-import { tagLabel, SERVICE_AGES } from '@/lib/filters/tags'
+import { isTag, tagLabel, SERVICE_AGES } from '@/lib/filters/tags'
 import { AGE_RANGES, CONNECTION_TYPES, SPECIAL_TAGS, SOURCE_TYPES, THERAPY_SUBTYPES, THERAPY_TYPES, TRENDING_FILTERS } from '@/lib/filters/taxonomy'
 
 /** Where "near" is, as the search API reports it (Riipen Labs, Group 8). */
@@ -42,6 +45,7 @@ interface NearInfo {
   nearFirst: boolean
   radiusKm?: number
   nearCount?: number
+  savedCountry?: string
   place: string | null
   signedIn: boolean
 }
@@ -91,6 +95,7 @@ function decodeSortRules(raw: string | null): UiSortRule[] {
 }
 
 function SearchResults() {
+  const { t } = useLanguage()
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -102,7 +107,8 @@ function SearchResults() {
   // count with no hint that every row is a product, not a service.
   const [productCount, setProductCount] = useState(0)
   const [settledSearch, setSettledSearch] = useState<string | null>(null)
-  const [error, setError] = useState<{ message: string; type?: string } | null>(null)
+  // Store only local UI keys. Changing language must not repeat a search.
+  const [error, setError] = useState<{ message: Phrase; type: 'validation' | 'network' | 'server' } | null>(null)
   const [showFilters, setShowFilters] = useState(false)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [nearInfo, setNearInfo] = useState<NearInfo | null>(null)
@@ -136,7 +142,9 @@ function SearchResults() {
     }
   }, [searchParams])
   const needs = useMemo(() => supportNeeds(query, conditions), [query, conditions])
-  const strict = needs.length > 0
+  const scope = useMemo(() => placeScope(query), [query])
+  const limited = hasListingLimits(searchParams)
+  const strict = Boolean(scope || nearbyRequest(query) || needs.length || limited)
   const minRating = searchParams.get('minRating') ? Number(searchParams.get('minRating')) : undefined
   const minPrice = searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : undefined
   const maxPrice = searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : undefined
@@ -264,13 +272,20 @@ function SearchResults() {
         const data = await response.json()
         if (stale) return
         if (!response.ok) {
+          if (response.status === 422 && data?.code === 'country_required') {
+            setError({ message: 'Include a city and country in your search to check local listings.', type: 'validation' })
+            return
+          }
           if (response.status === 422 && data?.code === 'location_required') {
-            setError({ message: 'Remove the distance filter or set a starting location to check distances.', type: 'validation' })
+            setError({ message: scope ? 'We cannot measure distance for this place. Remove the distance filter to check listings there.' : 'Remove the distance filter or set a starting location to check distances.', type: 'validation' })
             return
           }
           throw new Error('Search unavailable')
         }
-        if (!completeSearchPage(data, needs, page, RESULT_COUNT_PER_PAGE, { costType, maxDistance })) {
+        const saved = !scope ? savedCountryScope(data.you?.savedCountry) : undefined
+        if ((data.you?.savedCountry && !saved) || !completeSearchPage(data, needs, page, RESULT_COUNT_PER_PAGE, {
+          costType, minPrice, maxPrice, maxDistance, scope: scope ?? saved,
+        })) {
           throw new Error('Incomplete search')
         }
         setUnderstood(data.understood || null)
@@ -299,6 +314,7 @@ function SearchResults() {
           nearFirst: Boolean(data.nearFirst),
           radiusKm: data.radiusKm,
           nearCount: data.nearCount,
+          savedCountry: saved?.country,
           place: data.you?.place || null,
           signedIn: Boolean(data.you?.signedIn),
         }
@@ -306,7 +322,7 @@ function SearchResults() {
         // How many of the first page are near, for Group 8's measure
         // "the percentage of search results returned within the user's
         // stated radius". Places only: shop items have no address.
-        if (info.nearFirst && info.radiusKm && page === 1) {
+        if (info.nearFirst && info.radiusKm !== undefined && page === 1) {
           const places = (data.results || []).filter((r: any) => r.kind !== 'product').slice(0, 20)
           const signature = apiParams.toString()
           if (places.length > 0 && trackedSearch.current !== signature) {
@@ -340,6 +356,7 @@ function SearchResults() {
   }, [
     query,
     strict,
+    scope,
     categories,
     barriers,
     conditions,
@@ -380,9 +397,10 @@ function SearchResults() {
   )
   const handleQuerySubmit = useCallback(
     (newQuery: string) => {
-      updateSearchParams({ q: newQuery, ai: supportNeeds(newQuery, conditions).length ? undefined : '1', exact: undefined, drop: undefined })
+      const checked = limited || placeScope(newQuery) || nearbyRequest(newQuery) || supportNeeds(newQuery, conditions).length
+      updateSearchParams({ q: newQuery, ai: checked ? undefined : '1', exact: undefined, drop: undefined })
     },
-    [updateSearchParams, conditions]
+    [updateSearchParams, conditions, limited]
   )
 
 
@@ -582,8 +600,11 @@ function SearchResults() {
   // those opened directly from the home page or a shared URL.
   const filters = [
     ...categories.map(id => ({ key: `category-${id}`, label: id, off: () => handleCategoryToggle(id) })),
-    ...lifeAreas.map(id => ({ key: `area-${id}`, label: LIFE_AREAS.find(a => a.id === id)?.label || id, off: () => handleLifeAreaToggle(id) })),
-    ...tags.map(id => ({ key: `tag-${id}`, label: tagLabel(id), off: () => handleTagToggle(id) })),
+    ...lifeAreas.map(id => {
+      const area = LIFE_AREAS.find(a => a.id === id)
+      return { key: `area-${id}`, label: area ? t(area.label) : id, off: () => handleLifeAreaToggle(id) }
+    }),
+    ...tags.map(id => ({ key: `tag-${id}`, label: isTag(id) ? t(tagLabel(id)) : id, off: () => handleTagToggle(id) })),
     ...barriers.map(id => ({ key: `norm-${id}`, label: findNorm(id)?.label || id, off: () => handleBarrierToggle(id) })),
     ...conditions.map(token => {
       const { id, sub } = decodeCondition(token)
@@ -594,29 +615,30 @@ function SearchResults() {
     }),
     ...activities.map(id => ({ key: `act-${id}`, label: ACTIVITIES.find(a => a.id === id)?.label || id, off: () => handleActivityToggle(id) })),
     ...therapy.map(id => ({
-      key: `th-${id}`, label: `Therapy: ${THERAPY_TYPES.find(t => t.id === id)?.label || Object.values(THERAPY_SUBTYPES).flat().find(t => t.id === id)?.label || id}`,
+      key: `th-${id}`, label: fill(t('Therapy: {type}'), { type: THERAPY_TYPES.find(item => item.id === id)?.label || Object.values(THERAPY_SUBTYPES).flat().find(item => item.id === id)?.label || id }),
       off: () => handleTherapyToggle(id),
     })),
     ...specialTags.map(id => {
       const period = TRENDING_FILTERS.find(t => t.id === id)
-      const label = SPECIAL_TAGS.find(t => t.id === id)?.label || (period ? `Trending ${period.label.toLowerCase()}` : id)
+      const label = SPECIAL_TAGS.find(t => t.id === id)?.label || (period ? t(`Trending ${period.label.toLowerCase()}`) : id)
       return { key: `sp-${id}`, label, off: () => handleSpecialTagToggle(id) }
     }),
-    ...sourceTypes.map(id => ({ key: `src-${id}`, label: `Source: ${SOURCE_TYPES.find(t => t.id === id)?.label || id}`, off: () => handleSourceTypeToggle(id) })),
+    ...sourceTypes.map(id => ({ key: `src-${id}`, label: fill(t('Source: {source}'), { source: SOURCE_TYPES.find(item => item.id === id)?.label || id }), off: () => handleSourceTypeToggle(id) })),
     ...ageRanges.map(id => ({ key: `age-${id}`, label: AGE_RANGES.find(a => a.id === id)?.label || id, off: () => handleAgeRangeToggle(id) })),
     ...connectionTypes.map(id => ({ key: `connection-${id}`, label: CONNECTION_TYPES.find(c => c.id === id)?.label || id, off: () => handleConnectionTypeToggle(id) })),
   ]
-  if (costType) filters.push({ key: 'cost', label: costType === 'free' ? 'Free' : 'Paid', off: () => handleCostTypeChange(undefined) })
-  if (online) filters.push({ key: 'online', label: 'Online', off: () => handleOnlineChange(false) })
-  if (shortWait) filters.push({ key: 'wait', label: 'Short wait', off: () => handleShortWaitChange(false) })
+  if (costType) filters.push({ key: 'cost', label: costType === 'free' ? t('Free') : t('Paid'), off: () => handleCostTypeChange(undefined) })
+  if (online) filters.push({ key: 'online', label: t('Online'), off: () => handleOnlineChange(false) })
+  if (shortWait) filters.push({ key: 'wait', label: t('Short wait'), off: () => handleShortWaitChange(false) })
   if (serviceAge) filters.push({ key: 'age', label: SERVICE_AGES.find(a => a.id === serviceAge)?.label || serviceAge, off: () => handleServiceAgeChange(undefined) })
   if (minPrice !== undefined || maxPrice !== undefined) {
-    const label = minPrice === undefined ? `Up to $${maxPrice}` : maxPrice === undefined ? `From $${minPrice}` : `$${minPrice} – $${maxPrice}`
+    const label = minPrice === undefined && maxPrice !== undefined ? fill(t('Up to ${price}'), { price: maxPrice })
+      : maxPrice === undefined && minPrice !== undefined ? fill(t('From ${price}'), { price: minPrice }) : `$${minPrice} – $${maxPrice}`
     filters.push({ key: 'price', label, off: () => handlePriceChange({ min: undefined, max: undefined }) })
   }
-  if (ratingStars.length) filters.push({ key: 'stars', label: `${Math.min(...ratingStars)}+ stars`, off: () => handleRatingStarsChange([]) })
-  if (minRating !== undefined) filters.push({ key: 'rating', label: `Rating: ${minRating}+ stars`, off: () => handleMinRatingChange(undefined) })
-  if (maxDistance !== undefined) filters.push({ key: 'distance', label: `Within ${maxDistance} km`, off: () => handleMaxDistanceChange(undefined) })
+  if (ratingStars.length) filters.push({ key: 'stars', label: fill(t('{rating}+ stars'), { rating: Math.min(...ratingStars) }), off: () => handleRatingStarsChange([]) })
+  if (minRating !== undefined) filters.push({ key: 'rating', label: fill(t('Rating: {rating}+ stars'), { rating: minRating }), off: () => handleMinRatingChange(undefined) })
+  if (maxDistance !== undefined) filters.push({ key: 'distance', label: fill(t('Within {km} km'), { km: maxDistance }), off: () => handleMaxDistanceChange(undefined) })
   const hasActiveFilters = filters.length > 0
 
   // A search for one topic that is not on the profile: offer to add it
@@ -631,9 +653,12 @@ function SearchResults() {
 
   // Near first, split into "Near <place>" and "Broader options".
   const radiusKm = nearInfo?.nearFirst ? nearInfo.radiusKm : undefined
-  const nearResults = radiusKm ? results.filter((r) => isNear(r, radiusKm)) : results
-  const broaderResults = radiusKm ? results.filter((r) => !isNear(r, radiusKm)) : []
-  const nearLabel = nearInfo?.place ? `Near ${nearInfo.place}` : 'Near you'
+  const nearResults = radiusKm !== undefined ? results.filter((r) => isNear(r, radiusKm)) : results
+  const broaderResults = radiusKm !== undefined ? results.filter((r) => !isNear(r, radiusKm)) : []
+  const nearLabel = nearInfo?.place ? fill(t('Near {place}'), { place: nearInfo.place }) : t('Near you')
+  const nearCount = nearInfo?.nearCount ?? 0
+  const serviceCount = total - productCount
+  const [beforePlace, afterPlace] = t('Checking listings in {place}, not your saved location. Edit the place in your search to change it.').split('{place}')
 
   // Filters that depend on what people have rated or saved find little until
   // more places are rated; say so instead of a bare "no results".
@@ -652,11 +677,12 @@ function SearchResults() {
         <div className="hub-shell py-5 sm:py-7">
           <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-6">
             <div className="flex flex-wrap items-center justify-between gap-2 lg:w-72">
-              <h1 className="hub-title">Find services</h1>
+              <h1 className="hub-title">{t('Find services')}</h1>
               <button type="button" onClick={() => setShowFilters(true)} aria-haspopup="dialog" aria-expanded={showFilters}
+                aria-label={hasActiveFilters ? fill(t('Filters: {count} on'), { count: filters.length }) : undefined}
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-indigo-800 lg:hidden">
-                <SlidersHorizontal size={16} aria-hidden="true" /> Filters
-                {hasActiveFilters && <span>{filters.length}<span className="sr-only"> on</span></span>}
+                <SlidersHorizontal size={16} aria-hidden="true" /> {t('Filters')}
+                {hasActiveFilters && <span>{filters.length}</span>}
               </button>
             </div>
             <SearchBar
@@ -664,8 +690,8 @@ function SearchResults() {
               showSuggestions={!conditions.some(combinedFilter)}
               onQueryChange={handleQueryChange}
               onSubmit={handleQuerySubmit}
-              placeholder="What do you need?"
-              label="Search for services and products"
+              placeholder={t('What do you need?')}
+              label={t('Search for services and products')}
             />
           </div>
 
@@ -679,7 +705,7 @@ function SearchResults() {
                   height to the viewport and scrolling inside fixes that; the
                   inner sections keep their own scrollbars. */}
               <div className="hub-sheet sticky top-[5.5rem] max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain p-4">
-                <h2 className="flex items-center gap-2 border-b border-slate-200 pb-3 text-lg font-bold text-slate-900"><SlidersHorizontal size={18} aria-hidden="true" /> Filters</h2>
+                <h2 className="flex items-center gap-2 border-b border-slate-200 pb-3 text-lg font-bold text-slate-900"><SlidersHorizontal size={18} aria-hidden="true" /> {t('Filters')}</h2>
 
                 <FilterSidebar
                   categories={categories}
@@ -732,16 +758,20 @@ function SearchResults() {
             {/* Main Content */}
             <div className="min-w-0 flex-1">
               {hasActiveFilters && (
-                <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Applied filters">
+                <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label={t('Applied filters')}>
                   {filters.map(({ key, label, off }) => (
                     <button type="button" key={key} onClick={off} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-left text-sm font-bold text-indigo-900 hover:bg-indigo-100">
-                      {label}<X size={15} className="shrink-0" aria-hidden="true" /><span className="sr-only"> (remove)</span>
+                      {label}<X size={15} className="shrink-0" aria-hidden="true" /><span className="sr-only"> {t('(remove)')}</span>
                     </button>
                   ))}
-                  {filters.length > 1 && <button type="button" onClick={clearFilters} className="px-2 text-sm font-bold text-indigo-800 hover:underline">Clear all filters</button>}
+                  {filters.length > 1 && <button type="button" onClick={clearFilters} className="px-2 text-sm font-bold text-indigo-800 hover:underline">{t('Clear all filters')}</button>}
                 </div>
               )}
-              {!error && !loading && strict && <p className="mb-4 text-sm text-slate-700">Only listings that mention these needs together. Check fit and eligibility with the service.</p>}
+              {!error && !loading && scope && <p className="mb-2 text-sm text-slate-700">{beforePlace}<strong className="capitalize">{scope.label}</strong>{afterPlace}</p>}
+              {!error && !loading && nearInfo?.savedCountry && <p className="mb-2 text-sm text-slate-700">
+                {fill(t('Checking listings in your saved country ({country}). Type a different place to change it.'), { country: nearInfo.savedCountry })}
+              </p>}
+              {!error && !loading && needs.length > 0 && <p className="mb-4 text-sm text-slate-700">{t('Only listings that mention these needs together. Check fit and eligibility with the service.')}</p>}
               {!strict && !error && !loading && understood && (
                 <UnderstoodBanner
                   understood={understood}
@@ -773,19 +803,21 @@ function SearchResults() {
               {/* Toolbar */}
               <div id="all-results" tabIndex={-1} className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <div className="text-slate-700 sm:flex-1" role="status">
-                  {loading ? 'Searching…' : !error && (total > 0 ? (
+                  {loading ? t('Searching…') : !error && (total > 0 ? (
                     <>
-                      {results.length ? <strong>Showing {(page - 1) * RESULT_COUNT_PER_PAGE + 1}–{Math.min(page * RESULT_COUNT_PER_PAGE, total)} of {total}</strong>
-                        : <button className="font-semibold underline" onClick={() => handlePageChange(1)}>No more listings on this page. Show the first page.</button>}
+                      {results.length ? <strong>{fill(t('Showing {start}–{end} of {total}'), {
+                        start: (page - 1) * RESULT_COUNT_PER_PAGE + 1, end: Math.min(page * RESULT_COUNT_PER_PAGE, total), total,
+                      })}</strong>
+                        : <button className="font-semibold underline" onClick={() => handlePageChange(1)}>{t('No more listings on this page. Show the first page.')}</button>}
                       {/* A Shop category can legitimately return products only. */}
                       {productCount > 0 && (
                         <span className="block text-sm text-slate-600">
-                          {total > productCount && `${total - productCount} ${total - productCount === 1 ? 'service' : 'services'}, `}
-                          {productCount} shop {productCount === 1 ? 'item' : 'items'}
+                          {serviceCount > 0 && fill(serviceCount === 1 ? t('{count} service') : t('{count} services'), { count: serviceCount }) + ', '}
+                          {fill(productCount === 1 ? t('{count} shop item') : t('{count} shop items'), { count: productCount })}
                         </span>
                       )}
                     </>
-                  ) : strict ? 'Nothing found yet' : 'No results found')}
+                  ) : strict ? t('Nothing found yet') : t('No results found'))}
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <SortMultiSelect
@@ -800,15 +832,16 @@ function SearchResults() {
 
               {/* Where results are measured from (Riipen Labs, Group 8) */}
               {/* Only a few near: say so, so "Broader options" is no surprise. */}
-              {!error && !loading && radiusKm !== undefined && page === 1 && (nearInfo?.nearCount ?? 0) > 0 &&
-                (nearInfo?.nearCount ?? 0) < SPARSE && results.length > (nearInfo?.nearCount ?? 0) && (
+              {!error && !loading && radiusKm !== undefined && page === 1 && nearCount > 0 &&
+                nearCount < SPARSE && results.length > nearCount && (
                 <p className="mb-4 flex flex-wrap items-center gap-x-2 text-sm text-gray-700" role="status">
                   <MapPin className="h-4 w-4 flex-shrink-0 text-violet-700" aria-hidden="true" />
-                  Only {nearInfo?.nearCount} {nearInfo?.nearCount === 1 ? 'place' : 'places'} within {radiusKm} km of{' '}
-                  {nearInfo?.place || 'you'} {nearInfo?.nearCount === 1 ? 'matches' : 'match'} this search. Broader options are
-                  below.
+                  {fill(nearCount === 1
+                    ? t('Only {count} place within {km} km of {place} matches this search. Broader options are below.')
+                    : t('Only {count} places within {km} km of {place} match this search. Broader options are below.'),
+                  { count: nearCount, km: radiusKm, place: nearInfo?.place || t('you') })}
                   <Link href="/profile#location" className="font-medium text-blue-700 underline">
-                    Change location
+                    {t('Change location')}
                   </Link>
                 </p>
               )}
@@ -816,12 +849,12 @@ function SearchResults() {
                 <div className="mb-6 rounded-lg border border-violet-200 bg-violet-50 p-4" role="status">
                   <p className="flex items-center gap-2 text-sm font-semibold text-violet-900">
                     <MapPin className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                    Nothing within {radiusKm} km of {nearInfo?.place || 'you'} matches this search
+                    {fill(t('Nothing within {km} km of {place} matches this search'), { km: radiusKm, place: nearInfo.place || t('you') })}
                   </p>
                   <p className="mt-1 text-sm text-violet-900/80">
-                    These options are farther away or have no confirmed distance. Check where they provide services.{' '}
+                    {t('These options are farther away or have no confirmed distance. Check where they provide services.')}{' '}
                     <Link href="/profile#location" className="font-medium underline">
-                      Change location
+                      {t('Change location')}
                     </Link>
                   </p>
                 </div>
@@ -830,13 +863,13 @@ function SearchResults() {
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
                   <p className="flex items-center gap-2 text-sm text-blue-900">
                     <MapPin className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                    Set your location to see places near you first. It is private and optional.
+                    {t('Set your location to see places near you first. It is private and optional.')}
                   </p>
                   <Link
                     href="/profile#location"
                     className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-blue-700 border border-blue-200 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    Set location
+                    {t('Set location')}
                   </Link>
                 </div>
               )}
@@ -848,9 +881,9 @@ function SearchResults() {
               {error && !loading && (
                 <div className="hub-sheet p-2 sm:p-5">
                   <ErrorState
-                    title={error.type === 'network' ? 'Connection Error' : 'Error Loading Results'}
-                    message={error.message}
-                    errorType={error.type as any}
+                    title={error.type === 'network' ? t('Connection Error') : t('Error Loading Results')}
+                    message={t(error.message)}
+                    errorType={error.type}
                     onRetry={() => {
                       setError(null)
                       // Pushing the same address didn't fetch again; this does.
@@ -881,7 +914,7 @@ function SearchResults() {
                 <>
                   {[
                     { key: 'near', heading: radiusKm !== undefined ? nearLabel : null, items: nearResults },
-                    { key: 'broader', heading: 'Broader options', items: broaderResults },
+                    { key: 'broader', heading: t('Broader options'), items: broaderResults },
                   ]
                     .filter((group) => group.items.length > 0)
                     .map((group) => (
@@ -938,24 +971,30 @@ function SearchResults() {
                 <div className="hub-sheet p-2 sm:p-5">
                   <EmptyState
                     type="search"
+                    title={t('No resources found')}
                     message={
-                      strict ? 'No listing matched all of these needs and filters. Try another term or remove a filter.' +
-                        (needs.includes('student') ? ' For school support, ask accessibility services what you can start before paying for documentation.' : '') : shortWait
-                        ? 'Only services with a short wait on record match this filter. Try removing “Short wait”.'
+                      scope || nearInfo?.savedCountry ? t('No approved listing matched here. Our coverage varies by country. This does not mean no service exists.') :
+                      strict ? t('No listing matched all of these needs and filters. Try another term or remove a filter.') +
+                        (needs.includes('student') ? ' ' + t('For school support, ask accessibility services what you can start before paying for documentation.') : '') : shortWait
+                        ? t('Only services with a short wait on record match this filter. Try removing “Short wait”.')
                         : communityFilterActive
-                        ? 'Some filters depend on ratings or saves. Try removing one to see more options.'
-                        : undefined
+                        ? t('Some filters depend on ratings or saves. Try removing one to see more options.')
+                        : t('Try adjusting your search filters or browse by category.')
                     }
-                    actionLabel={hasActiveFilters ? 'Clear all filters' : undefined}
+                    actionLabel={hasActiveFilters ? t('Clear all filters') : t('Browse Categories')}
                     onAction={hasActiveFilters ? clearFilters : undefined}
                   />
-                  {needs.includes('student') && (needs.includes('neuro') || needs.includes('adhd')) && (
+                  {page === 1 && nearInfo?.signedIn && (scope || needs.length > 0) && (
+                    <OutsideSearch key={searchKey} city={scope?.city} country={scope?.country} />
+                  )}
+                  {(!nearInfo?.savedCountry || nearInfo.savedCountry === 'CA') && (!scope || (scope.city === 'toronto' && (!scope.country || scope.country === 'CA'))) && (needs.includes('tmu') ||
+                    (needs.includes('student') && (needs.includes('neuro') || needs.includes('adhd')))) && (
                     <p className="mt-3 text-center text-sm text-slate-800">
-                      At Toronto Metropolitan University in Ontario?{' '}
+                      {t('At Toronto Metropolitan University in Ontario?')}{' '}
                       <a className="font-semibold text-indigo-800 underline" rel="noreferrer noopener" target="_blank"
                         href={`${(process.env.NEXT_PUBLIC_GOAL_PLANNING_URL || 'https://app.autinerary.ca').replace(/\/$/, '')}/kits/tmu`}>
-                        Draft an accommodations inquiry in Hurtle (new tab)
-                      </a>. This is a guide, not a matching listing.
+                        {t('Draft an accommodations inquiry in Hurtle (new tab)')}
+                      </a>. {t('This is a guide, not a matching listing.')}
                     </p>
                   )}
                 </div>
@@ -982,14 +1021,14 @@ function SearchResults() {
             >
               <div className="px-3 pb-4 sm:px-4">
                 <div className="sticky top-0 z-10 flex items-center justify-between gap-1 border-b border-slate-200 bg-white py-2">
-                  <h2 id="mobile-filters-heading" className="shrink-0 text-lg font-bold text-slate-900">Filters</h2>
-                  <button type="button" className="hub-action ml-auto px-2 text-sm" onClick={closeFilters} aria-label="View results">
-                    <span className="min-[380px]:hidden">Results</span><span className="hidden min-[380px]:inline">View results</span>
+                  <h2 id="mobile-filters-heading" className="shrink-0 text-lg font-bold text-slate-900">{t('Filters')}</h2>
+                  <button type="button" className="hub-action ml-auto px-2 text-sm" onClick={closeFilters} aria-label={t('View results')}>
+                    <span className="min-[380px]:hidden">{t('Results')}</span><span className="hidden min-[380px]:inline">{t('View results')}</span>
                   </button>
                   <button
                     onClick={closeFilters}
                     className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-700 hover:bg-slate-100"
-                    aria-label="Close filters"
+                    aria-label={t('Close filters')}
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -1052,6 +1091,7 @@ function SearchResults() {
 }
 
 export default function SearchPage() {
+  const { t } = useLanguage()
   return (
     <Suspense
       fallback={
@@ -1059,7 +1099,7 @@ export default function SearchPage() {
           <Navbar />
           <main id="main-content" className="flex-1">
             <div className="hub-shell py-6">
-              <p className="mb-4" role="status">Loading services…</p>
+              <p className="mb-4" role="status">{t('Loading services…')}</p>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {[...Array(6)].map((_, i) => (
                   <ResourceCardSkeleton key={i} />

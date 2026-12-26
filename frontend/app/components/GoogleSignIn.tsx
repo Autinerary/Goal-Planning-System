@@ -17,7 +17,7 @@ import { signInReturn } from '@/lib/serviceHub'
 
 export const GOOGLE_AUTH_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true'
 
-export default function GoogleSignIn({ label = 'Continue with Google' }: { label?: string }) {
+export default function GoogleSignIn({ label = 'Continue with Google', compact = false }: { label?: string; compact?: boolean }) {
   const [status, setStatus] = useState<'idle' | 'redirecting' | 'error'>('idle')
 
   if (!GOOGLE_AUTH_ENABLED) return null
@@ -42,7 +42,7 @@ export default function GoogleSignIn({ label = 'Continue with Google' }: { label
   }
 
   return (
-    <div className="mb-4">
+    <div className={compact ? 'mb-2' : 'mb-4'}>
       <button
         type="button"
         onClick={start}
@@ -60,7 +60,7 @@ export default function GoogleSignIn({ label = 'Continue with Google' }: { label
       {status === 'error' && (
         <p className="mt-2 text-sm text-red-700" role="alert">Could not reach Google. Please try again, or use your email below.</p>
       )}
-      <div className="relative mt-4">
+      <div className={compact ? 'relative mt-2' : 'relative mt-4'}>
         <div className="absolute inset-0 flex items-center" aria-hidden="true">
           <div className="w-full border-t border-slate-300" />
         </div>

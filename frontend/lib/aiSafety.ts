@@ -68,17 +68,17 @@ export function steerIn(text: string): 'jailbreak' | 'exploitation' | null {
 /** Added to an agent's rules on the person's own device when they may be at risk (the server's words, steering). */
 export const CARE_STEERING =
   '\n\nA note for this reply only, from Autinerary\'s safety check (the person doesn\'t see it): they may be at risk. ' +
-  'Reply warmly and briefly: thank them for telling you, say it matters, and that they can talk to someone right now: ' +
-  'text or call 9-8-8 (the Suicide Crisis Helpline, any time), or call 911 if they or someone else is in danger now. If ' +
+  'Reply warmly and briefly. Thank them for telling you. For immediate danger direct them first to local emergency services where they are now. ' +
+  'For other support point to Find A Helpline (https://findahelpline.com/). Never guess their location or invent contacts. ' +
+  'Only if they say they are in Canada or the US, you may mention texting or calling 9-8-8 for crisis support there. If ' +
   'it\'s about someone else, help them support that person and share the same lines. Don\'t ask probing questions, ' +
   'don\'t diagnose, don\'t lecture, and don\'t promise what you can\'t do. If they asked for something else too, help ' +
   'with it simply. Say you\'re here to keep going whenever they\'re ready.'
 
 /** The help chat's answer when someone may be in danger: the crisis lines, and no AI (as setup does). */
 export const HELP_CARE_REPLY =
-  'It sounds like things may be really hard right now, and that matters. You don’t have to work this out alone: you ' +
-  'can text or call 9-8-8 any time to talk to someone, or call 911 if you or someone else is in danger now. The lines ' +
-  'are below.'
+  'You don’t have to work this out alone. If anyone is in immediate danger, contact local emergency services where you are now. ' +
+  'Find support by country at https://findahelpline.com/. In Canada or the US, you can text or call 9-8-8 for crisis support.'
 
 // ---- The words on an AI answer --------------------------------------------------------------------------------------
 

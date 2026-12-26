@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, ChevronUp } from 'lucide-react'
 import { useAgentPath } from '../context/AgentPathContext'
-import { getStreak, getWeekdayStats } from '@/lib/streak'
+import { getWeekdayStats } from '@/lib/streak'
 import { fetchCompletedMilestoneIds, computeOverallProgress, computeRaceProgress, type ProgressMilestone } from '@/lib/raceProgress'
 
 interface Slide {
@@ -34,7 +34,7 @@ const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 function buildSlides(
   payload: any,
   completedIds: Set<string>,
-  streak: { current: number; longest: number } | null,
+  activeDays: number,
   bestDayIndex: number | null,
   lifeStats: any
 ): Slide[] {
@@ -56,17 +56,15 @@ function buildSlides(
     })
   }
 
-  // 2. Streak.
-  if (streak && streak.current > 0) {
+  // 2. Real visits, not consecutive dates or task counts.
+  if (activeDays > 0) {
     out.push({
-      id: 'streak',
-      emoji: '🔥',
-      title: `${streak.current}-day streak`,
-      subtitle: streak.longest > streak.current ? `Your best is ${streak.longest} days` : 'Keep it going!',
+      id: 'activity',
+      emoji: '🌱',
+      title: `${activeDays} active ${activeDays === 1 ? 'day' : 'days'}`,
+      subtitle: 'Recorded on this device. Breaks are welcome.',
       bg: '',
     })
-  } else if (streak && streak.longest > 0) {
-    out.push({ id: 'streak-past', emoji: '🔥', title: `Longest streak: ${streak.longest} days`, subtitle: 'Start a new one today', bg: '' })
   }
 
   // 3. Recently completed milestones (real names).
@@ -109,7 +107,7 @@ export default function ReelsPage() {
   const router = useRouter()
   const { payload, loading } = useAgentPath()
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set())
-  const [streak, setStreak] = useState<{ current: number; longest: number } | null>(null)
+  const [activeDays, setActiveDays] = useState(0)
   const [bestDayIndex, setBestDayIndex] = useState<number | null>(null)
   const [lifeStats, setLifeStats] = useState<any>(null)
   const [dataLoading, setDataLoading] = useState(true)
@@ -119,9 +117,9 @@ export default function ReelsPage() {
     ;(async () => {
       // Client-side (localStorage) signals.
       try {
-        const st = getStreak()
-        setStreak({ current: st.current, longest: st.longest })
-        setBestDayIndex(getWeekdayStats().bestDayIndex)
+        const activity = getWeekdayStats()
+        setActiveDays(activity.totalActive)
+        setBestDayIndex(activity.bestDayIndex)
       } catch {}
       // Server signals — best-effort.
       const [ids, ls] = await Promise.all([
@@ -138,7 +136,7 @@ export default function ReelsPage() {
     return () => { cancelled = true }
   }, [])
 
-  const slides = buildSlides(payload, completedIds, streak, bestDayIndex, lifeStats)
+  const slides = buildSlides(payload, completedIds, activeDays, bestDayIndex, lifeStats)
   const busy = loading || dataLoading
 
   return (

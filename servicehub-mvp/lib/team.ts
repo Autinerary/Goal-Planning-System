@@ -40,7 +40,7 @@ export interface Meeting {
   link?: string
   /** Where, in person. */
   place?: string
-  /** The service's first visit is free. */
+  /** A plan note, not a provider offer. Older plans preselected it from a tag. */
   freeFirstVisit?: boolean
   /** How long, in minutes. */
   minutes?: number
@@ -55,14 +55,14 @@ export const MEETING_TYPES: { id: MeetingType; label: string }[] = [
 /** The calendar's name for it: "Video call with …", or still to book. */
 export function meetingTaskName(m: Meeting | null, name: string): string {
   const who = name.slice(0, 150)
-  const free = m?.freeFirstVisit ? ' (free first visit)' : ''
+  const fees = m?.freeFirstVisit ? ' (confirm first-visit fees)' : ''
   switch (m?.type) {
     case 'video':
-      return `Video call with ${who}${free}`
+      return `Video call with ${who}${fees}`
     case 'phone':
-      return `Phone call with ${who}${free}`
+      return `Phone call with ${who}${fees}`
     case 'in_person':
-      return `Meet ${who} in person${free}`
+      return `Meet ${who} in person${fees}`
     default:
       return `Contact ${who} to book a first meeting`
   }

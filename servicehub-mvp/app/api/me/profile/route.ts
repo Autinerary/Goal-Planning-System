@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { readMyProfile } from '@/lib/onboarding/profile'
+import { profileUser, readMyProfile } from '@/lib/onboarding/profile'
 import { cleanNeeds, findRole } from '@/lib/onboarding/setup'
 
 export const dynamic = 'force-dynamic'
@@ -13,11 +13,9 @@ export const dynamic = 'force-dynamic'
  * the prompts that ask for more later read it (Riipen Labs, Group 8).
  * Signed out: { signedIn: false }.
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await profileUser(supabase, request)
   if (!user) return NextResponse.json({ signedIn: false })
 
   const [profile, { data: saved }] = await Promise.all([
@@ -47,9 +45,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000
  */
 export async function PATCH(request: NextRequest) {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await profileUser(supabase, request)
   if (!user) return NextResponse.json({ error: 'Please sign in first.' }, { status: 401 })
 
   let body: any
@@ -78,8 +74,7 @@ export async function PATCH(request: NextRequest) {
     if (error) return NextResponse.json({ error: 'Could not save that. Please try again.' }, { status: 500 })
   }
 
-  const {
-    data: { user: fresh },
-  } = await supabase.auth.getUser()
-  return NextResponse.json({ signedIn: true, ...(await readMyProfile(supabase, fresh || user)) })
+  const fresh = await profileUser(supabase, request)
+  if (!fresh || fresh.id !== user.id) return NextResponse.json({ error: 'Please sign in again.' }, { status: 401 })
+  return NextResponse.json({ signedIn: true, ...(await readMyProfile(supabase, fresh)) })
 }

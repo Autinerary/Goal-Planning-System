@@ -13,37 +13,42 @@ import type { OwnModelSettings, Ping } from './localModel'
 export type RouteDeps = {
   settings: () => OwnModelSettings
   ping: (settings: OwnModelSettings) => Promise<Ping>
-  token: () => Promise<string | null>
+  token: (expectedOwner?: string) => Promise<string | null>
   run: (job: DeviceJob, request: unknown, settings: OwnModelSettings, token: string) => Promise<unknown>
   confirm: (question: string) => boolean
   cloudModel: () => string | undefined | Promise<string | undefined>
 }
 
 async function browserDeps(): Promise<RouteDeps> {
-  const [{ loadOwnModel, pingOwnModel }, { runOnDevice }, { createClient }, { cloudModelName }] = await Promise.all([
-    import('./localModel'), import('./deviceRun'), import('./supabase/client'), import('./modelPrefs'),
+  const [{ loadOwnModel, pingOwnModel }, { runOnDevice }, { backendToken }, { cloudModelName }] = await Promise.all([
+    import('./localModel'), import('./deviceRun'), import('./backendAuth'), import('./modelPrefs'),
   ])
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
   return {
     settings: loadOwnModel,
     ping: (s) => pingOwnModel(s),
-    token: async () => (await createClient().auth.getSession()).data.session?.access_token ?? null,
+    token: backendToken,
     run: (job, request, settings, token) => runOnDevice({ apiUrl, token, settings, job, request }),
     confirm: (q) => window.confirm(q),
     cloudModel: () => cloudModelName(apiUrl),
   }
 }
 
-export type Route = { route: 'device'; token: string; settings: OwnModelSettings } | { route: 'cloud' } | { route: 'none'; why: string }
+/** Account recovery is distinct from a device error. Only use local, fixed guidance. */
+export class PlanSessionError extends Error {}
+
+export type Route = { route: 'device'; token: string; settings: OwnModelSettings } | { route: 'cloud' } | { route: 'none'; why: string; needsSignIn?: true }
 
 /** Where this work runs now: on the device, on the cloud (their own model is off, or they said yes), or not at all
  *  (with why). Asks at most once. */
-export async function chooseRoute(opts: { ask: boolean }, deps?: RouteDeps): Promise<Route> {
+export async function chooseRoute(opts: { ask: boolean; owner?: string }, deps?: RouteDeps): Promise<Route> {
   const d = deps ?? await browserDeps()
   const settings = d.settings()
   if (!settings.enabled) return { route: 'cloud' }
   const [{ planRoute, cloudFallbackQuestion, checkerFrom }] = await Promise.all([import('./localModel')])
-  const token = await d.token()
+  const token = await d.token(opts.owner)
+  // A different account is not a device outage or permission for cloud fallback.
+  if (opts.owner !== undefined && !token) return { route: 'none', needsSignIn: true, why: 'Sign in again with the account that opened this plan.' }
   const ping = await d.ping(settings)
   const route = planRoute(ping, !!token)
   if (route.route === 'device' && token) {
@@ -57,11 +62,12 @@ export async function chooseRoute(opts: { ask: boolean }, deps?: RouteDeps): Pro
 /** Do it where it should run: the job on the device, or `cloud()` (the endpoint as before). Throws the reason, in the
  *  person's words, when it isn't done. */
 export async function withOwnModel<T>(job: DeviceJob, request: unknown, cloud: () => Promise<T>,
-                                     opts: { ask: boolean; onDevice?: () => void }, deps?: RouteDeps): Promise<T> {
+                                     opts: { ask: boolean; owner?: string; onDevice?: () => void }, deps?: RouteDeps): Promise<T> {
   const d = deps ?? await browserDeps()
   const where = await chooseRoute(opts, d)
   if (where.route === 'cloud') return cloud()
   if (where.route === 'none') {
+    if (where.needsSignIn) throw new PlanSessionError(where.why)
     const { ownModelError } = await import('./deviceRun')
     throw ownModelError(opts.ask
       ? `Not done, because your own model isn’t ready: ${where.why} Try again when it is, or turn off “Use my own model” in Settings.`

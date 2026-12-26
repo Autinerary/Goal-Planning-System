@@ -24,8 +24,8 @@ const WHAT_YOU_GET = [
   { Icon: CalendarDays, title: 'A week that fits your energy', body: 'The Calendar has lighter and fuller versions of each day, so a hard day still has a plan.' },
   { Icon: Search, title: 'Services for your child', body: 'ResourceHub has services, places and products rated by people with similar needs, including support for parents and help paying for services.' },
   { Icon: Users, title: 'Your child’s own account', body: 'Add a child under 18 from the Family page. You manage their account and can see how their plan is going.' },
-  { Icon: BookOpen, title: 'Starter kits for Ontario', body: 'Step-by-step guides to getting an autism assessment and support at school, with places that can help. No account needed.' },
-  { Icon: MessagesSquare, title: 'Ask other parents', body: 'Tidbits has questions and answers from people with similar experiences, not only from experts.' },
+  { Icon: BookOpen, title: 'Starter kits', body: 'Prepare questions about support, costs and access anywhere. Local assessment and school guides are separate. No account needed.' },
+  { Icon: MessagesSquare, title: 'Ask other parents', body: 'Read community posts in Tidbits or ask a question. There may not be a reply yet.' },
 ]
 
 // The order setup takes since December 2026: ResourceHub first, then the plan (lib/hubFirst.ts).
@@ -162,7 +162,7 @@ export default function ParentsPage() {
         <div className="mx-auto max-w-3xl">
           <h2 id="who-heading" className="text-2xl font-bold text-slate-900">Who makes it</h2>
           <p className="mt-3 text-slate-800">
-            Made by families far along their autism journeys, for families just starting theirs, in Ontario, Canada. Your
+            Made by families in Ontario, Canada, for families looking for support wherever they live. Your
             feedback decides what gets fixed next, and a person answers{' '}
             <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>{CONTACT_EMAIL}</a>.{' '}
             <Link href="/about" className={linkClass}>About and contact</Link>

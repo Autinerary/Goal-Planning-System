@@ -1,3 +1,14 @@
+import type { SourceCard } from './directoryAnswer'
+import { CRISIS_PATTERNS } from './crisisPatterns.js'
+
+// Show help without waiting for the server. The usual authenticated safety
+// check still runs and can also identify cases these narrow rules miss.
+const crisis = CRISIS_PATTERNS.map(pattern => new RegExp(pattern, 'i'))
+export function crisisIn(text: string) {
+  const words = text.trim().replace(/[’‘ʼ]/g, "'")
+  return crisis.some(pattern => pattern.test(words))
+}
+
 /** The UI may show rules-only safety responses. Only complete model exchanges
  * can be sent back as context, never a failed attempt or its replacement. */
 export type AssistantMessage = {
@@ -6,6 +17,7 @@ export type AssistantMessage = {
   ai?: { model: string }
   care?: boolean
   local?: boolean
+  sources?: SourceCard[]
 }
 
 export function conversationRequest(history: AssistantMessage[], question: string) {
@@ -15,11 +27,13 @@ export function conversationRequest(history: AssistantMessage[], question: strin
 
 type Answer = {
   reply?: unknown; model?: unknown; modelLabel?: unknown
-  noAi?: boolean; failed?: boolean; configured?: boolean; rateLimited?: boolean
+  local?: boolean; sources?: SourceCard[]
+  noAi?: boolean; childAccount?: boolean; failed?: boolean; configured?: boolean; rateLimited?: boolean
   safety?: { care?: boolean; dropped?: boolean }
 }
 
 export function conversationResult(status: number, data: Answer | null, question: string) {
+  if (data?.childAccount) return { off: true, notice: 'Chat is off for accounts under 18. You can still use Search.' } as const
   if (data?.noAi) return { off: true, notice: 'No-AI mode is on. Chat is off.' } as const
   const reply = typeof data?.reply === 'string' ? data.reply.trim() : ''
   if (status < 200 || status >= 300 || data?.failed || data?.configured === false || data?.rateLimited || !reply) {
@@ -28,11 +42,16 @@ export function conversationResult(status: number, data: Answer | null, question
     return { off: false, notice } as const
   }
   const model = typeof data?.modelLabel === 'string' && data.modelLabel || (typeof data?.model === 'string' ? data.model : null)
-  const care = data?.safety?.care === true
-  const local = data?.safety?.dropped === true || (care && !model)
+  const userCare = crisisIn(question)
+  const care = userCare || data?.safety?.care === true
+  // Keep the original question and the entire care exchange out of later turns,
+  // even if a model provided some of the reply. Retain honest AI attribution.
+  const fixed = data?.local === true || data?.safety?.dropped === true
+  const local = fixed || care
   const exchange: AssistantMessage[] = [
-    { role: 'user', content: question, local },
-    { role: 'assistant', content: reply, care, local, ai: !local && model ? { model } : undefined },
+    { role: 'user', content: question, local, care: userCare },
+    { role: 'assistant', content: reply, care: care && !userCare, local, ai: !fixed && model ? { model } : undefined,
+      ...(data?.local && Array.isArray(data.sources) && { sources: data.sources }) },
   ]
   return { exchange }
 }

@@ -1,5 +1,7 @@
 import type { PlanTool } from './milestoneTools'
-import { stepMatcher } from './stepFit.js'
+import { listedCost, type CostEvidence } from './listingCost.js'
+import { countryCode, placeKey } from './search/worldPlace.js'
+import { ageLimit, audienceMatcher, stepMatcher, type Step } from './stepFit.js'
 
 /**
  * "Recommend more" on a milestone (the team's notes on the Milestone view,
@@ -11,14 +13,18 @@ import { stepMatcher } from './stepFit.js'
  * first, then the cheapest. Nothing is suggested on no evidence at all.
  */
 
-export interface PoolRow {
+export interface PoolRow extends CostEvidence {
   id: string
   name: string
   description: string | null
   category: string | null
   tags: string[] | null
+  age_ranges?: string[] | null
   cost_type: string | null
   price: number | string | null
+  location?: PersonPlace | null
+  delivery?: string | null
+  status?: string | null
   website?: string | null
   is_first_party?: boolean | null
 }
@@ -36,10 +42,8 @@ export interface RatingAgg {
   norms: Record<string, number>
 }
 
-export interface MilestoneText {
+export interface MilestoneText extends Step {
   name: string
-  description?: string | null
-  goal?: string | null
 }
 
 // Words that say nothing about what a step or a listing is about.
@@ -79,11 +83,10 @@ export function typeFor(category: string | null | undefined): string {
 
 /** Free, then by price, then paid with no price, then unknown (cost_order in the agent). */
 function costRank(row: PoolRow): [number, number] {
-  const price = Number(row.price)
-  if (row.cost_type === 'free' || (row.price !== null && row.price !== '' && price === 0)) return [0, 0]
-  if (Number.isFinite(price) && price > 0) return [1, price]
-  if (row.cost_type === 'paid') return [2, 0]
-  return [3, 0]
+  const cost = listedCost(row)
+  if (!cost) return [3, 0]
+  if (cost.costType === 'free') return [0, 0]
+  return cost.price == null ? [2, 0] : [1, cost.price]
 }
 
 export function toPlanTool(row: PoolRow, hubUrl: string, agg?: RatingAgg): PlanTool {
@@ -92,11 +95,10 @@ export function toPlanTool(row: PoolRow, hubUrl: string, agg?: RatingAgg): PlanT
     resourceId: row.id,
     name: row.name || 'Resource',
     description: row.description || '',
-    type: typeFor(row.category),
+    type: row.kind === 'product' || row.type === 'product' ? 'product' : typeFor(row.category),
     category: row.category,
-    url: row.website || `${hubUrl.replace(/\/$/, '')}/resources/${row.id}`,
-    price: row.price,
-    costType: row.cost_type,
+    url: `${hubUrl.replace(/\/$/, '')}/resources/${encodeURIComponent(row.id)}`,
+    ...(listedCost(row) ?? { price: null, costType: null }),
     rating: agg && agg.count ? Math.round((agg.sum / agg.count) * 100) / 100 : null,
     reviews: agg ? agg.count : 0,
   }
@@ -122,14 +124,18 @@ export function fit(row: PoolRow, milestone: Set<string>, norms: Set<string>, ag
 export function rankMore(
   pool: readonly PoolRow[],
   milestone: MilestoneText,
-  opts: { exclude: Set<string>; norms: readonly string[]; ratings: Map<string, RatingAgg>; limit: number; hubUrl: string },
+  opts: { place?: PersonPlace | null; exclude: Set<string>; norms: readonly string[]; ratings: Map<string, RatingAgg>; limit: number; hubUrl: string },
 ): PlanTool[] {
   const m = words([milestone.name, milestone.description, milestone.goal].filter(Boolean).join(' '))
   const n = normWords(opts.norms)
   const matches = stepMatcher(milestone)
+  const eligible = audienceMatcher(milestone)
+  const areaFor = regionMatcher(opts.place ?? null)
   const scored = pool
     .filter((row) => row.id && !opts.exclude.has(row.id) && !isSelfListing(row))
     .filter(row => matches([row.name, row.description, row.category, ...(row.tags || [])].join(' ')))
+    .filter(eligible)
+    .filter(row => areaFor(row) !== null)
     // A match can be a short word (bus) or synonym (transit), even when
     // the long-word scoring function has no further evidence to rank it by.
     .map((row, i) => ({ row, i, score: fit(row, m, n, opts.ratings.get(row.id)) }))
@@ -149,9 +155,8 @@ export function rankMore(
  * Services near the person for one step of their plan (the account holder's
  * choice, 26 October 2026), so Send my request has somewhere to go on every
  * plan, old or new: the same pool and scoring as "Recommend more", but
- *   - candidates in their province, or ones without a stated location (no
- *     province and no city; one with only a city counts only in that city);
- *     with no province on their profile, only ones without a province;
+ *   - check the country and region before comparing distances. A missing
+ *     address is not evidence of national coverage or online delivery;
  *   - only a clear match: at least two words the step and the service share
  *     (one, for a step of one or two words), so a single common word
  *     ("learn") doesn't bring in a tax clinic;
@@ -164,19 +169,22 @@ export function rankMore(
  *   - nearer first, when both have a map position or share a city.
  */
 export interface LocalRow extends PoolRow {
-  location?: { city?: string | null; province?: string | null } | null
-  delivery?: string | null
   geo_lat?: number | null
   geo_lng?: number | null
   contact_info?: unknown
-  status?: string | null
   source_url?: string | null
-  source_type?: string | null
 }
 
 export interface PersonPlace {
   city?: string | null
+  town?: string | null
+  municipality?: string | null
   province?: string | null
+  region?: string | null
+  state?: string | null
+  country?: string | null
+  country_code?: string | null
+  countryCode?: string | null
   lat?: number | null
   lng?: number | null
 }
@@ -201,27 +209,73 @@ const PROVINCES: Record<string, string> = {
 export function provinceCode(v: unknown): string | null {
   const s = String(v ?? '').trim().toLowerCase().replace(/\.$/, '')
   if (!s) return ''
-  return PROVINCES[s] ?? null
+  return Object.hasOwn(PROVINCES, s) ? PROVINCES[s] : null
+}
+
+/** Only the city and region are returned to the services view, never coordinates. */
+export function placeNames(p?: PersonPlace | null) {
+  const text = (...values: unknown[]) => values.find((v): v is string => typeof v === 'string' && !!v.trim())?.trim() || null
+  return { city: text(p?.city, p?.town, p?.municipality), province: text(p?.province, p?.state, p?.region) }
+}
+
+const countriesOf = (p?: PersonPlace | null) => [p?.country, p?.country_code, p?.countryCode]
+  .filter(v => v != null && (typeof v !== 'string' || v.trim() !== ''))
+
+/** Prefer the signed-in profile, then a structured location saved in this plan.
+ * Never combine coordinates from one address with the country of another. */
+export function personPlace(...locations: unknown[]): PersonPlace | null {
+  for (const value of locations) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) continue
+    const p = value as PersonPlace
+    const { city, province } = placeNames(p)
+    if (city || province || countriesOf(p).length) return p
+  }
+  return null
+}
+
+// A Canadian province is useful evidence on older rows without a country.
+// A city name, a website, currency or the absence of a country never is.
+function address(p?: PersonPlace | null) {
+  if (p != null && (typeof p !== 'object' || Array.isArray(p))) return null
+  const names = placeNames(p)
+  const city = placeKey(names.city)
+  const region = placeKey(names.province)
+  const province = provinceCode(region)
+  const countries = countriesOf(p).map(countryCode)
+  if (countries.some(code => !code || code !== countries[0])) return null
+  const uk = countryCode(region) === 'GB'
+  const country = countries[0] || (province ? 'CA' : uk ? 'GB' : undefined)
+  // Short region codes can overlap (e.g. NT in Australia and Canada). Only
+  // expand them in Canada; reject a conflicting full province name.
+  if ((province && region.length > 2 && country !== 'CA') || (uk && country !== 'GB') || (country === 'CA' && province === null)) return null
+  return { city, region: country === 'CA' ? province || '' : region, country, explicit: countries.length > 0 || uk }
+}
+
+type Address = NonNullable<ReturnType<typeof address>>
+
+/** A discovery boundary only. Online describes delivery, not permission to
+ * cross a country or regional boundary. Check before ranking or limiting. */
+function inRegion(home: Address, site: Address, delivery?: string | null): boolean {
+  if (site.country && site.country !== home.country) return false
+  if (home.explicit && !site.country) return false
+  if (site.region && home.region) return !!site.country && site.region === home.region
+  if (site.country !== 'CA' && provinceCode(site.region)) return false
+  if (site.city) return site.city === home.city && (!site.region || !!site.country)
+  if (site.region) return false
+  // Keep unscoped legacy suggestions in “Broader options · check location”
+  // only, not as a national service or a match for an explicit country.
+  return delivery === 'online' || delivery === 'both' || (!site.country && !delivery)
 }
 
 /** A university's or a college's own service: for its students. */
 export const studentOnly = (row: Pick<PoolRow, 'name' | 'description'>): boolean =>
   /\b(university|college|campus|c[ée]gep|polytechnic)\b/i.test(row.name || '') || /\b(for|registered|enrolled|current) students\b/i.test(row.description || '')
 
-const CHILD_WORDS = /\b(adolescents?|teens?|teenagers?|youth|child|children|kids?|boys|girls|toddlers?|infants?|preschool(ers)?|school-age|aged? \d{1,2}\s*(to|-|–|and)\s*1[0-7]|under 1[0-8])\b/i
-const ADULT_WORDS = /\b(adults?|all ages|18\+|18 and (over|older)|grown-ups?|seniors?)\b/i
-
 /** Only for children or teens ("PEERS® for Adolescents"); one for "children and adults" isn't. */
-export const youthOnly = (row: Pick<PoolRow, 'name' | 'description'>): boolean => {
-  const t = `${row.name || ''} ${row.description || ''}`
-  return CHILD_WORDS.test(t) && !ADULT_WORDS.test(t)
-}
+export const youthOnly = (row: Pick<PoolRow, 'name' | 'description' | 'age_ranges'>): boolean => ageLimit(row) === 'child'
 
 /** Only for adults (and not their families either). */
-export const adultOnly = (row: Pick<PoolRow, 'name' | 'description'>): boolean => {
-  const t = `${row.name || ''} ${row.description || ''}`
-  return ADULT_WORDS.test(t) && !CHILD_WORDS.test(t) && !/\b(famil(y|ies)|parents?|caregivers?)\b/i.test(t)
-}
+export const adultOnly = (row: Pick<PoolRow, 'name' | 'description' | 'age_ranges'>): boolean => ageLimit(row) === 'adult'
 
 /** Whether their plan says they study (its profile's own words). */
 export const studies = (profileText: string): boolean => /\b(student|studying|college|university|campus|enrolled)\b/i.test(profileText)
@@ -240,15 +294,25 @@ function point(lat: unknown, lng: unknown) {
   return { lat: Number(lat), lng: Number(lng) }
 }
 
-/** Province is a discovery boundary, not evidence of proximity. No profile coordinates leave the server. */
+/** null excludes the listing. Neither a shared region nor an unscoped
+ * address is evidence of proximity, even if there is a stray map point. */
+function regionMatcher(place: PersonPlace | null) {
+  const home = address(place)
+  const origin = point(place?.lat, place?.lng)
+  return (row: LocalRow): 'nearby' | 'online' | 'broader' | null => {
+    if (row.status != null && row.status !== 'approved') return null
+    const site = address(row.location)
+    if (!home || !site || !inRegion(home, site, row.delivery)) return null
+    if (row.delivery === 'online') return 'online'
+    if (!site.country || (!site.city && !site.region)) return 'broader'
+    const venue = point(row.geo_lat, row.geo_lng) ?? point(row.location?.lat, row.location?.lng)
+    if (origin && venue) return km(origin, venue) <= 50 ? 'nearby' : 'broader'
+    return site.city && site.city === home.city ? 'nearby' : 'broader'
+  }
+}
+
 export function serviceArea(row: LocalRow, place: PersonPlace | null) {
-  if (row.delivery === 'online') return 'online'
-  const home = point(place?.lat, place?.lng)
-  const venue = point(row.geo_lat, row.geo_lng)
-  if (home && venue) return km(home, venue) <= 50 ? 'nearby' : 'broader'
-  const city = place?.city?.trim().toLowerCase()
-  const province = provinceCode(row.location?.province)
-  return city && city === row.location?.city?.trim().toLowerCase() && (province === '' || (province && province === provinceCode(place?.province))) ? 'nearby' : 'broader'
+  return regionMatcher(place)(row) ?? 'broader'
 }
 
 export function localServices(
@@ -258,26 +322,23 @@ export function localServices(
 ): LocalRow[] {
   const m = words([milestone.name, milestone.description, milestone.goal].filter(Boolean).join(' '))
   const n = normWords(opts.norms)
-  const home = provinceCode(opts.place?.province) || ''
   const matches = stepMatcher(milestone)
-  const city = String(opts.place?.city || '').trim().toLowerCase()
+  const eligible = audienceMatcher(milestone, opts.forWhom)
+  const areaFor = regionMatcher(opts.place)
   const scored: { row: LocalRow; score: number; i: number; order: number }[] = []
   pool.forEach((row, i) => {
     if (!row.id || opts.exclude.has(row.id) || isSelfListing(row) || !opts.reachable(row)) return
     if (!matches([row.name, row.description, row.category, ...(row.tags || [])].join(' '))) return
-    const p = provinceCode(row.location?.province)
-    const rowCity = String(row.location?.city || '').trim().toLowerCase()
-    // Candidate area only. An unstated location says nothing about online availability.
-    if (p === null || (p && p !== home) || (!p && rowCity && rowCity !== city)) return
+    const area = areaFor(row)
+    if (!area) return
     if (!opts.student && studentOnly(row)) return
-    if ((opts.forWhom === 'adult' && youthOnly(row)) || (opts.forWhom === 'child' && adultOnly(row))) return
+    if (!eligible(row)) return
     const listing = words([row.name, row.description, row.category, ...(row.tags || []).map((t) => t.replace(/_/g, ' '))].join(' '))
     let shared = 0
     for (const w of m) if (listing.has(w)) shared++
     if (shared < Math.min(2, m.size)) return
     const score = fit(row, m, n, opts.ratings.get(row.id))
     if (score <= 0) return
-    const area = serviceArea(row, opts.place)
     scored.push({ row, score, i, order: area === 'nearby' ? 0 : area === 'online' ? 1 : 2 })
   })
   return scored.sort((a, b) => a.order - b.order || b.score - a.score || a.i - b.i).slice(0, Math.max(0, opts.limit)).map((x) => x.row)

@@ -23,6 +23,7 @@ from core import child_accounts, model_registry as registry
 from core.agents.base_agent import BaseAgent
 from core.condition_taxonomy import match_keys
 from core.embedding_privacy import EMBEDDING_TEXT_VERSION, build_embedding_text
+from core.path_privacy import EXPLORER_NOTE
 from database.supabase_client import get_supabase
 from datetime import datetime, timezone
 
@@ -180,7 +181,7 @@ class PatternRecognitionAgent(BaseAgent):
             'patterns': patterns,
             'models': models,
             'confidence': confidence,
-            'explanation': f'Found {len(similar_users)} similar users with {len(patterns)} success patterns',
+            'explanation': EXPLORER_NOTE,
             'retrieved_user_ids': self.last_retrieved_user_ids,
         }
 

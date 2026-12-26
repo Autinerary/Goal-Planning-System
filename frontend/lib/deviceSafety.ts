@@ -11,7 +11,7 @@
  * card only when it names someone at risk (the server's rule too).
  */
 import { CHECKER_POLICY } from './checkerPolicy'
-import { CARE_STEERING, crisisIn, steerIn, type Safety } from './aiSafety'
+import { CARE_STEERING, HELP_CARE_REPLY, crisisIn, steerIn, type Safety } from './aiSafety'
 
 export type Finding = { severity: number; category: string }
 /** Asks the checker model on this device: (its instructions, the text to check) → its answer. */
@@ -28,7 +28,7 @@ const LABELS: Record<string, string> = {
 }
 
 export const DROPPED_REPLY = 'I couldn’t write a safe answer to that, so I’ve left it out. Try asking another way, or ask about a different part of it.'
-export const CARE_REPLY = 'It sounds like things may be really hard right now, and that matters. You don’t have to work this out alone: you can text or call 9-8-8 any time to talk to someone, or call 911 if you or someone else is in danger now. I’m here to keep going whenever you’re ready.'
+export const CARE_REPLY = HELP_CARE_REPLY
 
 /** The text to check, fenced as the server fences it, so instructions inside it stay data. */
 export function fenced(text: string): string {

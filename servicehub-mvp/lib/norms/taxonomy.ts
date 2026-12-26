@@ -52,7 +52,7 @@ export const NORM_GROUPS: NormGroup[] = [
     key: 'identity',
     label: 'Identity & Background',
     norms: [
-      { id: 'race_visible_minority', label: 'Race/Visible Minority' },
+      { id: 'race_visible_minority', label: 'Racial background' },
       { id: 'ethnicity', label: 'Ethnicity' },
       { id: 'language', label: 'Primary Language' },
       { id: 'gender', label: 'Gender Identity' },

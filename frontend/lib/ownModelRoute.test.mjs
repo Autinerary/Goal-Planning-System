@@ -9,7 +9,7 @@ import { register } from 'node:module'
 register('data:text/javascript,' + encodeURIComponent(
   'export async function resolve(s, c, next) { try { return await next(s, c) } catch (e) { ' +
   'if (s.startsWith(".") && !/\\\\.[a-z]+$/.test(s)) return next(s + ".ts", c); throw e } }'))
-const { chooseRoute, saidByServer, withOwnModel, withOwnModelOrRules, wordsFor } = await import('./ownModelRoute.ts')
+const { chooseRoute, PlanSessionError, saidByServer, withOwnModel, withOwnModelOrRules, wordsFor } = await import('./ownModelRoute.ts')
 const { runOnDevice, deviceRunUrl } = await import('./deviceRun.ts')
 
 const ready = { ok: true, models: ['llama3.2:3b'], hasModel: true, thinks: false }
@@ -39,6 +39,25 @@ assert.deepEqual([log.runs.length, log.asked.length], [0, 0])
 assert.deepEqual(await withOwnModel('goal-steps', { goal: 'Swim weekly' }, cloud(log), { ask: true }, d), { from: 'device' })
 assert.deepEqual(log.runs, [{ job: 'goal-steps', request: { goal: 'Swim weekly' }, token: 'tok', runtime: 'ollama' }])
 assert.equal(log.cloud, 0)
+
+// A verified plan owner is required before a goal goes to a device. An
+// account change isn't a connectivity issue: don't ask for cloud fallback.
+;({ d, log } = deps({ token: async owner => owner === 'current' ? 'tok' : null }))
+let pings = 0
+d.ping = async () => { pings++; return ready }
+for (const job of ['goal-steps', 'assistant']) {
+  await assert.rejects(withOwnModel(job, {}, cloud(log), { ask: job === 'goal-steps', owner: 'old' }, d), e => {
+    assert.ok(e instanceof PlanSessionError)
+    assert.match(e.message, /^Sign in again/)
+    assert.doesNotMatch(e.message, /device|model|settings/i)
+    return true
+  })
+}
+assert.equal(pings, 0)
+assert.deepEqual(log, { runs: [], asked: [], cloud: 0 })
+assert.deepEqual(await withOwnModel('goal-steps', {}, cloud(log), { ask: true, owner: 'current' }, d), { from: 'device' })
+assert.equal(pings, 1)
+assert.deepEqual(log.runs[0].request, {}) // owner is not part of the model request
 
 // On, not ready, something they asked for: asked first, naming why and the cloud model; "no" does nothing and says why.
 ;({ d, log } = deps({ ping: async () => notRunning }))

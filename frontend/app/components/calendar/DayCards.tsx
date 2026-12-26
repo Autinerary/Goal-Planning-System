@@ -38,6 +38,7 @@ export default function DayCards({
   ownTaskIds,
   planDone,
   toggleTask,
+  receiptFor,
   onOpen,
   renderIdentity,
   forecastFor,
@@ -50,7 +51,8 @@ export default function DayCards({
   ownTaskIds: Set<string>
   /** Plan tasks ticked: id -> the Monday of the week (lib/planTaskDone.ts). */
   planDone: Record<string, string> | undefined
-  toggleTask: (id: string) => void
+  toggleTask: (id: string, day: string) => void
+  receiptFor: (id: string, day: string) => ReactNode
   onOpen: (task: CalendarTask) => void
   renderIdentity: (date: Date) => ReactNode
   forecastFor: (date: string) => DayForecast | null
@@ -101,7 +103,7 @@ export default function DayCards({
               )}
               {renderIdentity(date)}
               {template?.typeOfDay && <p className="text-sm italic text-purple-800">{template.typeOfDay}</p>}
-              {template?.motivation && <p className="text-sm italic text-pink-800">&ldquo;{template.motivation}&rdquo;</p>}
+              {template?.motivation && <p className="text-sm italic text-pink-800" translate="no">&ldquo;{template.motivation}&rdquo;</p>}
             </header>
 
             {tasks.some(t => t.day === weekday && t.flexible && t.priority !== 'essential' && planBreak(date, t.flexible.breaks)) && (
@@ -120,32 +122,35 @@ export default function DayCards({
                   return (
                     <li
                       key={`${task.id}-${key}`}
-                      className={`flex items-center gap-3 rounded-lg border p-3 ${
+                      className={`flex flex-wrap items-center gap-x-2 rounded-lg border p-2 ${
                         task.priority === 'high' || task.priority === 'essential'
                           ? 'border-rose-300 bg-rose-50'
                           : occ.recurring
                           ? 'border-violet-200 bg-violet-50'
                           : 'border-cyan-300 bg-cyan-50'
-                      } ${done ? 'opacity-70' : ''}`}
+                      }`}
                     >
-                      {(own || planDone) && <input
-                        type="checkbox"
-                        className="h-5 w-5 shrink-0 cursor-pointer disabled:cursor-not-allowed"
-                        aria-label={locked ? `Done: ${task.name} (ticked in its own week)` : `Done: ${task.name}`}
-                        checked={done}
-                        disabled={locked}
-                        onChange={() => toggleTask(task.id)}
-                      />}
+                      {(own || planDone) && <label className="grid h-11 min-h-[44px] w-11 min-w-[44px] cursor-pointer place-items-center">
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5 cursor-pointer disabled:cursor-not-allowed"
+                          aria-label={locked ? `Done: ${task.name} (ticked in its own week)` : `Done: ${task.name}`}
+                          checked={done}
+                          disabled={locked}
+                          onChange={() => toggleTask(task.id, key)}
+                        />
+                      </label>}
                       <button
                         type="button"
                         onClick={() => onOpen(task)}
-                        className={`min-w-0 flex-1 text-left text-sm text-slate-900 hover:underline ${done ? 'line-through' : ''}`}
+                        className={`min-w-0 flex-auto basis-28 text-left text-sm text-slate-900 hover:underline ${done ? 'line-through' : ''}`}
                       >
-                        <span className="font-medium">{minutesToTime(occ.startMinutes)}</span> {task.name}
+                        <span className="font-medium">{minutesToTime(occ.startMinutes)}</span> <span translate="no">{task.name}</span>
                         {occ.needsReview && <span className="block text-sm">{occ.conflict ? 'Time conflict · no free slot, choose another day' : 'Limited space · review this time'}</span>}
-                        {task.source && <span className="ml-1 text-xs text-purple-800">(from {task.source})</span>}
+                        {task.source && <span className="ml-1 text-xs text-purple-800">(from <span translate="no">{task.source}</span>)</span>}
                       </button>
-                      {task.durationMinutes ? <span className="shrink-0 rounded bg-white/70 px-2 py-1 text-xs text-slate-700">{lengthOf(task.durationMinutes)}</span> : null}
+                      {task.durationMinutes ? <span className="rounded bg-white/70 px-2 py-1 text-xs text-slate-700">{lengthOf(task.durationMinutes)}</span> : null}
+                      {done && receiptFor(task.id, key)}
                     </li>
                   )
                 })}

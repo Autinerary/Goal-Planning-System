@@ -24,19 +24,19 @@ const PROVIDERS: { name: string; does: string; gets: string }[] = [
   { name: 'Vercel', does: 'Hosts the Autinerary and ResourceHub websites', gets: 'Your requests to the websites' },
   { name: 'Render', does: 'Runs our planning service', gets: 'What is needed to create and adapt your plan' },
   {
-    name: 'Google Cloud (Gemini, our AI)',
-    does: 'Writes plans and suggestions, and answers questions, in the United States',
-    gets: `The parts of your profile needed for that, such as your goals, norms you have shared and your preferences; a journal entry you save, for the short reading of it; what you type into the goal helper during setup, if you use it; what you ask the assistant, with a summary of your path, and your About me if you choose to share it; what you ask the help chat on the Help page (not saved by Autinerary); a sentence you type into ResourceHub’s search and send with Enter, to work out what you are looking for; a photo or a list you choose to import into your calendar or plan, to read the dates, tasks or steps in it for you to check${SIGNUP ? '; the words on a local service’s contact form (never anything about you), when Sign me up sends your request through it and a box needs working out' : ''}. Nothing from the account of someone under 18. Google’s terms for this kind of use say it does not train its models on this data. It doesn’t keep it, with one exception: text its automatic checks flag as possible misuse can be kept for up to 90 days, and read by authorized Google staff, to decide whether it is`,
+    name: 'Google Cloud Vertex AI (Gemini)',
+    does: 'Writes plans and suggestions and answers questions via a US endpoint',
+    gets: `Depending on the feature: goals, general norms you shared for planning and your preferences; a journal entry for a reading; goal helper text; assistant questions, selected plan details and About me if you choose to share it; Help questions; some ResourceHub search sentences; a photo or list you choose to import for review${SIGNUP ? '; form labels when a provider’s sign-up form needs interpreting' : ''}. We don’t submit your separate private matching filters or Path Market stories for these purposes. Google may process and retain request data under the applicable cloud agreement and safety settings`,
   },
   {
     name: 'Google Cloud (the safety check)',
     does: 'Checks what you write to the assistant, or to an agent on our cloud model, and the answer, before you see it, and a journal entry for signs of danger; only when Gemini reads it anyway',
-    gets: 'Your message and the answer, or the entry, with phone numbers, email addresses, ID numbers, passwords and your own address already hidden. Not saved by Autinerary',
+    gets: 'Your message and the answer, or the entry. Automated checks try to hide contact details, ID numbers and passwords in text but may miss them. Autinerary doesn’t save a separate copy for this check',
   },
   {
     name: 'OpenAI',
     does: `Checks for harmful content in an agent you share with other people, after our own checks for personal details pass, and in what you post in Tidbits${SIGNUP ? '. Looks on the web for the website or email of a listing that has none' : ''}`,
-    gets: `The agent’s name, purpose and instructions, never who made it; your Tidbits posts, comments and answers, to flag anything a moderator should read${SIGNUP ? '; a listing’s name and place (never anything about you)' : ''}. OpenAI’s terms for this kind of use say it does not train its models on this data`,
+    gets: `The agent’s name, purpose and instructions, not the creator’s account details; your Tidbits posts, comments and answers, to flag anything a moderator should read${SIGNUP ? '; a listing’s name and place' : ''}. Provider processing and retention are subject to the applicable service terms`,
   },
   { name: 'Resend', does: 'Sends our emails', gets: 'Your email address and the email itself' },
   {
@@ -143,8 +143,8 @@ export default function PrivacyPage() {
               With <strong>No-AI mode</strong> on, in Settings, nothing you type or have saved is sent to an AI model: ours,
               another company’s, or one on your own device.
             </li>
-            <li>We follow Canada’s privacy law, the Personal Information Protection and Electronic Documents Act (PIPEDA).</li>
-            <li>Your information is stored in the United States.</li>
+            <li>We are based in Canada. Your local privacy rights may also apply. Availability varies by country.</li>
+            <li>Account data is stored in the United States. Processing can take place outside your country.</li>
             <li>You can ask to see, correct or delete your information at any time.</li>
           </List>
         </Section>
@@ -161,7 +161,7 @@ export default function PrivacyPage() {
             <List>
               <li>Who you are here for, what you are looking for, and your goals, dreams and challenges.</li>
               <li>
-                If you use the goal helper during setup: what you type is sent to Google’s Gemini to suggest goals, and is not saved.
+                If you use the goal helper during setup, what you type is sent to Google’s Gemini to suggest goals. We don’t save the helper request to your account.
                 We only count that the helper was used.
               </li>
               <li>
@@ -182,6 +182,17 @@ export default function PrivacyPage() {
                 number, which you confirm with a code we text to it.
               </li>
             </List>
+          </Sub>
+          <Sub title="Private norms and first-person stories (optional, adults only)">
+            <p>Private norms are separate from your general profile. They can reveal sensitive details such as health, race, religion, caste or finances. If you save them, we keep your choices, connection, optional daily impact and consent date with your account to filter stories on request. We don’t add these details to public profiles, group reports, ads or AI prompts.</p>
+            <p>Submitting a story stores its text, optional country, permission, revision and review status. You choose separately whether to include matching tags. An authorised reviewer sees the text and submitted tags, not your account name. Approved stories are visible to eligible signed-in readers without your account, matching tags or impact scores. Someone could still recognise you, infer details from a match, or copy your words. Do not include names or identifying details about yourself or others.</p>
+            <p>Matching uses the saved combination of choices and connections, not impact. It requires at least three other approved contributors who allowed matching. That limit does not guarantee anonymity. Neither permission allows research or AI training. If you put a first step in your own plan it becomes ordinary plan data.</p>
+            <p>Delete private choices from your profile. Separately, edit matching permission or withdraw your story in Path Market. An edit removes it from listings until fresh consent and review. Withdrawal removes our listing, not existing copies. Account export includes your records. A full restart removes both, and importing a backup does not restore them.</p>
+          </Sub>
+          <Sub title="Optional pricing question at signup (adults only)">
+            <p>We may ask what you would consider paying for Hurtle per month in US dollars. This is research, not an offer. Skip it without affecting your account. We don’t record a skipped or unconfirmed answer. Choosing “I wouldn’t pay” and agreeing to share it is a separate answer.</p>
+            <p>Only if you tick the permission box, we try to save one answer with your account ID, permission version and date. Our team can use these answers to count interest at different prices. They aren’t anonymous, but don’t appear on your profile or go to billing, advertising, analytics services, AI or matching. No subscription, charge or change in access follows.</p>
+            <p>Check or delete your answer under “Your pricing research answer” in Settings. It’s included in your account download, kept through a progress reset and removed on deletion or a full restart. A backup import can’t reinstate it. Deleting it won’t undo reports already made from combined totals.</p>
           </Sub>
           <Sub title="Information about yourself that you choose to share">
             <List>
@@ -221,9 +232,10 @@ export default function PrivacyPage() {
               </li>
               <li>When you accepted the Terms and Conditions, and which version.</li>
               <li>
-                If you search in a sentence and press Enter, the sentence is sent to Google’s Gemini to pick the kind of place,
-                the town and who it is for. It is not saved, and nothing else about you is sent with it.
+                Some sentence searches can use Gemini to interpret your words. Protected searches and searches with AI turned off use directory filters without that AI step.
               </li>
+              <li>Where offered, a separate outside search requires your agreement. Gemini gets a topic and generic search options, not your original search or place. Google Places gets the selected phrase, city and country. This can reveal the kind of support you seek. These results are unchecked and not added to our directory.</li>
+              <li>Find A Helpline is an external website. We do not send a message, location, profile or query with that link. Opening it connects your device to that site under its own privacy policy.</li>
             </List>
           </Sub>
           {SIGNUP && (
@@ -413,8 +425,7 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong>Use my own model.</strong> Which model, and where it runs, are kept in your browser. When it is on, the
-                AI work goes to the model on your device instead of Google. Our server still puts together what the model is
-                asked, and saves your plan, as it always does.
+                features that support your own model can send requests to that model instead of Google. Our server can still prepare requests and save your plan. This browser setting isn’t shared with ResourceHub. Turn off AI on your account to stop cloud AI in both apps.
               </li>
               <li>
                 <strong>Build my training set.</strong> You pick journal entries, notes and steps of your plan. Our server takes
@@ -426,20 +437,20 @@ export default function PrivacyPage() {
               <li>
                 <strong>My agents.</strong> The agents you build, and what the six built-in agents will do for you, are kept in
                 your browser, not in your account. When an agent runs in the cloud, what you ask it, and the parts of your plan
-                and profile you let it see, go through our server to Google’s Gemini, and are not saved; your About me is never sent to
-                an agent. On your own model, they go to your device.
+                and profile you let it see, go through our server to Google’s Gemini. We don’t save the conversation to your
+                account or add About me to a custom agent’s request. On your own model, requests go to your device.
               </li>
               <li>
                 <strong>Stream</strong> (making sense of a message). What you paste, or a screenshot you add, goes through our
-                server to the AI model you chose, to be explained, and is not saved: not the words, the picture or the
-                explanation. Phone numbers, email addresses and ID numbers in what you paste are hidden from it first; a
-                screenshot is sent as it is, so crop out anything you don’t want read. On your own model, what you paste goes to
+                server to the AI model you chose. We don’t save the words, picture or explanation to your account.
+                A cloud provider may retain requests under its terms. Checks can miss details in text. Remove private information
+                and crop screenshots before sending. On your own model, what you paste goes to
                 your device instead, and a screenshot isn’t sent at all.
               </li>
               <li>
                 <strong>The safety check</strong> (on the assistant, agents and Stream;{' '}
                 <Link href="/help#ai-safety" className="font-medium text-indigo-800 underline underline-offset-2">how it works</Link>). Before the AI reads what you write,
-                phone numbers, email addresses, ID numbers, passwords and your own address are hidden from it. When the answer
+                our checks try to hide phone numbers, email addresses, ID numbers, passwords and your own address. They can miss things. When the answer
                 comes from Gemini, your message is also read by Gemini a second time, to tell real danger from a figure of
                 speech, and so is the answer; neither is saved by us. A journal entry is read the same way for signs of danger,
                 when Gemini reads it anyway. When the AI runs on your own
@@ -452,7 +463,7 @@ export default function PrivacyPage() {
               <li>
                 <strong>Groups</strong> (<Link href="/groups" className="font-medium text-indigo-800 underline underline-offset-2">Groups</Link>):
                 a student group or a service you join with its code. We keep that you’re a member, and whether you lead it. Its
-                leaders can see that you’re a member, with your name, and, in ResourceHub, the norms on your profile, so they
+                leaders can see that you’re a member, with your name, and, in ResourceHub, the general norms on your profile (not your private matching filters), so they
                 can vouch for them. They also see the safety check’s counts for the group, week by week: never words, never
                 who, only once the group has 10 members, and with counts of 1 or 2 hidden. Your group’s own crisis lines show on
                 your crisis card. Leave at any time; deleting your account leaves every group.
@@ -589,8 +600,9 @@ export default function PrivacyPage() {
 
         <Section id="where" title="Where it is stored">
           <p>
-            Our database is in the United States (Ohio), and Google’s AI works on what it is sent in the United States. Some
-            of the other companies above may process information in other countries. Information kept outside Canada can be accessed by courts and authorities there, under their laws.
+            Our database is in Ohio, United States. Gemini requests use a US Google Cloud endpoint. This does not mean all data stays there.
+            Providers can process information outside your country, where different laws and government access rules may apply.
+            For questions about international transfers, safeguards, privacy rights or provider retention, contact {mail}.
           </p>
         </Section>
 
@@ -598,9 +610,7 @@ export default function PrivacyPage() {
           <List>
             <li>While your account is open.</li>
             <li>
-              When you delete your account on Your profile, we delete it and the information linked to it straight away.
-              Copies in our database host’s backups are gone within 30 days; photos are deleted at once and are never in
-              backups. Resources you suggested for ResourceHub stay, without your name.
+              Deleting your account on Your profile removes your account and linked records from the active service, including private norms and stories. Resources you suggested for ResourceHub stay without your name. Copies in backups may remain until the host’s retention period ends.
             </li>
             <li>
               If you ask us by email to delete your account, we delete it and the information linked to it within 30 days.
@@ -608,7 +618,7 @@ export default function PrivacyPage() {
             <li>Either way, we keep anything the law requires us to keep. Totals already in our reports, which do not identify anyone, stay.</li>
             <li>
               The companies that host Autinerary keep short-term logs of the requests made to it, which include your IP
-              address, to keep it working and secure. They delete them on their own schedule, within 90 days at most.
+              address, to keep it working and secure. Their retention schedules can vary by provider and service.
             </li>
           </List>
         </Section>
@@ -630,9 +640,7 @@ export default function PrivacyPage() {
             <li>You can withdraw your consent for optional information at any time.</li>
             <li>Turn on No-AI mode in Settings at any time, so that nothing you type or have saved goes to an AI model.</li>
             <li>
-              We follow Canada’s privacy law, the Personal Information Protection and Electronic Documents Act (PIPEDA). If you
-              are not happy with how we handled something, please tell us first. You can also contact the Office of the
-              Privacy Commissioner of Canada, or the privacy commissioner in your province.
+              Depending on where you live, you may also have rights to object to or restrict processing, request a portable copy, or contact your local data protection authority directly. In Canada, protections may include the Personal Information Protection and Electronic Documents Act (PIPEDA). You can contact the Office of the Privacy Commissioner of Canada or your provincial commissioner.
             </li>
           </List>
         </Section>
@@ -644,10 +652,7 @@ export default function PrivacyPage() {
             close it.
           </p>
           <p>
-            Google’s terms don’t allow its AI for people under 18, so AI answers are off on these accounts, and nothing from
-            them is sent to it: the plan comes from our templates, the journal is saved without an AI reading, and the assistant is
-            off. The crisis lines still show when they are needed. A parent who plans for a child on their own account can
-            use AI.
+            We turn Gemini answers off on accounts for people under 18. They can use templates and save their journal without an AI reading. Public crisis support is available without AI. A parent using AI on their own account to plan for a child should avoid identifying details about that child.
           </p>
         </Section>
 

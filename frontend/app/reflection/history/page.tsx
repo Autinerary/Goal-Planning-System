@@ -497,7 +497,7 @@ function Entries({ owner }: { owner?: string }) {
                   </span>
 
                   {/* Context Name */}
-                  <span className="font-medium flex-1 text-slate-800">{journal.contextName}</span>
+                  <span className="font-medium flex-1 text-slate-800" translate="no">{journal.contextName}</span>
 
                   {/* Expand Icon */}
                   {isExpanded ? (
@@ -509,7 +509,7 @@ function Entries({ owner }: { owner?: string }) {
 
                 {/* Summary (always visible) */}
                 <div className="px-4 pb-4 -mt-2">
-                  <p className="break-words whitespace-pre-line text-slate-700 italic">{isExpanded && !journal.questions?.length ? journal.freeFormText || journal.summary : journal.summary}</p>
+                  <p className="break-words whitespace-pre-line text-slate-700 italic" translate="no">{isExpanded && !journal.questions?.length ? journal.freeFormText || journal.summary : journal.summary}</p>
                 </div>
 
                 {/* Expanded Content */}
@@ -527,7 +527,7 @@ function Entries({ owner }: { owner?: string }) {
                           {journal.questions.map((qa, idx) => (
                             <div key={idx} className="p-4 rounded-lg border border-slate-300 surface">
                               <div className="font-medium text-blue-600 text-sm mb-2">{qa.q}</div>
-                              <div className="mt-1 text-slate-700 whitespace-pre-line [&>p]:indent-6 leading-relaxed">
+                              <div className="mt-1 text-slate-700 whitespace-pre-line [&>p]:indent-6 leading-relaxed" translate="no">
                                 {qa.a.split('\n').map((para: string, pIdx: number) => (
                                   <p key={pIdx} className={pIdx > 0 ? 'mt-2 indent-6' : ''}>{para}</p>
                                 ))}
@@ -543,7 +543,7 @@ function Entries({ owner }: { owner?: string }) {
                     {journal.insights && journal.insights.length > 0 && (
                       <div>
                         <h4 className="font-bold mb-3 text-slate-800">What stood out <span className="text-sm font-normal text-slate-600">(written by AI)</span></h4>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-2" translate="no">
                           {journal.insights.map((insight, idx) => (
                             <span 
                               key={idx}

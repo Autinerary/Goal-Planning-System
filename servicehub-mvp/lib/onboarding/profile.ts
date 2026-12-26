@@ -42,6 +42,16 @@ const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 export const prettyNorm = (type: string) =>
   findNorm(type)?.label || type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, ' ')
 
+// The profile and setup editors send the identity they opened for. A different
+// tab can change the session before React hears about it. The header can only
+// reject a stale form, never select an account instead of the signed-in user.
+export async function profileUser(supabase: SupabaseClient, request: Request): Promise<User | null> {
+  const { data: { user }, error } = await supabase.auth.getUser()
+  const expected = request.headers.get('x-hurtle-owner')
+  if (error || !user?.id || (expected !== null && expected !== user.id)) return null
+  return user
+}
+
 export async function readMyProfile(supabase: SupabaseClient, user: User): Promise<MyProfile> {
   const [{ data: profile }, { data: rows }] = await Promise.all([
     supabase.from('profiles').select('role, location, preferences').eq('id', user.id).maybeSingle(),

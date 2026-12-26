@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { searchProducts } from './products'
 import { orIlikeValue } from './words'
-import { supportNeeds } from './support'
+import { placeScope, supportNeeds } from './support'
 import { searchResources } from '@/lib/supabase/queries'
 
 /**
@@ -31,6 +31,8 @@ export interface UniversalResult {
   rating?: number | null
   ratingCount?: number
   price?: number | null
+  currency?: string | null
+  source_type?: string | null
   location?: string | null
   /** Posts only. */
   answerCount?: number
@@ -63,6 +65,7 @@ export async function universalSearch(
   const term = (query || '').trim()
   if (!term) return EMPTY
   const support = supportNeeds(term)
+  const scope = placeScope(term)
 
   const wanted = (k: ResultKind) =>
     !filters.kinds || filters.kinds.length === 0 || filters.kinds.includes(k)
@@ -87,7 +90,8 @@ export async function universalSearch(
     try {
       return await fn()
     } catch (e) {
-      console.error('[universalSearch] source failed:', e)
+      if (scope || support.length) throw new Error('Filtered search unavailable')
+      console.error('[universalSearch] source failed')
       return fallback
     }
   }
@@ -95,7 +99,7 @@ export async function universalSearch(
   const [services, products, posts] = await Promise.all([
     safe(async () => {
       if (!wanted('service')) return []
-      if (support.length) return (await searchResources({ support, barriers: norms }, filters.sort || 'relevance', 1, perKind)).results
+      if (scope || support.length) return (await searchResources({ support, scope, barriers: norms }, filters.sort || 'relevance', 1, perKind)).results
       let q = supabase
         .from('resources')
         .select('id, name, description, category, location')
@@ -107,12 +111,12 @@ export async function universalSearch(
     }, [] as any[]),
 
     safe(async () => {
-      if (!wanted('product') || normFilterActive || support.length) return []
+      if (!wanted('product') || normFilterActive || support.length || scope) return []
       return (await searchProducts({ query: term })).slice(0, perKind)
     }, [] as any[]),
 
     safe(async () => {
-      if (!wanted('post')) return []
+      if (!wanted('post') || scope) return []
       let q = supabase
         .from('community_posts')
         .select('id, title, body_markdown, answer_count, accepted_answer_id, barrier_tags, score, created_at')
@@ -177,6 +181,8 @@ export async function universalSearch(
     rating: p.averageRating || null,
     ratingCount: p.ratingCount ?? 0,
     price: p.price ?? null,
+    currency: p.currency ?? null,
+    source_type: p.source_type ?? null,
   }))
 
   const postResults: UniversalResult[] = posts.map((p: any) => ({

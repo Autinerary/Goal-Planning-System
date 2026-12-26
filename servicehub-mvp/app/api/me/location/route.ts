@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { profileUser } from '@/lib/onboarding/profile'
 import { geocodeLocation, reverseGeocode, roundCoordinate } from '@/lib/geocode'
 
 export const dynamic = 'force-dynamic'
@@ -29,7 +30,7 @@ function text(v: unknown, max = 100): string {
 
 export async function POST(request: NextRequest) {
   const supabase = createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await profileUser(supabase, request)
   if (!user) return NextResponse.json({ error: 'Sign-in required' }, { status: 401 })
 
   let body: any
@@ -90,9 +91,9 @@ export async function POST(request: NextRequest) {
   })
 }
 
-export async function DELETE() {
+export async function DELETE(request: NextRequest) {
   const supabase = createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await profileUser(supabase, request)
   if (!user) return NextResponse.json({ error: 'Sign-in required' }, { status: 401 })
   const { data, error } = await supabase
     .from('profiles')

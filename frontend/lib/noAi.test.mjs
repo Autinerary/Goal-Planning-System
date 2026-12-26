@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { NO_AI_KEY, NO_AI_CHANGES, NO_AI_REFUSED, noAiOn, localVoice } from './noAi.ts'
 import { loadOwnModel, noAiInStorage, askOwnModel, NO_AI_OWN_MODEL } from './localModel.ts'
 
@@ -75,14 +76,15 @@ const GUARDS = {
   'lib/contactLookup.ts': { caller: 'app/api/me/signups/lookup/route.ts', guard: 'await noAiFor(admin, user.id)', before: 'lookUpContact(' },
   'lib/formMapper.ts': { caller: 'app/api/me/signups/request/route.ts', guard: 'map: noAi ? undefined : mapFields', uses: 'mapFields' },
 }
-const root = here('../').pathname
+const root = fileURLToPath(here('../'))
+const relative = (file) => path.relative(root, file).split(path.sep).join('/')
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
   const full = path.join(dir, e.name)
   if (e.isDirectory()) return ['node_modules', '.next'].includes(e.name) ? [] : walk(full)
   return /\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name) ? [full] : []
 })
 const sources = [...walk(path.join(root, 'app')), ...walk(path.join(root, 'lib'))]
-const found = sources.filter((f) => SENDS.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f)).filter((f) => f !== CLIENT)
+const found = sources.filter((f) => SENDS.test(fs.readFileSync(f, 'utf8'))).map(relative).filter((f) => f !== CLIENT)
 // Pages and notes that only name the service in words (the privacy page, a comment) don't send anything.
 const TALKS_ABOUT_IT = found.filter((f) => !/fetch\(|new OpenAI|\.create\(|askCloud/.test(fs.readFileSync(path.join(root, f), 'utf8')))
 const sending = found.filter((f) => !TALKS_ABOUT_IT.includes(f))
@@ -98,7 +100,7 @@ for (const [file, g] of Object.entries(GUARDS)) {
     if (g.before) assert.ok(guarded.indexOf(g.guard) < guarded.indexOf(g.before), `${g.caller}: the guard comes before ${g.before}`)
     // And nothing else in the app calls it.
     const name = g.uses || g.before.replace('(', '')
-    const users = sources.filter((f) => new RegExp(`\\b${name}\\b`).test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f)).filter((f) => f !== file)
+    const users = sources.filter((f) => new RegExp(`\\b${name}\\b`).test(fs.readFileSync(f, 'utf8'))).map(relative).filter((f) => f !== file)
     assert.deepEqual(users, [g.caller], `only ${g.caller} uses ${name}`)
   }
 }
@@ -142,7 +144,7 @@ for (const page of ['assistant', 'agents', 'settings/models', 'bulk-import']) {
 
 // Listening to speech (the browser's service) is off in both places that do it.
 {
-  const listeners = sources.filter((f) => /webkitSpeechRecognition/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f)).sort()
+  const listeners = sources.filter((f) => /webkitSpeechRecognition/.test(fs.readFileSync(f, 'utf8'))).map(relative).sort()
   assert.deepEqual(listeners, ['app/components/FirstRunIntro.tsx', 'app/components/VoiceNavigation.tsx'], 'a new place listens to speech: turn it off in No-AI mode, then list it here')
   assert.ok(read('../app/components/VoiceNavigation.tsx').includes('&& !noAiOn(prefs)'))
   assert.ok(read('../app/components/FirstRunIntro.tsx').includes('!noAi &&'))
@@ -150,7 +152,7 @@ for (const page of ['assistant', 'agents', 'settings/models', 'bulk-import']) {
 
 // The Privacy Policy describes it, in the short version, where AI is explained, and among your choices.
 {
-  const privacy = read('../app/privacy/page.tsx')
+  const privacy = read('../app/privacy/page.tsx').replaceAll('\r\n', '\n')
   assert.equal(privacy.split('No-AI mode').length - 1, 3, 'three mentions in the policy')
   assert.ok(privacy.includes('If we can’t tell whether it is on, we treat\n                it as on.') || privacy.includes('we treat it as on'), 'the policy says what happens when the switch can’t be read')
 }

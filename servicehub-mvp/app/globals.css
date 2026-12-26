@@ -45,6 +45,31 @@ body {
 :where(a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-top: 5.5rem; }
 html:not([data-dyslexia-font="on"]) .hub-heading { font-family: var(--font-display, Georgia), Georgia, serif; }
 
+/* On phones the shortcut has its own row before the form. Even before the
+   private disclosure opens, a floating button can cover Topics → Edit. */
+@media (max-width: 48rem) {
+  .assistant-on-form { position: static; padding: .5rem 1rem; }
+  .assistant-on-form > button { width: auto; max-width: 100%; height: auto; gap: .5rem; padding: .375rem 1rem; }
+  .assistant-on-form .assistant-action { display: inline; overflow-wrap: anywhere; }
+  .assistant-on-form > section { position: fixed; bottom: 1rem; right: 1.25rem; z-index: 40; }
+  /* Keep the space reserved so toggling private choices doesn't move the form. */
+  body:has(details[data-private-panel][open]) [data-assistant-state="closed"] { visibility: hidden; }
+}
+
+/* Use the available width for urgent advice on narrow phones. Keep both the
+  language picker above and the launcher below the conversation reachable. */
+@media (max-width: 30rem), (max-height: 36rem) {
+  #assistant-widget-panel {
+    position: fixed;
+    right: .5rem;
+    bottom: 5rem;
+    max-width: calc(100vw - 1rem);
+    max-height: min(70vh, calc(100vh - 5.5rem));
+    max-height: min(70dvh, calc(100dvh - 5.5rem));
+  }
+  .assistant-on-form > #assistant-widget-panel { bottom: 1rem; }
+}
+
 /* A single search surface. Keep the picture on phones too; it shares the
    headline row when there is room and never covers the filter popover. */
 .discovery { container: discovery / inline-size; background: #fff9ea; border-bottom: 1px solid var(--hub-rule); }

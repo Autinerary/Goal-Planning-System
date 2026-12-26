@@ -16,6 +16,8 @@ assert.equal(conditionOf('general', 'Limited Income'), 'low income')
 assert.equal(conditionOf('socioeconomic', 'low_income'), 'low income')
 assert.equal(conditionOf('disability', 'hearing_impairment'), 'hearing')
 assert.equal(conditionOf('general', 'LGBTQ+'), 'lgbtq')
+assert.deepEqual(conditionsOf(['Racial background', 'race_visible_minority', 'Visible Minority', 'Race/Visible Minority',
+  'Racialized Person (Visible Minority)'].map(barrier_type => ({ barrier_type }))), ['racial background'])
 // Answers that name no condition are not counted.
 for (const t of ['Prefer not to share', 'No current barriers', '', null, undefined]) assert.equal(conditionOf('general', t), null)
 // An unknown label keeps its own words (not a guess).

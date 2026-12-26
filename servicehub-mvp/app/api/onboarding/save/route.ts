@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { generateUserEmbeddingJob } from '@/lib/embeddings/background-jobs'
+import { profileUser } from '@/lib/onboarding/profile'
 import { cleanNeeds, findNorm, findRole, isOtherNorm, MAX_SETUP_NEEDS } from '@/lib/onboarding/setup'
 
 export const dynamic = 'force-dynamic'
@@ -25,9 +26,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(request: NextRequest) {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await profileUser(supabase, request)
   if (!user) return NextResponse.json({ error: 'Please sign in first.' }, { status: 401 })
 
   let body: any

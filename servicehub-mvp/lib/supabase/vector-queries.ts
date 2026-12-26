@@ -106,49 +106,18 @@ export async function findSimilarUsers(
     match_count: limit,
   })
 
-  if (error) {
-    // Fallback to manual query if RPC doesn't exist yet
-    console.warn('RPC function not found, using manual query:', error)
-    return findSimilarUsersManual(userEmbedding.barrier_embedding, limit, threshold)
+  // Only the server query checks account eligibility and public ratings.
+  // Reading raw embeddings instead could match the viewer to their own data.
+  if (error || !Array.isArray(data)) return []
+  const seen = new Set([userId])
+  const peers: Array<{ user_id: string; similarity: number }> = []
+  for (const row of data) {
+    if (typeof row?.user_id !== 'string' || !row.user_id.trim() || seen.has(row.user_id) ||
+        !Number.isFinite(row.similarity) || row.similarity < threshold || row.similarity > 1) continue
+    seen.add(row.user_id)
+    peers.push({ user_id: row.user_id, similarity: row.similarity })
   }
-
-  return data || []
-}
-
-/**
- * Manual implementation of similar users search
- * This queries all user embeddings and calculates cosine similarity
- */
-async function findSimilarUsersManual(
-  queryEmbedding: number[],
-  limit: number,
-  threshold: number
-): Promise<Array<{ user_id: string; similarity: number }>> {
-  const supabase = createClient()
-  const { data, error } = await supabase
-    .from('user_embeddings')
-    .select('user_id, barrier_embedding')
-
-  if (error || !data) {
-    console.error('Error fetching user embeddings:', error)
-    return []
-  }
-
-  // Calculate cosine similarity for each embedding
-  const similarities = data
-    .filter((item) => item.barrier_embedding && item.barrier_embedding.length === queryEmbedding.length)
-    .map((item) => {
-      const similarity = cosineSimilarity(queryEmbedding, item.barrier_embedding as number[])
-      return {
-        user_id: item.user_id,
-        similarity,
-      }
-    })
-    .filter((item) => item.similarity >= threshold)
-    .sort((a, b) => b.similarity - a.similarity)
-    .slice(0, limit)
-
-  return similarities
+  return peers.slice(0, limit)
 }
 
 // ==================== Resource Embedding Queries ====================

@@ -44,10 +44,9 @@ AGENTS: List[Dict[str, Any]] = [
     },
     {
         "id": "pattern_recognition", "file": "pattern_recognition_agent.py",
-        "does": "Finds people whose norms and goals are like yours, and what worked for them, so your plan learns "
-                "from people who came before you.",
+        "does": "Looks for similarities between plans. This does not establish what worked for anyone.",
         "looksAt": "Your norms and goals, compared with other people's as numbers, never their words.",
-        "note": "It doesn't write anything, so it gives a model no instructions: it matches people.",
+        "note": "It does not write steps or supply participant stories. Shared experiences require separate permission.",
         "prompts": [],
     },
     {

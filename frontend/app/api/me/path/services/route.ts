@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { activePathRow, planMilestones, planTools } from '@/lib/activePath'
 import { cleanEdits, resourceIdOf, visibleTools } from '@/lib/milestoneTools'
-import { localServices, serviceArea, studies, type PersonPlace } from '@/lib/moreTools'
+import { localServices, personPlace, placeNames, serviceArea, studies } from '@/lib/moreTools'
 import { hubPool } from '@/lib/hubPool'
 import { howToRequest, isPlace } from '@/lib/requests'
 import { SIGNUP_ON } from '@/lib/signups'
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
   const shown = visibleTools(planTools(row.payload, milestoneId), cleanEdits(row.payload.toolEdits?.[milestoneId]))
   const exclude = new Set(shown.map(resourceIdOf).filter((x): x is string => !!x))
   const { data: profile } = await admin.from('profiles').select('location, preferences').eq('id', user.id).maybeSingle()
-  const place = profile?.location && typeof profile.location === 'object' ? (profile.location as PersonPlace) : null
+  const place = personPlace(profile?.location, row.payload.userProfile?.location, row.payload.userProfile?.demographics?.location)
   // For whom ("Who are you here for?", lib/audiences.ts): themselves (an adult: Sign me up is 18+), or their child.
   const audience = (profile?.preferences as Record<string, unknown> | null)?.audience
   const forWhom = audience === 'child' ? 'child' : audience === 'self' || !audience ? 'adult' : null
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
     reachable: (r) => !isPlace(r.category) && howToRequest(r) !== 'none',
   })
   return NextResponse.json({
-    services: rows.map((r) => ({ id: r.id, name: r.name, category: r.category, city: r.location?.city || null, province: r.location?.province || null, area: serviceArea(r, place), online: r.delivery === 'both' || r.delivery === 'online' })),
-    place: place ? { city: place.city || null, province: place.province || null } : null,
+    services: rows.map((r) => ({ id: r.id, name: r.name, category: r.category, ...placeNames(r.location), area: serviceArea(r, place), online: r.delivery === 'both' || r.delivery === 'online' })),
+    place: place && placeNames(place),
   })
 }

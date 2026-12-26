@@ -17,6 +17,9 @@ import { withoutOtherPeople } from '@/lib/pathPrivacy'
  */
 
 const BACKUP_VERSION = 2
+const reply = (data: object, status = 200) => NextResponse.json(data, {
+  status, headers: { 'Cache-Control': 'private, no-store' },
+})
 
 // Tables that make up "progress" (cleared by both reset + full wipe).
 const PROGRESS_TABLES = [
@@ -46,7 +49,9 @@ const EXPORT_ONLY_TABLES = ['moments', 'future_notes', 'match_profiles', 'servic
 // Made from the plan by the database (STEP 92): which steps each version of
 // your plan had, in categories and numbers only. In the download and cleared
 // by starting over; never restored (saving the plan records it again).
-const PLAN_RECORD_TABLES = ['plan_step_history'] as const
+// The private records from STEPs 111–112 have the same lifecycle. Consent must
+// be given again after removal. Never import it or moderator decisions from a backup.
+const NON_RESTORABLE_TABLES = ['plan_step_history', 'private_norms', 'path_experiences', 'signup_price_interest'] as const
 
 // Per-table conflict targets used when restoring.
 const CONFLICT: Record<string, string> = {
@@ -66,30 +71,35 @@ function missingTable(error: { code?: string; message?: string } | null | undefi
   return Boolean(error && (error.code === '42P01' || error.code === 'PGRST205' || /does not exist|Could not find the table/i.test(error.message || '')))
 }
 
-async function requireUser() {
+async function requireUser(req: NextRequest) {
   const supabase = createServerSupabase()
   const {
     data: { user },
     error,
   } = await supabase.auth.getUser()
-  if (error || !user) return null
+  if (error || !user || req.headers.get('x-hurtle-owner') !== user.id) return null
+  if (req.method !== 'GET' && (req.headers.get('origin') !== new URL(req.url).origin ||
+    !/^application\/json(?:;|$)/i.test(req.headers.get('content-type') || ''))) return null
   return user
 }
 
 // ── GET: export everything ────────────────────────────────────────────
-export async function GET() {
-  const user = await requireUser()
-  if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+export async function GET(req: NextRequest) {
+  const user = await requireUser(req)
+  if (!user) return reply({ error: 'Could not verify your account.' }, 401)
 
   const admin = createAdminClient()
   const tables: Record<string, any[]> = {}
+  const incomplete = () => reply({ error: 'Could not confirm a complete backup. Please try again.' }, 503)
 
-  for (const table of [...ALL_TABLES, ...EXPORT_ONLY_TABLES, ...PLAN_RECORD_TABLES]) {
+  for (const table of [...ALL_TABLES, ...EXPORT_ONLY_TABLES, ...NON_RESTORABLE_TABLES]) {
     try {
       const { data, error } = await admin.from(table).select('*').eq('user_id', user.id)
       if (error) {
-        console.warn(`backup: skipped ${table}:`, error.message)
+        if (!missingTable(error)) return incomplete()
         tables[table] = []
+      } else if (!Array.isArray(data) || data.some(row => row?.user_id !== user.id)) {
+        return incomplete()
       } else if (table === PLAN_TABLE) {
         // A backup holds the person's own data, not the other people their
         // plan was matched with (lib/pathPrivacy.ts).
@@ -97,9 +107,8 @@ export async function GET() {
       } else {
         tables[table] = data || []
       }
-    } catch (e: any) {
-      console.warn(`backup: ${table} threw:`, e?.message ?? e)
-      tables[table] = []
+    } catch {
+      return incomplete()
     }
   }
 
@@ -110,13 +119,13 @@ export async function GET() {
     tables,
   }
 
-  return NextResponse.json({ backup })
+  return reply({ backup })
 }
 
 // ── POST: reset (progress) or full wipe (all) ─────────────────────────
 export async function POST(req: NextRequest) {
-  const user = await requireUser()
-  if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const user = await requireUser(req)
+  if (!user) return reply({ error: 'Could not verify your account.' }, 401)
 
   let body: any = {}
   try {
@@ -124,8 +133,9 @@ export async function POST(req: NextRequest) {
   } catch {
     body = {}
   }
-  const scope = body?.scope === 'all' ? 'all' : 'progress'
-  const targets = scope === 'all' ? [...ALL_TABLES, ...PLAN_RECORD_TABLES] : PROGRESS_TABLES
+  const scope = body?.scope
+  if (scope !== 'all' && scope !== 'progress') return reply({ error: 'Choose what to reset.' }, 400)
+  const targets = scope === 'all' ? [...ALL_TABLES, ...NON_RESTORABLE_TABLES] : PROGRESS_TABLES
 
   const admin = createAdminClient()
   const cleared: string[] = []
@@ -136,35 +146,33 @@ export async function POST(req: NextRequest) {
       const { error } = await admin.from(table).delete().eq('user_id', user.id)
       if (error) {
         if (missingTable(error)) continue
-        console.warn(`reset: skipped ${table}:`, error.message)
         skipped.push(table)
       } else {
         cleared.push(table)
       }
-    } catch (e: any) {
-      console.warn(`reset: ${table} threw:`, e?.message ?? e)
+    } catch {
       skipped.push(table)
     }
   }
 
-  return NextResponse.json({ ok: true, scope, cleared, skipped })
+  return reply({ ok: true, owner: user.id, scope, cleared, skipped })
 }
 
 // ── PUT: restore from a backup ────────────────────────────────────────
 export async function PUT(req: NextRequest) {
-  const user = await requireUser()
-  if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const user = await requireUser(req)
+  if (!user) return reply({ error: 'Could not verify your account.' }, 401)
 
   let body: any
   try {
     body = await req.json()
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+    return reply({ error: 'Invalid JSON body' }, 400)
   }
 
   const backup = body?.backup
   if (!backup || typeof backup !== 'object' || !backup.tables || typeof backup.tables !== 'object') {
-    return NextResponse.json({ error: 'A valid backup object is required' }, { status: 400 })
+    return reply({ error: 'A valid backup object is required' }, 400)
   }
 
   const admin = createAdminClient()
@@ -190,18 +198,16 @@ export async function PUT(req: NextRequest) {
         .upsert(scoped, { onConflict: CONFLICT[table] || 'user_id' })
       if (error) {
         if (missingTable(error)) continue
-        console.warn(`restore: skipped ${table}:`, error.message)
         skipped.push(table)
       } else {
         restored[table] = scoped.length
       }
-    } catch (e: any) {
-      console.warn(`restore: ${table} threw:`, e?.message ?? e)
+    } catch {
       skipped.push(table)
     }
   }
 
-  return NextResponse.json({ ok: true, restored, skipped })
+  return reply({ ok: true, owner: user.id, restored, skipped })
 }
 
 export const dynamic = 'force-dynamic'

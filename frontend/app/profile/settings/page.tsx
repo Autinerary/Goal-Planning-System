@@ -11,6 +11,9 @@ import HereForSetting from '../../components/HereForSetting'
 import GamificationSettings from '../../components/GamificationSettings'
 import { usePreferences } from '../../context/usePreferences'
 import { useAuth } from '../../context/AuthContext'
+import BirthDateRecovery from '../../components/BirthDateRecovery'
+import PrivateNorms from '../../components/PrivateNorms'
+import { SignupPriceRecord } from '../../components/SignupPrice'
 import { PROGRESS_CHANGED } from '@/lib/raceProgress'
 import { CALENDAR_PROGRESS_CHANGED } from '@/lib/calendarHistory'
 import FeedbackButton from '../../components/FeedbackButton'
@@ -24,16 +27,30 @@ const PART_NAMES: Record<string, string> = {
   ideal_self_portraits: 'your Dream Self picture',
   user_paths: 'your plan',
   user_diagnostic_profiles: 'your Condition & Support Profile',
+  private_norms: 'your private Path Market filters',
+  path_experiences: 'your submitted experience',
+  signup_price_interest: 'your pricing research answer',
 }
 const partNames = (tables: string[]) => tables.map((t) => PART_NAMES[t] || t.replace(/_/g, ' ')).join(', ')
 
 export default function ProfileSettingsPage() {
+  const { supabaseUser } = useAuth()
+  return <AccountSettings key={supabaseUser?.id ?? 'guest'} />
+}
+
+function AccountSettings() {
   const router = useRouter()
 
   // ── Data & Progress management ──
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [dataBusy, setDataBusy] = useState<null | 'backup' | 'restore' | 'reset' | 'wipe'>(null)
   const { supabaseUser } = useAuth()
+  const owner = supabaseUser?.id ?? ''
+  const active = useRef(false)
+  useEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
   const { confirmTask } = usePreferences(supabaseUser?.id)
   const [dataMsg, setDataMsg] = useState<string | null>(null)
   const [dataErr, setDataErr] = useState<string | null>(null)
@@ -96,9 +113,11 @@ export default function ProfileSettingsPage() {
   const downloadBackup = async () => {
     setDataBusy('backup'); setDataMsg(null); setDataErr(null)
     try {
-      const res = await fetch('/api/me/data', { cache: 'no-store', credentials: 'include' })
+      const res = await fetch('/api/me/data', { cache: 'no-store', credentials: 'same-origin', redirect: 'error', headers: { 'x-hurtle-owner': owner } })
       const json = await res.json()
+      if (!active.current) return
       if (!res.ok) throw new Error(json?.error || `HTTP ${res.status}`)
+      if (!owner || json?.backup?.userId !== owner) throw new Error('Could not confirm the backup owner.')
       const blob = new Blob([JSON.stringify(json.backup, null, 2)], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -121,17 +140,20 @@ export default function ProfileSettingsPage() {
     setDataBusy('restore'); setDataMsg(null); setDataErr(null); setRestoredPartly(false)
     try {
       const text = await file.text()
+      if (!active.current) return
       const parsed = JSON.parse(text)
       const backup = parsed?.tables ? parsed : parsed?.backup
       if (!backup?.tables) throw new Error('That file doesn’t look like an Autinerary backup.')
       const res = await fetch('/api/me/data', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'x-hurtle-owner': owner },
+        credentials: 'same-origin', redirect: 'error', referrerPolicy: 'origin',
         body: JSON.stringify({ backup }),
       })
       const json = await res.json()
+      if (!active.current) return
       if (!res.ok) throw new Error(json?.error || `HTTP ${res.status}`)
+      if (!owner || json?.owner !== owner || json.ok !== true) throw new Error('The restore could not be confirmed.')
       const total = Object.values(json.restored || {}).reduce((a: number, b: any) => a + Number(b), 0)
       clearLocal([...PROGRESS_LS_KEYS])
       // What couldn't be restored is said, by name, and the page waits: it
@@ -144,7 +166,7 @@ export default function ProfileSettingsPage() {
         setRestoredPartly(true)
       } else {
         setDataMsg(`Restored ${total} record${total === 1 ? '' : 's'}. Reloading…`)
-        setTimeout(() => window.location.reload(), 1200)
+        setTimeout(() => { if (active.current) window.location.reload() }, 1200)
       }
     } catch (e: any) {
       setDataErr(e?.message || 'Restore failed.')
@@ -160,24 +182,26 @@ export default function ProfileSettingsPage() {
     try {
       const res = await fetch('/api/me/data', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'x-hurtle-owner': owner },
+        credentials: 'same-origin', redirect: 'error', referrerPolicy: 'origin',
         body: JSON.stringify({ scope }),
       })
       const json = await res.json()
-      if (!res.ok || json?.ok !== true || json.scope !== scope || !Array.isArray(json.skipped)) throw new Error('The reset could not be confirmed.')
+      if (!active.current) return
+      if (!res.ok || !owner || json?.owner !== owner || json.ok !== true || json.scope !== scope || !Array.isArray(json.skipped)) throw new Error('The reset could not be confirmed.')
       // Ticks on plan tasks live with the preferences (lib/planTaskDone.ts).
       window.dispatchEvent(new Event(PROGRESS_CHANGED))
       window.dispatchEvent(new Event(CALENDAR_PROGRESS_CHANGED))
       if (await confirmTask({ reset: true }) === 'failed') throw new Error('Account data cleared, but weekly tasks could not be reset. Please retry the reset.')
+      if (!active.current) return
       clearLocal(scope === 'all' ? [...PROGRESS_LS_KEYS, ...PLAN_LS_KEYS] : PROGRESS_LS_KEYS)
       if (json.skipped.length) throw new Error(`Some data couldn’t be reset: ${partNames(json.skipped)}. Please retry.`)
       if (scope === 'all') {
         setDataMsg('Everything cleared. Starting fresh…')
-        setTimeout(() => { window.location.href = '/onboarding' }, 1200)
+        setTimeout(() => { if (active.current) window.location.href = '/onboarding' }, 1200)
       } else {
         setDataMsg('Progress reset. Reloading…')
-        setTimeout(() => window.location.reload(), 1200)
+        setTimeout(() => { if (active.current) window.location.reload() }, 1200)
       }
     } catch (e: any) {
       setDataErr(e?.message || 'Reset failed.')
@@ -221,6 +245,13 @@ export default function ProfileSettingsPage() {
         </button>
         <FeedbackButton className="mb-4 ml-2 inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 hover:bg-slate-50 shadow-sm" />
 
+        <BirthDateRecovery />
+        {supabaseUser && !supabaseUser.is_anonymous && <section id="private-norms">
+          <PrivateNorms owner={supabaseUser.id} />
+        </section>}
+        {supabaseUser && !supabaseUser.is_anonymous && supabaseUser.app_metadata?.provider !== 'anonymous' && (
+          <SignupPriceRecord owner={supabaseUser.id} />
+        )}
         <HereForSetting />
         <NoAiSetting />
         <SettingsPreferences />
@@ -245,7 +276,8 @@ export default function ProfileSettingsPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mt-6">
           <h2 className="text-xl font-bold mb-1">Data &amp; Progress</h2>
           <p className="text-slate-600 mb-6 text-sm">
-            Back up your data before testing, restore it later, or start over with a clean slate.
+            Keep your download private. It includes private choices, any submitted experience and any pricing research answer.
+            Restoring a backup won’t restore those records or permissions.
             To see, correct or delete anything else, see{' '}
             <Link href="/privacy#choices" className="font-medium text-indigo-800 underline underline-offset-2">Privacy</Link>.
           </p>
@@ -309,7 +341,7 @@ export default function ProfileSettingsPage() {
               <div className="flex items-start justify-between gap-3 pt-3 border-t border-red-100">
                 <div>
                   <div className="font-semibold text-slate-900 text-sm">Full restart</div>
-                  <p className="text-xs text-slate-600">Deletes all progress, your generated plan <strong>and</strong> your Condition &amp; Support Profile, then takes you back to setup. Your login stays.</p>
+                  <p className="text-xs text-slate-600">Deletes progress, plan, Condition &amp; Support Profile, private choices and pricing answer, and withdraws your experience. Your login stays.</p>
                 </div>
                 <button
                   onClick={() => askToConfirm('all')}
@@ -386,7 +418,7 @@ export default function ProfileSettingsPage() {
             </div>
             <p id="confirm-reset-text" className="text-sm text-slate-600 mb-6">
               {confirm === 'all'
-                ? 'This permanently deletes your progress, your generated plan and your Condition & Support Profile, then takes you back to setup. This can’t be undone. Back up first if you want to restore later.'
+                ? 'This deletes progress, your plan, Condition & Support Profile, private choices and pricing answer, and withdraws your experience. Restoring a backup won’t restore those choices, the answer or publication. You’ll return to setup.'
                 : 'This permanently clears your progress (steps, hearts, calendar, stats, portrait) but keeps your plan. This can’t be undone. Back up first if you want to restore later.'}
             </p>
             <div className="flex gap-3">

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '../context/AuthContext'
 import axios from 'axios'
@@ -12,7 +13,8 @@ import { DEFAULT_REMINDERS, loadPreferences, type ReminderPreferences } from '@/
 import Define from '../components/Define'
 import { DEFAULT_HAIR_COLOR, DEFAULT_SKIN_TONE, DEFAULT_CLOTHING } from '@/lib/avatar'
 import { type Appearance } from '@/app/components/AvatarEditor'
-import { ageBandFromDob, isAdult } from '@/lib/age'
+import { ageBandFromDob, birthDateState, goalAccessError, isAdult } from '@/lib/age'
+import BirthDateRecovery from '../components/BirthDateRecovery'
 import { playPageTurnSound } from '@/lib/taskSound'
 import { cloudModelName, toLlmConfig } from '@/lib/modelPrefs'
 import { cloudFallbackQuestion, loadOwnModel, pingOwnModel, planRoute } from '@/lib/localModel'
@@ -129,7 +131,13 @@ function submitErrorMessage(error: any): string {
   // The plan was made, but saving that setup is finished didn't work
   // (AuthContext's completeOnboarding): Try again finishes it, with no new plan.
   if (error?.setupNotSaved) return `Your plan is made, but we couldn’t finish saving your setup. Check your internet connection, then press Try again. ${saved}`
-  if (status === 401 || status === 403) return `Your sign-in needs refreshing. Sign in again and come back here. ${saved}`
+  if (status === 403) {
+    const problem = goalAccessError(status, detail)
+    return problem === 'birth-date'
+      ? `A valid date of birth is needed. Check your Profile, or ask your guardian to check theirs. ${saved}`
+      : `${problem} ${saved}`
+  }
+  if (status === 401) return `Your sign-in needs refreshing. Sign in again and come back here. ${saved}`
   if (error?.request && !error?.response) return `We couldn't reach Autinerary just now. Check your internet connection, then try again. ${saved}`
   if (String(error?.message || '').includes('longer than expected')) return `Making your path is taking much longer than usual. Please try again in a few minutes. ${saved}`
   return `Your path couldn't be made just now. Please try again in a minute. ${saved}`
@@ -148,7 +156,7 @@ const LOOKING_FOR = [
 // vs. Crisis Support"); each leads to a starter kit (lib/starterKits.ts).
 const LOOKING_FOR_CARE = [
   { id: 'assessment', label: 'An assessment or diagnosis' },
-  { id: 'school', label: 'Support at school, like an IEP' },
+  { id: 'school', label: 'Support at school' },
 ]
 // For everyone: picking it shows who to call at once, before anything else.
 const LOOKING_FOR_URGENT = { id: 'urgent', label: 'Help right now' }
@@ -974,6 +982,8 @@ function OnboardingSetup() {
       'Chronic Illness': { id: 'chronic_health', category: 'health', categoryLabel: 'Health' },
       'Chronic Pain': { id: 'chronic_health', category: 'health', categoryLabel: 'Health' },
       'Racialized Person (Visible Minority)': { id: 'race_visible_minority', category: 'identity', categoryLabel: 'Identity & Background' },
+      'Race/Visible Minority': { id: 'race_visible_minority', category: 'identity', categoryLabel: 'Identity & Background' },
+      'Racial background': { id: 'race_visible_minority', category: 'identity', categoryLabel: 'Identity & Background' },
       'English as an Additional Language': { id: 'language', category: 'identity', categoryLabel: 'Identity & Background' },
       // Old labels kept as aliases so previously saved selections still map
       // to the same ids. Renaming what people see must not silently drop
@@ -1181,7 +1191,13 @@ function OnboardingSetup() {
           timeout: 60000,
           validateStatus: (status) => status === 202 || status === 503,
         })
-        .catch(() => null)
+        .catch(error => {
+          // An account, age, input or quota rejection is final. Don't send the
+          // same plan to the blocking endpoint or hide the useful explanation.
+          const status = error?.response?.status
+          if (status >= 400 && status < 500 && status !== 404) throw error
+          return null
+        })
 
       if (enqueued && enqueued.status === 202 && enqueued.data?.jobId) {
         const jobId = enqueued.data.jobId as string
@@ -1334,14 +1350,7 @@ function OnboardingSetup() {
       // Back from the confirmation shouldn't reopen an emptied setup.
       router.replace('/onboarding-confirmation')
     } catch (error: any) {
-      console.error('Error creating path:', error)
-      console.error('Error details:', {
-        message: error?.message,
-        response: error?.response?.data,
-        status: error?.response?.status,
-        API_URL
-      })
-      
+      // Axios errors include the request headers and the person's answers.
       setSubmitError(submitErrorMessage(error))
     } finally {
       setIsSubmitting(false)
@@ -1361,7 +1370,7 @@ function OnboardingSetup() {
   // than a longer wait.
   const localStage =
     elapsed < 12 ? 'Reading your answers…'
-    : elapsed < 30 ? 'Finding people with a similar profile…'
+    : elapsed < 30 ? 'Reviewing your goals and preferences…'
     : elapsed < 55 ? 'Mapping out your milestones…'
     : elapsed < 80 ? 'Matching resources to your goals…'
     : 'Laying out your schedule. Nearly there…'
@@ -1743,7 +1752,7 @@ function OnboardingSetup() {
                     can carry on underneath, or wait. */}
                 {formData.lookingFor.includes('urgent') && (
                   <div className="mt-3">
-                    <CrisisLines ontario={KIT_AUDIENCES.has(formData.audience)} headingLevel={3} />
+                    <CrisisLines headingLevel={3} reachOut />
                     <p className="mt-2 text-sm text-slate-800">You can carry on with setup whenever you are ready, or come back to it later.</p>
                   </div>
                 )}
@@ -2241,8 +2250,9 @@ function OnboardingSetup() {
             {/* Shown in the form and in the chat version alike. */}
             {submitError && !isSubmitting && (
               <div role="alert" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-800">
-                {/* In full, with its line breaks: the backend's words can hold the crisis lines. */}
-                <p className="whitespace-pre-line [overflow-wrap:anywhere]">{submitError}</p>
+                {/* Old backends embedded regional numbers without a country. Keep the error visible and scope the numbers. */}
+                {/\b9-8-8\b|findahelpline\.com/i.test(submitError) && <CrisisLines headingLevel={3} reachOut />}
+                <p className="whitespace-pre-line [overflow-wrap:anywhere]">{/\b9-8-8\b/.test(submitError) && !submitError.includes('findahelpline.com') && 'Canada and US numbers only: '}{submitError}</p>
                 <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                   <button type="button" onClick={handleSubmit} className="font-semibold text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
                     Try again
@@ -2303,8 +2313,23 @@ function OnboardingSetup() {
  * account, then here for the plan (HubFirstGate; lib/hubFirst.ts).
  */
 export default function OnboardingPage() {
+  const { user, supabaseUser, isLoading } = useAuth()
+  // Old accounts can already have a plan. A saved "adult" answer in an
+  // earlier setup draft is not the birth date the planning service needs.
+  // Stay on this URL and don't consume goal links or restore the draft yet.
+  if (!isLoading && user?.hasCompletedOnboarding && supabaseUser?.id === user.id &&
+      !supabaseUser.is_anonymous && supabaseUser.app_metadata?.provider !== 'anonymous' &&
+      birthDateState(supabaseUser) === 'missing') {
+    return (
+      <div className="mx-auto max-w-lg p-4 text-slate-900">
+        <h1 className="text-2xl font-bold">Before making another plan</h1>
+        <BirthDateRecovery />
+        <Link className="underline" href="/path">Back to my current plan</Link>
+      </div>
+    )
+  }
   return (
-    <HubFirstGate>
+    <HubFirstGate key={user?.id}>
       <OnboardingSetup />
     </HubFirstGate>
   )

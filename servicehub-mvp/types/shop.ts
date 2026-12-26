@@ -54,6 +54,9 @@ export interface Product {
   community_links?: BuyLink[]
   maker_url?: string | null
   price_note?: string | null
+  source_type?: 'operator' | 'community' | 'vendor' | null
+  source_ref?: string | null
+  import_batch?: string | null
   tags?: string[]
   vendor_user_id?: string | null
   last_verified_at?: string | null

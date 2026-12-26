@@ -28,12 +28,16 @@ import { createClient } from '@/lib/supabase/client'
 import OwnModel from './OwnModel'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+const LOW_REMAINING_PERCENT = 20
 
-/** Real spend is often a fraction of a cent; $0.00 would read as "free". */
+function isLow(remaining: number, limit: number): boolean {
+  // Subtracting $0.08 from $0.10 can leave just over 20% in floating point.
+  return limit > 0 && remaining / limit <= LOW_REMAINING_PERCENT / 100 + Number.EPSILON
+}
+
+/** Keep the ledger's sub-cent precision, including for small app limits. */
 function formatSpend(usd: number): string {
-  if (usd === 0) return '$0.00'
-  if (usd < 0.01) return `under $0.01 (${usd.toFixed(6)})`
-  return `$${usd.toFixed(2)}`
+  return usd.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 6 })
 }
 
 export default function ModelSettingsPage() {
@@ -62,6 +66,17 @@ export default function ModelSettingsPage() {
   }, [])
 
   const available = (catalogue?.models || []).filter((m) => m.available)
+  const lowTokens = usage && isLow(usage.tokens_remaining, usage.tokens_per_day_limit)
+  const spend =
+    usage?.cost_tracking && usage.unpriced_calls === 0 && usage.usd_today !== null &&
+    Number.isFinite(usage.usd_today) && usage.usd_today >= 0
+      ? usage.usd_today
+      : null
+  const limit = usage?.usd_per_day_limit
+  const budget = spend !== null && limit != null && Number.isFinite(limit) && limit > 0
+    ? { limit, left: Math.max(0, limit - spend) }
+    : null
+  const lowSpend = budget && isLow(budget.left, budget.limit)
 
   if (loading) {
     return (
@@ -104,10 +119,10 @@ export default function ModelSettingsPage() {
         <>
           {usage && (
             <section className="rounded-xl border border-slate-200 p-4 space-y-2">
-              <h2 className="text-lg font-semibold text-slate-900">Today&apos;s usage</h2>
-              <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+              <h2 className="text-lg font-semibold text-slate-900">App allowance · last 24 hours</h2>
+              <div aria-hidden="true" className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                 <div
-                  className="h-full bg-cyan-500"
+                  className={`h-full ${lowTokens ? 'bg-amber-500' : 'bg-cyan-500'}`}
                   style={{
                     width: `${Math.min(
                       100,
@@ -118,8 +133,8 @@ export default function ModelSettingsPage() {
               </div>
               <p className="text-sm text-slate-600">
                 {usage.tokens_today.toLocaleString()} of{' '}
-                {usage.tokens_per_day_limit.toLocaleString()} tokens used. Higher thinking
-                effort and larger models use this up faster.
+                {usage.tokens_per_day_limit.toLocaleString()} tokens used.{' '}
+                <strong>{usage.tokens_remaining.toLocaleString()} left.</strong>
               </p>
               {usage.tokens_today === 0 && (
                 <p className="text-xs text-slate-500">
@@ -127,10 +142,29 @@ export default function ModelSettingsPage() {
                   the assistant will show up here.
                 </p>
               )}
+              <p className="text-sm text-slate-600">
+                {spend !== null
+                  ? `Estimated spend: ${formatSpend(spend)} USD.`
+                  : usage.cost_tracking
+                    ? 'Dollar total unavailable. Every recorded call needs a known price.'
+                    : 'No prices configured. Only tokens are tracked.'}
+                {budget && ` ${formatSpend(budget.left)} left of the ${formatSpend(budget.limit)} app limit.`}
+              </p>
+              {(lowTokens || lowSpend) && (
+                <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                  {usage.tokens_remaining === 0 || budget?.left === 0 ? (
+                    <>You’ve reached an app limit. Wait for earlier calls to leave the 24-hour window.</>
+                  ) : (
+                    <>
+                      {LOW_REMAINING_PERCENT}% or less of your {lowTokens ? 'token' : 'spending'} allowance is left.
+                      Choose <strong>Low</strong> under Thinking effort or wait for earlier calls to leave the 24-hour window.
+                    </>
+                  )}
+                </p>
+              )}
               <p className="text-xs text-slate-500">
-                {usage.cost_tracking && usage.usd_today !== null
-                  ? `Estimated spend today: ${formatSpend(usage.usd_today)}`
-                  : 'Cost in dollars isn\u2019t tracked on this server, so only token usage is shown.'}
+                This covers recorded app calls only. It doesn’t show remaining provider credits
+                or the full Vertex AI bill.
               </p>
               {!usage.durable && (
                 <p className="text-xs text-amber-700">

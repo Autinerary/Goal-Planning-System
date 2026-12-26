@@ -11,7 +11,11 @@
  * too, and "Used" counts as experience for rating there (can_rate(), STEP 79).
  */
 
-import { stepMatcher } from './stepFit.js'
+import { audienceMatcher, stepMatcher, type Step } from './stepFit.js'
+import { listedCost, type CostEvidence } from './listingCost.js'
+
+// Display requires evidence even on old plans and when current labels are unavailable.
+export { costLabel, priceLabel } from './listingCost.js'
 
 export type ToolStatus = 'wishlist' | 'current' | 'past'
 
@@ -28,7 +32,7 @@ export const MAX_TOOLS = 5
 
 export const MAX_REACHED = 'Max resources for this milestone reached'
 
-export interface PlanTool {
+export interface PlanTool extends CostEvidence {
   /** The agent's id, e.g. "sh_<uuid>" for a ResourceHub resource. */
   id: string
   /** The ResourceHub resource, when the tool is one. */
@@ -41,8 +45,6 @@ export interface PlanTool {
   rating?: number | null
   reviews?: number
   estimatedTime?: number
-  price?: number | string | null
-  costType?: string | null
   category?: string | null
   helpsWith?: { category: string; points: string[] }[]
   /** Added with "Recommend more". */
@@ -50,14 +52,23 @@ export interface PlanTool {
 }
 
 const SELF_NAME = /^\s*(autinerary|resource\s*hub|service\s*hub)\b/i
+const HUB_URL = (process.env.NEXT_PUBLIC_SERVICE_HUB_URL || 'http://localhost:3001').replace(/\/$/, '')
 
 /** Free, then by price, then paid with no price, then unknown (the agent's cost_order). */
-export function costRank(t: Pick<PlanTool, 'price' | 'costType'>): [number, number] {
-  const price = typeof t.price === 'number' || (typeof t.price === 'string' && /^\d+(?:\.\d+)?$/.test(t.price.trim())) ? Number(t.price) : NaN
-  if (Number.isFinite(price) && price > 0) return [1, price]
-  if (t.costType === 'paid') return [2, 0]
-  if (t.costType === 'free' || price === 0) return [0, 0]
-  return [3, 0]
+export function costRank(t: CostEvidence): [number, number] {
+  const cost = listedCost(t)
+  if (!cost) return [3, 0]
+  if (cost.costType === 'free') return [0, 0]
+  return cost.price == null ? [2, 0] : [1, cost.price]
+}
+
+// Check both spellings of the import markers before dropping the raw evidence.
+const planCost = (t: CostEvidence) => listedCost(t) ?? { price: null, costType: null }
+
+// Resolve legacy links for identity only. Never reuse the stored host or query.
+function listingLink(t: PlanTool) {
+  const resourceId = resourceIdOf(t)
+  return resourceId ? { resourceId, url: `${HUB_URL}/resources/${resourceId}` } : {}
 }
 
 /**
@@ -66,31 +77,33 @@ export function costRank(t: Pick<PlanTool, 'price' | 'costType'>): [number, numb
  * them: free first, then the cheapest; plans made before the agent ordered
  * them that way get the same order. Ties keep the agent's order.
  */
-export function toolsFromRecs(recs: unknown, step?: { name?: string; title?: string; description?: string | null; goal?: string | null }): PlanTool[] {
+export function toolsFromRecs(recs: unknown, step?: Step): PlanTool[] {
   const matches = step && stepMatcher(step)
+  const eligible = step && audienceMatcher(step)
   return (Array.isArray(recs) ? recs : [])
     // Never Autinerary's or ResourceHub's own listing: the agent leaves it
     // out now (is_self_listing), and plans made before still hold it.
     .filter((t: any) => t && typeof t === 'object' && t.name && !SELF_NAME.test(String(t.name)))
-    .map((t: any, i: number): PlanTool => ({
+    // Check the original fields before projection, without renumbering saved fallback IDs.
+    .map((t: any, i: number): PlanTool | null => eligible && !eligible(t) ? null : ({
       id: String(t.id || `t${i}`),
-      resourceId: t.resourceId || null,
+      resourceId: null,
+      ...listingLink(t),
       name: String(t.name),
       description: t.description || '',
       type: t.type === 'service' || t.type === 'commentary' || t.type === 'product' ? t.type : 'other',
-      url: t.url,
       rating: verifiedRating(t),
       reviews: Number.isSafeInteger(t.reviews) && t.reviews > 0 ? t.reviews : 0,
       ...(Number.isFinite(t.estimatedTime) && t.estimatedTime > 0 && { estimatedTime: t.estimatedTime }),
-      price: t.price ?? null,
-      costType: t.costType ?? t.cost_type ?? null,
+      ...planCost(t),
+      ...(t.kind === 'product' && { kind: 'product' }),
       category: t.category ?? null,
       helpsWith: Array.isArray(t.helpsWith) ? t.helpsWith.flatMap((h: any) => {
         const points = Array.isArray(h?.points) ? h.points.filter((p: unknown) => typeof p === 'string' && (!matches || matches(p))) : []
         return points.length ? [{ category: String(h.category || ''), points }] : []
       }) : undefined,
     }))
-    .filter(t => !matches || matches([t.name, t.category, t.description].join(' ')))
+    .filter((t): t is PlanTool => t !== null && (!matches || matches([t.name, t.category, t.description].join(' '))))
     .map((t, i) => ({ t, i }))
     .sort((a, b) => {
       const [ga, pa] = costRank(a.t)
@@ -112,10 +125,10 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 
 /** The ResourceHub resource a tool is, from its id ("sh_<uuid>") or a /resources/<uuid> link. */
 export function resourceIdOf(tool: Pick<PlanTool, 'id' | 'resourceId' | 'url'>): string | null {
-  if (tool.resourceId && UUID.test(tool.resourceId)) return tool.resourceId
-  const fromId = tool.id?.startsWith('sh_') ? tool.id.slice(3) : ''
+  if (typeof tool.resourceId === 'string' && tool.resourceId.length === 36 && UUID.test(tool.resourceId)) return tool.resourceId
+  const fromId = typeof tool.id === 'string' && tool.id.startsWith('sh_') ? tool.id.slice(3) : ''
   if (UUID.test(fromId) && fromId.length === 36) return fromId
-  const m = (tool.url || '').match(new RegExp(`/resources/(${UUID.source})`, 'i'))
+  const m = typeof tool.url === 'string' && tool.url.match(new RegExp(`/resources/(${UUID.source})(?:[/?#]|$)`, 'i'))
   return m ? m[1] : null
 }
 
@@ -130,12 +143,21 @@ export function nextStatus(current: ToolStatus | null | undefined, clicked: Tool
 /** Rating is asked only once the tool has been used. */
 export const canRate = (status: ToolStatus | null | undefined): boolean => status === 'past'
 
+// Manual additions on older plans can carry raw prices and links too. Keep
+// their order and other details, but don't spread those fields back over the offer.
+function savedTool(t: PlanTool): PlanTool {
+  const { resourceId, url, price, currency, costType, costSource, sourceType, sourceRef, importBatch,
+    cost_type, cost_source, source_type, source_ref, import_batch, ...details } = t
+  const hadCost = price !== undefined || costType !== undefined || cost_type !== undefined
+  return { ...details, ...listingLink(t), ...(hadCost && planCost(t)) }
+}
+
 /** Clean the stored edits (they come back from JSON). */
 export function cleanEdits(raw: unknown): ToolEdits {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<ToolEdits>
   const removed = Array.isArray(r.removed) ? r.removed.filter((x): x is string => typeof x === 'string').slice(0, 100) : []
   const added = Array.isArray(r.added)
-    ? r.added.filter((t): t is PlanTool => !!t && typeof t === 'object' && typeof t.id === 'string' && typeof t.name === 'string').slice(0, MAX_TOOLS)
+    ? r.added.filter((t): t is PlanTool => !!t && typeof t === 'object' && typeof t.id === 'string' && typeof t.name === 'string').slice(0, MAX_TOOLS).map(savedTool)
     : []
   return { removed, added }
 }
@@ -167,12 +189,12 @@ export function visibleTools(base: readonly PlanTool[], edits: ToolEdits = NO_ED
   const out: PlanTool[] = []
   // Reserve room for the person's additions even when filtering old generated
   // recommendations brings a different tool inside the first five.
-  const added = new Map(edits.added.filter(t => !removed.has(toolKey(t))).map(t => [toolKey(t), { ...t, added: true }]))
+  const added = new Map(edits.added.filter(t => !removed.has(toolKey(t))).map(t => [toolKey(t), { ...savedTool(t), added: true }]))
   for (const tool of base.slice(0, max)) {
     const key = toolKey(tool)
     if (removed.has(key) || added.has(key) || seen.has(key) || out.length >= max - added.size) continue
     seen.add(key)
-    out.push(tool)
+    out.push(savedTool(tool))
   }
   return [...out, ...added.values()].slice(0, max)
 }
@@ -199,7 +221,7 @@ export function withRestored(edits: ToolEdits, key: string): ToolEdits {
 export function withAdded(base: readonly PlanTool[], edits: ToolEdits, tool: PlanTool): ToolEdits {
   if (visibleTools(base, edits).length >= MAX_TOOLS) return edits
   const key = toolKey(tool)
-  return { removed: edits.removed.filter((k) => k !== key), added: [...edits.added.filter((t) => toolKey(t) !== key), { ...tool, added: true }] }
+  return { removed: edits.removed.filter((k) => k !== key), added: [...edits.added.filter((t) => toolKey(t) !== key), { ...savedTool(tool), added: true }] }
 }
 
 /** Where "View in ResourceHub" goes: the resource's page there, or a search for it. */
@@ -219,15 +241,6 @@ export function hubSearchPath(milestoneName: string): string {
   return words ? `/search?${new URLSearchParams({ q: words })}` : '/search'
 }
 
-/** "Free", a price, or nothing when the listing doesn't say. */
-export function costLabel(tool: Pick<PlanTool, 'price' | 'costType'>): string | null {
-  const [group, price] = costRank(tool)
-  if (group === 0) return 'Free'
-  if (group === 1) return `$${price.toFixed(2)}`
-  if (group === 2) return 'Paid'
-  return null
-}
-
 export function verifiedRating(t: Pick<PlanTool, 'rating' | 'reviews'>) {
   return Number.isSafeInteger(t.reviews) && t.reviews! > 0 && typeof t.rating === 'number' && t.rating > 0 && t.rating <= 5 ? t.rating : null
 }
@@ -235,9 +248,4 @@ export function verifiedRating(t: Pick<PlanTool, 'rating' | 'reviews'>) {
 export function reviewLabel(t: Pick<PlanTool, 'rating' | 'reviews'>) {
   const rating = verifiedRating(t)
   return rating === null ? 'No rating listed' : `${rating.toFixed(1)} out of 5 · ${t.reviews} ${t.reviews === 1 ? 'review' : 'reviews'}`
-}
-
-export function priceLabel(t: Pick<PlanTool, 'price' | 'costType'>) {
-  const label = costLabel(t)
-  return label === 'Paid' ? 'Paid · price not listed' : label ?? 'Cost not listed'
 }

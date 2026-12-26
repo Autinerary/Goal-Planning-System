@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import type { User } from '@supabase/supabase-js'
 import { ChevronDown, MapPin, Plus, X } from 'lucide-react'
 import { useAuth } from '@/lib/auth/AuthContext'
+import PrivateNorms from '@/components/PrivateNorms'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import NormVerification from '@/components/trust/NormVerification'
@@ -66,48 +68,66 @@ function ImpactSelect({
   )
 }
 
-const card = 'rounded-2xl bg-white p-6 shadow-sm'
+const card = 'min-w-0 rounded-2xl bg-white p-6 shadow-sm [overflow-wrap:anywhere]'
+// On a phone the label gets its own line, so the value and the Edit button
+// still fit at larger text sizes without widening the entire page.
+const basicRow = 'flex flex-wrap items-start justify-between gap-x-3 gap-y-1 sm:flex-nowrap sm:gap-4'
+const basicHeading = 'w-full shrink-0 text-sm font-semibold text-gray-900 sm:w-28'
 const linkButton =
   'text-sm font-medium text-blue-700 underline hover:text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded'
 
 export default function ProfilePage() {
   const { user, loading } = useAuth()
   const router = useRouter()
-  const { profile, setProfile } = useMyProfile()
+
+  useEffect(() => {
+    if (!loading && !user) router.push('/login?next=/profile')
+  }, [user, loading, router])
+
+  if (loading) return <LoadingProfile />
+  // Change the owner of the entire form, including location, trust and all
+  // unsaved edits. A late read from the old form cannot hydrate the new one.
+  return user ? <AccountProfile key={user.id} user={user} /> : null
+}
+
+function LoadingProfile() {
+  return <div className="min-h-screen flex items-center justify-center">
+    <div className="animate-pulse text-gray-500">Loading...</div>
+  </div>
+}
+
+function AccountProfile({ user }: { user: User }) {
+  const { profile, setProfile, reload } = useMyProfile(user.id)
   const [editing, setEditing] = useState<'role' | 'location' | 'topic' | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [topicQuery, setTopicQuery] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    // The sign-in page reads ?next= (it read ?redirect= here, so it came back to the home page).
-    if (!loading && !user) router.push('/login?next=/profile')
-  }, [user, loading, router])
-
   // Links to #location and #more land on that part, once it has loaded.
   useEffect(() => {
     if (!profile?.signedIn) return
     const hash = window.location.hash.slice(1)
     if (hash === 'location' && !profile.location) setEditing('location')
-    if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView({ block: 'start' }), 50)
+    if (!hash) return
+    const timer = setTimeout(() => document.getElementById(hash)?.scrollIntoView({ block: 'start' }), 50)
+    return () => clearTimeout(timer)
     // Only when the profile first arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.signedIn])
 
-  if (loading || !profile) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-gray-500">Loading...</div>
-      </div>
-    )
-  }
-  if (!user) return null
+  if (!profile) return <LoadingProfile />
+  if (!profile.signedIn) return (
+    <main id="main-content" className="mx-auto max-w-xl p-6">
+      <p role="alert">We couldn’t load your profile. Check that you’re signed in to the right account.</p>
+      <button type="button" className={linkButton} onClick={() => void reload()}>Try again</button>
+    </main>
+  )
 
   async function change(key: string, url: string, init: RequestInit) {
     setBusy(key)
     setError(null)
-    const { profile: next, error: err } = await saveProfile(url, init)
+    const { profile: next, error: err } = await saveProfile(url, init, user.id)
     setBusy(null)
     if (err || !next) {
       setError(err || 'Could not save that. Please try again.')
@@ -169,9 +189,9 @@ export default function ProfilePage() {
           <div className="mt-5 divide-y divide-gray-100">
             {/* Role */}
             <div className="py-4">
-              <div className="flex items-start justify-between gap-4">
-                <h3 className="w-28 flex-shrink-0 text-sm font-semibold text-gray-900">Role</h3>
-                <div className="flex-1 text-sm text-gray-800">
+              <div className={basicRow}>
+                <h3 className={basicHeading}>Role</h3>
+                <div className="min-w-0 flex-1 text-sm text-gray-800">
                   {role ? role.label : 'Not chosen yet'}
                   {role && profile.roleFromApp && (
                     <span className="mt-1 block text-gray-600">From who you&apos;re here for in Autinerary. Edit to choose here instead.</span>
@@ -198,9 +218,9 @@ export default function ProfilePage() {
 
             {/* Topics */}
             <div className="py-4">
-              <div className="flex items-start justify-between gap-4">
-                <h3 className="w-28 flex-shrink-0 text-sm font-semibold text-gray-900">Topics</h3>
-                <div className="flex flex-1 flex-wrap gap-2">
+              <div className={basicRow}>
+                <h3 className={basicHeading}>Topics</h3>
+                <div className="flex min-w-0 flex-1 flex-wrap gap-2">
                   {topics.length === 0 && <span className="text-sm text-gray-600">None yet</span>}
                   {topics.map((n) => (
                     <span key={n.type} className="inline-flex items-center gap-1 rounded-full bg-blue-50 py-1 pl-3 pr-1 text-sm font-medium text-blue-800">
@@ -251,6 +271,8 @@ export default function ProfilePage() {
                   <input
                     id="add-topic"
                     type="search"
+                    autoComplete="off"
+                    spellCheck={false}
                     value={topicQuery}
                     onChange={(e) => setTopicQuery(e.target.value)}
                     placeholder="For example, autism or hearing"
@@ -272,9 +294,10 @@ export default function ProfilePage() {
                       </button>
                     ))}
                     {topicQuery.trim() && suggestions.length === 0 && (
-                      <p className="text-sm text-gray-600">Nothing new by that name.</p>
+                      <p className="text-sm text-gray-600">No new ResourceHub topics by that name.</p>
                     )}
                   </div>
+                  <PrivateNorms owner={user.id} query={topicQuery} />
                 </div>
               )}
             </div>
@@ -305,11 +328,11 @@ export default function ProfilePage() {
 
             {/* Location */}
             <div id="location" className="py-4 scroll-mt-20">
-              <div className="flex items-start justify-between gap-4">
-                <h3 className="w-28 flex-shrink-0 text-sm font-semibold text-gray-900">Location</h3>
-                <div className="flex-1 text-sm text-gray-800">
+              <div className={basicRow}>
+                <h3 className={basicHeading}>Location</h3>
+                <div className="min-w-0 flex-1 text-sm text-gray-800">
                   {profile.location ? (
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex max-w-full items-center gap-1.5">
                       <MapPin className="h-4 w-4 text-gray-500" aria-hidden="true" />
                       {[profile.location.city, profile.location.province].filter(Boolean).join(', ')}
                     </span>
@@ -330,7 +353,9 @@ export default function ProfilePage() {
                       type="button"
                       className={linkButton}
                       onClick={async () => {
-                        const res = await fetch('/api/me/location', { method: 'DELETE', credentials: 'include' })
+                        const res = await fetch('/api/me/location', {
+                          method: 'DELETE', credentials: 'include', redirect: 'error', headers: { 'x-hurtle-owner': user.id },
+                        })
                         if (res.ok) setProfile({ ...profile, location: null })
                       }}
                     >
@@ -343,9 +368,9 @@ export default function ProfilePage() {
                 <div className="mt-3">
                   <SetLocationPrompt
                     bare
+                    owner={user.id}
                     onSaved={async () => {
-                      const res = await fetch('/api/me/profile', { cache: 'no-store', credentials: 'include' })
-                      if (res.ok) setProfile(await res.json())
+                      await reload()
                       setEditing(null)
                     }}
                   />

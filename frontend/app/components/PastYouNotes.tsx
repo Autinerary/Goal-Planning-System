@@ -37,7 +37,7 @@ export default function PastYouNotes() {
               {noteKindLabel(n.kind)}
               {n.task_title ? ` · ${n.task_title}` : ''} · {new Date(n.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
             </p>
-            <p className="mt-1 whitespace-pre-line text-slate-900">{n.body}</p>
+            <p translate="no" className="mt-1 whitespace-pre-line text-slate-900">{n.body}</p>
             <button type="button" onClick={() => seen(n.id)} className="mt-2 text-sm font-semibold text-indigo-800 underline">
               Got it
             </button>

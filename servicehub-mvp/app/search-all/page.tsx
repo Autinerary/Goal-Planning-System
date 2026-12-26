@@ -4,7 +4,7 @@ import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import Breadcrumbs from '@/components/layout/Breadcrumbs'
 import { universalSearch, type UniversalResult, type ResultKind } from '@/lib/search/universal'
-import { formatPrice } from '@/types/shop'
+import { priceLabel } from '@/lib/listingCost.js'
 import { FILTER_NORM_GROUPS } from '@/lib/norms/taxonomy'
 
 export const dynamic = 'force-dynamic'
@@ -82,8 +82,8 @@ function ResultRow({ r }: { r: UniversalResult }) {
               <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Solved
             </span>
           )}
-          {r.kind === 'product' && r.price != null && (
-            <span className="font-bold text-indigo-800">{formatPrice(r.price)}</span>
+          {r.kind === 'product' && (
+            <span className="font-bold text-indigo-800">{priceLabel(r)}</span>
           )}
         </div>
         {r.description && (

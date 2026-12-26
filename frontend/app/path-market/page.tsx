@@ -13,6 +13,7 @@ import PathFilters from './PathFilters'
 import ModelCard from './ModelCard'
 import StartPathDialog from './StartPathDialog'
 import ShareModelForm from './ShareModelForm'
+import Experiences from './Experiences'
 
 /**
  * Path Market (the team's notes, October 2026).
@@ -40,7 +41,7 @@ interface CategoryDTO {
 
 export default function PathMarketPage() {
   const router = useRouter()
-  const { user } = useAuth()
+  const { user, supabaseUser } = useAuth()
   const [categories, setCategories] = useState<MarketCategory[]>([])
   const [catsLoading, setCatsLoading] = useState(true)
   const [rows, setRows] = useState<any[]>([])
@@ -134,8 +135,8 @@ export default function PathMarketPage() {
             Nothing is selected for you.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Link href="/kits/tmu" className="inline-flex items-center rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-900 hover:border-emerald-600">
-              TMU student? Start an accommodations request
+            <Link href="/kits" className="inline-flex items-center rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-900 hover:border-emerald-600">
+              Prepare a support request or choose a local guide
             </Link>
             <button
               type="button"
@@ -150,6 +151,10 @@ export default function PathMarketPage() {
           </div>
         </div>
 
+        {supabaseUser && !supabaseUser.is_anonymous && <Experiences key={supabaseUser.id} owner={supabaseUser.id} />}
+
+        <h2 className="mb-3 text-lg font-bold text-slate-900">Planning templates</h2>
+        <p className="mb-4 text-sm text-slate-700">These are starting points, not reports of what worked for someone else.</p>
         <div className="grid gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
           <aside aria-label="Filters">
             {/* On a phone the filters fold away, as on ResourceHub. One set of

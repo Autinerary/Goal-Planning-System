@@ -18,7 +18,8 @@ async function alert(app: 'Hurtle' | 'ResourceHub', reason: Failure, status: num
   } catch { console.error('assistant_alert_delivery_failed') }
 }
 
-export async function assistantResult(app: 'Hurtle' | 'ResourceHub', upstream: Response | 'configuration' | 'connection') {
+export async function assistantResult(app: 'Hurtle' | 'ResourceHub', upstream: Response | 'configuration' | 'connection',
+  lookup?: () => Promise<{ reply: string; sources: unknown[] }>) {
   const json = (data: object, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
   const fail = async (reason: Failure, status = 503) => {
     await alert(app, reason, status)
@@ -37,6 +38,19 @@ export async function assistantResult(app: 'Hurtle' | 'ResourceHub', upstream: R
   // Also recognise the old backend during a rolling deploy.
   const reply = typeof data?.reply === 'string' ? data.reply.trim() : ''
   if (!reply || data.failed || /^Sorry\s*[—,–-]\s*I couldn['’]t respond just now[.!]/i.test(reply)) return fail('no_reply')
+  // Only the authenticated application can supply source cards. A model's
+  // text, URLs, source objects and proposed IDs are never used for lookup.
+  if (!data.safety?.care && !data.safety?.dropped && (data.grounding === 'directory' || data.grounding === 'paths')) {
+    const base = { configured: true, local: true, model: null, modelLabel: null, safety: data.safety ?? null }
+    if (data.grounding === 'paths') return json({ ...base, reply, paths: true })
+    try {
+      if (lookup) {
+        const checked = await lookup()
+        return json({ ...base, reply: checked.reply, sources: checked.sources })
+      }
+    } catch { /* Unavailable is not an empty result. */ }
+    return json({ ...base, reply: 'I couldn’t check those listings right now. Try ResourceHub search.', sources: [] })
+  }
   return json({ configured: true, reply,
     model: typeof data.model === 'string' ? data.model : null,
     modelLabel: typeof data.modelLabel === 'string' ? data.modelLabel : null,

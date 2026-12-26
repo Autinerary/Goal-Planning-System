@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useNoAi } from '@/lib/useNoAi'
-import { MessageSquareText, LifeBuoy, Check } from 'lucide-react'
+import { MessageSquareText, Check } from 'lucide-react'
+import CrisisLines from './CrisisLines'
 import { createClient } from '@/lib/supabase/client'
 import { track } from '@/lib/funnel'
 import { saidByServer, withOwnModel, wordsFor } from '@/lib/ownModelRoute'
@@ -216,14 +217,7 @@ function GoalHelperInner({
 
       {answer?.kind === 'crisis' && (
         <div role="alert" className="mt-4 rounded-lg border border-amber-400 bg-white p-4 text-sm text-slate-900">
-          <p className="flex items-center gap-2 font-semibold">
-            <LifeBuoy className="h-4 w-4 text-amber-800" aria-hidden="true" /> {answer.crisis.message}
-          </p>
-          <ul className="mt-2 space-y-1">
-            {answer.crisis.lines.map((l) => (
-              <li key={l.name}><span className="font-semibold">{l.name}:</span> {l.how}</li>
-            ))}
-          </ul>
+          <CrisisLines headingLevel={3} reachOut />
           <p className="mt-2">{answer.crisis.after}</p>
         </div>
       )}

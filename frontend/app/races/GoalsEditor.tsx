@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { ListChecks, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { backendAuthHeaders } from '@/lib/backendAuth'
+import { goalAccessError } from '@/lib/age'
+import BirthDateRecovery from '../components/BirthDateRecovery'
 import { fetchWithTimeout, isTimeout } from '@/lib/backendTimeout'
 import { loadPreferences } from '@/lib/preferences'
-import { withOwnModel } from '@/lib/ownModelRoute'
+import { PlanSessionError, withOwnModel } from '@/lib/ownModelRoute'
 import { GOAL_AREAS } from '@/lib/goalAreas'
 import type { GoalArea } from '@/lib/goalCategories'
 import { SharedBadge, type Collab } from './GoalsTogether'
@@ -27,6 +29,7 @@ type GoalRow = { text: string; from: string | null; area: GoalArea }
  * rest of the plan (POST /api/paths/me/goal-steps).
  */
 export default function GoalsEditor({
+  owner,
   day,
   goals,
   areas,
@@ -45,6 +48,7 @@ export default function GoalsEditor({
   initialGoal = '',
   canBuild = true,
 }: {
+  owner: string
   day: boolean
   goals: string[]
   areas: Record<string, GoalArea>
@@ -74,7 +78,18 @@ export default function GoalsEditor({
   const [biggest, setBiggest] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [needsAge, setNeedsAge] = useState(false)
   const [building, setBuilding] = useState<string | null>(null)
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [owner])
+
+  // Never submit a plan draft with another account's session, even if the
+  // change happened in a different tab before this editor was dismissed.
+  const draftHeaders = async (signal: AbortSignal) => {
+    const auth = await backendAuthHeaders(owner)
+    if (signal.aborted || !auth.Authorization) throw new GoalAccessError('Sign in again to save or build goals.')
+    return { 'Content-Type': 'application/json', ...auth }
+  }
   // The new goal's field, focused when "Add another goal" opens the editor.
   const newGoalRef = useRef<HTMLInputElement | null>(null)
   const [focusNewGoal, setFocusNewGoal] = useState(false)
@@ -90,6 +105,7 @@ export default function GoalsEditor({
     setObstacleRows([...obstacles])
     setBiggest(ultimateDream)
     setError('')
+    setNeedsAge(false)
     setEditing(true)
     if (withNewGoal) setFocusNewGoal(true)
   }
@@ -111,15 +127,16 @@ export default function GoalsEditor({
   }, [focusNewGoal, editing, rows])
 
   const save = async () => {
-    if (saving) return
+    if (pending.current) return
+    const controller = new AbortController()
+    pending.current = controller
     setSaving(true)
     setError('')
     try {
-      const auth = await backendAuthHeaders()
+      const headers = await draftHeaders(controller.signal)
       // Bounded: the backend can take over a minute to wake (lib/backendTimeout.ts).
       const res = await fetchWithTimeout(`${API_URL}/api/paths/me/profile`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', ...auth },
+        method: 'PUT', headers, signal: controller.signal, redirect: 'error',
         body: JSON.stringify({
           goals: rows.filter((r) => r.text.trim()).map((r) => ({ text: r.text, from: r.from, area: r.area })),
           dreams: dreamRows.filter((d) => d.trim()),
@@ -128,52 +145,74 @@ export default function GoalsEditor({
         }),
       })
       const j = await res.json().catch(() => null)
+      if (controller.signal.aborted) return
       if (!res.ok || !Array.isArray(j?.goalsWithoutSteps)) {
-        setError('I couldn’t confirm the save. Your changes are still here. Check your goals and try again.')
+        const problem = goalAccessError(res.status, j?.detail)
+        setNeedsAge(problem === 'birth-date')
+        setError(problem === 'birth-date' ? 'Your draft is still here. Confirm your date of birth below, then save your goals again.'
+          : problem || 'I couldn’t confirm the save. Your changes are still here. Check your goals and try again.')
         return
       }
-      onUltimateDream(biggest.trim())
+      if (biggest.trim() !== ultimateDream) onUltimateDream(biggest.trim())
+      setNeedsAge(false)
       setEditing(false)
       setNote(j?.goalsWithoutSteps?.length ? 'Saved. New goals can get their own steps below.' : 'Saved.')
       await onSaved()
     } catch (e) {
-      setError(isTimeout(e) ? 'Saving is taking longer than usual. Your changes are still here: please try again in a minute.' : 'That didn’t save. Try again.')
+      if (controller.signal.aborted) return
+      setError(e instanceof GoalAccessError ? e.message : isTimeout(e)
+        ? 'Saving is taking longer than usual. Your changes are still here: please try again in a minute.' : 'That didn’t save. Try again.')
     } finally {
-      setSaving(false)
+      pending.current = null
+      if (!controller.signal.aborted) setSaving(false)
     }
   }
 
   const buildSteps = async (goal: string) => {
-    if (!canBuild || building) return
+    if (!canBuild || pending.current) return
+    const controller = new AbortController()
+    pending.current = controller
     setBuilding(goal)
     setNote(`Building steps for “${goal}”. This can take a minute.`)
     try {
       const body = { goal, languageStyle: loadPreferences().languageStyle || null }
       // On the person's own model when "Use my own model" is on (lib/ownModelRoute.ts); asked first if it isn't ready.
       const j: any = await withOwnModel('goal-steps', body, async () => {
-        const auth = await backendAuthHeaders()
+        const headers = await draftHeaders(controller.signal)
         // Planning a goal's steps runs the planning agents, and the backend may
         // have to wake first: a longer bound than a save, but a bound.
         const res = await fetchWithTimeout(`${API_URL}/api/paths/me/goal-steps`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...auth },
+          method: 'POST', headers, signal: controller.signal, redirect: 'error',
           body: JSON.stringify(body),
         }, GOAL_STEPS_TIMEOUT_MS)
         const out = await res.json().catch(() => null)
+        const problem = goalAccessError(res.status, out?.detail)
+        if (problem) throw new GoalAccessError(problem)
         if (!res.ok) throw new Error('Unconfirmed')
         return out
-      }, { ask: true, onDevice: () => setNote(`Building steps for “${goal}” on this device. This can take 15 minutes or more; keep this tab open.`) })
+      }, { ask: true, owner, onDevice: () => {
+        controller.signal.throwIfAborted()
+        setNote(`Building steps for “${goal}” on this device. This can take 15 minutes or more; keep this tab open.`)
+      } })
+      if (controller.signal.aborted) return
       if (!Number.isInteger(j?.added) || j.added < 0 || j.goal !== goal) throw new Error('Unconfirmed')
       setNote(j?.added ? `Added ${j.added} steps for “${goal}”. They aren’t on your calendar yet.` : `“${goal}” has its steps already.`)
       await onSaved()
     } catch (e) {
+      if (controller.signal.aborted) return
+      if (e instanceof GoalAccessError || e instanceof PlanSessionError) {
+        setNeedsAge(e.message === 'birth-date')
+        setNote(e.message === 'birth-date' ? 'Confirm your date of birth before building steps.' : e.message)
+        return
+      }
       // Taking too long: they may still be made, so trying again says so if they are.
       setNote(isTimeout(e)
         ? `Building steps for “${goal}” is taking longer than usual. Please try again in a few minutes.`
         : (e as { ownModel?: boolean })?.ownModel ? 'This device couldn’t build your steps. Check your setup in Settings.'
         : 'Couldn’t confirm the new steps. Check your plan before trying again.')
     } finally {
-      setBuilding(null)
+      pending.current = null
+      if (!controller.signal.aborted) setBuilding(null)
     }
   }
 
@@ -268,7 +307,7 @@ export default function GoalsEditor({
               </div>
             </div>
           )}
-          <button type="button" onClick={() => start()} className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold ${day ? 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50' : 'border-indigo-500 bg-indigo-900 text-white'}`}>
+          <button type="button" disabled={!!building} onClick={() => start()} className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold ${day ? 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50' : 'border-indigo-500 bg-indigo-900 text-white'}`}>
             <Pencil className="h-4 w-4" aria-hidden="true" /> Change goals, dreams or obstacles
           </button>
         </>
@@ -322,13 +361,20 @@ export default function GoalsEditor({
             <button type="submit" disabled={saving || !rows.some((r) => r.text.trim())} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60">
               {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} Save
             </button>
-            <button type="button" onClick={() => setEditing(false)} className={`rounded-lg border px-4 py-2 text-sm font-semibold ${day ? 'border-slate-300 text-slate-900' : 'border-indigo-500 text-white'}`}>
+            <button type="button" disabled={saving} onClick={() => { setEditing(false); setNeedsAge(false) }} className={`rounded-lg border px-4 py-2 text-sm font-semibold ${day ? 'border-slate-300 text-slate-900' : 'border-indigo-500 text-white'}`}>
               Cancel
             </button>
           </div>
         </form>
       )}
+      {needsAge && <BirthDateRecovery onSaved={() => {
+        setNeedsAge(false)
+        setError('')
+        setNote(editing ? 'Date saved. Select Save to submit your goals.' : 'Date saved. Select Build steps to try again.')
+      }} />}
       <p className={`mt-2 min-h-[1rem] text-sm ${txt}`} role="status" aria-live="polite">{note}</p>
     </div>
   )
 }
+
+class GoalAccessError extends Error {}

@@ -24,7 +24,7 @@ import { wakeBackend } from '@/lib/wakeBackend'
  * Stream: make sense of a message. From "Autinerary Stream", the Humber FAST team's prototype (August 2026), brought
  * into the app (backend api/routes/stream.py; docs/stream-2026-12.md). Paste a message or add a chat screenshot: the
  * words that may not mean what they say are marked and explained, the message's requests become a list of steps for
- * the calendar, and a screenshot becomes a map of who seems to feel what. Nothing is kept.
+ * the calendar, and a screenshot becomes a map of who seems to feel what. No Stream history is saved to the account.
  */
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
@@ -191,9 +191,9 @@ export default function StreamPage() {
             each one, and lists what the message asks you to do. Or add a screenshot of a chat.
           </p>
           <p className="mt-2 text-sm text-slate-700">
-            Stream is AI, so it can be wrong: check anything important. What you paste goes to the AI model you chose, with
-            phone numbers and email addresses hidden, and isn’t kept. A screenshot is sent as it is, so crop out anything
-            you don’t want read. <Link href="/help#stream" className="font-medium text-indigo-800 underline underline-offset-2">About Stream</Link>
+            Stream can be wrong. Check important details. What you paste goes to your chosen model. Remove private details
+            first and crop screenshots before sending. Stream doesn’t save a history to your account. Cloud providers may
+            retain requests under their terms. <Link href="/help#stream" className="font-medium text-indigo-800 underline underline-offset-2">About Stream</Link>
           </p>
 
           <label htmlFor="stream-text" className="mt-4 block font-semibold text-slate-900">The message</label>

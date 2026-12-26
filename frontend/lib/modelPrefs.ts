@@ -50,9 +50,12 @@ export type Usage = {
   tokens_today: number
   tokens_per_day_limit: number
   tokens_remaining: number
-  /** Null when the server has no configured prices — never a guessed figure. */
+  /** Older servers don't distinguish an unpriced call from a free one. */
+  unpriced_calls?: number
+  /** Null when pricing is absent or the recorded calls can't all be priced. */
   usd_today: number | null
   usd_per_day_limit: number | null
+  /** At least one price is configured, not necessarily for every model used. */
   cost_tracking: boolean
   /** False when counts live only in process memory and reset on restart. */
   durable: boolean

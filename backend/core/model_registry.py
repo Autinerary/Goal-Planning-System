@@ -51,10 +51,9 @@ PROVIDERS: Dict[str, Provider] = {
         api_key_env="ANTHROPIC_API_KEY",
         base_url="https://api.anthropic.com/v1",
     ),
-    # Gemini, through our own Google Cloud project (25 December 2026), not the separate Gemini API: there, Google
-    # doesn't train on what is sent, and it is processed in the United States only (docs/gemini.md). Where it is
-    # called is google_base_url(). While its key is set, Google's models answer in place of OpenAI's
-    # (is_model_available); take the key away and OpenAI's are back.
+    # Vertex AI, not the Gemini Developer API. While this key is set, Google's models
+    # answer in place of OpenAI's (is_model_available). See docs/gemini.md for the
+    # separate checks on the project's billing, data use and retention terms.
     "google": Provider(
         id="google",
         label="Google",
@@ -119,7 +118,7 @@ class Model:
     max_output_tokens: int = 4096
     # How much a Gemini model is asked to think at each of our effort levels. A level that isn't here isn't sent:
     # Flash-Lite then answers without thinking, in a few seconds.
-    thinking: Dict[str, str] = field(default_factory=dict)
+    thinking: Dict[str, str] = field(default_factory=dict[str, str])
 
 
 MODELS: Dict[str, Model] = {
@@ -276,7 +275,7 @@ AGENT_LABELS: Dict[str, str] = {
 }
 
 
-# Where Google Cloud answers: its "us" address keeps the processing in the United States; "global" may use any country.
+# These select Vertex endpoints, not guarantees about all data processing or storage.
 _GOOGLE_HOSTS = {"global": "aiplatform.googleapis.com", "us": "aiplatform.us.rep.googleapis.com",
                  "eu": "aiplatform.eu.rep.googleapis.com"}
 
@@ -356,7 +355,7 @@ def is_model_available(model_id: str) -> bool:
     model = MODELS.get(model_id)
     if model is None:
         return False
-    key, _base = provider_credentials(model.provider)
+    key, _ = provider_credentials(model.provider)
     return key is not None
 
 

@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { adFree, isPlacement, pickPromotion, PAYMENTS_ON, SPONSORED_ON } from '@/lib/sponsored'
 import { impressionToken } from '@/lib/sponsoredToken'
-import { supportNeeds } from '@/lib/search/support'
+import { placeScope, supportNeeds } from '@/lib/search/support'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   const none = NextResponse.json({ items: [] }, { headers: { 'Cache-Control': 'no-store' } })
   if (!SPONSORED_ON) return none
   const sp = req.nextUrl.searchParams
-  if (supportNeeds(sp.get('q') || '').length) return none
+  if (placeScope(sp.get('q') || '') || supportNeeds(sp.get('q') || '').length) return none
   const placement = sp.get('placement') || 'search'
   if (!isPlacement(placement) || placement === 'paths') return none
   const {

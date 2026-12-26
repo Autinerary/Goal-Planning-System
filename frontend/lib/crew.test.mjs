@@ -18,7 +18,7 @@ register('data:text/javascript,' + encodeURIComponent(`
 const { earned, islandPlan } = await import('./islandPlan.ts')
 const { ISLAND_AGENTS } = await import('./island/agents.ts')
 const { saveDraft, calendarRow, noteDraft, readList, smallerStep } = await import('./crewActions.ts')
-const { question, replyTo, localSuggestion } = await import('./crewReply.ts')
+const { appendTurns, question, replyTo, localSuggestion, engineerStep } = await import('./crewReply.ts')
 const { readCompletedMilestoneIds } = await import('./raceProgress.ts')
 const { withoutHiddenGoals } = await import('./hiddenGoals.ts')
 const { aboutAnswer } = await import('./aiSafety.ts')
@@ -44,7 +44,37 @@ test('artwork and instructions use semantic identity, not planning order', () =>
     assert.equal(req.agent.purpose, b.job)
     assert.deepEqual(req.messages, [{ role: 'user', content: 'An idea?' }])
     assert.doesNotMatch(JSON.stringify(req), /private draft|local receipt|Before lunch/)
-    assert.equal(req.context.includes('Timer'), b.name === 'Scout')
+    assert.equal(req.context.includes('Timer'), false, 'even Scout uses server-checked listings, not raw saved names')
+  }
+})
+
+test('Scout reuses a checked directory question only for an immediate place reply', () => {
+  const turns = [
+    { role: 'user', content: 'Find free ADHD support for my private situation.', conversational: false },
+    { role: 'assistant', content: 'Please name a city.', sources: [], conversational: false },
+    { role: 'user', content: 'Lagos, Nigeria', conversational: true },
+  ]
+  const scout = question('tool_recommendation', turns)
+  assert.deepEqual(scout.directoryFilters, ['cost','free','adhd','support'])
+  assert.deepEqual(scout.messages, [{role: 'user', content: 'Lagos, Nigeria'}])
+  assert.equal(question('path_planning', turns).directoryFilters, undefined)
+  turns[2].content = 'Next question'
+  assert.equal(question('tool_recommendation', turns).directoryFilters, undefined)
+})
+
+test('retiring old turns preserves the position of the pending care card, even on a failed reply', () => {
+  const turn = { role: 'user', content: 'Same words', care: true }
+  const answer = { role: 'assistant', content: 'A response' }
+  for (const size of [0, 39, 40]) {
+    const thread = { firstTurn: 17, messages: Array.from({ length: size }, () => ({ ...turn })) }
+    const pendingKey = thread.firstTurn + size
+    for (const added of [[turn, answer], [{ ...answer, care: true }]]) {
+      const after = appendTurns(thread, added)
+      assert.equal(after.messages.length, Math.min(40, size + added.length))
+      assert.equal(after.messages[pendingKey - after.firstTurn], added[0])
+      assert.equal(after.firstTurn + after.messages.length, pendingKey + added.length)
+      if (size) assert.equal(after.messages[0], thread.messages[after.firstTurn - thread.firstTurn])
+    }
   }
 })
 
@@ -66,6 +96,10 @@ test('commands distinguish private notes, plan tasks, milestones and conversatio
     ['This feels like too much. Can we make it easier?', 'change'],
   ]) assert.equal(requestFor(text, 'reflection_analysis'), intent, text)
   assert.equal(requestFor('Tomorrow at 10', 'calendar_optimization'), 'schedule')
+  assert.equal(requestFor('Journal: Schedule Saturday from 9:00 to 10:00 AM', 'calendar_optimization'), 'journal')
+  assert.equal(requestFor('Feels too big', 'adaptation'), 'change')
+  assert.equal(requestFor('Don’t make it smaller', 'adaptation'), 'talk')
+  assert.equal(requestFor('Journal: This step feels too big', 'adaptation'), 'journal')
   assert.equal(requestFor('Today was hard.', 'calendar_optimization'), 'talk')
   assert.equal(requestFor('Could we talk about tomorrow?', 'calendar_optimization'), 'talk')
   assert.equal(journalText('Put my thought in my journal'), 'my thought')
@@ -127,6 +161,33 @@ test('scheduled and step checklists share real task IDs for this week only', () 
 })
 
 const draft = (words) => ({ kind: 'schedule', id: 'same-draft', ...scheduleDraft(words, sample.name, now) })
+test('Timekeeper understands a local interval, not a task called to 10:00 AM', async t => {
+  const words = 'Schedule Saturday from 9:00 to 10:00 AM'
+  assert.equal(requestFor(words, 'calendar_optimization'), 'schedule')
+  const date = '2026-12-26'
+  const task=draft(words)
+  assert.deepEqual(calendarRow(task), { name:sample.name, client_id:task.id, scheduled_date:date, day:'Saturday',
+    time:'09:00',duration_minutes:60,duration:'60 min',priority:'medium',source:'You' })
+  assert.equal(calendarRow({...task,...scheduleDraft(words,'',now)}),null)
+  assert.equal(draft('Schedule reading pages 1–5 on Saturday from 9:00 to 10:00 AM').name,'reading pages 1–5')
+  assert.equal(calendarRow(draft('Schedule Saturday from 9am to 10am or 11am to 12pm')),null)
+  for(const [text,start,min] of [['9:30 to 10:15 PM','21:30',45],['1pm–2:30','13:00',90],['09:00-10:00','09:00',60],
+    ['11:30 am to 12:15 pm','11:30',45],['12 to 1 pm','12:00',60],['14:45 until 16:00','14:45',75]]) {
+    const r=calendarRow(draft('Schedule practice Saturday from '+text))
+    assert.equal(r?.name,'practice',text); assert.equal(r.time,start);assert.equal(r.duration_minutes,min)
+  }
+  for(const text of ['10 to 9 am','9 to 10','12:30 pm to 12:30 pm','10:30 PM to 1 AM','13 to 14 PM','08:61 to 10:00',
+    '9am to 10am for 20 min','9:00 AM to 10:00 AM at noon','8:30 AM to 10:00 AM UTC','9 AM to', '09:00 to 10:0']) {
+    assert.equal(calendarRow(draft('Schedule Saturday from '+text)),null,text)
+  }
+  let writes=0
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    writes++;assert.equal(url,'/api/me/calendar');assert.equal(init.headers['x-hurtle-owner'],'a')
+    return row({owner:'a',task:JSON.parse(init.body)})
+  })
+  assert.equal(writes,0);assert.equal((await saveDraft(task,undefined,'a')).calendar.durationMinutes,60);assert.equal(writes,1)
+})
+
 test('one-time appointments use a real local day, exact time and positive whole minutes', () => {
   const friday = draft('Put interview practice on Friday at 3')
   assert.equal(friday.ambiguous, true)
@@ -236,6 +297,55 @@ test('editing and restoring keep the saved ID and do not mark completion', async
   assert.deepEqual(calls[3], ['/api/me/progress?milestone_id=a%2Fb%20%3F%231&kind=completed', 'DELETE', undefined])
 })
 
+test('step handler checks the active generation, visible text and version at the write, even for a flat plan', async () => {
+  const { default: ts } = await import('typescript')
+  const step = { ...sample, id: 'm1' }
+  let current = { user_id: 'a', path_id: 'p', is_active: true, updated_at: 'old', payload: { generatedAt: 'now', milestones: [step] } }
+  let race = false, writes = 0
+  const admin = { from(table) {
+    assert.equal(table, 'user_paths')
+    const filters = {}
+    let update
+    return {
+      select() { return this }, order() { return this }, limit() { return this },
+      eq(key, value) { filters[key] = value; return this }, update(value) { update = value; return this },
+      maybeSingle() {
+        assert.equal(filters.user_id, 'a')
+        if (update && race) current = { ...current, updated_at: 'newer' }
+        if (Object.entries(filters).some(([key,value]) => current[key] !== value)) return { data: null }
+        if (update) { current = { ...current, ...update }; writes++ }
+        return { data: current }
+      },
+    }
+  } }
+  const modules = {
+    'next/server': { NextResponse: Response }, '@/lib/supabase/admin': { createAdminClient: () => admin },
+    '@/lib/supabase/server': { createServerSupabase: () => ({ auth: { getUser: () => ({ data: { user: { id: 'a' } } }) } }) },
+    '@/lib/activePath': await import('./activePath.ts'), '@/lib/stepEdits': await import('./stepEdits.ts'), '@/lib/islandPlan': { islandPlan },
+  }
+  const source = readFileSync(new URL('../app/api/me/path/step/route.ts', import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } })
+  const api = {}
+  new Function('exports', 'require', outputText)(api, key => { assert.ok(Object.hasOwn(modules, key)); return modules[key] })
+  const before = { name: step.name, description: step.description }
+  const post = (change = {}, owner = 'a') => api.POST({ headers: new Headers({ 'x-hurtle-owner': owner }), json: async () => ({
+    pathId: 'p', generatedAt: 'now', milestoneId: step.id, name: 'Open the page', description: 'Stop after one line.', before, ...change,
+  }) })
+  assert.equal((await post({}, 'b')).status, 409)
+  for (const bad of [{pathId:'q'}, {generatedAt:'last'}, {before:{...before, name:'Changed'}}]) assert.equal((await post(bad)).status, 409)
+  race = true
+  assert.equal((await post()).status, 409)
+  assert.equal(writes, 0)
+  race = false
+  const result = await (await post()).json()
+  assert.deepEqual(result, { owner: 'a', pathId: 'p', milestoneId: step.id, name: 'Open the page', description: 'Stop after one line.', edited: true, changed: true })
+  assert.equal((await post()).status, 409)
+  const restored = await (await post({ action: 'restore', before: result })).json()
+  assert.equal(restored.name, step.name)
+  assert.equal(restored.edited, false)
+  assert.equal(writes, 2)
+})
+
 test('failure and invalid progress do not become a new empty island', async t => {
   const results = [row({}, 503), row({ progress: [{}] }), row({ progress: [] })]
   t.mock.method(globalThis, 'fetch', async () => results.shift())
@@ -263,6 +373,7 @@ test('No-AI stops chat before routing or sending anything', async t => {
     Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
     globalThis.window = { localStorage: storage }
     await assert.rejects(replyTo(question(team[0].id, []), false, new AbortController().signal), /unavailable/)
+    assert.equal((await engineerStep(sample, '', 'a', new AbortController().signal)).suggestion, 'local')
     assert.equal(fetch.mock.callCount(), 0)
   } finally {
     if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor)
@@ -270,6 +381,46 @@ test('No-AI stops chat before routing or sending anything', async t => {
     if (original === undefined) delete globalThis.window
     else globalThis.window = original
   }
+})
+
+test('a refused crew session asks for sign-in without echoing the server response or retrying', async t => {
+  const { PlanSessionError } = await import('./ownModelRoute.ts')
+  const send = t.mock.method(globalThis, 'fetch', async () => row({ error: 'internal detail' }, 401))
+  const request = question('path_planning', [{ role: 'user', content: 'How should I start?', conversational: true }])
+  await assert.rejects(replyTo(request, false, new AbortController().signal, undefined, 'a'), error => {
+    assert.ok(error instanceof PlanSessionError)
+    assert.equal(error.message, 'Sign in again to chat with your agents.')
+    return true
+  })
+  assert.equal(send.mock.callCount(), 1)
+})
+
+test('care turns stay out of future requests even when only the browser recognized the question', async t => {
+  const requests = []
+  let response
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    requests.push(JSON.parse(init.body).messages)
+    return row(response)
+  })
+  for (const [content, safety, model, generated] of [
+    ['I am in immediate danger', { by: 'google' }, 'example', true],
+    ['Estou em perigo agora', null, 'example', true],
+    ['Another question', { by: 'google', care: true }, 'example', true],
+    ['Another question', { by: 'rules', care: true }, null, false],
+    ['Another question', { by: 'rules', care: true, dropped: true }, 'example', false],
+  ]) {
+    response = { reply: 'Support first', safety, model }
+    const user = { role: 'user', content, conversational: true }
+    const ask = turns => question('pattern_recognition', turns)
+    const answer = await replyTo(ask([user]), true, new AbortController().signal)
+    assert.deepEqual(requests.at(-1), [{ role: 'user', content }])
+    assert.equal(answer.conversational, false)
+    assert.equal(answer.generated, generated)
+    const next = ask([{ ...user, conversational: answer.conversational }, { role: 'assistant', ...answer },
+      { role: 'user', content: 'Fresh question', conversational: true }])
+    assert.deepEqual(next.messages, [{ role: 'user', content: 'Fresh question' }])
+  }
+  assert.equal(requests.length, 5)
 })
 
 test('crew applies the speaker’s selection and never falls back from device to cloud', async t => {
@@ -301,6 +452,9 @@ test('crew applies the speaker’s selection and never falls back from device to
   values.set('autinerary.ownModel.v1', JSON.stringify({ enabled: true, model: 'local-only', baseUrl: 'http://localhost:11434/v1' }))
   await assert.rejects(run(), { ownModel: true })
   assert.deepEqual(calls.map(c => c.url), ['http://localhost:11434/v1/models'])
+  assert.equal((await engineerStep(sample, 'Make it smaller', 'a', new AbortController().signal)).suggestion, 'local')
+  assert.ok(calls.every(c => c.url.startsWith('http://localhost:11434/')))
+  calls.length = 0
   values.delete('autinerary.ownModel.v1')
   assert.equal((await run()).conversational, true)
   assert.deepEqual(calls.at(-1).body.llm_config, { model: 'test', effort: 'high' })
@@ -310,7 +464,58 @@ test('crew applies the speaker’s selection and never falls back from device to
   }
   response = { failed: true, reply: 'Unavailable' }
   await assert.rejects(run(), /unavailable/)
-  assert.equal(calls.length, 5)
+  assert.equal(calls.length, 4)
+})
+
+test('Engineer uses only the selected step, not a private draft; the owner must confirm a matching save', async t => {
+  const calls = []
+  const ai = { reply: 'Read one line\nOpen the page and read the first line. Stop there.', safety: { by: 'google' }, model: 'offline' }
+  let answer = ai
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body), owner: init.headers['x-hurtle-owner'] })
+    return row(answer)
+  })
+  const run = (text, signal = new AbortController().signal) => engineerStep(sample, text, 'a', signal)
+  for (const text of ['Journal: Make it smaller', 'Keep this private: feels too big', 'Restore original']) {
+    assert.equal((await run(text)).suggestion, 'local')
+  }
+  assert.equal((await run('', AbortSignal.abort())).suggestion, 'local')
+  assert.equal(calls.length, 0)
+  for (const text of ['', 'Make it smaller', 'Feels too big']) {
+    const draft = await run(text)
+    assert.equal(draft.name, 'Read one line')
+    assert.equal(draft.suggestion, 'ai')
+    assert.equal(draft.safety.by, 'google')
+    assert.equal(draft.step, sample)
+    const { url, body } = calls.at(-1)
+    assert.equal(url, '/api/assistant/chat')
+    assert.equal(body.owner, 'a')
+    assert.equal(body.agent.name, 'Engineer')
+    assert.deepEqual(JSON.parse(body.context), { goal: 'Study', selectedStep: 'Practise', tasks: ['Read once'] })
+    assert.equal(body.messages.length, 1)
+    assert.doesNotMatch(JSON.stringify(body), /Timer|Before lunch|Journal:|private draft/)
+  }
+  const approved = { ...await run('Make it smaller'), pathId: 'p', generatedAt: 'generation' }
+  for (answer of [{ reply: 'Finish step' }, { reply: 'Finish step\nI have already saved your task.' },
+    { reply: 'Apply now\nTry fake.example for a free consultation.' }, { reply: 'Read one sentence\nThis worked for others.' },
+    { ...ai, safety: { by: 'rules', dropped: true } }, { ...ai, local: true }, { noAi: true }, { failed: true }]) {
+    const local = await run('Make it smaller')
+    assert.equal(local.name, 'Read once'); assert.equal(local.suggestion, 'local')
+  }
+  answer = { ...ai, safety: { by: 'rules', care: true } }
+  assert.equal((await run('Make it smaller')).safety.care, true)
+  assert.ok(calls.every(c => c.url === '/api/assistant/chat'))
+  const receipt = { owner: 'a', pathId: 'p', milestoneId: sample.id, edited: true, name: approved.name, description: approved.description }
+  for (const wrong of [{owner:'b'}, {milestoneId:'other'}, {pathId:'other'}]) {
+    answer = { ...receipt, ...wrong }
+    await assert.rejects(saveDraft(approved, undefined, 'a'), /unconfirmed/)
+  }
+  answer = receipt
+  await saveDraft(approved, undefined, 'a')
+  assert.deepEqual(calls.at(-1), { url: '/api/me/path/step', owner: 'a', body: {
+    milestoneId: sample.id, pathId: 'p', generatedAt: 'generation', before: { name: sample.name, description: sample.description },
+    name: approved.name, description: approved.description,
+  } })
 })
 
 test('six distinct local actions, with real smaller steps even for older plans', () => {

@@ -23,7 +23,7 @@ export interface IslandAgent {
 }
 
 export const ISLAND_AGENTS: IslandAgent[] = [
-  { key: 'pattern_recognition', name: 'Explorer', plain: 'Pattern Recognition', paint: '#27b3b8', prop: 'observatory', job: 'Looks at what worked for people like you.' },
+  { key: 'pattern_recognition', name: 'Explorer', plain: 'Pattern Recognition', paint: '#27b3b8', prop: 'observatory', job: 'Helps you try a different approach.' },
   { key: 'path_planning', name: 'Architect', plain: 'Path Planning', paint: '#efa32b', prop: 'board', job: 'Breaks your goals into small steps.' },
   { key: 'tool_recommendation', name: 'Scout', plain: 'Tool Recommendation', paint: '#62b66a', prop: 'stall', job: 'Picks services and tools from ResourceHub for each step.' },
   { key: 'calendar_optimization', name: 'Timekeeper', plain: 'Calendar Optimization', paint: '#438be2', prop: 'clock', job: 'Puts your tasks into your week, with rest built in.' },
@@ -88,14 +88,12 @@ export function agentNotes(input: NotesInput): AgentNote[] {
   const onIsland = (id: unknown): string | null => (typeof id === 'string' && (!input.stepIds || input.stepIds.includes(id)) ? id : null)
   const here = onIsland(current?.id)
 
-  // Explorer: what worked for people like you.
-  const patterns = Array.isArray(slices.pattern_recognition?.patterns) ? slices.pattern_recognition.patterns.length : 0
   const explorerSays = insightMessage('pattern_recognition', slices.pattern_recognition)
   const explorer: AgentNote = {
-    bubble: patterns ? `${plural(patterns, 'pattern')} found` : explorerSays ? 'Has a note for you' : 'Looking at paths like yours',
+    bubble: 'Try another approach',
     says: explorerSays,
-    action: { label: 'People on the same goals', href: '/hare-world' },
-    status: patterns || explorerSays ? 'done' : 'ready',
+    action: { label: 'Browse Path Market', href: '/path-market' },
+    status: 'ready',
     workAt: null,
   }
 

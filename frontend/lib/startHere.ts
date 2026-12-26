@@ -69,7 +69,7 @@ export const START_GOALS: StartGoal[] = [
   { id: 'unsure', label: 'Not sure yet', hint: 'A few good places to start', topic: null, lookingFor: null },
   // Riipen Labs, Group 24: "Immediate Need: ... Crisis Support". Who to call
   // comes first (components/CrisisLines.tsx), then places for when it is calmer.
-  { id: 'urgent', label: 'Help right now', hint: 'Who to call, free and at any time', topic: 'help right now', lookingFor: 'urgent' },
+  { id: 'urgent', label: 'Help right now', hint: 'Emergency help and ways to reach someone', topic: 'help right now', lookingFor: 'urgent' },
 ]
 
 /** One line of a pathway. `id` names it in the funnel events (start_open). */
@@ -175,7 +175,7 @@ const PATHWAYS: Record<string, Pathway> = {
     more: { label: 'Explore ResourceHub', params: {} },
   },
   urgent: {
-    explanation: 'If you or someone else is in danger now, call 911. The lines above are free and open at any time. When things are calmer, these can help with what comes next.',
+    explanation: 'If you or someone else is in immediate danger, call your local emergency services now. For non-emergency support, you can also look for someone to talk to in a global helpline directory.',
     items: [THERAPISTS, AUTISM, DOCTORS],
     more: { label: 'Explore services', params: {} },
   },
@@ -236,13 +236,14 @@ export const START_NEED_KEY = 'autinerary_start_need'
 export const isStartRole = (id: unknown): id is string => START_ROLES.some((r) => r.id === id)
 export const isStartGoal = (id: unknown): id is string => START_GOALS.some((g) => g.id === id)
 
-/** Item ids used in pathways, for validating start_open events; the starter
- *  kits for parents (lib/starterKits.ts) are opened from pathways too. */
+const ONTARIO_PARENT_KITS = ['assessment', 'school']
+
+/** Keep the existing kit IDs valid for start_open events. */
 export const PATHWAY_ITEM_IDS = Array.from(new Set([
   ...[...Object.values(PATHWAYS), ...Object.values(FOR_ROLE).flatMap((p) => Object.values(p || {}))]
     .flatMap((p) => p?.items || [])
     .map((i) => i.id),
-  'kit_assessment', 'kit_school',
+  ...ONTARIO_PARENT_KITS.map((id) => `kit_${id}`),
 ]))
 
 // ── Start here's optional questions (Riipen Labs, Groups 21 and 12) ──
@@ -253,7 +254,7 @@ export const PATHWAY_ITEM_IDS = Array.from(new Set([
 // immediate goal" before something useful. So two come first, and three more
 // are offered after the starter resources, optional, each changing what is
 // shown at once; four for someone supporting another person, whose age comes
-// first (Group 12). Sent as start_refine events ("where.ontario"; STEP 71).
+// first (Group 12). The optional area choice stays in this browser only.
 
 export interface RefineQuestion {
   id: 'age' | 'where' | 'soon' | 'how'
@@ -275,8 +276,8 @@ export const REFINE_QUESTIONS: RefineQuestion[] = [
     { id: '13to17', label: '13 to 17' },
     { id: 'adult', label: '18 or older' },
   ] },
-  { id: 'where', label: 'Where are you?', options: [
-    { id: 'ontario', label: 'Ontario' },
+  { id: 'where', label: 'Which area is this list for? This answer stays in this browser. Select again to clear.', options: [
+    { id: 'ontario', label: 'Ontario, Canada' },
     { id: 'canada', label: 'Elsewhere in Canada' },
     { id: 'outside', label: 'Outside Canada' },
   ] },
@@ -308,23 +309,33 @@ export function answersFor(role: string, answers: RefineAnswers): RefineAnswers 
 }
 
 /**
- * The starter kits in the order that suits the answers: support at school
+ * Order already selected parent kits, not an opt-in. Support at school
  * first for school ages or a school goal, the assessment kit first for the
  * youngest. Both kits are about children, so for someone 18 or older none are
  * offered.
  */
 export function kitOrder(kitIds: string[], goal: string, answers: RefineAnswers): string[] {
-  kitIds = kitIds.filter(id => id !== 'tmu')
   if (answers.age === 'adult') return []
+  const parents = kitIds.filter((id) => ONTARIO_PARENT_KITS.includes(id))
   const schoolFirst = goal === 'school_work' || answers.age === '6to12' || answers.age === '13to17'
   const first = schoolFirst ? 'school' : answers.age === 'under6' ? 'assessment' : null
-  return first && kitIds.includes(first) ? [first, ...kitIds.filter((id) => id !== first)] : kitIds
+  return first && parents.includes(first) ? [first, ...parents.filter((id) => id !== first)] : parents
 }
 
 /** Offer a campus guide for a relevant goal, not an inferred identity or diagnosis. */
 export function offerTmu(role: string, goal: string, answers: RefineAnswers) {
-  return (!answers.where || answers.where === 'ontario') && (goal === 'school_work' || goal === 'services') &&
+  return answers.where === 'ontario' && (goal === 'school_work' || goal === 'services') &&
     (role === 'self' || (SUPPORTING.includes(role) && answers.age === 'adult'))
+}
+
+/** Automatic offers only. Anyone can still choose any guide from the public index. */
+export function startKitOffers(role: string, goal: string, answers: RefineAnswers) {
+  const ontarioFamily = answers.where === 'ontario' && SUPPORTING.includes(role)
+  return {
+    parentIds: ontarioFamily ? kitOrder(ONTARIO_PARENT_KITS, goal, answers) : [],
+    tmu: offerTmu(role, goal, answers),
+    oap: ontarioFamily && answers.age !== 'adult',
+  }
 }
 
 // Which items come first for each way of starting.

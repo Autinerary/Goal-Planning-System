@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, FormEvent } from 'react'
+import { useEffect, useRef, useState, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { MapPin, LocateFixed } from 'lucide-react'
 
@@ -16,9 +16,11 @@ import { MapPin, LocateFixed } from 'lucide-react'
 export default function SetLocationPrompt({
   bare = false,
   onSaved,
+  owner,
 }: {
   bare?: boolean
   onSaved?: (place: string) => void
+  owner?: string
 } = {}) {
   const router = useRouter()
   const [city, setCity] = useState('')
@@ -27,17 +29,27 @@ export default function SetLocationPrompt({
   const [saving, setSaving] = useState<'idle' | 'typed' | 'device'>('idle')
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
+  const pending = useRef<AbortController>()
+  useEffect(() => {
+    const controller = new AbortController()
+    pending.current = controller
+    return () => controller.abort()
+  }, [])
 
   async function save(body: Record<string, unknown>, mode: 'typed' | 'device') {
+    // Geolocation may finish after the form has gone away.
+    const signal = pending.current?.signal
+    if (!signal || signal.aborted) return
     setSaving(mode)
     setError(null)
     try {
       const res = await fetch('/api/me/location', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', signal, redirect: 'error',
+        headers: { 'Content-Type': 'application/json', ...(owner && { 'x-hurtle-owner': owner }) },
         body: JSON.stringify(body),
       })
       const data = await res.json().catch(() => ({}))
+      if (signal.aborted) return
       if (!res.ok) {
         setError(data.error || 'Could not save your location. Please try again.')
         return

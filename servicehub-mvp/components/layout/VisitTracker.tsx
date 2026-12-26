@@ -25,7 +25,7 @@ export default function VisitTracker() {
 
   useEffect(() => {
     // Only with a yes to counting (lib/consent.ts): until then nothing about visits is kept or sent.
-    if (!countingAllowed()) return
+    if (pathname === '/help' || !countingAllowed()) return
     const day = today()
     let last: string | null = null
     try {
@@ -34,7 +34,7 @@ export default function VisitTracker() {
     } catch {}
     if (firstTime('rh_visit_at')) track('rh_visit', 'first')
     else if (last !== day) track('rh_visit', 'return')
-  }, [])
+  }, [pathname])
 
   useEffect(() => {
     if (!countingAllowed()) return

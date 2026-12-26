@@ -6,8 +6,9 @@ import { ExternalLink, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { goHubHref } from '@/lib/serviceHub'
 import { searchPath } from '@/lib/startHere'
-import { KIT_PROGRESS_KEY, kitDate, type StarterKit } from '@/lib/starterKits'
+import { KIT_PROGRESS_KEY, kitDate, kitNoticeState, kitScopeLabel, type KitNotice, type StarterKit } from '@/lib/starterKits'
 import { DisplayButton, DisplayPanel, useDisplayToggle } from '../components/DisplayToggle'
+import PublicLanguage from '../components/PublicLanguage'
 
 const HUB = (process.env.NEXT_PUBLIC_SERVICE_HUB_URL || 'http://localhost:3001').replace(/\/$/, '')
 const linkClass = 'font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950'
@@ -19,6 +20,51 @@ function readProgress(): Record<string, number[]> {
   } catch {
     return {}
   }
+}
+
+function TemporaryNotice({ notice }: { notice: KitNotice }) {
+  // Static HTML and the first client render agree, even if the build was months ago.
+  const [active, setActive] = useState(false)
+  useEffect(() => {
+    let timer: number | undefined
+    function refresh() {
+      window.clearTimeout(timer)
+      const now = Date.now()
+      const state = kitNoticeState(notice, now)
+      setActive(state.active)
+      if (state.nextChangeAt !== null) {
+        // Browsers limit one timeout to a signed 32-bit millisecond delay.
+        timer = window.setTimeout(refresh, Math.min(state.nextChangeAt - now, 2_147_483_647))
+      }
+    }
+    refresh()
+    // A suspended or restored tab can miss a scheduled boundary.
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('pageshow', refresh)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('pageshow', refresh)
+    }
+  }, [notice])
+
+  if (!active) return null
+  const time = new Intl.DateTimeFormat('en-US', {
+    timeZone: notice.timeZone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true,
+  })
+  return (
+    <div role="status" className="mt-4 space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-900">
+      <p className="font-semibold">{notice.text}</p>
+      <p>
+        From <time dateTime={notice.startsAt}>{time.format(Date.parse(notice.startsAt))}</time> until{' '}
+        <time dateTime={notice.endsAt}>{time.format(Date.parse(notice.endsAt))}</time>, {notice.timeZoneLabel}.
+      </p>
+      <p>
+        <a href={notice.source.href} target="_blank" rel="noopener noreferrer" className={linkClass}>{notice.source.title} (new tab)</a>,{' '}
+        {notice.source.publisher}, checked {kitDate(notice.checked)}.
+      </p>
+    </div>
+  )
 }
 
 function Inquiry({ inquiry }: { inquiry: NonNullable<StarterKit['inquiry']> }) {
@@ -88,16 +134,19 @@ export default function KitView({ kit }: { kit: StarterKit }) {
   const hubHref = (path: string) => (user ? goHubHref(path) : `${HUB}${path}`)
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 md:py-12">
+    <main className="mx-auto max-w-3xl break-words px-4 py-8 md:py-12">
+      <PublicLanguage />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <Link href="/kits" className={`text-sm ${linkClass}`}>All starter kits</Link>
         <DisplayButton open={display.open} onToggle={display.toggle} />
       </div>
       {display.open && <DisplayPanel onClose={display.close} visitor={!user} />}
 
-      <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Starter kit · {kit.forWhom}</p>
+      <p className="text-sm font-semibold text-emerald-800">Starter kit · {kitScopeLabel(kit)}</p>
       <h1 className="mt-1 text-2xl sm:text-3xl font-bold text-slate-900">{kit.title}</h1>
+      <p className="mt-1 text-sm text-slate-700">{kit.forWhom}</p>
       <p className="mt-2 text-slate-800">{kit.summary}</p>
+      {kit.notice && <TemporaryNotice notice={kit.notice} />}
 
       {/* Who wrote it, from what, when (NN/G's authorship and disclaimers). */}
       <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
@@ -108,16 +157,18 @@ export default function KitView({ kit }: { kit: StarterKit }) {
           </p>
         ) : null}
         <p className={kit.review ? 'mt-1' : ''}>
-          Autinerary guide based on {kit.sources[0].publisher} pages, checked {kitDate(kit.checked)}.
-          {!kit.review && (kit.inquiry ? ' Draft awaiting paid review by Black neurodivergent students.' : ' Not yet reviewed by a clinician or advocate.')}
+          {kit.scope === 'local'
+            ? `Autinerary guide based on ${kit.sources[0].publisher} pages, checked ${kitDate(kit.checked)}.`
+            : 'Autinerary planning questions, not a guide to local rules or available services.'}
+          {!kit.review && (kit.inquiry ? ' Draft. No paid review by Black neurodivergent students yet.' : ' Not yet reviewed by a clinician or advocate.')}
         </p>
-        <p className="mt-1">General information, not medical or legal advice. Check the linked pages for changes.</p>
+        <p className="mt-1">General information, not medical or legal advice. {kit.scope === 'local' ? 'Check the linked pages for changes.' : 'Confirm details directly with the organisation.'}</p>
       </div>
 
       <h2 className="mt-8 text-xl font-bold text-slate-900">Step by step</h2>
       <p className="mt-1 text-sm text-slate-700">Tick a step when it&apos;s done. Ticks are stored in this browser, visible to anyone sharing it. This won’t change a saved plan.</p>
       {storageError && <p role="alert" className="text-sm text-amber-900">Couldn’t save your latest ticks. They’ll only show until you leave this page.</p>}
-      <p role="status" className="mt-1 text-sm font-medium text-slate-800">{done.length} of {kit.steps.length} done</p>
+      <p role="status" className="mt-1 text-sm font-medium text-slate-800">{`${done.length} of ${kit.steps.length} done`}</p>
       <ol className="mt-3 space-y-3">
         {kit.steps.map((step, i) => {
           const on = done.includes(i)
@@ -161,17 +212,19 @@ export default function KitView({ kit }: { kit: StarterKit }) {
       </ul>
       </>}
 
-      <h2 className="mt-8 text-xl font-bold text-slate-900">Sources</h2>
-      <ul className="mt-2 space-y-1 text-sm text-slate-800">
-        {kit.sources.map((src) => (
-          <li key={src.href}>
-            <a href={src.href} target="_blank" rel="noopener noreferrer" className={linkClass}>{src.title}</a>, {src.publisher}{src.updated && `, updated ${src.updated}`}.
-          </li>
-        ))}
-      </ul>
+      {kit.scope === 'local' && <>
+        <h2 className="mt-8 text-xl font-bold text-slate-900">Sources</h2>
+        <ul className="mt-2 space-y-1 text-sm text-slate-800">
+          {kit.sources.map((src) => (
+            <li key={src.href}>
+              <a href={src.href} target="_blank" rel="noopener noreferrer" className={linkClass}>{src.title}</a>, {src.publisher}{src.updated && `, updated ${src.updated}`}.
+            </li>
+          ))}
+        </ul>
+      </>}
 
       <p className="mt-8 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-800">
-        Need help right now? <Link href="/help#talk-now" className={linkClass}>Who to call, free and at any time</Link>.
+        Need help right now? <Link href="/help#talk-now" className={linkClass}>Find urgent help</Link>.
       </p>
       <p className="mt-6 text-sm">
         {user ? <Link href="/path" className={linkClass}>Back to your Path</Link> : <Link href="/start" className={linkClass}>More starter resources</Link>}

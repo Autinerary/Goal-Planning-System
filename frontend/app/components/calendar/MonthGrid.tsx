@@ -91,7 +91,7 @@ export default function MonthGrid({
                         : 'bg-cyan-100 text-cyan-800'
                     }`}
                   >
-                    {occ.conflict ? 'Conflict: ' : occ.needsReview ? 'Check time: ' : ''}{occ.task.name}
+                    {occ.conflict ? 'Conflict: ' : occ.needsReview ? 'Check time: ' : ''}<span translate="no">{occ.task.name}</span>
                   </button>
                 ))}
                 {extra > 0 && (

@@ -22,7 +22,7 @@ export interface PrivacyLine {
 }
 
 /** The lines in one sentence, for the top of the parent view's card. */
-export const FAMILY_PRIVACY_SUMMARY = 'We follow Canada’s privacy law (PIPEDA), we never sell your information, and you can delete it at any time.'
+export const FAMILY_PRIVACY_SUMMARY = 'We never sell your information. You can ask to see, correct or delete it at any time.'
 
 /** `sponsored`: NEXT_PUBLIC_SPONSORED === 'on' (sponsored listings shown), as on the Privacy page. */
 export function familyPrivacyLines(opts: { sponsored: boolean }): PrivacyLine[] {
@@ -42,21 +42,21 @@ export function familyPrivacyLines(opts: { sponsored: boolean }): PrivacyLine[] 
     },
     {
       key: 'law',
-      title: 'Canadian privacy law',
-      text: 'We follow Canada’s privacy law (PIPEDA). Your information is stored in the United States (Ohio), and connections to Autinerary are encrypted.',
+      title: 'Where your information goes',
+      text: 'Connections to Autinerary are encrypted. Our database is in Ohio, United States. Providers can process information outside your country. Your rights depend on where you live. In Canada, protections may include PIPEDA.',
       link: { href: '/privacy', label: 'Privacy' },
     },
     {
       key: 'control',
       title: 'Yours to change or delete',
-      text: 'You can see, correct or delete your information at any time.',
+      text: 'You can ask to see, correct or delete your information at any time.',
       link: { href: '/delete-my-data', label: 'Delete my data' },
     },
     {
       key: 'care',
       title: 'Not medical advice',
-      text: 'Autinerary helps you plan and find services. It isn’t medical advice, and it isn’t a crisis service: if someone is in danger, call 911. In Canada you can call or text 9-8-8 at any time.',
-      link: { href: '/terms#what', label: 'Terms' },
+      text: 'Autinerary isn’t a crisis service and doesn’t provide medical advice. If you or someone else is in immediate danger, contact local emergency services where you are now.',
+      link: { href: '/help#talk-now', label: 'Choose your country to find a helpline' },
     },
   ]
 }

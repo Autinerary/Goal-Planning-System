@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { matchedPlaces } from '@/lib/onboarding/first'
-import { readMyProfile } from '@/lib/onboarding/profile'
+import { profileUser, readMyProfile } from '@/lib/onboarding/profile'
 import { findNorm } from '@/lib/onboarding/setup'
 
 export const dynamic = 'force-dynamic'
@@ -16,9 +16,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(request: NextRequest) {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await profileUser(supabase, request)
   if (!user) return NextResponse.json({ error: 'Please sign in first.' }, { status: 401 })
 
   const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get('limit')) || 3, 1), 6)

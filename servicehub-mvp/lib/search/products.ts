@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { sharedCache, cacheKey } from '@/lib/cache/shared'
 import { searchWords, inNameDescriptionOrCategory } from '@/lib/search/words'
 import { expandShopFilter } from '@/lib/shop/categories'
+import { listedCost } from '@/lib/listingCost.js'
 
 /**
  * Products in general search (Odosa: "the store was added separately; the items
@@ -34,7 +35,7 @@ export async function searchProducts(filters: ProductSearchFilters = {}, limit =
 
 const PRODUCT_COLUMNS = 'id, name, description, category, price, currency, image_urls, created_at'
 // STEP 82's columns, when it is in.
-const PRODUCT_COLUMNS_82 = `${PRODUCT_COLUMNS}, tags, brand, qualities, price_note`
+const PRODUCT_COLUMNS_82 = `${PRODUCT_COLUMNS}, tags, brand, qualities, price_note, source_type, source_ref, import_batch`
 
 async function findProducts(filters: ProductSearchFilters, limit: number, dontKeep: () => void) {
   // A group (Books) or a category (Memoirs) stands for every category in it,
@@ -105,12 +106,15 @@ async function rowsOf({ data, error }: { data: any[] | null; error: { message?: 
 
   return rows.map((p: any) => {
     const a = agg.get(p.id)
+    const cost = listedCost({ ...p, kind: 'product' })
     return {
       id: p.id,
       name: p.name,
       description: p.description,
       category: p.category,
-      price: p.price,
+      price: cost?.price ?? null,
+      currency: cost?.currency ?? null,
+      source_type: cost?.sourceType ?? null,
       // Share the resource card's image field.
       image_url: Array.isArray(p.image_urls) && p.image_urls.length > 0 ? p.image_urls[0] : null,
       image_urls: Array.isArray(p.image_urls) ? p.image_urls : [],

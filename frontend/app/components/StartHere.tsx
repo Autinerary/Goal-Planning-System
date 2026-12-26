@@ -11,10 +11,10 @@ import { entryLine, sharedListUrl } from '@/lib/campaign'
 import {
   START_ROLES, START_GOALS, START_FOR_KEY, START_NEED_KEY,
   isStartRole, isStartGoal, pathwayFor, pathwayTitle, searchPath,
-  START_REFINE_KEY, orderForAnswers, refineQuestionsFor, answersFor, kitOrder, offerTmu, type RefineAnswers,
+  START_REFINE_KEY, orderForAnswers, refineQuestionsFor, answersFor, startKitOffers, type RefineAnswers,
 } from '@/lib/startHere'
 import type { StarterItem } from '@/lib/starterItems'
-import { STARTER_KITS } from '@/lib/starterKits'
+import { starterKit } from '@/lib/starterKits'
 import CrisisLines from './CrisisLines'
 
 /**
@@ -93,11 +93,11 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
       if (kept && typeof kept === 'object') setRefine(kept)
     } catch {}
   }, [])
-  const answerRefine = (q: string, a: string) => {
-    const next = { ...refine, [q]: refine[q as keyof RefineAnswers] === a ? undefined : a }
+  const answerRefine = (q: keyof RefineAnswers, a: string) => {
+    const next = { ...refine, [q]: refine[q] === a ? undefined : a }
     setRefine(next)
     try { localStorage.setItem(START_REFINE_KEY, JSON.stringify(next)) } catch {}
-    if (next[q as keyof RefineAnswers]) track('start_refine', `${q}.${a}`)
+    if (q !== 'where' && next[q]) track('start_refine', `${q}.${a}`)
   }
   // "Or get this list by email" (Riipen Labs, Group 11: "Want these saved and
   // emailed to you?"), confirmed by email first (app/api/newsletter).
@@ -116,7 +116,9 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
   const roleInfo = START_ROLES.find((r) => r.id === role)
   const goalInfo = START_GOALS.find((g) => g.id === goal)
   const pathway = role && goal ? pathwayFor(role, goal) : null
-  const parentKits = kitOrder(STARTER_KITS.map(k => k.id), goal, answersFor(role, refine))
+  const answers = answersFor(role, refine)
+  const offers = startKitOffers(role, goal, answers)
+  const parentKits = offers.parentIds.flatMap((id) => starterKit(id) ?? [])
   const answer = `${role}.${goal}`
 
   // The answers in a link to someone's own list first, then the ones this
@@ -227,6 +229,9 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
     setGoal('')
     remember(START_FOR_KEY, null)
     remember(START_NEED_KEY, null)
+    setRefine({})
+    setRefineOpen(false)
+    remember(START_REFINE_KEY, null)
     go('role')
   }
 
@@ -343,7 +348,7 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
                   <li>Your two answers only choose which list you see. They stay in this browser, and are counted without your name, as which answers were picked.</li>
                   <li>The lists are real listings from ResourceHub, chosen by fixed rules from your answers, not by AI. Ratings on them come from people who used them.</li>
-                  <li>The starter kits for parents are written from the Government of Ontario&apos;s own pages, linked in each kit, with the date they were checked.</li>
+                  <li>The worldwide checklist helps you prepare questions. Optional local guides link to their sources and say when they were checked.</li>
                   <li>Nothing here is medical or clinical advice. <Link href="/privacy" className={TEXT_BUTTON}>What we collect</Link></li>
                 </ul>
               </div>
@@ -460,8 +465,8 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
               {pathwayTitle(role, goal)}
             </StepH>
             {/* Who to call comes first (Riipen Labs, Group 24's "Crisis Support"). */}
-            {(goal === 'urgent' || refine.soon === 'today') && (
-              <CrisisLines className="mt-3" headingLevel={3} ontario={['child', 'family', 'work'].includes(role) && refine.where !== 'outside' && refine.where !== 'canada'} />
+            {(goal === 'urgent' || answers.soon === 'today') && (
+              <CrisisLines className="mt-3" headingLevel={3} ontario={offers.oap} />
             )}
             <p className="mt-2 text-slate-800">{pathway.explanation}</p>
             {/* For people supporting someone: a short language guide (Riipen
@@ -490,32 +495,30 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
               </p>
             )}
 
-            {/* The starter kits for parents (Riipen Labs, Group 24: "Caregiver
-                Starter Kits"), step by step, from the Government of Ontario's
-                own pages (lib/starterKits.ts). */}
-            {offerTmu(role, goal, refine) && (
+            {/* Always available, even without an area choice or a ResourceHub response. */}
+            <p className="mt-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-800">
+              <Link href="/kits/anywhere" className={TEXT_BUTTON}>Prepare questions about support</Link> with an online checklist. No location needed.{' '}
+              <Link href="/kits" className={TEXT_BUTTON}>Browse all starter kits</Link>
+            </p>
+            {offers.tmu && (
               <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4">
                 <Link href="/kits/tmu" className={TEXT_BUTTON}>Studying at Toronto Metropolitan University?</Link>
                 <p className="mt-1 text-sm text-slate-800">Draft one message about accommodations, assessment costs and a remote appointment. No sign-in needed.</p>
               </div>
             )}
-            {['child', 'family', 'work'].includes(role) && refine.where !== 'outside' && parentKits.length > 0 && (
+            {parentKits.length > 0 && (
               <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4">
                 <p className="font-semibold text-slate-900">Starter kits for parents in Ontario</p>
                 <ul className="mt-2 space-y-1">
-                  {/* Their order follows the goal and the age (lib/startHere.ts, kitOrder). */}
-                  {parentKits.map((id) => STARTER_KITS.find((k) => k.id === id)!).map((kit) => (
+                  {parentKits.map((kit) => (
                     <li key={kit.id}>
-                      <Link href={`/kits/${kit.id}`} onClick={() => track('start_open', `${answer}.kit_${kit.id}`)} className={TEXT_BUTTON}>
+                      <Link href={`/kits/${kit.id}`} className={TEXT_BUTTON}>
                         {kit.title}
                       </Link>
                       <span className="text-sm text-slate-700">: {kit.summary}</span>
                     </li>
                   ))}
                 </ul>
-                {refine.where === 'canada' && (
-                  <p className="mt-2 text-sm text-slate-800">These follow Ontario&apos;s rules. Your province or territory has its own.</p>
-                )}
               </div>
             )}
 
@@ -540,7 +543,7 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
                 </p>
               ) : (
                 <ol className="mt-4 space-y-2">
-                  {orderForAnswers(items, answersFor(role, refine)).map((it) => (
+                  {orderForAnswers(items, answers).map((it) => (
                     <li key={it.path} className="rounded-xl bg-slate-50 px-4 py-3">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <a
@@ -575,8 +578,8 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
             <p className="mt-4 text-sm text-slate-700">
               These are places to start looking, not medical or clinical advice. For health decisions, talk with a professional you trust.
             </p>
-            {refine.where === 'outside' && (
-              <p className="mt-2 text-sm text-slate-800">Most places in ResourceHub are in Canada for now, so few may be near you. Tidbits and the shop work from anywhere.</p>
+            {answers.where === 'outside' && (
+              <p className="mt-2 text-sm text-slate-800">ResourceHub listings may be far away. Check the location and ask whether online support is an option.</p>
             )}
             {refine.how === 'place' && (
               <p className="mt-2 text-sm text-slate-800">
@@ -689,7 +692,7 @@ export default function StartHere({ standalone = false }: { standalone?: boolean
 
             {/* Refine questions */}
             <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-4">
-              {!refineOpen && !Object.values(answersFor(role, refine)).some(Boolean) ? (
+              {!refineOpen && !Object.values(answers).some(Boolean) ? (
                 <button type="button" onClick={() => setRefineOpen(true)} aria-expanded={false} className={`text-sm ${TEXT_BUTTON}`}>
                   Make this list fit you better ({refineQuestionsFor(role).length} optional questions)
                 </button>

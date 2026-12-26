@@ -1,20 +1,24 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Send, X, Loader2, Sparkles, ChefHat } from 'lucide-react'
 import { useAuth } from '@/lib/auth/AuthContext'
-import { conversationRequest, conversationResult, type AssistantMessage } from '@/lib/assistantConversation'
+import { conversationRequest, conversationResult, crisisIn, type AssistantMessage } from '@/lib/assistantConversation'
+import { directoryFollowUp } from '@/lib/directoryAnswer'
+import { revealCare } from '@/lib/worldHelp.js'
+import HelpContacts from '../HelpContacts'
+import { useLanguage } from './Language'
 
 /**
  * Autinerary's assistant on ResourceHub (Preta, December 2026), through app/api/assistant/chat: the app's assistant,
  * with its safety check and limits. Shown only to someone signed in and not in No-AI mode (asked of the route once a
- * session). It doesn't know ResourceHub's listings, so it says so and points to Search for services and products,
- * which are checked. Each answer a model wrote says so, and the crisis lines go under any answer the safety check
- * thinks needs them (backend core/moderation.py).
+ * session). Directory questions can return checked ResourceHub cards instead of generated service details.
+ * Each answer a model wrote says so. Show help immediately for locally recognized
+ * questions and under the answer if only the server recognized the need.
  */
-const HIDE_ON = ['/login', '/signup']
+const HIDE_ON = ['/login', '/signup', '/help']
 
 const INTRO = "Hi! I'm Autinerary's assistant. Ask me about a goal, a next step, or what to look for in a resource."
 
@@ -27,14 +31,8 @@ const STARTERS = [
 /** Told to the assistant with each question, as information (the backend fences it). */
 const CONTEXT = "They are using ResourceHub, Autinerary's directory of services, products and Tidbits."
 
-/** The same lines as the app's (frontend/lib/crisis.ts, CRISIS_LINES), text first where a line takes texts. */
-const CRISIS_LINES: { name: string; how: string; tel?: string; sms?: string; smsBody?: string }[] = [
-  { name: 'Emergency services', how: 'call 911 if you or someone else is in danger now', tel: '911' },
-  { name: '9-8-8 Suicide Crisis Helpline (Canada)', how: 'text or call 9-8-8, any time', tel: '988', sms: '988' },
-  { name: 'Good2Talk, for college and university students in Ontario', how: 'text GOOD2TALKON to 686868, or call 1-866-925-5454, any time', tel: '18669255454', sms: '686868', smsBody: 'GOOD2TALKON' },
-  { name: 'Kids Help Phone, for children and young people', how: 'text CONNECT to 686868, or call 1-800-668-6868, any time', tel: '18006686868', sms: '686868', smsBody: 'CONNECT' },
-]
-const smsHref = (to: string, body?: string) => `sms:${to}${body ? `?&body=${encodeURIComponent(body)}` : ''}`
+// Give translated links separate touch targets, even when their labels wrap.
+const noticeLink = 'flex min-h-[44px] min-w-0 items-center font-semibold underline underline-offset-2'
 
 const HIDDEN_WORDS: Record<string, string> = {
   email: 'email address', phone: 'phone number', id_number: 'ID number', address: 'address', password: 'password',
@@ -47,47 +45,51 @@ function hiddenNote(kinds: unknown): string {
 }
 
 function CareLines() {
-  const link = 'font-medium text-violet-800 underline underline-offset-2'
+  const { lang, t } = useLanguage()
   return (
-    <section aria-label="Talk to someone now" className="mt-2 w-full rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-left">
-      <h3 className="text-base font-bold text-slate-900">Talk to someone now</h3>
-      <p className="mt-1 text-sm text-slate-800">If things are really hard right now, you don&apos;t have to work it out alone. These are free:</p>
-      <ul className="mt-2 space-y-1.5 text-sm text-slate-900">
-        {CRISIS_LINES.map((l) => (
-          <li key={l.name}>
-            <strong>{l.name}:</strong> {l.how}
-            {l.sms && <>{' '}<a href={smsHref(l.sms, l.smsBody)} className={link}>Text now</a></>}
-            {l.sms && l.tel && ' or'}
-            {l.tel && <>{' '}<a href={`tel:${l.tel}`} className={link}>Call now</a></>}.
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 text-xs text-slate-700">Autinerary isn&apos;t a crisis service, and nothing in it is medical advice.</p>
+    <section data-care-card aria-label={t('Talk to someone now')} className="mt-2 w-full rounded-xl border-2 border-amber-300 bg-amber-50 p-2 sm:p-3 text-left">
+      <h3 className="text-base font-bold text-slate-900">{t('Talk to someone now')}</h3>
+      <HelpContacts lang={lang} />
     </section>
   )
 }
 
 export default function AssistantWidget() {
   const { user } = useAuth()
+  const pathname = usePathname()
+  if (pathname === '/help') return null
   // Both the draft and the entire conversation belong to this sign-in.
-  return user?.id ? <AccountAssistant key={user.id} /> : null
+  return user?.id ? <AccountAssistant key={user.id} owner={user.id} /> : null
 }
 
-function AccountAssistant() {
+type Attempt =
+  | { pending: string; notice?: never; care: boolean }
+  | { pending?: never; notice: string; care: boolean }
+
+function AccountAssistant({ owner }: { owner: string }) {
   const pathname = usePathname()
+  const { lang, t } = useLanguage()
   const [allowed, setAllowed] = useState(false)
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<AssistantMessage[]>([])
   const [input, setInput] = useState('')
-  const [pending, setPending] = useState('')
-  const [notice, setNotice] = useState('')
+  const [attempt, setAttempt] = useState<Attempt>()
+  const notice = attempt?.notice
+  const sending = !!attempt?.pending
   const [off, setOff] = useState(false)
-  const sending = !!pending
   const request = useRef<AbortController>()
   const [hidden, setHidden] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
+  const careCard = useRef<Element | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
+
+  // A failure restores the question in the composer, not the log. Keep any
+  // open help card in place, without storing a failed turn in the history.
+  const displayed = useMemo<AssistantMessage[]>(() => {
+    if (!attempt || (!attempt.pending && !attempt.care)) return messages
+    return [...messages, { role: 'user', content: attempt.pending ?? '', local: true, care: attempt.care }]
+  }, [attempt, messages])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -112,15 +114,19 @@ function AccountAssistant() {
     return () => document.removeEventListener('keydown', onKey)
   }, [open])
   useEffect(() => {
-    if (open) {
-      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
-      if (!sending) inputRef.current?.focus()
-    }
-  }, [messages, open, sending])
+    const log = scrollRef.current
+    if (!open || !log) { careCard.current = null; return }
+    careCard.current = notice && !attempt?.care ? null : revealCare(log, displayed, careCard.current)
+    if (!careCard.current) log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' })
+    if (log.contains(document.activeElement) && document.activeElement?.closest('[data-care-card]')) return
+    if (!sending) inputRef.current?.focus({ preventScroll: true })
+  }, [displayed, open, sending, notice, attempt?.care])
 
   if (!allowed) return null
   if (HIDE_ON.includes(pathname)) return null
 
+  const formPage = pathname === '/onboarding' || pathname === '/profile'
+  const action = t(open ? 'Close chat' : 'Ask the assistant')
   const close = () => {
     setOpen(false)
     toggleRef.current?.focus()
@@ -132,17 +138,18 @@ function AccountAssistant() {
     const controller = new AbortController()
     request.current = controller
     const timeout = setTimeout(() => controller.abort(), 150_000)
-    setPending(content)
+    const care = crisisIn(content)
+    setAttempt({ pending: content, care })
     setInput('')
     setHidden('')
-    setNotice('')
     try {
       const res = await fetch('/api/assistant/chat', {
         method: 'POST',
         signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-hurtle-owner': owner },
         body: JSON.stringify({
           messages: conversationRequest(messages, content),
+          directoryFilters: care ? undefined : directoryFollowUp(messages, content),
           context: CONTEXT,
         }),
       })
@@ -150,30 +157,29 @@ function AccountAssistant() {
       const result = conversationResult(res.status, data, content)
       if (!result.exchange) {
         setOff(result.off)
-        setNotice(result.notice)
+        setAttempt({ notice: result.notice, care })
         if (!result.off) setInput(content)
         return
       }
+      setAttempt(undefined)
       setMessages([...messages, ...result.exchange])
       setHidden(hiddenNote(data?.safety?.hidden))
     } catch {
       setInput(content)
-      setNotice('AI chat is unavailable right now. Please try again.')
+      setAttempt({ notice: 'AI chat is unavailable right now. Please try again.', care })
     } finally {
       clearTimeout(timeout)
       request.current = undefined
-      setPending('')
     }
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
+    <div data-assistant-state={open ? 'open' : 'closed'} className={`fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3 ${formPage ? 'assistant-on-form' : ''}`}>
       {open && (
         <section
           id="assistant-widget-panel"
-          aria-label="Assistant"
-          className="w-80 sm:w-96 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-slate-200 bg-white shadow-2xl flex flex-col overflow-hidden"
-          style={{ maxHeight: '70vh' }}
+          aria-label={t('Assistant')}
+          className="w-80 sm:w-96 max-w-[calc(100vw-2.5rem)] max-h-[70vh] rounded-2xl border border-slate-200 bg-white shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 bg-gradient-to-r from-amber-50 to-white">
@@ -181,7 +187,7 @@ function AccountAssistant() {
               <ChefHat className="h-5 w-5" />
             </span>
             <div className="flex-1 min-w-0">
-              <h2 className="text-sm font-semibold text-slate-900 leading-tight">ResourceHub assistant</h2>
+              <h2 className="text-sm font-semibold text-slate-900 leading-tight">{lang === 'en' ? 'ResourceHub assistant' : t('Autinerary’s assistant')}</h2>
               <p className="text-xs text-slate-600 flex items-center gap-1">
                 <Sparkles className="w-3 h-3" aria-hidden="true" /> AI-powered
               </p>
@@ -189,7 +195,7 @@ function AccountAssistant() {
             <button
               type="button"
               onClick={close}
-              aria-label="Close assistant"
+              aria-label={lang === 'en' ? 'Close assistant' : t('Close chat')}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -197,11 +203,12 @@ function AccountAssistant() {
           </div>
 
           {/* Messages */}
-          <div ref={scrollRef} role="log" aria-live="polite" aria-label="Conversation" className="flex-1 overflow-y-auto px-4 py-3 space-y-3 min-h-0">
+          <div ref={scrollRef} role="log" aria-live="polite" aria-label="Conversation" className="flex-1 overflow-y-auto px-2 sm:px-4 py-3 space-y-3 min-h-0">
             <p className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-slate-800">
               <strong>You&apos;re talking with AI, not a person.</strong> It can be wrong, and it isn&apos;t medical, legal
-              or clinical advice. It doesn&apos;t know our listings: for services and products,{' '}
-              <Link href="/search" className="font-medium text-violet-800 underline underline-offset-2">use Search</Link>, where they&apos;re checked.
+              or clinical advice. For local listings, include a city and country or{' '}
+              <Link href="/search" className="font-medium text-violet-800 underline underline-offset-2">use Search</Link>. Listing cards come from ResourceHub, not AI.
+              {' '}<Link href="/help#talk-now" prefetch={false} className="font-semibold text-violet-800 underline">{t('Help right now')}</Link>
             </p>
             {/* Intro */}
             <div className="flex gap-2 items-start">
@@ -212,25 +219,25 @@ function AccountAssistant() {
             </div>
 
             {/* Starters */}
-            {messages.length === 0 && !sending && !off && (
+            {displayed.length === 0 && !off && (
               <div className="flex flex-wrap gap-2 pl-8">
                 {STARTERS.map((s) => (
                   <button
                     key={s}
                     type="button"
-                    onClick={() => send(s)}
+                    onClick={() => send(t(s))}
                     className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs text-amber-900 hover:bg-amber-100 transition-colors"
                   >
-                    {s}
+                    {t(s)}
                   </button>
                 ))}
               </div>
             )}
 
             {/* Conversation */}
-            {(pending ? messages.concat({ role: 'user', content: pending }) : messages).map((m, i) => (
+            {displayed.map((m, i) => (
               <div key={i} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
-                <div className={`flex gap-2 items-start w-full ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
+                {m.content && <div className={`flex gap-2 items-start w-full ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
                   {m.role === 'assistant' && (
                     <span className="flex h-6 w-6 mt-0.5 items-center justify-center rounded-full bg-amber-100 text-amber-700 shrink-0 text-xs" aria-hidden="true">
                       <ChefHat className="h-3.5 w-3.5" />
@@ -245,8 +252,11 @@ function AccountAssistant() {
                   >
                     {m.content}
                   </p>
-                </div>
+                </div>}
                 {m.ai && <p className="mt-1 pl-8 text-xs text-slate-600">Written by AI · {m.ai.model}. It can be wrong: check anything important.</p>}
+                {m.sources?.map(card => <Link key={card.id} href={`/resources/${encodeURIComponent(card.id)}`} className="mt-1 max-w-full break-words rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-sm text-slate-900">
+                  <strong className="underline">{card.name}</strong><span className="block">ResourceHub · {card.cost}</span>
+                </Link>)}
                 {m.care && <CareLines />}
               </div>
             ))}
@@ -259,7 +269,15 @@ function AccountAssistant() {
             )}
             {hidden && <p className="text-xs text-slate-700" role="status">{hidden}</p>}
           </div>
-          {notice && <p role="alert" className="px-4 py-2 text-sm text-slate-900">{notice}</p>}
+          {notice && <p role="alert" className="tap-dense px-3 pt-1 text-sm leading-snug text-slate-900">{t(notice)}{' '}
+            <span className="flex items-center gap-2">
+              {!attempt?.care && <>
+                <Link href="/search" className={noticeLink}>{t('Search resources')}</Link>
+                <span aria-hidden="true">{' · '}</span>
+              </>}
+              <Link href="/help#talk-now" prefetch={false} className={noticeLink}>{t('Help right now')}</Link>
+            </span>
+          </p>}
 
           {/* Input */}
           {!off && <form
@@ -270,8 +288,8 @@ function AccountAssistant() {
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask anything…"
-              aria-label="Your message to the assistant"
+              placeholder={lang === 'en' ? 'Ask anything…' : t('Ask a question…')}
+              aria-label={lang === 'en' ? 'Your message to the assistant' : t('Ask the assistant')}
               maxLength={4000}
               disabled={sending}
               className="min-w-0 flex-1 rounded-full border border-slate-300 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 disabled:opacity-50"
@@ -279,7 +297,7 @@ function AccountAssistant() {
             <button
               type="submit"
               disabled={!input.trim() || sending}
-              aria-label="Send"
+              aria-label={t('Send')}
               className="rounded-full bg-violet-600 p-2 text-white hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
@@ -293,12 +311,13 @@ function AccountAssistant() {
         ref={toggleRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? 'Close assistant' : 'Open assistant'}
+        aria-label={lang === 'en' && !formPage ? (open ? 'Close assistant' : 'Open assistant') : action}
         aria-expanded={open}
         aria-controls={open ? 'assistant-widget-panel' : undefined}
         className="relative flex h-14 w-14 items-center justify-center rounded-full border-2 border-amber-200 bg-white shadow-lg hover:shadow-xl hover:border-amber-400 transition-all active:scale-95"
       >
-        <ChefHat className="h-7 w-7 text-amber-700" aria-hidden="true" />
+        <ChefHat className="h-7 w-7 shrink-0 text-amber-700" aria-hidden="true" />
+        {formPage && <span className="assistant-action hidden text-sm font-medium text-slate-900">{action}</span>}
         <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-violet-600 text-white shadow-sm" aria-hidden="true">
           <Sparkles className="w-3 h-3" />
         </span>

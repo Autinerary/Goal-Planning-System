@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { loadPreferences, savePreferences } from '@/lib/preferences'
-import { translate, type LanguageCode } from '@/lib/i18n'
+import { isTranslated, translate, type LanguageCode } from '@/lib/i18n'
 
 interface LanguageContextValue {
   lang: LanguageCode
@@ -24,16 +24,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<LanguageCode>('en')
 
   useEffect(() => {
-    const p = loadPreferences()
-    setLangState((p.language as LanguageCode) || 'en')
-    if (typeof document !== 'undefined') {
-      document.documentElement.lang = (p.language as string) || 'en'
-    }
     const onPrefs = () => {
-      const code = (loadPreferences().language as LanguageCode) || 'en'
-      setLangState(code)
-      if (typeof document !== 'undefined') document.documentElement.lang = code
+      const code = loadPreferences().language
+      setLangState(isTranslated(code) ? code : 'en')
     }
+    onPrefs()
     window.addEventListener('autinerary:prefs', onPrefs)
     window.addEventListener('storage', onPrefs)
     return () => {
@@ -42,10 +37,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  useEffect(() => { document.documentElement.lang = lang }, [lang])
+
   const setLang = useCallback((code: LanguageCode) => {
+    if (!isTranslated(code)) return
     setLangState(code)
     savePreferences({ language: code })
-    if (typeof document !== 'undefined') document.documentElement.lang = code
   }, [])
 
   const t = useCallback((key: string) => translate(lang, key), [lang])

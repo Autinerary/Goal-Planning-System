@@ -43,9 +43,9 @@ const INTERESTS: Record<string, StartItem> = {
   learning: { title: 'Learn from others in Tidbits.', body: 'Questions and answers from people with similar experiences.', href: '/go/servicehub?next=/community', cta: 'Start learning' },
   tools: { title: 'Browse tools, apps and products.', body: 'Things other people found useful, in the ResourceHub shop.', href: '/go/servicehub?next=/shop', cta: 'Browse tools' },
   // A parent's needs (Riipen Labs, Group 24): the starter kits, step by step.
-  assessment: { title: 'Open the starter kit for an autism assessment.', body: 'Step by step, from what you notice to the Ontario Autism Program, with places that can help.', href: '/kits/assessment', cta: 'Open the starter kit' },
-  school: { title: 'Open the starter kit for support at school.', body: 'What an IEP and an IPRC are, how to ask, and what the school has to do.', href: '/kits/school', cta: 'Open the starter kit' },
-  urgent: { title: 'Who to call, if you need help right now.', body: 'Free lines, open at any time.', href: '/help#talk-now', cta: 'Who to call' },
+  assessment: { title: 'Prepare for an assessment enquiry.', body: 'Ask about steps, wait times, documentation and costs. You can also choose a local guide.', href: '/kits', cta: 'Browse starter kits' },
+  school: { title: 'Ask about support at school.', body: 'Prepare questions for your school, or choose a guide for your region.', href: '/kits', cta: 'Browse starter kits' },
+  urgent: { title: 'Help right now', body: 'Find a helpline for your country. In immediate danger, contact local emergency services.', href: '/help#talk-now', cta: 'Find support' },
 }
 
 // A first step that fits who someone is here for (Riipen Labs, Group 3: "a
@@ -54,7 +54,7 @@ const INTERESTS: Record<string, StartItem> = {
 // explores or joins a community thread, an educator previews a toolkit).
 const FOR_ROLE: Record<string, StartItem> = {
   self: { title: 'Read or ask a question in Tidbits.', body: 'People with similar experiences share what worked for them. You post under a made-up name.', href: '/go/servicehub?next=/community', cta: 'Open Tidbits' },
-  child: { title: 'Open the starter kits for parents.', body: 'Getting an autism assessment, and support at school, step by step (Ontario).', href: '/kits', cta: 'Open the starter kits' },
+  child: { title: 'Prepare questions about support.', body: 'Plan what to ask at school or when looking for an assessment, wherever you live.', href: '/kits', cta: 'Open the starter kits' },
   family: { title: 'Planning with a family member under 18?', body: 'On the Family page you can add them and manage their path.', href: '/family', cta: 'Open Family' },
   work: { title: 'Find tools and services to recommend.', body: 'Search ResourceHub for what has helped others, with ratings from people with similar norms.', href: '/go/servicehub?next=/search', cta: 'Find tools and services' },
   ally: { title: 'Learn from people with lived experience.', body: 'Questions and answers in Tidbits, from neurodivergent people and their families.', href: '/go/servicehub?next=/community', cta: 'Read Tidbits' },
@@ -195,7 +195,7 @@ export default function OnboardingConfirmationPage() {
         )}
 
         {/* Help right now first, if they asked for it (Group 24). */}
-        {lookingFor.includes('urgent') && <CrisisLines className="mb-6" ontario={['child', 'family'].includes(choices.audience || prefs.audience || '')} />}
+        {lookingFor.includes('urgent') && <CrisisLines className="mb-6" reachOut />}
 
         {low && (
           <p className="mb-6 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-slate-800">

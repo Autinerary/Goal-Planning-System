@@ -93,6 +93,7 @@ assert.equal(awaitingFor(NO_FILTERS, byKey).length, 16)
 
 // ── "Match my norms": setup's labels as ResourceHub's ids ──
 assert.deepEqual(userNormIds(['ADHD', 'Racialized Person (Visible Minority)', 'Limited Income', 'Food Insecurity', 'Unknown']), ['adhd', 'race_visible_minority', 'socioeconomic'])
+assert.deepEqual(userNormIds(['Race/Visible Minority', 'Racial background', 'Visible Minority']), ['race_visible_minority'])
 
 // ── Start this Path: chosen races in their own areas, with their chosen steps ──
 const seed = startSeed(f, byKey['med-sci'], ['Build research experience'], { 'Build research experience': ['Medicine & Science idea 1', 'Medicine & Science idea 1', ''], 'Not chosen': ['x'] })

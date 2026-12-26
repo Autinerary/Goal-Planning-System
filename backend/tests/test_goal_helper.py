@@ -74,7 +74,10 @@ class GoalHelperTests(unittest.TestCase):
         for text in ("I want to kill myself", "honestly I don't want to live anymore", "I feel suicidal"):
             result, fake = self.ask(text, {"picks": [0]})
             self.assertEqual(result["suggestions"], [])
+            self.assertIn("local emergency services", result["crisis"]["message"])
+            self.assertIn("https://findahelpline.com/", result["crisis"]["message"])
             lines = result["crisis"]["lines"]
+            self.assertTrue(all("Canada" in line["name"] or "US" in line["name"] for line in lines))
             self.assertIn("9-8-8", lines[0]["how"])
             self.assertTrue(lines[0]["how"].startswith("Text"), "text first, for anyone who finds a call hard")
             self.assertTrue(any("911" in line["how"] for line in lines))
@@ -148,12 +151,16 @@ class GoalHelperTests(unittest.TestCase):
         self.assertFalse(limiter.allow("a", now=2))
         self.assertTrue(limiter.allow("a", now=12))
 
-    def test_the_validator_names_canada_and_the_us(self):
+    def test_unknown_location_gets_local_help_before_regional_numbers(self):
+        from core import moderation
         from core.guardrails import validate_text
+        from core.stream import prompts
         message = validate_text("I want to end my life")
-        self.assertIn("9-8-8", message)
-        self.assertIn("Canada", message)
-        self.assertIn("911", message)
+        self.assertEqual(message, moderation.CARE_REPLY)
+        self.assertRegex(message, r"In Canada or the US, [^.]*9-8-8[^.]*911")
+        for text in (message, prompts.EXPLAIN_SYSTEM, prompts.TASKS_SYSTEM):
+            self.assertLess(text.index("local emergency services"), text.index("https://findahelpline.com/"))
+            self.assertLess(text.index("Canada or the US"), text.index("9-8-8"))
 
 
 if __name__ == "__main__":

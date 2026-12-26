@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Search } from 'lucide-react'
+import PrivateNorms from '@/components/PrivateNorms'
 import RoleSelector from '@/components/onboarding/RoleSelector'
 import MatchedPlaceCard, { nearbyNote } from '@/components/onboarding/MatchedPlaceCard'
 import SetLocationPrompt from '@/components/resources/SetLocationPrompt'
+import { useAuth } from '@/lib/auth/AuthContext'
 import { useMyProfile } from '@/lib/useMyProfile'
 import {
   MAX_SETUP_NEEDS,
@@ -52,27 +54,38 @@ const chip = (on: boolean) =>
   }`
 
 export default function OnboardingPage() {
-  const { profile } = useMyProfile()
+  const { user, loading } = useAuth()
+  // Only the account that arrived from Hurtle can use its role/need hints.
+  // Changing accounts also discards the whole draft and previous results.
+  const owner = user?.id
+  const [arrival, setArrival] = useState<{ owner: string; link: ReturnType<typeof readThenPlan> }>()
+  useEffect(() => {
+    if (!loading && owner && !arrival) setArrival({ owner, link: readThenPlan(window.location.search) })
+  }, [loading, owner, arrival])
+  if (loading || (owner && !arrival)) return <main id="main-content" className="p-6" role="status">Loading...</main>
+  if (!owner) return <main id="main-content" className="p-6"><Link className="underline" href="/login?next=/onboarding">Sign in to set up ResourceHub</Link></main>
+  return <AccountSetup key={owner} owner={owner} link={arrival?.owner === owner ? arrival.link : undefined} />
+}
+
+function AccountSetup({ owner, link }: { owner: string; link?: ReturnType<typeof readThenPlan> }) {
+  const { profile } = useMyProfile(owner)
   const [step, setStep] = useState(0)
-  const [role, setRole] = useState<string | null>(null)
+  const [role, setRole] = useState<string | null>(link?.role ?? null)
   const [topic, setTopic] = useState<string | null>(null)
   const [topicNote, setTopicNote] = useState('')
   const [topicQuery, setTopicQuery] = useState('')
-  const [needs, setNeeds] = useState<string[]>([])
+  const [needs, setNeeds] = useState<string[]>(link?.need ? [link.need] : [])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [first, setFirst] = useState<FirstPlaces | null>(null)
   const [prefilled, setPrefilled] = useState(false)
   const [locating, setLocating] = useState(false)
-  // Sent by the app as the first half of setup: the plan comes next.
-  const [thenPlan, setThenPlan] = useState(false)
-
-  // The app's link: ?then=plan, and what "Start here" already asked (?role=, ?need=), unless answers are saved.
+  const thenPlan = link?.thenPlan ?? false
+  const pending = useRef<AbortController>()
   useEffect(() => {
-    const link = readThenPlan(window.location.search)
-    setThenPlan(link.thenPlan)
-    if (link.role) setRole((prev) => prev ?? link.role)
-    if (link.need) setNeeds((prev) => (prev.length ? prev : [link.need as string]))
+    const controller = new AbortController()
+    pending.current = controller
+    return () => controller.abort()
   }, [])
 
   // Someone setting up again starts from their answers.
@@ -100,9 +113,13 @@ export default function OnboardingPage() {
   }
 
   async function loadFirst() {
+    const signal = pending.current?.signal
+    if (!signal || signal.aborted) return
     setFirst(null)
     try {
-      const found = await fetch('/api/onboarding/first?limit=3', { credentials: 'include', cache: 'no-store' })
+      const found = await fetch('/api/onboarding/first?limit=3', {
+        credentials: 'include', cache: 'no-store', redirect: 'error', signal, headers: { 'x-hurtle-owner': owner },
+      })
       setFirst(found.ok ? await found.json() : { places: [], topic: null, needs: [], place: null })
     } catch {
       setFirst({ places: [], topic: null, needs: [], place: null })
@@ -110,19 +127,21 @@ export default function OnboardingPage() {
   }
 
   async function save(skip: boolean) {
-    if (!role) return
+    const signal = pending.current?.signal
+    if (!role || saving || !signal || signal.aborted) return
     setSaving(true)
     setError(null)
     const body = skip ? { role } : { role, topic, topicNote, needs }
     try {
       const res = await fetch('/api/onboarding/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', signal, redirect: 'error',
+        headers: { 'Content-Type': 'application/json', 'x-hurtle-owner': owner },
         credentials: 'include',
         body: JSON.stringify(body),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) {
+      if (signal.aborted) return
+      if (!res.ok || data?.ok !== true) {
         setError(data?.error || 'Could not save that. Please try again.')
         return
       }
@@ -223,6 +242,8 @@ export default function OnboardingPage() {
                   <input
                     id="topic-search"
                     type="search"
+                    autoComplete="off"
+                    spellCheck={false}
                     value={topicQuery}
                     onChange={(e) => setTopicQuery(e.target.value)}
                     placeholder="For example, ADHD or hearing"
@@ -244,7 +265,7 @@ export default function OnboardingPage() {
                   ))}
                   {topicChoices.length === 0 && (
                     <p className="text-sm text-gray-600">
-                      Nothing by that name yet. Try another word, or pick Other.
+                      No matching ResourceHub topic. You can skip the topic or try another word.
                     </p>
                   )}
                   {chosenTopic && !topicChoices.some((n) => n.id === chosenTopic.id) && (
@@ -267,6 +288,7 @@ export default function OnboardingPage() {
                     />
                   </div>
                 )}
+                <PrivateNorms owner={owner} query={topicQuery} />
               </div>
 
               <div>
@@ -350,6 +372,7 @@ export default function OnboardingPage() {
                     </p>
                     <SetLocationPrompt
                       bare
+                      owner={owner}
                       onSaved={() => {
                         setLocating(false)
                         loadFirst()

@@ -115,7 +115,7 @@ export default function Island({ crew }: { crew: Crew }) {
   return <div className="island-deck" data-view={map && !fallback ? '3d' : 'crew'}>
     {goal && <div className="island-title">
       {crew.goals.length > 1 ? <label>Island for<select aria-label="Island goal" value={goal.id} onChange={e => crew.select(crew.goals.find(g => g.id === e.target.value)!)}>
-        {crew.goals.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+        {crew.goals.map(g => <option key={g.id} value={g.id} translate="no">{g.name}</option>)}
       </select></label> : <strong data-no-i18n="true">{goal.name}</strong>}
       {!fallback && progress && <button type="button" onClick={() => showMap(!map)}>{map ? 'Hide 3D' : 'Show 3D'}</button>}
     </div>}

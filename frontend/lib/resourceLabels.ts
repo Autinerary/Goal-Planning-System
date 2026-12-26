@@ -11,15 +11,16 @@
  * norms itself, servicehub-mvp/lib/supabase/queries.ts ratingIndex).
  */
 
-export interface ResourceRow {
+import { listedCost, listingTagLabel, type CostEvidence } from './listingCost.js'
+
+export interface ResourceRow extends CostEvidence {
   category: string | null
   tags: string[] | null
   cost_type: string | null
-  price?: number | string | null
   age_ranges?: string[] | null
 }
 
-export interface ResourceLabels {
+export interface ResourceLabels extends Pick<CostEvidence, 'price' | 'costType' | 'costSource' | 'sourceType' | 'currency'> {
   /** Service, Product or Commentary. */
   kind: string
   /** The type within it: the listing's category ("Education Support"). */
@@ -28,8 +29,6 @@ export interface ResourceLabels {
   /** Norms people rated it for, most often first. */
   norms: string[]
   cost: string | null
-  price?: number | string | null
-  costType?: string | null
   ages: string[]
 }
 
@@ -48,7 +47,7 @@ const AGES: Record<string, string> = {
 const NORMS: Record<string, string> = {
   autism: 'Autism', adhd: 'ADHD', ocd: 'OCD', bipolar: 'Bipolar Disorder', depression: 'Depression',
   sensory_deaf: 'Deaf or Hard of Hearing', sensory_blind: 'Blind or Low Vision', physical_wheelchair: 'Wheelchair User',
-  physical_mobility: 'Mobility Challenges', intellectual: 'Intellectual Disabilities', race_visible_minority: 'Race/Visible Minority',
+  physical_mobility: 'Mobility Challenges', intellectual: 'Intellectual Disabilities', race_visible_minority: 'Racial background',
   lgbtq: 'LGBTQ+', socioeconomic: 'Socioeconomic Considerations', chronic_health: 'Chronic Health Conditions',
   mental_health: 'Mental Health Considerations', substance_use: 'Substance Use / Recovery',
 }
@@ -77,24 +76,19 @@ export function labelsFor(
   normCounts: Record<string, number> = {},
   tagName: (id: string) => string = (id) => id,
 ): ResourceLabels {
-  const price = Number(row.price)
-  const cost =
-    row.cost_type === 'free' || (row.price !== null && row.price !== undefined && row.price !== '' && price === 0)
-      ? 'Free'
-      : row.cost_type === 'paid' || (Number.isFinite(price) && price > 0)
-        ? 'Paid'
-        : null
+  const cost = listedCost(row)
   return {
     kind: kindFor(row.category),
     type: row.category ? sentence(row.category) : null,
-    tags: Array.from(new Set((row.tags || []).map(tagName))).slice(0, 6),
+    tags: Array.from(new Set((row.tags || []).map(id => listingTagLabel(id, tagName)))).slice(0, 6),
     norms: Object.entries(normCounts)
       .filter(([, n]) => n > 0)
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([k]) => normLabel(k))
       .filter((v, i, a) => a.indexOf(v) === i)
       .slice(0, 5),
-    cost,
+    cost: !cost ? null : cost.costType === 'free' ? 'Free' : 'Paid',
+    ...(cost ?? { price: null, costType: null }),
     ages: (row.age_ranges || []).map((a) => AGES[a] || sentence(a)).slice(0, 4),
   }
 }

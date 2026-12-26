@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { track } from '@/lib/funnel'
 import { withOwnModel, wordsFor } from '@/lib/ownModelRoute'
 import type { GoalIdea } from './GoalHelper'
+import CrisisLines from './CrisisLines'
 // fetch with a time limit that works in Safari before 16 too (AbortSignal.timeout doesn't).
 import { fetchWithTimeout } from '@/lib/backendTimeout'
 
@@ -27,7 +28,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
  * when sign-up's date of birth already says 18 or older.
  */
 
-interface Line { from: 'bot' | 'you'; text: string; ai?: boolean }
+interface Line { from: 'bot' | 'you'; text: string; ai?: boolean; care?: boolean }
 type Step = 'age' | 'audience' | 'category' | 'goal' | 'own' | 'done' | 'under18'
 
 const AUDIENCE_PHRASE: Record<string, string> = {
@@ -144,7 +145,7 @@ export default function ChatSetup({
         return res.json().catch(() => null)
       }, { ask: true })
       if (json?.crisis) {
-        say({ from: 'bot', text: [json.crisis.message, ...json.crisis.lines.map((l: any) => `${l.name}: ${l.how}.`), json.crisis.after].join(' ') })
+        say({ from: 'bot', text: json.crisis.after, care: true })
         setSuggestions([])
       } else if (Array.isArray(json?.suggestions) && json.suggestions.length) {
         say({ from: 'bot', text: 'Here are some ways to put it. Tap one, or keep your own words.', ai: true })
@@ -182,12 +183,14 @@ export default function ChatSetup({
         <button type="button" onClick={onForm} className="text-sm font-medium text-indigo-800 underline underline-offset-2">Switch to the form</button>
       </div>
       <div role="log" aria-live="polite" className="mt-4 space-y-2">
-        {lines.map((l, i) => (
+        {lines.map((l, i) => l.care ? (
+          <div key={i}><CrisisLines headingLevel={3} reachOut /><p>{l.text}</p></div>
+        ) : (
           <div key={i} className={`flex ${l.from === 'you' ? 'justify-end' : 'justify-start'}`}>
             <p className={`max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2 text-sm ${l.from === 'you' ? 'bg-indigo-700 text-white' : 'border border-slate-200 bg-white text-slate-800'}`}>
               <span className="sr-only">{l.from === 'you' ? 'You: ' : 'Autinerary: '}</span>
               {l.ai && <span className="mr-1 rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-900">AI suggestions</span>}
-              {l.text}
+              <span translate="no">{l.text}</span>
             </p>
           </div>
         ))}

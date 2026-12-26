@@ -4,6 +4,11 @@ For pitches, applications and conversations with partners. Every number has a
 date; check the live figure before quoting it in anything formal. Last
 updated 19 October 2026.
 
+**Historical snapshot.** For the current worldwide proposal, evidence limits
+and release gates use the [validation brief](worldwide-validation-2026-12.md).
+Directory counts below are not active users, paid accounts or worldwide coverage.
+Recheck product and availability claims before quoting them.
+
 ## One line
 
 Autinerary turns "what do I need?" into a plan and a team: a planning app and

@@ -20,7 +20,7 @@ assert.equal(new Set(ISLAND_AGENTS.map((a) => a.prop)).size, 6)
 // No plan yet: every robot says what it does, none claims anything.
 {
   const notes = agentNotes(base)
-  assert.deepEqual(notes.map((n) => n.bubble), ['Looking at paths like yours', 'Waiting for a goal to plan', 'Finds tools for you', 'Plans your week', 'Waiting for your journal', 'Watching your pace'])
+  assert.deepEqual(notes.map((n) => n.bubble), ['Try another approach', 'Waiting for a goal to plan', 'Finds tools for you', 'Plans your week', 'Waiting for your journal', 'Watching your pace'])
   assert.ok(notes.every((n) => n.says === null), JSON.stringify(notes.map((n) => n.says)))
   assert.equal(notes[2].action.href, 'https://hub.example/')
   assert.equal(notes[2].action.external, true)
@@ -37,7 +37,7 @@ assert.equal(new Set(ISLAND_AGENTS.map((a) => a.prop)).size, 6)
     steps: 12, done: 4, areas: 3,
     current: { id: 'm5', n: 5, name: 'Write a short résumé' },
     slices: {
-      pattern_recognition: { patterns: [{ insight: 'People like you started with one class.' }, {}] },
+      pattern_recognition: { explanation: 'Found 3 similar users with 2 success patterns', patterns: [{ insight: 'People like you started with one class.' }, {}] },
       path_planning: { tasks: [] },
       tool_recommendation: { recommendations: { m5: [{ name: 'A' }, { name: 'B' }, { name: 'C' }], m6: [{ name: 'D' }] } },
       calendar_optimization: { schedule: [{ date: '2026-12-21', tasks: [{ id: 't1', name: 'Draft' }, { id: 't2', name: 'Edit' }] }, { date: '2026-12-22', tasks: [{ id: 't1', name: 'Draft' }] }] },
@@ -45,8 +45,9 @@ assert.equal(new Set(ISLAND_AGENTS.map((a) => a.prop)).size, 6)
     },
     payload: { lastAdaptation: { explanation: 'Made step 5 smaller after a slow week.' }, updatedAt: '2026-12-03T10:00:00Z' },
   })
-  assert.equal(notes[0].bubble, '2 patterns found')
-  assert.equal(notes[0].says, 'People like you started with one class.')
+  assert.equal(notes[0].bubble, 'Try another approach')
+  assert.match(notes[0].says, /does not show/)
+  assert.doesNotMatch(JSON.stringify(notes[0]), /similar users|patterns found|people like you|success patterns/i)
   assert.equal(notes[1].bubble, 'Step 5 is next')
   assert.equal(notes[1].says, '12 steps in 3 life areas, 4 done so far.')
   assert.equal(notes[2].bubble, '3 picks for step 5')
@@ -58,8 +59,8 @@ assert.equal(new Set(ISLAND_AGENTS.map((a) => a.prop)).size, 6)
   assert.equal(notes[5].bubble, 'Changed your plan on 3 Dec')
   assert.equal(notes[5].says, 'Made step 5 smaller after a slow week.')
   assert.equal(agentLabel(3, notes[3]), 'Timekeeper, your Calendar Optimization agent: 2 tasks this week')
-  // Everyone did something; the ones that worked on the step you're on go there, the others work at home.
-  assert.deepEqual(notes.map((n) => n.status), ['done', 'done', 'done', 'done', 'done', 'done'])
+  // An old retrieval result is not a completed peer evidence search.
+  assert.deepEqual(notes.map((n) => n.status), ['ready', 'done', 'done', 'done', 'done', 'done'])
   assert.deepEqual(notes.map((n) => n.workAt), [null, 'm5', 'm5', 'm5', null, 'm5'])
 }
 
@@ -87,8 +88,7 @@ assert.equal(new Set(ISLAND_AGENTS.map((a) => a.prop)).size, 6)
   assert.equal(notes[0].status, 'paused')
   assert.equal(notes[0].bubble, 'Paused while your own model is on')
   assert.equal(notes[0].workAt, null)
-  // Its card still shows what it found before.
-  assert.equal(notes[0].action.href, '/hare-world')
+  assert.equal(notes[0].action.href, '/path-market')
   assert.equal(notes[1].status, 'done')
 }
 

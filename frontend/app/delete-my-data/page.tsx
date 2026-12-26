@@ -28,7 +28,7 @@ export default function DeleteMyDataPage() {
           what you posted in Tidbits and ResourceHub. It can’t be undone.
         </p>
         <List>
-          <li>Copies in our database host’s backups are gone within 30 days. Photos are deleted at once.</li>
+          <li>Private matching choices, shared stories and your optional pricing research answer are removed with your account. Copies in backups can remain until the host’s retention period ends.</li>
           <li>Resources you suggested stay in ResourceHub, without your name. Totals in our reports, which identify no one, stay. So does anything the law requires us to keep, such as payment records.</li>
           <li>A model, agent or pathway you shared is taken down with your account. People who already added a copy keep theirs.</li>
           <li>Can’t sign in? Email <Mail subject="Delete my account" /> from your sign-in address, and we will delete it within 30 days.</li>
@@ -40,6 +40,8 @@ export default function DeleteMyDataPage() {
         <List>
           <li>Erase your progress, or your progress and your plan, in <Link href="/profile/settings" className={linkClass}>Settings</Link>, after downloading a copy if you like.</li>
           <li>Delete a moment on your Memories page, and remove norms or details you shared on <Link href="/profile/diagnostic" className={linkClass}>your profile</Link>.</li>
+          <li>Delete private norms in <Link href="/profile/settings" className={linkClass}>Settings</Link>. To withdraw a story, go to <Link href="/path-market" className={linkClass}>Path Market</Link> separately. Withdrawal cannot remove copies people already made.</li>
+          <li>To withdraw your pricing research answer, open <Link href="/profile/settings#signup-price" className={linkClass}>Your pricing research answer</Link> in Settings and choose “Delete my answer”. This does not affect billing or access.</li>
           <li>Journal entries, or anything else on its own: email <Mail subject="Delete part of my data" /> from your sign-in address, and say what.</li>
           <li>Take down a model you shared in <Link href="/settings/models/share" className={linkClass}>Share my model</Link>, or an agent in <Link href="/agents" className={linkClass}>My agents</Link>.</li>
           <li>Pause your account instead, on Your profile: we send you nothing and nobody can find you until you come back.</li>

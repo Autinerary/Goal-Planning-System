@@ -18,6 +18,8 @@ import { CrewButton, useProgressRevision } from '../crew/Crew'
 import { playTaskCompleteSound } from '../../lib/taskSound'
 import WeatherLayer from '../components/calendar/WeatherLayer'
 import DayCards from '../components/calendar/DayCards'
+import GardenReceipt, { useGardenReceipt } from '../components/GardenReceipt'
+import { useTaskPresentation } from '../components/TaskCompanions'
 import Analysis from '../components/calendar/Analysis'
 import { forecastOn, useForecast } from '../components/calendar/useForecast'
 import { ENERGY_LABEL, dateKey, energyForKind, paceForKind, recordEnergy, setDayTheme, themeOfKind, type DayTheme } from '@/lib/dayTheme'
@@ -266,7 +268,8 @@ function CalendarContent() {
   // "Calendar resets"). The energy level holds for the rest of the day: it is
   // how today feels. The period is a view choice, kept on this device.
   const { supabaseUser, isLoading: authLoading } = useAuth()
-  const { prefs, update: updatePreferences, confirmTiming, confirmTask, weekly, weeklyFailed, retryWeekly, synced } = usePreferences(supabaseUser?.id)
+  const { prefs, update: updatePreferences, confirmTiming, confirmTask, weekly, weeklyFailed, retryWeekly, synced, chatAllowed } = usePreferences(supabaseUser?.id)
+  const { plain, quiet } = useTaskPresentation(prefs, !authLoading && synced && chatAllowed !== null)
   const agentCompletedTasks = doneThisWeek(weekly?.planTaskDone)
   useEffect(() => {
     try {
@@ -292,6 +295,8 @@ function CalendarContent() {
   }
   const isSignedIn = Boolean(supabaseUser)
   const [showAddTask, setShowAddTask] = useState(false)
+  const [pickedTime, setPickedTime] = useState('')
+  const [suggestionTime, setSuggestionTime] = useState('')
   const [showPhotoImport, setShowPhotoImport] = useState(false)
   // Which week/month the real-date views are looking at.
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date())
@@ -470,6 +475,7 @@ function CalendarContent() {
   // Check for pending suggestion on mount or when params change
   useEffect(() => {
     if (suggestionParam && fromParam) {
+      setSuggestionTime('')
       setPendingSuggestion({ suggestion: suggestionParam, from: fromParam, ...oneTimeWhen(dateParam, timeParam) })
       setShowSuggestionModal(true)
       // Clear URL params
@@ -482,6 +488,7 @@ function CalendarContent() {
           const suggestions = JSON.parse(pending)
           if (suggestions.length > 0) {
             const latest = suggestions[suggestions.length - 1]
+            setSuggestionTime('')
             setPendingSuggestion({ suggestion: latest.suggestion, from: latest.from })
             setShowSuggestionModal(true)
             // Remove from pending
@@ -494,19 +501,23 @@ function CalendarContent() {
     }
   }, [suggestionParam, fromParam, dateParam, timeParam, router, viewType, comparisonType])
 
-  const toggleTask = async (taskId: string) => {
+  const receipt = useGardenReceipt(JSON.stringify([supabaseUser?.id, payload?.id, payload?.generatedAt, weekKey(),
+    viewType, period, scenario, dateKey(anchorDate), showComparison]), id => {
+    const task = addedTasks.find(t => t.id === id)
+    return task ? !!task.completed : agentCompletedTasks.has(id)
+  })
+  const [receiptDay, setReceiptDay] = useState('')
+  const toggleTask = async (taskId: string, day: string) => {
     if (!history.ready) { toast.error('Check your calendar connection before ticking a task.'); return }
     const added = addedTasks.find(task => task.id === taskId)
-    if (added) {
-      const saved = await history.change(addedTasks.map(task => task.id === taskId ? { ...task, completed: !task.completed, completedAt: task.completed ? null : new Date().toISOString() } : task))
-      if (saved && !added.completed) playTaskCompleteSound()
-      return
+    if (!added && (!weekly || !datedTasks.some(t => t.id === taskId))) { toast.error('Task progress unavailable. Please reload.'); return }
+    const done = added ? !added.completed : !agentCompletedTasks.has(taskId)
+    const result = added ? await history.complete(taskId, done) : await confirmTask(taskChange(taskId, done))
+    if (result === 'failed' && !added) toast.error('Task change not confirmed. Please try again.')
+    if (result === 'saved' && receipt.show(done ? taskId : undefined)) {
+      setReceiptDay(day)
+      if (!quiet) playTaskCompleteSound()
     }
-    if (!weekly || !datedTasks.some(t => t.id === taskId)) { toast.error('Task progress unavailable. Please reload.'); return }
-    const done = !agentCompletedTasks.has(taskId)
-    const result = await confirmTask(taskChange(taskId, done))
-    if (result === 'failed') toast.error('Task change not confirmed. Please try again.')
-    else if (result === 'saved' && done) playTaskCompleteSound()
   }
 
   /**
@@ -539,7 +550,7 @@ function CalendarContent() {
     id: t.id,
     name: t.name,
     day: t.day || 'Monday',
-    time: t.time || '09:00',
+    time: t.time || defaultTime,
     scheduledDate: t.scheduledDate || null,
     durationMinutes: t.durationMinutes ?? parseDurationString(t.duration),
     priority: t.priority || 'medium',
@@ -736,10 +747,7 @@ function CalendarContent() {
                     duration: String(f.get('duration') || 'Not sure yet'),
                     priority: String(f.get('priority') || 'medium'),
                   })
-                  if (saved) {
-                    playTaskCompleteSound()
-                    setShowAddTask(false)
-                  }
+                  if (saved) setShowAddTask(false)
                 }}
                 className="space-y-4"
               >
@@ -767,7 +775,7 @@ function CalendarContent() {
                   </div>
                   <div>
                     <label htmlFor="add-task-time" className="block text-sm font-medium text-slate-700 mb-1">Time</label>
-                    <select id="add-task-time" name="time" defaultValue={defaultTime} size={1} className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-cyan-500 text-slate-800">
+                    <select id="add-task-time" name="time" value={pickedTime || defaultTime} onChange={e => setPickedTime(e.target.value)} size={1} className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-cyan-500 text-slate-800">
                       {Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`).map((t) => (
                         <option key={t} value={t}>{t}</option>
                       ))}
@@ -899,7 +907,8 @@ function CalendarContent() {
                     id="suggestion-time"
                     size={8}
                     className="w-full px-4 py-2 rounded-lg focus:outline-none focus:border-purple-500 text-slate-800 max-h-56 overflow-y-auto surface"
-                    defaultValue={pendingSuggestion.time || defaultTime}
+                    value={suggestionTime || pendingSuggestion.time || defaultTime}
+                    onChange={e => setSuggestionTime(e.target.value)}
                   >
                     {/* Full 24-hour clock, hour by hour, scrollable (Odosa); and the suggestion's own time, when it
                         isn't on the hour (2:30 PM in a message). */}
@@ -976,7 +985,7 @@ function CalendarContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowAddTask(true)}
+                  onClick={() => { setPickedTime(''); setShowAddTask(true) }}
                   className="plan-action"
                 >
                   + Add task
@@ -1308,6 +1317,7 @@ function CalendarContent() {
                 ownTaskIds={new Set(addedTasks.map((task) => task.id))}
                 planDone={weekly?.planTaskDone}
                 toggleTask={toggleTask}
+                receiptFor={(id, day) => receipt.id === id && receiptDay === day ? <GardenReceipt plain={plain} quiet={quiet} /> : null}
                 onOpen={(task) => router.push(`/tasks/${encodeURIComponent(task.id)}?name=${encodeURIComponent(task.name)}`)}
                 renderIdentity={renderDayIdentity}
                 forecastFor={(date) => forecastOn(weather.forecast, date)}

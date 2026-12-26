@@ -15,6 +15,7 @@ import { childsAccount } from '@/lib/childAccount'
 export default function AiChangeNotice() {
   const { user } = useAuth()
   const pathname = usePathname() || '/'
+  const publicHelp = pathname === '/help'
   const [show, setShow] = useState(false)
 
   useEffect(() => {
@@ -22,7 +23,7 @@ export default function AiChangeNotice() {
     try {
       seen = localStorage.getItem(AI_CHANGED_KEY) === AI_CHANGED
     } catch {}
-    if (seen || !user || user.created_at >= AI_CHANGED) return setShow(false)
+    if (publicHelp || seen || !user || user.created_at >= AI_CHANGED) return setShow(false)
     if (childsAccount(user)) return setShow(true)
     let gone = false
     fetch('/api/assistant/chat')
@@ -30,9 +31,9 @@ export default function AiChangeNotice() {
       .then((d) => { if (!gone) setShow(d?.signedIn === true && d.noAi === false) })
       .catch(() => {})
     return () => { gone = true }
-  }, [user])
+  }, [user, publicHelp])
 
-  if (!show || /^\/(login|signup|auth|onboarding)(\/|$)/.test(pathname)) return null
+  if (!show || publicHelp || /^\/(login|signup|auth|onboarding)(\/|$)/.test(pathname)) return null
   const link = 'font-medium text-blue-800 underline underline-offset-2'
   return (
     <aside aria-labelledby="ai-change-heading" className="border-b border-blue-200 bg-blue-50 px-4 py-3">
@@ -46,8 +47,8 @@ export default function AiChangeNotice() {
           ) : (
             <>
               <span id="ai-change-heading" className="font-semibold">Our AI now comes from Google, not OpenAI.</span>{' '}
-              Google’s Gemini reads searches you type as a sentence, explains your matches and answers in chat. It gets
-              what OpenAI got before, and Google doesn’t train its AI on it. You can{' '}
+              For some searches, match explanations and chat, we send relevant text to Gemini through
+              Google Cloud Vertex AI’s US endpoint. You can{' '}
               <a href={`${APP_URL}/profile/settings#no-ai`} className={link}>turn AI off</a> at any time.
             </>
           )}{' '}

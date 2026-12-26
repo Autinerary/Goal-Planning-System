@@ -4,9 +4,10 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { NO_AI_KEY, NoAiError, noAiOn } from './noAi.ts'
 
-const root = new URL('../', import.meta.url).pathname
+const root = fileURLToPath(new URL('../', import.meta.url))
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8')
 
 // ── The switch: one name in all three code bases ──
@@ -26,7 +27,7 @@ const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes:
   return /\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name) ? [full] : []
 })
 const sources = ['app', 'lib', 'components', 'hooks'].flatMap((d) => walk(path.join(root, d)))
-const sending = sources.filter((f) => SENDS.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f)).sort()
+const sending = sources.filter((f) => SENDS.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f).split(path.sep).join('/')).sort()
 assert.deepEqual(sending, ['lib/cloudAi.ts', 'lib/community/moderation.ts', 'lib/embeddings/generator.ts', 'lib/llm.ts'],
   'a new file reaches a model: put the guard in front (lib/noAiServer.ts), then list it in lib/noAi.test.mjs')
 

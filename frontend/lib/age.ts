@@ -4,7 +4,7 @@ export const MIN_SIGNUP_AGE = 18
 
 /** Whole-years age from a 'YYYY-MM-DD' date of birth, or null if unparseable. */
 export function computeAge(dobISO: string | null | undefined, now: Date = new Date()): number | null {
-  if (!dobISO || !/^\d{4}-\d{2}-\d{2}$/.test(dobISO)) return null
+  if (typeof dobISO !== 'string' || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(dobISO)) return null
   const dob = new Date(`${dobISO}T00:00:00`)
   if (isNaN(dob.getTime())) return null
   const [year, month, day] = dobISO.split('-').map(Number)
@@ -19,6 +19,24 @@ export function computeAge(dobISO: string | null | undefined, now: Date = new Da
 export function isAdult(dobISO: string | null | undefined): boolean {
   const a = computeAge(dobISO)
   return a !== null && a >= MIN_SIGNUP_AGE
+}
+
+/** The planner checks a guardian's age for a managed account, not the child's. */
+export function birthDateState(user: { app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> }) {
+  const { app_metadata: app, user_metadata: legacy } = user
+  if (app?.managed_by_guardian || legacy?.managed_by_guardian) return 'managed'
+  const date = app?.date_of_birth || legacy?.date_of_birth
+  if (!date) return 'missing'
+  return typeof date === 'string' && isAdult(date) ? 'adult' : 'review'
+}
+
+export function goalAccessError(status: number, detail: unknown) {
+  if (status === 401) return 'Sign in again to save or build goals.'
+  if (status !== 403) return null
+  if (detail === 'A valid date of birth is required.') return 'birth-date'
+  return typeof detail === 'string' && /guardian/i.test(detail)
+    ? 'Ask your legal guardian to check their account and approval in Family.'
+    : 'An adult account or an approved legal guardian is required to change goals.'
 }
 
 /**

@@ -10,23 +10,28 @@ export interface MyProfileResponse extends Partial<MyProfile> {
 }
 
 /** The signed-in person's ResourceHub profile; null while loading. */
-export function useMyProfile() {
+export function useMyProfile(owner?: string) {
   const [profile, setProfile] = useState<MyProfileResponse | null>(null)
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (signal?: AbortSignal) => {
+    let data: MyProfileResponse
     try {
-      const res = await fetch('/api/me/profile', { cache: 'no-store', credentials: 'include' })
-      const data = res.ok ? await res.json() : { signedIn: false }
-      setProfile(data)
-      return data as MyProfileResponse
+      const res = await fetch('/api/me/profile', {
+        cache: 'no-store', credentials: 'include', redirect: 'error', signal,
+        headers: owner ? { 'x-hurtle-owner': owner } : undefined,
+      })
+      data = res.ok ? await res.json() : { signedIn: false }
     } catch {
-      setProfile({ signedIn: false })
-      return { signedIn: false } as MyProfileResponse
+      data = { signedIn: false }
     }
-  }, [])
+    if (!signal?.aborted) setProfile(data)
+    return data
+  }, [owner])
 
   useEffect(() => {
-    reload()
+    const controller = new AbortController()
+    void reload(controller.signal)
+    return () => controller.abort()
   }, [reload])
 
   return { profile, setProfile, reload }
@@ -35,13 +40,15 @@ export function useMyProfile() {
 /** Saves a change and returns the updated profile, or an error message. */
 export async function saveProfile(
   url: string,
-  init: RequestInit
+  init: RequestInit,
+  owner?: string
 ): Promise<{ profile?: MyProfileResponse; error?: string }> {
   try {
     const res = await fetch(url, {
       ...init,
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
+      redirect: 'error',
+      headers: { 'Content-Type': 'application/json', ...(init.headers || {}), ...(owner && { 'x-hurtle-owner': owner }) },
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) return { error: data?.error || 'Could not save that. Please try again.' }

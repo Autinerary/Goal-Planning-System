@@ -45,10 +45,15 @@ export default async function PricingPage() {
           </p>
         )}
 
+        <p className="mt-4 text-sm text-slate-700">
+          The optional signup question uses US dollars for research only. Your answer is not a plan, a price offer or a charge.
+          It does not affect your access. Actual plan prices below use Canadian dollars.
+        </p>
+
         <Section id="free" title="Always free">
           <ul className="list-disc space-y-1.5 pl-6">
             <li>ResourceHub: the directory of services, ratings from people who used them, Tidbits, and Community’s Choice.</li>
-            <li>Starter kits, and the help lines (911, and 9-8-8 to call or text).</li>
+            <li>Starter kits and access to <a className="underline" href="/help#talk-now">help by country</a>.</li>
           </ul>
         </Section>
 

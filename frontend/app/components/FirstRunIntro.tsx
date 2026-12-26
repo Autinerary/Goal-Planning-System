@@ -53,8 +53,8 @@ const STEPS: Step[] = [
   },
   {
     icon: Flame,
-    title: 'Streaks',
-    body: 'Finish a task each day to build a streak. Earn freezes that protect you if you miss a day.',
+    title: 'Active days',
+    body: 'Each day you visit counts, even if you take a break in between. Finish a task to grow your island garden.',
   },
 ]
 

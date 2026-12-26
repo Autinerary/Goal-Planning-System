@@ -104,6 +104,13 @@ class DescribeTests(unittest.TestCase):
         self.assertEqual(group["size"], 2)
         self.assertEqual(group["members"], [M(1), M(2)])
 
+    def test_repeated_legacy_rows_and_the_reader_do_not_form_a_group(self):
+        rows = [GROUP[0], GROUP[0], GROUP[1], {"user_id": ME, "barriers": ["ADHD"]}]
+        group = sg.current_group(DB(members=rows), ME)
+        self.assertEqual(group["members"], [M(1), M(2)])
+        self.assertEqual(group["size"], 2)
+        self.assertEqual(group["conditions"], [])
+
 
 class RouteTests(unittest.TestCase):
     def client(self, db, flag="true"):

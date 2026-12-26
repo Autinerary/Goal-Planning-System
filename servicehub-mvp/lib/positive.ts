@@ -42,8 +42,8 @@ export const NORM_NOTES: Record<string, readonly string[]> = {
   lgbtq: ['You belong here, as you are.'],
   socioeconomic: ['Many services cost nothing. Look for “Free” on a listing.'],
   chronic_health: ['Your energy is real. Plan for the days you have.'],
-  mental_health: ['Hard days are part of it, and they pass. If you need someone now, call or text 9-8-8.'],
-  depression: ['Hard days are part of it, and they pass. If you need someone now, call or text 9-8-8.'],
+  mental_health: ['You don’t have to face a hard day alone. Find support in your country at findahelpline.com.'],
+  depression: ['You don’t have to face a hard day alone. Find support in your country at findahelpline.com.'],
   substance_use: ['Every day you choose is worth something. Recovery isn’t a straight line.'],
 }
 
@@ -51,7 +51,7 @@ export const NORM_NOTES: Record<string, readonly string[]> = {
 const LABELS: Record<string, string> = {
   'autism spectrum': 'autism', autism: 'autism', adhd: 'adhd', ocd: 'ocd', 'bipolar disorder': 'bipolar', bipolar: 'bipolar',
   'deaf or hard of hearing': 'sensory_deaf', 'blind or low vision': 'sensory_blind', 'wheelchair user': 'physical_wheelchair',
-  'mobility challenges': 'physical_mobility', 'intellectual disabilities': 'intellectual', 'race/visible minority': 'race_visible_minority',
+  'mobility challenges': 'physical_mobility', 'intellectual disabilities': 'intellectual', 'race/visible minority': 'race_visible_minority', 'racial background': 'race_visible_minority',
   ethnicity: 'ethnicity', 'primary language': 'language', 'gender identity': 'gender', 'lgbtq+': 'lgbtq',
   'socioeconomic considerations': 'socioeconomic', 'chronic health conditions': 'chronic_health',
   'mental health considerations': 'mental_health', depression: 'depression', 'substance use / recovery': 'substance_use',

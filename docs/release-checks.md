@@ -30,6 +30,36 @@ nor [ResourceHub's build](../servicehub-mvp/next.config.js) runs ESLint. Record
 warnings as well as errors. CI does not run the browser journeys, migrate the
 database, verify real assistant answers or deliver a test alert.
 
+## Worldwide release checks
+
+Use isolated accounts and synthetic listings. Keep provider requests, real
+publication, outreach and paid features off. Record the revision, language,
+viewport and result, not birth dates, stories, private choices or prompts.
+
+- Start with an existing adult account missing a birth date. Try **Add goal**
+   and making a second plan. Recover without losing the draft, then explicitly
+   retry. A managed account must not get the independent adult form. Switch
+   accounts while saving; no draft or success message should follow.
+- Give a goal six saved picks across two steps. Compare the island and Scout,
+   then change steps. Distinguish step picks, goal picks and approved directory
+   results. A generated website, price or participant count is not evidence.
+- With a Canadian profile, ask for ADHD support, then enter “Lagos, Nigeria”.
+   Verify the city and country of each result, not just the heading. Repeat with
+   an empty directory and a failed read. Neither should show Canadian results.
+   Try a library with a zero-kilometre limit, unknown coordinates and a missing
+   starting point. An unconfirmed fee must not pass a zero-price filter.
+- In Path Market, compare two then three independently approved, consenting
+   authors with a separate reader. Change one relationship, then withdraw a
+   matching report. Confirm that templates never become participant evidence.
+- In both chats, simulate an outage at 320px width and 125% text in each of
+   the seven interface languages. Read the emergency guidance and activate
+   Help, Retry and Search where offered. Check actual taps, not just element
+   sizes. Retrying must not replay a private exchange or discard an edited draft.
+
+Follow the [runbook](../setup/RUNBOOK.md) separately for hosted verification
+and the [validation plan](worldwide-validation-2026-12.md) for human review.
+Passing these checks does not establish local coverage or participant outcomes.
+
 ## Student journey release checks
 
 Use a disposable account and intercepted requests. Keep external providers,

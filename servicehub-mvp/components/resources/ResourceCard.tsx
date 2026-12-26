@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { ChevronRight, Globe, MapPin, Star } from 'lucide-react'
 import type { Resource } from '@/types/database'
 import { tagLabel } from '@/lib/filters/tags'
+import { listingTagLabel, priceLabel, type CostEvidence } from '@/lib/listingCost.js'
 import { SPECIAL_TAGS, TRENDING_TIERS } from '@/lib/filters/taxonomy'
 import CommunityChoiceBadge from '@/components/communityChoice/CommunityChoiceBadge'
 import BarrierBadge from './BarrierBadge'
@@ -14,12 +15,8 @@ import type { PlaceLocation } from '@/lib/maps/google-links'
 import type { ListingPhotos } from '@/lib/images/listing'
 
 /** Search and the shop can supply additional details beyond the base row. */
-type Listing = Resource & ListingPhotos & {
-  kind?: string
+type Listing = Resource & ListingPhotos & CostEvidence & {
   delivery?: string | null
-  cost_type?: string | null
-  cost_source?: string | null
-  currency?: string | null
   tags?: string[] | null
   is_first_party?: boolean
 }
@@ -45,17 +42,9 @@ export function formatDistance(km: number): string {
   return `${Math.round(km).toLocaleString('en-CA')} km`
 }
 
-export function costLabel(r: { cost_type?: string | null; cost_source?: string | null; price?: number | null; currency?: string | null }): string | null {
-  if (typeof r.price === 'number' && Number.isFinite(r.price) && r.price > 0) {
-    try {
-      return `Paid · ${new Intl.NumberFormat('en-CA', { style: 'currency', currency: r.currency || 'CAD' }).format(r.price)}`
-    } catch {
-      return `Paid · ${r.price}`
-    }
-  }
-  if (r.cost_source === 'usual') return r.cost_type === 'free' ? 'Usually free' : r.cost_type === 'paid' ? 'Usually paid' : null
-  if (r.cost_type === 'paid') return 'Paid · price not listed'
-  return r.cost_type === 'free' || r.price === 0 ? 'Free' : null
+/** Shared by full and shorthand cards. */
+export function costLabel(row: CostEvidence): string {
+  return priceLabel(row, true)
 }
 
 const CARD_TAGS = ['free_first_visit', 'requires_diagnosis', 'provides_diagnosis', 'funding', 'new_to_country', 'new_to_city', 'respite_care', 'siblings', 'charity', 'community_group', 'job_opportunities']
@@ -69,7 +58,7 @@ function Details({ listing, mine, tier }: { listing: Listing; mine: string[]; ti
     ...SPECIAL_TAGS.filter(t => (t.id === 'first_party' && listing.is_first_party === true)
       || (t.id === 'surprising_find' && tags.includes(t.id))).map(t => t.label),
     TRENDING_TIERS.find(t => t.id === tier)?.label,
-    ...CARD_TAGS.filter(t => tags.includes(t)).slice(0, 3).map(t => tagLabel(t)),
+    ...CARD_TAGS.filter(t => tags.includes(t)).slice(0, 3).map(t => listingTagLabel(t, tagLabel)),
   ].filter(Boolean)
   if (!choice && !mine.length && !labels.length) return null
   return (
@@ -99,7 +88,7 @@ export default function ResourceCard({
     measured && `${formatDistance(distance)} away`,
     !measured && locationShared === false && location?.lat != null && 'location not shared',
   ].filter(Boolean).join(' · ') || 'Location not specified'
-  const cost = costLabel(listing) ?? 'Cost not listed'
+  const cost = costLabel(listing)
   const hasRating = typeof ratingCount === 'number' && Number.isSafeInteger(ratingCount) && ratingCount > 0 &&
     typeof averageRating === 'number' && averageRating > 0 && averageRating <= 5
 

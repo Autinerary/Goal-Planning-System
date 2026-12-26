@@ -1,4 +1,5 @@
 import { gardenBeds } from '@/lib/island/garden.js'
+import { Flower } from '../components/GardenReceipt'
 import type { Crew } from './Crew'
 
 /** The same saved garden on the map, in Walk, and without WebGL. */
@@ -10,13 +11,7 @@ export default function Garden({ steps, garden, plain }: { steps: number; garden
       <path d="M2 36 Q45 25 96 34 T198 35 Q148 46 2 36" fill="#6db99a" />
       {beds.map((bed, i) => <g key={i} transform={`translate(${12 + 22 * i} 34)`}>
         <ellipse rx="7" ry="2.5" fill="#43846f" />
-        {bed.visible && <>
-          <path d="M0 0V-18 M0 -4 Q-8 -3 -8 -10 Q-1 -10 0 -4" stroke="#27604c" strokeWidth="2" fill="#73c49e" />
-          <g transform={`translate(0 ${-17 * bed.height})`}>
-            {[0, 60, 120, 180, 240, 300].map(a => <ellipse key={a} transform={`rotate(${a})`} cy="-5" rx="3.6" ry="4.5" fill={bed.colour} />)}
-            <circle r="3.8" fill="#ffe585" stroke="#643d54" />
-          </g>
-        </>}
+        {bed.visible && <Flower {...bed} />}
       </g>)}
     </svg>}
     <div className="min-w-0 flex-1 basis-48">

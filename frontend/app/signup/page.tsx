@@ -6,18 +6,23 @@ import Link from 'next/link'
 import { useAuth } from '../context/AuthContext'
 import { Eye, EyeOff, UserPlus, Loader2, Check } from 'lucide-react'
 import { computeAge, isAdult, MIN_SIGNUP_AGE } from '@/lib/age'
+import { dateKey } from '@/lib/dayTheme'
 import { track } from '@/lib/funnel'
 import { wakeBackend } from '@/lib/wakeBackend'
 import GoogleSignIn from '../components/GoogleSignIn'
 import PublicDisplay from '../components/PublicDisplay'
+import PublicLanguage from '../components/PublicLanguage'
 import { TEEN_REQUESTS_ON } from '@/lib/trustedAdult'
+import { SignupPrice } from '../components/SignupPrice'
+import { PRICE_RESEARCH_ON, sendSignupPrice, type PriceDraft } from '@/lib/signupPrice'
 
 export default function SignupPage() {
   const router = useRouter()
-  const { signup, isLoading } = useAuth()
+  const { signup, isLoading, supabaseUser } = useAuth()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [dob, setDob] = useState('')
+  const [price, setPrice] = useState<PriceDraft>(null)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -36,6 +41,7 @@ export default function SignupPage() {
   // Under-18 flagged live once a full DOB is entered.
   const dobAge = dob ? computeAge(dob) : null
   const underAge = dobAge !== null && dobAge < MIN_SIGNUP_AGE
+  const askPrice = PRICE_RESEARCH_ON && !supabaseUser && dobAge !== null && !underAge
 
   const passwordRequirements = [
     { test: (p: string) => p.length >= 8, label: 'At least 8 characters' },
@@ -45,6 +51,7 @@ export default function SignupPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isSubmitting) return
     setError('')
 
     // Validate passwords match
@@ -91,6 +98,8 @@ export default function SignupPage() {
     const result = await signup(email.trim().toLowerCase(), password, name, dob)
     
     if (result.success) {
+      if (askPrice) void sendSignupPrice(result.owner, price)
+      setPrice(null)
       track('signup_complete')
       router.replace('/onboarding')
     } else {
@@ -125,21 +134,22 @@ export default function SignupPage() {
     </>
   )
   return (
-    <div className="flex min-h-screen px-4 py-4">
-      <div className="m-auto w-full max-w-md">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <div className="flex min-h-screen px-3 py-2 sm:px-4">
+      <div className="m-auto w-full min-w-0 max-w-xl">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <Link href="/" className="text-lg font-bold text-slate-900">Autinerary</Link>
-          <div className="flex items-center gap-3">
-            <p className="text-sm text-slate-700">
-              Already have an account?{' '}
-              <Link href="/login" className="font-medium text-indigo-800 underline underline-offset-2">Sign in</Link>
-            </p>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <PublicLanguage compact />
             <PublicDisplay />
           </div>
+          <p className="text-sm text-slate-700">
+            Already have an account?{' '}
+            <Link href="/login" className="font-medium text-indigo-800 underline underline-offset-2">Sign in</Link>
+          </p>
         </div>
 
-        <div className="rounded-2xl p-5 surface">
-          <div className="mb-3">
+        <div className="rounded-2xl p-4 sm:p-5 surface">
+          <div className="mb-2">
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2">
               <UserPlus className="h-6 w-6 text-purple-600" aria-hidden="true" />
               Create your free account
@@ -157,10 +167,10 @@ export default function SignupPage() {
             </ul>
           </div>
 
-          <GoogleSignIn label="Sign up with Google" />
+          <GoogleSignIn label="Sign up with Google" compact />
 
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <p className="text-xs text-slate-700">{required} Required: all four.</p>
+          <form onSubmit={handleSubmit} className="space-y-2">
+            <p className="text-xs text-slate-700">{required} Required fields</p>
             {/* Name and date of birth, side by side on a wider screen */}
             <div className="grid items-end gap-3 sm:grid-cols-2">
             <div>
@@ -190,8 +200,8 @@ export default function SignupPage() {
                 type="date"
                 autoComplete="bday"
                 value={dob}
-                max={new Date().toISOString().split('T')[0]}
-                onChange={(e) => setDob(e.target.value)}
+                max={dateKey()}
+                onChange={(e) => { setDob(e.target.value); setPrice(null) }}
                 aria-describedby="signup-dob-help"
                 className={field}
                 required
@@ -239,7 +249,7 @@ export default function SignupPage() {
                 autoComplete="email"
                 inputMode="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => { setEmail(e.target.value); setPrice(null) }}
                 className={field}
                 placeholder="you@example.com"
                 required
@@ -247,7 +257,7 @@ export default function SignupPage() {
             </div>
 
             {/* Password, and the same again, side by side */}
-            <div className="grid grid-cols-2 items-end gap-3">
+            <div className="grid items-end gap-3 min-[375px]:grid-cols-2">
               <div>
                 <label htmlFor="signup-password" className="mb-1 block text-sm font-medium text-slate-800">
                   Password {required}
@@ -305,6 +315,10 @@ export default function SignupPage() {
             </p>
             {confirmPassword && confirmPassword !== password && (
               <p className="text-red-600 text-xs" role="status">The two passwords don&apos;t match yet.</p>
+            )}
+
+            {askPrice && (
+              <SignupPrice draft={price} change={setPrice} disabled={isSubmitting} />
             )}
 
             {/* Error Message */}

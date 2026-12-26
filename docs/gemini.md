@@ -31,7 +31,7 @@ Policy, the Help page, the Family page and the one-time notice (`lib/aiChange.ts
 ## Calling it
 
 - **Where:** `https://aiplatform.us.rep.googleapis.com/v1/projects/autinerary-ai/locations/us/endpoints/openapi`, in
-  OpenAI's format. The `us` address keeps the processing in the United States. `global` may use any country.
+  OpenAI's format. This selects the US Vertex endpoint, not a guarantee about all processing locations.
 - **The key goes in the header `x-goog-api-key` only.** A request that also has an `Authorization` header is refused
   (401). OpenAI's Python library adds that header by itself, so each call takes it out (`backend/core/llm.py`, `_tuned`).
 - **Never in a browser.** It is a server key, so never in a `NEXT_PUBLIC_` setting. The key can only ask models for
@@ -50,20 +50,19 @@ Things Gemini does differently, already handled there:
 
 ## People under 18
 
-Google's terms don't allow its AI in what people under 18 use. So while Gemini answers, a child's account works as it does
+Autinerary keeps Gemini off for managed and under-18 accounts. A child's account works as it does
 in No-AI mode: a plan from our templates, a journal without a reading, and no assistant. The crisis lines still show,
 because those are our own word rules. An adult planning for a child uses their own account, so nothing changes for them.
 
 The rules are in `backend/core/child_accounts.py` and `lib/childAccount.ts`.
 
-## What Google keeps
+## What to verify before rollout
 
-- **It doesn't train on what we send.**
-- **Nothing is saved to speed up later answers.** Google normally does that for up to 24 hours; it is turned off for our
-  project.
-- **Checks for abuse.** What Google's automatic checks flag can be kept for up to 90 days, and authorised Google staff may
-  look at it. Customers with a Google Cloud Master Agreement are exempt; we aren't one.
-- **The processing is in the United States,** as it was with OpenAI. Don't tell anyone it stays in Canada.
+Requests use the **US Vertex endpoint**. That alone does not establish where logs, abuse reviews or backups are
+processed. Verify the applicable Cloud agreement and project settings for training, caching, retention, safety
+reviews, processing locations and age restrictions. Keep a dated record of the terms and settings for the actual
+model and billing arrangement. Do not infer them from Gemini Developer API or AI Studio documentation, or promise
+zero retention or country-specific storage. Keep the child-account safeguard in place.
 
 ## Models and prices
 
@@ -78,6 +77,39 @@ US dollars per million tokens at our `us` address, which costs 10% more than `gl
 | `gemini-embedding-001` | Matching | About 0.15 | Free | 20 May 2028 |
 
 The list is `MODELS` in `backend/core/model_registry.py`. The web apps' model is at the top of `lib/cloudAi.ts`.
+
+### Pricing the app meter
+
+On **Render, backend only**, set `MODEL_PRICING` to a JSON object and restart the service. Merge in prices for any
+other models in use. These are the `us` chat rates through **31 December 2026**, in **USD per 1,000,000 tokens**:
+
+```json
+{"gemini-flash-lite":{"in":0.33,"out":2.75},"gemini-flash":{"in":0.83,"out":4.13}}
+```
+
+- **From 1 January 2027**, change just `gemini-flash` to `{"in":1.65,"out":8.25}` and restart. Price changes are
+  manual. Check the model, location and effective date against Google's prices before deploying.
+- Use the stable IDs above. The exact wire names `google/gemini-3.5-flash-lite` and `google/gemini-3.8-flash`,
+  with or without `google/`, also work. The stable ID takes precedence. OpenAI's prices don't apply.
+- Supply both `in` and `out` as finite JSON numbers, no other fields. Vertex chat rates below $0.01 per million are
+  rejected to catch per-token or per-thousand entries. Never divide the table prices by a million yourself.
+
+For example, 40,000 input and 8,395 output tokens (including thinking) on Flash-Lite cost
+`(40000 × 0.33 + 8395 × 2.75) / 1000000 = $0.03628625`. Even all 48,395 as input would cost $0.01597035.
+**$0.002 could be a subtotal**, not the cost of those Gemini tokens. The token total alone doesn't tell us the split.
+
+Settings → Models counts recorded backend calls over the last 24 hours. It warns at 20% or less left of the app's
+`LLM_TOKENS_PER_DAY` or, when known, `LLM_SPEND_PER_DAY_USD` allowance. Without prices, or with even one unpriced
+call, there's no dollar total. Old rows aren't repriced: missing costs age out after 24 hours. Token limits still
+apply and the spend guard still counts known costs. Calls made separately by the web apps and embeddings aren't here.
+
+### Checking provider credits
+
+In [Google Cloud Billing](https://console.cloud.google.com/billing), check **Credits** for the remaining balance and
+expiry. In **Reports**, filter to `autinerary-ai` and Vertex AI to compare charges before and after credits. For a
+warning, [create a budget](https://cloud.google.com/billing/docs/how-to/budgets) under **Budgets & alerts** for that
+project and service. Choose whether to include credits, set actual-spend alerts (e.g. 50%, 80%, 100%) and check the
+email recipients. Alerts can lag and don't stop spending. The app meter isn't a credit balance or a Vertex invoice.
 
 ## Matching moves one person at a time
 
@@ -107,7 +139,7 @@ WHERE embedding_text_version IS DISTINCT FROM 'anon-v1/gemini-embedding-001';
 ## Google's pages
 
 - [Calling Gemini in OpenAI's format](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/start/openai)
-- [Service terms](https://cloud.google.com/terms/service-terms), which include the rule about people under 18
+- [Service terms](https://cloud.google.com/terms/service-terms)
 - [Where the processing happens](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/data-residency)
 - [Checks for abuse](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/abuse-monitoring) and
   [what is kept](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/vertex-ai-zero-data-retention)

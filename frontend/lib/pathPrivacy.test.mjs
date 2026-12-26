@@ -10,7 +10,11 @@ const example = JSON.parse(
   readFileSync(new URL('../../backend/tests/fixtures/plan_with_other_people.json', import.meta.url), 'utf8')
 )
 const stored = structuredClone(example.stored)
-assert.deepEqual(withoutOtherPeople(stored), example.returned, 'other people removed and counted')
+assert.deepEqual(withoutOtherPeople(stored), example.returned, 'other people and unsubstantiated claims removed')
+const legacy = { agentResponses: [{ agentId: 'pattern_recognition', result: {
+  similar_users_count: 3, patterns: [{ insight: 'fiction' }], explanation: 'Found 3 similar users with 2 success patterns',
+} }] }
+assert.doesNotMatch(JSON.stringify(withoutOtherPeople(legacy)), /similar.users|success patterns|fiction/i)
 assert.deepEqual(stored, example.stored, 'the stored plan is not changed')
 for (const value of [null, [], 'x', { id: 'p' }, { agentResponses: null }]) {
   assert.equal(withoutOtherPeople(value), value, 'not a plan: passes through')

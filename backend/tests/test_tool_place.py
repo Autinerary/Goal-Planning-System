@@ -1,4 +1,4 @@
-"""Tool Recommendation suggests services where the person lives, or for anyone in Canada.
+"""Tool Recommendation uses structured place evidence, never an assumed home country.
 
 The pool had no place in it, so a person in Ontario was shown British Columbia's
 services (27 October 2026: 81 of 90 top-three suggestions in a 30-step test were
@@ -19,7 +19,8 @@ def _tool(rid, province, name=None):
             "rating": None, "reviews": 0, "costType": None, "province": province}
 
 
-POOL = [_tool("on1", "ON"), _tool("bc1", "BC"), _tool("nat1", ""), _tool("on2", "ON"), _tool("odd", None, "Listed with a city as its province")]
+POOL = [_tool("on1", "ON"), _tool("bc1", "BC"), dict(_tool("nat1", ""), country="Canada"),
+    _tool("on2", "ON"), _tool("odd", None, "Listed with a city as its province")]
 
 
 class _Rows:
@@ -65,7 +66,7 @@ class ProvinceCodeTests(unittest.TestCase):
         self.assertEqual(province_code(" on "), "ON")
         self.assertEqual(province_code("Québec"), "QC")
         self.assertEqual(province_code("PEI"), "PE")
-        self.assertEqual(province_code(""), "")            # a national service
+        self.assertEqual(province_code(""), "")            # no province; not proof of coverage
         self.assertEqual(province_code(None), "")
         self.assertIsNone(province_code("St. James"))       # a city in the province field
 
@@ -80,7 +81,7 @@ class PlaceFilterTests(unittest.TestCase):
         self.assertEqual({t["resourceId"] for t in tools}, {"on1", "on2", "nat1"})
         self.assertEqual({t["resourceId"] for group in shelf.values() for t in group}, {"on1", "on2", "nat1"})
 
-    def test_when_we_dont_know_where_they_live_nothing_is_filtered(self):
+    def test_standalone_ranking_without_a_person_remains_unscoped(self):
         agent = _agent(None)
         with mock.patch("core.llm.is_enabled", return_value=False):
             tools = asyncio.run(agent._find_relevant_tools({"id": "m", "name": "Find an autism support group", "description": ""},
@@ -106,7 +107,7 @@ class StepRankingTests(unittest.TestCase):
             return {"sh_college": 1.0, "sh_swim": 0.0}
 
         agent._barrier_fit_scores = fit_for_the_college
-        with mock.patch("core.llm.is_enabled", return_value=True):
+        with mock.patch("core.llm.is_enabled", return_value=True), mock.patch("core.llm.complete_json", return_value={}):
             tools = asyncio.run(agent._find_relevant_tools(
                 {"id": "m", "name": "Find adapted swimming lessons",
                  "description": "Look for swimming lessons with instructors trained to teach autistic children."},
@@ -128,6 +129,15 @@ class WhereThePersonLivesTests(unittest.TestCase):
         agent = _agent(supabase=_Profiles({"city": "Toronto", "province": "Ontario"}))
         self.assertEqual(asyncio.run(agent._person_province({"id": "user-1"})), "ON")
         self.assertEqual(agent.supabase.asked, ["profiles"])
+
+    def test_an_explicit_non_canadian_or_conflicting_country_never_falls_back_to_ontario(self):
+        db = _Profiles({"province": "ON"})
+        agent = _agent(supabase=db)
+        for loc in ({"city": "London", "country": "England"}, {"country_code": "GB", "province": "ON"},
+                    {"country": "Canada", "countryCode": "GB", "province": "ON"}):
+            self.assertIsNone(asyncio.run(agent._person_province({"id": "user-1", "location": loc})))
+            self.assertEqual(agent._for_place(POOL), [])
+        self.assertEqual(db.asked, [])
 
     def test_unknown_when_there_is_nothing_to_go_on(self):
         self.assertIsNone(asyncio.run(_agent(supabase=_Profiles(None))._person_province({"id": "user-1"})))

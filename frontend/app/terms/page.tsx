@@ -90,8 +90,8 @@ export default function TermsPage() {
               It does not diagnose anything, and nothing in it is medical, legal or financial advice. For that, ask a professional.
             </li>
             <li>
-              It isn’t a crisis service. If you or someone else is in danger, call 911. In Canada you can call or text 9-8-8 at
-              any time.
+              It isn’t a crisis service. In immediate danger, contact local emergency services where you are.
+              For other support, <a className="underline" href="/help#talk-now">find a helpline by country</a>.
             </li>
             <li>
               Some features use AI to write plans and suggestions, and to understand a search typed as a sentence. AI can be

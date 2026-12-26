@@ -221,7 +221,7 @@ export async function understandWithAI(raw: string): Promise<Understood> {
   if (hit && Date.now() - hit.at < AI_TTL) return hit.value
 
   const system =
-    'You read one search someone typed into a directory of services and places in Canada, mostly Ontario, used by ' +
+    'Read a worldwide service directory search. Never assume a location that was not typed. This directory is used by ' +
     'neurodivergent people and their families. Choose only from the lists given. ' + USER_TEXT_RULE
   const prompt = [
     `Search: ${userText(raw, 300)}`,
@@ -242,8 +242,8 @@ export async function understandWithAI(raw: string): Promise<Understood> {
   const intents = ids(answer.kinds).map((id) => INTENTS.find((i) => i.id === id)).filter(Boolean).slice(0, 2) as typeof INTENTS
   const norms = ids(answer.norms).map((id) => NORMS.find((n) => n.id === id)).filter(Boolean) as typeof NORMS
   const ages = ids(answer.for).map((id) => AGES.find((a) => a.id === id)).filter(Boolean) as typeof AGES
-  const placeName = typeof answer.place === 'string' ? answer.place.split(',')[0] : ''
-  const place = (placeName && findPlace(`near ${placeName}`)?.place) || byWords.place
+  // A model can choose intents, never invent a location or override it.
+  const place = byWords.place
   // Not a word it already used for a kind, a norm or who it is for ("pool", "son").
   const used = new Set([...INTENTS, ...NORMS, ...AGES].flatMap((x) => x.triggers.flatMap((t) => cleanTerm(t).split(' '))))
   const words = ids(answer.other_words).map(cleanTerm).filter((w) => w && !FILLER.has(w) && !used.has(w)).slice(0, 4)

@@ -19,9 +19,8 @@ const ANSWERS = [
 type Group = { size: number; conditions: string[] }
 
 /**
- * Inside the "Why we suggested this" banner: an anonymous summary of the group
- * the plan was matched with (its size, and conditions at least 3 of them
- * share), then "Does this sound like people in a situation similar to yours?".
+ * Inside the "Why we suggested this" banner: an optional check on profile
+ * categories, not a count of people or a report of what worked for them.
  * The backend works out the group from the stored plan and returns no ids
  * (api/routes/similar_group.py). The note is stored for the team and is never
  * sent to an AI. Renders nothing until there is a group to describe.
@@ -39,8 +38,9 @@ export default function SimilarGroupFeedback() {
       try {
         const res = await fetchWithTimeout(`${API_URL}/api/pattern/group`, { headers: await backendAuthHeaders() })
         const json = res.ok ? await res.json() : null
-        if (!cancelled && json && typeof json.size === 'number') {
-          setGroup({ size: json.size, conditions: Array.isArray(json.conditions) ? json.conditions : [] })
+        if (!cancelled && Number.isInteger(json?.size) && json.size >= 3 && Array.isArray(json.conditions) &&
+            json.conditions.length && json.conditions.every((c: unknown) => typeof c === 'string')) {
+          setGroup({ size: json.size, conditions: json.conditions })
         }
       } catch {
         /* nothing to show */
@@ -51,7 +51,7 @@ export default function SimilarGroupFeedback() {
     }
   }, [])
 
-  if (!group || group.size === 0) return null
+  if (!group) return null
 
   const send = async () => {
     if (!answer) return
@@ -75,15 +75,11 @@ export default function SimilarGroupFeedback() {
   return (
     <div className="border-t border-purple-100 px-4 py-3 text-sm text-slate-700">
       <p>
-        This group: {group.size} {group.size === 1 ? 'person' : 'people'}.
-        {group.conditions.length > 0
-          ? ` Shared by at least 3 of them: ${group.conditions.join(', ')}.`
-          : group.size >= 3
-            ? ' No condition is shared by 3 or more of them.'
-            : ''}
+        This automatic comparison found shared profile categories: {group.conditions.join(', ')}.
+        These are not personal stories or results.
       </p>
       <fieldset className="mt-3">
-        <legend className="font-medium">Does this sound like people in a situation similar to yours?</legend>
+        <legend className="font-medium">Do these categories reflect your situation?</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {ANSWERS.map((a) => (
             <button

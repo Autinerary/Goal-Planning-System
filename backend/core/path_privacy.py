@@ -7,9 +7,8 @@ rate and match score) and `retrieved_user_ids`. On 8 Oct 2026, 81 of 95
 stored plans held 487 such entries. They were returned to the plan's owner,
 to their connected friends and in data exports.
 
-`without_other_people` returns a copy with those two lists removed and the
-number of matches kept (`similar_users_count`), so "Found N similar users"
-still reads right. Since STEP 68 a plan is also saved this way: `other_people`
+`without_other_people` removes the two lists and old retrieval-based claims.
+Retrieval is neither consent nor proof of an outcome. Since STEP 68 `other_people`
 takes the two lists out for public.plan_matches, which only the server reads
 (api/routes/onboarding.py, _save_path), and plans saved before were moved
 there by STEP 68 itself.
@@ -24,6 +23,16 @@ from typing import Any
 
 # Keys in the pattern_recognition result that hold other people's data.
 OTHER_PEOPLE_KEYS = ("similar_users", "retrieved_user_ids")
+EXPLORER_NOTE = "Try another approach to your next step. This plan does not show what worked for other people."
+
+
+def _needs_filter(response: Any) -> bool:
+    if not isinstance(response, dict) or response.get('agentId') != 'pattern_recognition':
+        return False
+    result = response.get('result')
+    return isinstance(result, dict) and (
+        _holds_other_people(response) or result.get('explanation') != EXPLORER_NOTE or
+        any(k in result for k in ('similar_users_count', 'summary', 'insight')) or bool(result.get('patterns')))
 
 
 def without_other_people(payload: Any) -> Any:
@@ -32,16 +41,14 @@ def without_other_people(payload: Any) -> Any:
     if not isinstance(payload, dict):
         return payload
     responses = payload.get("agentResponses")
-    if not isinstance(responses, list) or not any(_holds_other_people(r) for r in responses):
+    if not isinstance(responses, list) or not any(_needs_filter(r) for r in responses):
         return payload
     clean = copy.deepcopy(payload)
     for response in clean["agentResponses"]:
-        if _holds_other_people(response):
+        if _needs_filter(response):
             result = response["result"]
-            matches = result.get("similar_users")
-            if isinstance(matches, list):
-                result["similar_users_count"] = len(matches)
-            for key in OTHER_PEOPLE_KEYS:
+            result.update(explanation=EXPLORER_NOTE, patterns=[])
+            for key in (*OTHER_PEOPLE_KEYS, 'similar_users_count', 'summary', 'insight'):
                 result.pop(key, None)
     return clean
 

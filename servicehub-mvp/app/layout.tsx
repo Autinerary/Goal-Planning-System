@@ -15,6 +15,7 @@ import UserWay from '@/components/layout/UserWay'
 import InfoModeProvider from '@/components/layout/InfoModeProvider'
 import AssistantWidget from '@/components/layout/AssistantWidget'
 import AiChangeNotice from '@/components/layout/AiChangeNotice'
+import { LanguageProvider, UiText } from '@/components/layout/Language'
 
 const bodyFont = Atkinson_Hyperlegible({
   subsets: ['latin'],
@@ -57,23 +58,20 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: VIEW_SCRIPT }} />
       </head>
       <body>
-        {/* Skip to main content link for keyboard navigation */}
-        <a
-          href="#main-content"
-          className="skip-link focus:top-0"
-          aria-label="Skip to main content"
-        >
-          Skip to main content
-        </a>
-        <AuthProvider>
-          <Suspense fallback={null}><ProfileSync /></Suspense>
-          <VisitTracker />
-          <ViewSync />
-          <AiChangeNotice />
-          {children}
-          <InfoModeProvider />
-          <AssistantWidget />
-        </AuthProvider>
+        <LanguageProvider>
+          <a href="#main-content" className="skip-link focus:top-0">
+            <UiText text="Skip to main content" />
+          </a>
+          <AuthProvider>
+            <Suspense fallback={null}><ProfileSync /></Suspense>
+            <VisitTracker />
+            <ViewSync />
+            <AiChangeNotice />
+            <AssistantWidget />
+            {children}
+            <InfoModeProvider />
+          </AuthProvider>
+        </LanguageProvider>
         <Toaster
           position="top-right"
           toastOptions={{

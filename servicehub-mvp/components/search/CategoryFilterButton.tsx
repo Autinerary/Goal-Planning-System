@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { SlidersHorizontal, Brain, GraduationCap, Stethoscope, Trees, ShoppingBag, Smartphone, BookOpen, ChevronDown } from 'lucide-react'
 import { CONDITION_GROUPS } from '@/lib/search/conditions'
 import { LIFE_AREAS } from '@/lib/search/lifeAreas'
+import { useLanguage } from '@/components/layout/Language'
 
 const CATEGORIES = [
   { id: 'therapist', label: 'Therapists', icon: Brain },
@@ -30,6 +31,7 @@ const SECTION_LABELS: Record<Section, string> = {
 }
 
 export default function CategoryFilterButton() {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const [section, setSection] = useState<Section>('categories')
   const ref = useRef<HTMLDivElement>(null)
@@ -56,18 +58,18 @@ export default function CategoryFilterButton() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Browse by filter"
+        aria-label={t('Browse by filter')}
         className="flex h-full w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-indigo-800 hover:border-indigo-500"
       >
         <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-        <span>Browse</span>
+        <span>{t('Browse')}</span>
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
       {open && (
         <div
           role="dialog"
-          aria-label="Browse filters"
+          aria-label={t('Browse filters')}
           className="absolute right-0 top-full z-40 mt-2 w-80 max-w-[calc(100vw-2*var(--hub-gutter))] overflow-hidden rounded-xl border border-slate-300 bg-white text-slate-800 shadow-xl"
         >
           {/* Tab row */}
@@ -84,7 +86,7 @@ export default function CategoryFilterButton() {
                     : 'text-gray-500 hover:text-gray-700'
                 }`}
               >
-                {SECTION_LABELS[s]}
+                {t(SECTION_LABELS[s])}
               </button>
             ))}
           </div>
@@ -104,7 +106,7 @@ export default function CategoryFilterButton() {
                   className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
                 >
                   <Icon className="w-4 h-4 shrink-0 text-gray-400" aria-hidden="true" />
-                  {cat.label}
+                  {t(cat.label)}
                 </Link>
               )
             })}
@@ -116,7 +118,7 @@ export default function CategoryFilterButton() {
                 onClick={() => setOpen(false)}
                 className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
               >
-                {c.label}
+                {t(c.label)}
               </Link>
             ))}
 
@@ -127,7 +129,7 @@ export default function CategoryFilterButton() {
                 onClick={() => setOpen(false)}
                 className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
               >
-                {area.label}
+                {t(area.label)}
               </Link>
             ))}
 

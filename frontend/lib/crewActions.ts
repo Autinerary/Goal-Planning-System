@@ -6,17 +6,20 @@ import { journalText, scheduleDraft } from './island/requests.js'
 import type { IslandStep } from './islandPlan'
 import { cleanStepText, MAX_STEP_NAME, MAX_STEP_DESCRIPTION } from './stepEdits'
 import { firstMove } from './stepStart'
+import type { Safety } from './aiSafety'
 
 export type CalendarDraft = ReturnType<typeof scheduleDraft> & { kind: 'schedule'; id: string }
+export type StepDraft = { kind: 'change'; step: IslandStep; name: string; description: string; restore: boolean;
+  suggestion?: 'ai' | 'local'; safety?: Safety | null; pathId?: string; generatedAt?: string }
 export type Draft = CalendarDraft
   | { kind: 'journal'; text: string; later: boolean }
-  | { kind: 'change'; step: IslandStep; name: string; description: string; restore: boolean }
+  | StepDraft
   | { kind: 'finish' | 'undo'; step: IslandStep }
   | { kind: 'task'; id: string; name: string; done: boolean; week: string }
 
 export const noteDraft = (words: string): Draft => ({ kind: 'journal', text: journalText(words), later: false })
 
-export function smallerStep(step: IslandStep, restore = false): Draft {
+export function smallerStep(step: IslandStep, restore = false): StepDraft {
   const original = restore && step.original
   const { name, description } = original || firstMove(step)
   return { kind: 'change', step, restore: !!original, name: name.slice(0, MAX_STEP_NAME), description: description.slice(0, MAX_STEP_DESCRIPTION) }
@@ -78,8 +81,10 @@ export async function saveDraft(draft: Exclude<Draft, { kind: 'task' }>, signal?
   if (draft.kind === 'change') {
     const edit = draft.restore ? draft.step.original : cleanStepText(draft.name, draft.description)
     if (!edit || 'error' in edit) throw new Error('invalid')
-    const saved = await write('/api/me/path/step', draft.restore ? { milestoneId, action: 'restore' } : { milestoneId, ...edit })
-    if (saved?.name !== edit.name || saved.description !== edit.description || saved.edited !== !draft.restore) throw new Error('unconfirmed')
+    const expected = owner ? { pathId: draft.pathId, generatedAt: draft.generatedAt, before: { name: draft.step.name, description: draft.step.description } } : {}
+    const saved = await write('/api/me/path/step', { milestoneId, ...expected, ...(draft.restore ? { action: 'restore' } : edit) })
+    if ((owner && (saved?.owner !== owner || saved.milestoneId !== milestoneId || (draft.pathId && saved.pathId !== draft.pathId))) ||
+      saved?.name !== edit.name || saved.description !== edit.description || saved.edited !== !draft.restore) throw new Error('unconfirmed')
     return { message: `${draft.restore ? 'Restored' : 'Saved'} “${saved.name}”. Your progress hasn’t changed.` }
   }
   const finish = draft.kind === 'finish'

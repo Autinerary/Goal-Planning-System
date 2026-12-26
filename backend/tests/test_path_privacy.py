@@ -13,8 +13,12 @@ EXAMPLE = json.loads((Path(__file__).parent / "fixtures/plan_with_other_people.j
 
 
 class PathPrivacyTests(unittest.TestCase):
-    def test_other_people_are_removed_and_counted(self):
+    def test_other_people_and_retrieval_claims_are_removed(self):
         self.assertEqual(without_other_people(EXAMPLE["stored"]), EXAMPLE["returned"])
+        old = {'agentResponses': [{'agentId': 'pattern_recognition', 'result': {
+            'similar_users_count': 3, 'explanation': 'Found 3 similar users with 2 success patterns',
+            'patterns': [{'insight': 'fiction'}]}}]}
+        self.assertNotRegex(json.dumps(without_other_people(old)), r'similar.users|success patterns|fiction')
 
     def test_the_stored_plan_is_not_changed(self):
         stored = copy.deepcopy(EXAMPLE["stored"])

@@ -111,9 +111,9 @@ export default function SharePanel({ agent, onShared, onTakenDown }: Props) {
         <p className="font-medium text-slate-900">What others will see</p>
         <p className="text-slate-600">Exactly this, and never who you are. Whoever uses it runs it on their own plan: it sees only their information, never yours.</p>
         <div className="rounded-lg bg-slate-50 p-3 space-y-1">
-          <p className="font-medium text-slate-900">{agent.name}</p>
-          {agent.purpose && <p>{agent.purpose}</p>}
-          {agent.instructions && <p className="whitespace-pre-wrap text-slate-800">{agent.instructions}</p>}
+          <p translate="no" className="font-medium text-slate-900">{agent.name}</p>
+          {agent.purpose && <p translate="no">{agent.purpose}</p>}
+          {agent.instructions && <p translate="no" className="whitespace-pre-wrap text-slate-800">{agent.instructions}</p>}
           <p className="text-xs text-slate-500">
             {agent.lens.length ? `Looks through: ${lensWords(agent.lens)}. ` : ''}
             It looks at: {seesWords(agent.sees, 'theirs')}.

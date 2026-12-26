@@ -330,6 +330,12 @@ html[data-view-energy="3"] .anim-bell--alert { animation: bell-ring 0.9s ease-in
   scroll-margin-top: calc(var(--nav-h, 0px) + 1rem);
 }
 
+/* On phones a fixed shortcut can take a tap meant for a relationship,
+   permission or Cancel. Restore the shortcuts when the panel closes. */
+@media (max-width: 48rem) {
+  body:has(details[data-private-panel][open]) :is(.path-launch, .crew-launch) { visibility: hidden; }
+}
+
 :where(h1, h2, h3, h4) { text-wrap: pretty; overflow-wrap: anywhere; }
 
 /* Table styling */
@@ -505,8 +511,10 @@ html:not([data-theme]) body, html[data-theme="earthy"] body {
   .task-companion[data-corner$="right"] { right: calc(.5rem + env(safe-area-inset-right)); }
 }
 @keyframes companionHop { 35% { transform: translateY(-6px) rotate(-5deg); } }
+@keyframes gardenBloom { from { transform: scale(.25); } 75% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-reduce-motion="on"]):not([data-view-energy="0"]) .companion-hop { animation: companionHop .55s ease-in-out 2; }
+  html:not([data-reduce-motion="on"]):not([data-view-energy="0"]) .garden-bloom { transform-origin: 50% 90%; animation: gardenBloom .6s ease-out 1; }
 }
 .plan-title { font-size: clamp(1.5rem, 2.5vw, 1.875rem); line-height: 1.2; font-weight: bold; letter-spacing: -.025em; color: var(--page-fg); }
 .plan-action { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .5rem; border-radius: .6rem; padding: .625rem 1rem; font-weight: 700; background: rgb(var(--c-indigo-700)); color: white; }

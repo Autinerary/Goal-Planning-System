@@ -1,6 +1,6 @@
 /**
- * Ontario starter kits: public checklists for students and parents. No
- * profile, generated plan or AI is needed to use them.
+ * Public starter kits: planning prompts for anyone, and optional local guides.
+ * No profile, location, generated plan or AI is needed to use them.
  *
  * Riipen Labs, Group 24 (September 2026), on caregivers of autistic children:
  * "Instantly serve ... starter packages when users skip profiling: Package A:
@@ -10,13 +10,10 @@
  * NN/G's "authorship and disclaimer frameworks" and a "Clinically Reviewed"
  * stamp from a volunteer clinical advisory board.
  *
- * Every fact below comes from the Ontario or university page cited with it,
- * read on the date in `checked`; nothing is from memory. Each kit says who
- * wrote it, from what, when it was checked, and that it is not medical or
- * legal advice. `review` stays empty until a real clinician or advocate has
- * read the kit: only then does the page show "Reviewed by ...". Never fill it
- * in for anyone who has not. To recheck a kit, read its sources again, fix any
- * step that changed, and update `checked`.
+ * Local facts need official sources and the date they were checked against
+ * the steps. A temporary notice has its own source and check date. Neither
+ * citing a page nor checking it counts as a review. Keep `review` empty
+ * until an actual review has taken place.
  *
  * Used by app/kits (the pages), Start here (lib/startHere.ts), Quick Links
  * (lib/places.ts) and setup's "Skip to resources". Plain data, no imports
@@ -46,8 +43,26 @@ export interface KitSource {
   updated?: string
 }
 
-export interface StarterKit {
-  id: 'assessment' | 'school' | 'tmu'
+/** Where the guide applies, not a visitor's location. Use ISO 3166 country and subdivision codes. */
+export interface KitCoverage {
+  country: { code: string; name: string }
+  subdivision?: { code: string; name: string }
+  institution?: { id: string; name: string }
+}
+
+export interface KitNotice {
+  text: string
+  /** ISO instants with explicit offsets. The end is exclusive. */
+  startsAt: string
+  endsAt: string
+  timeZone: string
+  timeZoneLabel: string
+  source: KitSource
+  checked: string
+}
+
+interface KitContent {
+  id: 'assessment' | 'school' | 'tmu' | 'anywhere'
   title: string
   /** Who it is for, in a few words. */
   forWhom: string
@@ -58,11 +73,29 @@ export interface StarterKit {
   ask?: string
   /** Never store a student's free text or make disclosure a checklist item. */
   inquiry?: { template: string; optionalLine: string; contact: string; support: { label: string; href: string; detail: string } }
-  sources: KitSource[]
-  /** When the team last read every source against the steps (YYYY-MM-DD). */
-  checked: string
+  notice?: KitNotice
   /** A real review, once there is one (Group 24's "Clinically Reviewed"). */
   review?: { by: string; role: string; on: string }
+}
+
+export type StarterKit = KitContent & (
+  | { scope: 'worldwide'; sources: [] }
+  | { scope: 'local'; coverage: KitCoverage; sources: [KitSource, ...KitSource[]]; checked: string }
+)
+
+export function kitScopeLabel(kit: StarterKit): string {
+  if (kit.scope === 'worldwide') return 'Online · Worldwide'
+  const { country, subdivision, institution } = kit.coverage
+  return [institution?.name, subdivision?.name, country.name].filter(Boolean).join(', ')
+}
+
+/** Pass an absolute time so neither the viewer's time zone nor the build date chooses the notice. */
+export function kitNoticeState(notice: KitNotice, now: number): { active: boolean; nextChangeAt: number | null } {
+  const start = Date.parse(notice.startsAt)
+  const end = Date.parse(notice.endsAt)
+  if (start < end && now < start) return { active: false, nextChangeAt: start }
+  if (now >= start && now < end) return { active: true, nextChangeAt: end }
+  return { active: false, nextChangeAt: null }
 }
 
 const SUPPORT_ORGS: KitPlace = {
@@ -71,6 +104,10 @@ const SUPPORT_ORGS: KitPlace = {
   params: { categories: 'Support Group' },
 }
 
+const ONTARIO: KitCoverage = {
+  country: { code: 'CA', name: 'Canada' },
+  subdivision: { code: 'CA-ON', name: 'Ontario' },
+}
 const TMU = 'Toronto Metropolitan University'
 const intake = 'https://www.torontomu.ca/accommodations/contact/'
 const documents = 'https://www.torontomu.ca/accommodations/registration/documentation_requirements/'
@@ -81,6 +118,8 @@ const studentSupport = 'https://www.torontomu.ca/black-student-success/'
 export const STARTER_KITS: StarterKit[] = [
   {
     id: 'assessment',
+    scope: 'local',
+    coverage: ONTARIO,
     title: 'Getting an autism assessment in Ontario',
     forWhom: 'Parents of a child or teen in Ontario',
     summary: 'From what you notice, to a written diagnosis, to the Ontario Autism Program: one step at a time.',
@@ -131,6 +170,8 @@ export const STARTER_KITS: StarterKit[] = [
   },
   {
     id: 'school',
+    scope: 'local',
+    coverage: ONTARIO,
     title: 'Support at school and an IEP in Ontario',
     forWhom: 'Parents of a student in an Ontario school',
     summary: 'What an IEP and an IPRC are, how to ask for them, and what the school has to do.',
@@ -180,9 +221,20 @@ export const STARTER_KITS: StarterKit[] = [
   },
   {
     id: 'tmu',
+    scope: 'local',
+    coverage: { ...ONTARIO, institution: { id: 'tmu', name: TMU } },
     title: 'Ask for academic accommodations at TMU',
     forWhom: 'Toronto Metropolitan University students in Ontario',
     summary: 'If ADHD makes it hard to start, an assessment is out of reach and the commute is long, start with one message from home. You don’t need to buy an assessment to ask.',
+    notice: {
+      text: 'TMU lists only the AAS Student, Instructor and Make-Up Test Centre portals as offline for winter maintenance.',
+      startsAt: '2026-12-23T16:00:00-05:00',
+      endsAt: '2027-01-07T09:00:00-05:00',
+      timeZone: 'America/Toronto',
+      timeZoneLabel: 'Toronto time (UTC−05:00)',
+      source: { title: 'Academic Accommodation Support notice', publisher: TMU, href: 'https://www.torontomu.ca/accommodations/' },
+      checked: '2026-12-25',
+    },
     inquiry: {
       contact: 'aasintake1@torontomu.ca',
       template: 'Hello, I’m a TMU student. I have trouble starting assignments and keeping track of deadlines. I can’t afford an assessment upfront. What documentation can I use, and is there funding or support while I wait? I have a long commute. Could we meet online in the afternoon?',
@@ -228,6 +280,41 @@ export const STARTER_KITS: StarterKit[] = [
     ],
     checked: '2026-12-24',
   },
+  {
+    id: 'anywhere',
+    scope: 'worldwide',
+    title: 'Prepare questions about support',
+    forWhom: 'Anyone asking for themselves or someone else',
+    summary: 'Pick a question to ask a school, workplace or organisation, online or in person. You can stop with a draft in your own notes.',
+    steps: [
+      {
+        title: 'Choose one thing you want help with',
+        body: 'Try finishing this sentence in your own notes: “I find it hard to ___. It would help if ___.” One example is enough.',
+      },
+      {
+        title: 'Find someone to ask',
+        body: 'Look for contact details on the organisation’s own website. Ask: “Is this the right place to ask about support? If not, who could I contact?”',
+      },
+      {
+        title: 'Ask what might fit',
+        body: '“What options could I try? Who can use them? Could we meet online, use messages or speak in my preferred language?”',
+      },
+      {
+        title: 'Check costs and timing',
+        body: '“What would I need to pay, including up front? How long might it take? Is there anything I can try while I wait?”',
+      },
+      {
+        title: 'Decide what to share',
+        body: 'Leave private records out of your first message. Ask: “What details do you need, why, who would see them and how could I share them securely?”',
+      },
+      {
+        title: 'Keep one question for later',
+        body: 'Save the question that matters most in your notes. If you choose to send it, check the contact details first and pick a day to follow up.',
+      },
+    ],
+    places: [],
+    sources: [],
+  },
 ]
 
 export const KIT_IDS = STARTER_KITS.map((k) => k.id)
@@ -239,7 +326,7 @@ export function starterKit(id: string | null | undefined): StarterKit | undefine
 /** Who the kits are offered to first: people here for a child or another family member, or who support people at school or work. */
 export const KIT_AUDIENCES = new Set(['child', 'family', 'work'])
 
-/** "12 October 2026" for a YYYY-MM-DD date, in Toronto's calendar. */
+/** "12 October 2026" for a YYYY-MM-DD calendar date, without a time zone conversion. */
 export function kitDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']

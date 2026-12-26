@@ -27,7 +27,7 @@ export default function AiChangeNotice() {
     setShow(!seen && !!supabaseUser && supabaseUser.created_at < AI_CHANGED)
   }, [supabaseUser])
 
-  if (!show || noAi || ['/privacy', '/login', '/signup', '/auth/age'].includes(pathname)) return null
+  if (!show || noAi || ['/help', '/privacy', '/login', '/signup', '/auth/age'].includes(pathname)) return null
   const link = 'font-medium text-indigo-800 underline underline-offset-2'
   return (
     <aside aria-labelledby="ai-change-heading" className="border-b border-indigo-200 bg-indigo-50 px-4 py-3">
@@ -41,8 +41,8 @@ export default function AiChangeNotice() {
           ) : (
             <>
               <span id="ai-change-heading" className="font-semibold">Our AI now comes from Google, not OpenAI.</span>{' '}
-              Google’s Gemini writes your plans, suggestions and chat answers. It gets what OpenAI got before, and Google
-              doesn’t train its AI on it. You can{' '}
+              When you use our cloud AI for planning, suggestions or chat, we send relevant text to Gemini through
+              Google Cloud Vertex AI’s US endpoint. You can{' '}
               <Link href="/profile/settings#no-ai" className={link}>turn AI off</Link> at any time.
             </>
           )}{' '}

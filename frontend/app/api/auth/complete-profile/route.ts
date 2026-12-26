@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { computeAge, MIN_SIGNUP_AGE } from '@/lib/age'
+import { birthDateState, computeAge, MIN_SIGNUP_AGE } from '@/lib/age'
 import { TERMS_VERSION } from '@/lib/legal'
 
 export const dynamic = 'force-dynamic'
 
 /**
- * POST /api/auth/complete-profile  { dateOfBirth: 'YYYY-MM-DD' }
+ * POST /api/auth/complete-profile  { dateOfBirth: 'YYYY-MM-DD', owner }
  *
  * Adds a date of birth to a signed-in account that has none: new Google
  * accounts (Google does not share it) and accounts made before the 18+ rule.
@@ -18,8 +18,8 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: NextRequest) {
   const supabase = createServerSupabase()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
 
   let body: any
   try {
@@ -29,8 +29,19 @@ export async function POST(req: NextRequest) {
   }
   const dateOfBirth = typeof body?.dateOfBirth === 'string' ? body.dateOfBirth : ''
 
-  if (user.app_metadata?.date_of_birth) {
-    return NextResponse.json({ error: 'Your date of birth is already saved.' }, { status: 409 })
+  if (!user.id || body?.owner !== user.id) {
+    return NextResponse.json({ error: 'Account changed. Reload before continuing.' }, { status: 409 })
+  }
+  const state = birthDateState(user)
+  if (state === 'managed' || user.is_anonymous || user.app_metadata?.provider === 'anonymous') {
+    return NextResponse.json({ error: 'Use an independent adult account.' }, { status: 403 })
+  }
+  if (state !== 'missing') {
+    // An interrupted first attempt may have saved an adult date. Never treat an
+    // account change or a date needing review as a successful completion.
+    return NextResponse.json({ error: 'Your date of birth is already saved.',
+      ...(state === 'adult' && body?.owner === user.id && { code: 'already_saved', owner: user.id }),
+    }, { status: 409, headers: { 'Cache-Control': 'private, no-store' } })
   }
   const age = computeAge(dateOfBirth)
   if (age === null) return NextResponse.json({ error: 'Please enter your date of birth.' }, { status: 400 })
@@ -45,12 +56,12 @@ export async function POST(req: NextRequest) {
   }
 
   const admin = createAdminClient()
-  const { error } = await admin.auth.admin.updateUserById(user.id, {
+  const { data, error } = await admin.auth.admin.updateUserById(user.id, {
     app_metadata: { date_of_birth: dateOfBirth },
     user_metadata: { date_of_birth: dateOfBirth },
   })
-  if (error) {
-    console.error('[complete-profile] updateUserById error:', error.message, error.status)
+  if (error || data?.user?.id !== user.id || data.user.app_metadata?.date_of_birth !== dateOfBirth) {
+    console.error('[complete-profile] Could not confirm account update', error?.status)
     return NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 })
   }
 
@@ -61,5 +72,5 @@ export async function POST(req: NextRequest) {
   }
   // The terms, agreed to by continuing (STEP 79; nothing before the table exists).
   await admin.from('terms_acceptances').upsert({ user_id: user.id, version: TERMS_VERSION, via: 'signup' }, { onConflict: 'user_id,version', ignoreDuplicates: true })
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, owner: user.id }, { headers: { 'Cache-Control': 'no-store' } })
 }

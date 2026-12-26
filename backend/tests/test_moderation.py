@@ -471,7 +471,7 @@ class JournalTests(unittest.TestCase):
 
 
 class CheckerPolicyTests(unittest.TestCase):
-    """The checker on a person's own device reads exactly the server's instructions (frontend lib/checkerPolicy.ts)."""
+    """Both offline checks must use the server's rules, even when the chat service is unavailable."""
 
     def test_the_browsers_copy_is_the_servers(self):
         from scripts.write_checker_policy import OUT, policy
@@ -479,3 +479,10 @@ class CheckerPolicyTests(unittest.TestCase):
         blob = text.split("export const CHECKER_POLICY = ", 1)[1].split(" as const\n// policy:end", 1)[0]
         self.assertEqual(json.loads(blob), policy(),
                          "the checker's instructions changed: run python -m scripts.write_checker_policy from backend/")
+
+    def test_resourcehub_has_the_same_crisis_rules(self):
+        from scripts.write_checker_policy import HUB_OUT, policy
+        with open(HUB_OUT, encoding="utf-8") as source:
+            patterns = source.read().split("export const CRISIS_PATTERNS = ", 1)[1]
+        self.assertEqual(json.loads(patterns), policy()["rules"]["crisis"],
+                         "the crisis rules changed: run python -m scripts.write_checker_policy from backend/")

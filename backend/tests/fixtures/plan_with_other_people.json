@@ -108,8 +108,7 @@
           "patterns": [],
           "models": [],
           "confidence": 0.2,
-          "explanation": "Found 2 similar users with 0 success patterns",
-          "similar_users_count": 2
+          "explanation": "Try another approach to your next step. This plan does not show what worked for other people."
         }
       },
       {

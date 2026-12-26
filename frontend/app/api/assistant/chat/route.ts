@@ -3,6 +3,9 @@ import { createServerSupabase } from '@/lib/supabase/server'
 import { noAiFor } from '@/lib/noAiServer'
 import { aboutMeForAssistant } from '@/lib/aboutMe'
 import { assistantResult } from '@/lib/assistantResult'
+import { childsAccount } from '@/lib/childAccount'
+import { continuedSearch, directoryAnswer } from '@/lib/directoryAnswer'
+import { scoutPicks, type Focus } from '@/lib/scoutPicks'
 
 // Proxies at request time (never prerendered).
 export const dynamic = 'force-dynamic'
@@ -24,14 +27,14 @@ interface ChatMessage {
 const BACKEND = (process.env.NEXT_PUBLIC_API_URL || process.env.BACKEND_URL || '').replace(/\/$/, '')
 
 export async function POST(request: NextRequest) {
-  let body: { messages?: ChatMessage[]; context?: string; llm_config?: unknown; agent?: unknown }
+  let body: { messages?: ChatMessage[]; context?: string; llm_config?: unknown; agent?: unknown; focus?: Focus; owner?: string; directoryFilters?: unknown }
   try {
     body = await request.json()
   } catch {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
-  const messages: ChatMessage[] = (Array.isArray(body.messages) ? body.messages : [])
+  const messages: ChatMessage[] = (Array.isArray(body?.messages) ? body.messages : [])
     .filter(
       (m): m is ChatMessage =>
         !!m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim().length > 0
@@ -39,7 +42,7 @@ export async function POST(request: NextRequest) {
     .slice(-12)
     .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }))
 
-  if (messages.length === 0) {
+  if (!messages.length || messages[messages.length - 1]?.role !== 'user') {
     return NextResponse.json({ error: 'Say something first.' }, { status: 400 })
   }
 
@@ -49,9 +52,16 @@ export async function POST(request: NextRequest) {
     // Forwarded so the backend can attribute usage to a verified account. Read
     // from the auth cookie here rather than trusting anything the browser sent.
     const supabase = createServerSupabase()
+    const { data: { user } } = await supabase.auth.getUser()
     const {
       data: { session },
     } = await supabase.auth.getSession()
+    if ((user || session || body.focus || body.owner !== undefined) && (!user || !session?.access_token || session.user?.id !== user.id ||
+      (body.owner !== undefined && (user.is_anonymous || body.owner !== user.id)) ||
+        (body.focus && (body.focus.owner !== user.id || user.is_anonymous)))) {
+      return NextResponse.json({ error: 'Please sign in again.' }, { status: 401 })
+    }
+    if (user && childsAccount(user)) return NextResponse.json({ noAi: true, childAccount: true })
 
     // About me, only when its owner turned on "Share with the assistant"
     // (app/about-me). Read here from their own row, never from the browser.
@@ -63,12 +73,16 @@ export async function POST(request: NextRequest) {
     // "Words we use" (Settings; Riipen Labs, Group 15): identity-first or
     // person-first, read from their own row like About me.
     let languageStyle: string | null = null
-    const { data: { user } } = await supabase.auth.getUser()
     // No-AI mode (lib/noAi.ts): what they typed goes no further. The backend refuses too (core/no_ai.py).
     if (user && await noAiFor(supabase, user.id)) {
       return NextResponse.json({ reply: 'No-AI mode is on, so the assistant is off. You can turn it back on in Settings.', noAi: true })
     }
-    if (user && !agent) {
+    const latest = messages[messages.length - 1]
+    const followUp = body.directoryFilters === undefined ? undefined : continuedSearch(body.directoryFilters, latest.content)
+    if (body.directoryFilters !== undefined && (!user || user.is_anonymous || !followUp)) {
+      return NextResponse.json({ error: 'Please include a city and country.' }, { status: 400 })
+    }
+    if (user && !agent && !followUp) {
       const { data: row } = await supabase.from('profiles').select('aboutMe:preferences->aboutMe, languageStyle:preferences->>languageStyle').eq('id', user.id).maybeSingle()
       aboutMe = aboutMeForAssistant((row as { aboutMe?: any } | null)?.aboutMe)
       const style = (row as { languageStyle?: string | null } | null)?.languageStyle
@@ -78,6 +92,8 @@ export async function POST(request: NextRequest) {
 
     const res = await fetch(`${BACKEND}/api/assistant/chat`, {
       method: 'POST',
+      redirect: 'error',
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
         ...(session?.access_token
@@ -85,19 +101,22 @@ export async function POST(request: NextRequest) {
           : {}),
       },
       body: JSON.stringify({
-        messages,
+        messages: followUp ? [latest] : messages,
         deadline_ms: Date.now() + 130_000, // leave time for the response and availability alert
-        context: [aboutMe, pathContext].filter(Boolean).join('\n\n'),
+        ...(followUp ? { directory_only: true } : { context: [aboutMe, pathContext].filter(Boolean).join('\n\n') }),
         llm_config: body.llm_config ?? null,
         language_style: languageStyle,
-        ...(agent ? { agent } : {}),
+        ...(agent && !followUp ? { agent } : {}),
       }),
       // The backend sleeps when idle, and waking it took over 60 s on 17 Nov 2026, before the model and the two
       // safety checks run. 75 s gave up on cold first messages that the backend then finished (and billed).
       signal: AbortSignal.timeout(140_000),
     })
 
-    return assistantResult('Hurtle', res)
+    return assistantResult('Hurtle', res, user && !user.is_anonymous ? async () => {
+      const picks = body.focus ? await scoutPicks(supabase, user.id, body.focus) : undefined
+      return directoryAnswer(supabase, followUp ?? latest.content, picks)
+    } : undefined)
   } catch {
     return assistantResult('Hurtle', 'connection')
   }

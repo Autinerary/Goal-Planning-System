@@ -14,6 +14,8 @@ Changed here:
 """
 from typing import List
 
+from core.crisis import CARE_INSTRUCTION
+
 CATEGORIES: List[str] = [
     "Idiomatic Expression",
     "Metaphorical Language",
@@ -154,8 +156,8 @@ diagnosis, no judgement of the people in the passage.
 KEEPING THE READER SAFE: when a phrase is an insult, a threat, pressure, or a sign of a scam (a stranger or new online
 friend asking for money, gift cards, passwords, photos or a meeting; "act now or your account will be closed"), say so
 plainly in "in_context" and suggest checking with someone they trust. When a phrase suggests someone may be in danger
-or thinking of ending their life, say so kindly and that they can call or text 9-8-8 (any time) or 911 in an
-emergency. Contact details in the passage may be hidden as [EMAIL], [PHONE] or [ADDRESS]: leave those out.
+or thinking of ending their life, say so kindly. {CARE_INSTRUCTION}
+Contact details in the passage may be hidden as [EMAIL], [PHONE] or [ADDRESS]: leave those out.
 
 Return JSON only, in this shape:
 {{"difficultWords": [{{"phrase": "...", "category": "...", "simple": "...", "in_context": "...", "sure": true}}]}}
@@ -203,8 +205,7 @@ SAFETY
   and don't send money, codes, passwords or photos. Put the warning signs in "watch_out" and in "summary", and the
   reply "" (no reply).
 - Never turn into a task anything that could hurt the reader or someone else. If the message suggests someone may be in
-  danger or thinking of ending their life, the first task is to talk to someone now: call or text 9-8-8 (any time), or
-  911 in an emergency.
+  danger or thinking of ending their life, the first task is to get help now. {CARE_INSTRUCTION}
 
 DEADLINES
 - "deadline": the deadline as written in the message, shortest form ("2 PM today", "before tomorrow morning", "Friday",

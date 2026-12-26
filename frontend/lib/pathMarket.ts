@@ -241,7 +241,7 @@ const NORM_IDS: Record<string, string> = {
   'physical impairment': 'physical_mobility', 'mobility challenges': 'physical_mobility', 'wheelchair user': 'physical_wheelchair',
   'intellectual disabilities': 'intellectual', 'chronic illness': 'chronic_health', 'chronic pain': 'chronic_health',
   'chronic health conditions': 'chronic_health', 'racialized person (visible minority)': 'race_visible_minority',
-  'visible minority': 'race_visible_minority', 'race/visible minority': 'race_visible_minority',
+  'visible minority': 'race_visible_minority', 'race/visible minority': 'race_visible_minority', 'racial background': 'race_visible_minority',
   'english as an additional language': 'language', 'language barrier': 'language', 'primary language': 'language',
   'first generation': 'ethnicity', 'religious minority': 'ethnicity', ethnicity: 'ethnicity', gender: 'gender',
   'gender identity': 'gender', 'lgbtq+': 'lgbtq', 'limited income': 'socioeconomic', 'food insecurity': 'socioeconomic',
@@ -271,7 +271,7 @@ export const AWAITING: { name: string; note: string; categories: string[]; areas
   { name: 'Siblings', note: 'Awaiting contributor models and resources.', categories: [], areas: ['relationships'] },
   { name: 'Young Leaders', note: 'Awaiting contributor models and resources.', categories: [], areas: ['career'] },
   { name: 'Neurodiv', note: 'Awaiting contributor models and resources.', categories: [], areas: ['barrier'] },
-  { name: 'Visible Minorities', note: 'Awaiting contributor models and resources.', categories: [], areas: ['barrier'] },
+  { name: 'Racial background', note: 'Awaiting contributor models and resources.', categories: [], areas: ['barrier'] },
 ]
 
 /** The awaited pathways the category filters and search allow. */

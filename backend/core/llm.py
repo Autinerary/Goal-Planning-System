@@ -575,7 +575,7 @@ async def complete_text(
 
 
 async def complete_chat(
-    messages: list,
+    messages: list[Dict[str, str]],
     temperature: float = 0.7,
     max_tokens: int = 700,
     agent: Optional[str] = None,

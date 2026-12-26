@@ -6,6 +6,7 @@
  * Build an agent to check before it's saved. On their own model when "Use my own model" is on (lib/ownModelRoute.ts).
  */
 import { useEffect, useRef, useState } from 'react'
+import CrisisLines from '../components/CrisisLines'
 import { createClient } from '@/lib/supabase/client'
 import { MAX_ASK, SetupResult } from '@/lib/agentSetup'
 import { saidByServer, withOwnModel, wordsFor } from '@/lib/ownModelRoute'
@@ -88,8 +89,7 @@ export default function AgentSetup({ onResult }: { onResult: (asked: string, res
       {message && <p role="alert" className="text-sm text-slate-800">{message}</p>}
       {crisis && (
         <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 space-y-2">
-          <p>{crisis.message}</p>
-          <ul className="list-disc pl-5">{crisis.lines.map((l) => <li key={l.name}><span className="font-medium">{l.name}</span>: {l.how}</li>)}</ul>
+          <CrisisLines headingLevel={3} reachOut />
           <p>{crisis.after}</p>
         </div>
       )}

@@ -8,12 +8,13 @@ import unittest
 from unittest import mock
 
 from core.agents.tool_recommendation_agent import (STEP_PICKS, STEPS_PER_ASK, ToolRecommendationAgent, bm25_order,
-                                                    read_step_picks)
+                                                    cost_order, read_step_picks)
 
 
 def _svc(rid, name, description, category="Support Group", cost=None):
     return {"id": f"sh_{rid}", "resourceId": rid, "name": name, "description": description, "category": category,
-            "type": "service", "rating": None, "reviews": 0, "costType": cost, "province": "ON"}
+            "type": "service", "rating": None, "reviews": 0, "costType": cost, "province": "ON",
+            "sourceType": "operator", "costSource": "listed"}
 
 
 POOL = [
@@ -44,6 +45,41 @@ class ShortlistTests(unittest.TestCase):
         self.assertEqual(bm25_order([], "anything"), [])
 
 
+class ListingCostTests(unittest.TestCase):
+    def test_trusted_free_then_cheapest_then_paid_then_unknown_with_stable_ties(self) -> None:
+        listed = {"sourceType": "operator", "costSource": "listed"}
+        tools = [
+            {"name": "unknown", "price": None, "costType": None},
+            dict(listed, name="paid no price", costType="paid"),
+            dict(listed, name="120", price=120, costType="paid"),
+            dict(listed, name="free", costType="free"),
+            {"name": "40", "price": "40.00", "source_type": "operator", "cost_source": "listed", "cost_type": "paid"},
+            dict(listed, name="zero", price=0),
+            {"name": "vendor", "type": "product", "sourceType": "vendor", "price": 40},
+        ]
+        self.assertEqual([t["name"] for t in cost_order(tools)],
+                         ["free", "zero", "40", "vendor", "120", "paid no price", "unknown"])
+
+    def test_untrusted_costs_never_beat_even_a_listed_paid_service_without_an_amount(self) -> None:
+        direct = {"sourceType": "operator", "costSource": "listed"}
+        paid = dict(direct, costType="paid")
+        invalid = [
+            {"costType": "free", "price": 0}, {"price": "2"}, {"tags": ["free_first_visit"]},
+            dict(direct, costSource="usual", price=0), dict(direct, costSource="estimated", price=1),
+            dict(direct, sourceType="openstreetmap", price=0), dict(direct, sourceRef="operator:sample", price=0),
+            dict(direct, source_ref="", costType="free"), dict(direct, importBatch="bulk", price=0),
+            dict(direct, import_batch="new", price=3), dict(direct, cost_source="usual", price=0),
+            dict(direct, source_type="community", price=0), dict(direct, costType="free", cost_type="paid"),
+            dict(direct, costType="free", price=12), dict(direct, costType="paid", price="0.00"),
+            dict(direct, costType="free", tags=["paid"]), dict(direct, price=10, tags=["free"]),
+            {"kind": "product", "sourceType": "vendor", "costType": "free"},
+            {"type": "product", "sourceType": "vendor", "price": 0, "source_ref": "operator:sample"},
+        ]
+        for price in (False, True, "", " ", "1e3", -1, "0.001", "0x0", "123456789", float('nan'), float('inf'), [], {}):
+            invalid.append(dict(direct, price=price))
+        self.assertEqual(cost_order([*invalid, paid]), [paid, *invalid])
+
+
 class ReadingTheAnswerTests(unittest.TestCase):
     def test_numbers_become_services_and_anything_else_is_ignored(self):
         steps = [({"id": "a"}, POOL[:3]), ({"id": "b"}, POOL[3:])]
@@ -57,6 +93,7 @@ class ReadingTheAnswerTests(unittest.TestCase):
 class StepMatchingTests(unittest.TestCase):
     def test_the_models_picks_come_first(self):
         agent = _agent()
+        assert agent._resource_pool is not None
         agent._resource_pool.extend([_svc('pool2', 'Swimming lessons', 'Second pool'),
                                      _svc('pool3', 'Adapted swimming', 'Third pool')])
 
@@ -72,6 +109,7 @@ class StepMatchingTests(unittest.TestCase):
 
     def test_no_step_match_is_not_a_popularity_contest(self):
         agent = _agent()
+        assert agent._resource_pool is not None
         step = {'id': 'bus', 'name': 'Compare bus fares for the commute', 'description': 'Student with ADHD'}
         agent._resource_pool.append(dict(_svc('app', 'Reminder app', 'For students with ADHD'), rating=5, reviews=100))
         with mock.patch('core.llm.is_enabled', return_value=False):
@@ -99,8 +137,9 @@ class StepMatchingTests(unittest.TestCase):
         agent._fetch_resource_pool = pool
         steps = [dict(SWIM, id=f"m{i}") for i in range(9)]
         with mock.patch("core.llm.is_enabled", return_value=True), mock.patch("core.llm.complete_json", side_effect=answer), \
+             mock.patch("core.llm.complete_text", return_value="{}"), \
              mock.patch("core.learning.get_tool_outcome_scores", new=mock.AsyncMock(return_value={})):
-            asyncio.run(agent.recommend_tools(user_profile={}, milestones=steps, barriers=["Autism"]))
+            asyncio.run(agent.recommend_tools(user_profile={"province": "ON"}, milestones=steps, barriers=["Autism"]))
         self.assertEqual(len(calls), -(-9 // STEPS_PER_ASK))          # 9 steps, 4 a call: 3 calls, not 9
         self.assertIn("<user_text>Autism</user_text>", calls[0])      # the person's words are fenced
 

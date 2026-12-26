@@ -137,7 +137,7 @@ const GUIDES: [RegExp, PageGuide][] = [
   }],
   [/^\/stats\/?$/, {
     name: 'Life Stats',
-    purpose: 'How your plan is going, in numbers: commitment, streaks and steps done.',
+    purpose: 'Look back at your recorded activity and completed steps.',
     steps: ['Look back over your week. Numbers fill in as you tick steps off.'],
   }],
   [/^\/character\/?$/, {
@@ -173,8 +173,8 @@ const GUIDES: [RegExp, PageGuide][] = [
   }],
   [/^\/kits(\/|$)/, {
     name: 'Starter kits',
-    purpose: 'Step-by-step Ontario guides for students and parents, with places that can help.',
-    steps: ['Open a kit and tick each step as you go. Your ticks stay on this device.', 'Each kit says where its facts come from, and when they were checked.'],
+    purpose: 'Questions to ask about support anywhere, plus optional guides for specific places.',
+    steps: ['Open a kit and tick each step as you go. Your ticks stay in this browser.', 'For local rules, check the place, sources and dates on the guide.'],
   }],
   [/^\/start\/?$/, {
     name: 'Starter resources',

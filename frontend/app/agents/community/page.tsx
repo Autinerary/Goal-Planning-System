@@ -64,7 +64,7 @@ function Card({ agent, signedIn, linkKey, onChanged }: {
   return (
     <li id={`agent-${agent.id}`} className="rounded-xl border border-slate-200 p-4 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="text-lg font-semibold text-slate-900">{agent.name}</h3>
+        <h3 translate="no" className="text-lg font-semibold text-slate-900">{agent.name}</h3>
         {signedIn && !agent.mine && (
           <ReportButton what="agent" onReport={async (reason) => { await reportSharedAgent(API_URL, (await freshToken()) || '', agent.id, reason, linkKey) }} />
         )}
@@ -72,19 +72,19 @@ function Card({ agent, signedIn, linkKey, onChanged }: {
       {agent.match.shared.length > 0 && (
         <p className="text-sm font-medium text-emerald-800">Matches you: {agent.match.shared.map(tagLabel).join(', ')}</p>
       )}
-      {agent.purpose && <p className="text-sm text-slate-700">{agent.purpose}</p>}
+      {agent.purpose && <p translate="no" className="text-sm text-slate-700">{agent.purpose}</p>}
       <p className="text-xs text-slate-500">
         {agent.lens.length > 0 && `Looks through: ${lensWords(agent.lens)}. `}It looks at {seesWords(agent.sees, 'yours')}.
         {agent.mine && ' Shared by you.'}
       </p>
       <details className="text-sm text-slate-700">
         <summary className="cursor-pointer text-slate-600">How it works, in its owner’s words</summary>
-        <p className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-3">{agent.instructions || 'No instructions: it works from its name and what it’s for.'}</p>
+        <p className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-3">{agent.instructions ? <span translate="no">{agent.instructions}</span> : 'No instructions: it works from its name and what it’s for.'}</p>
       </details>
       {(agent.builtOn || agent.builtOnCount > 0) && (
         <p className="text-xs text-slate-600">
           {agent.builtOn && (agent.builtOn.name
-            ? <>Built on <a href={`#agent-${agent.builtOn.id}`} className="underline">{agent.builtOn.name}</a>. </>
+            ? <>Built on <a translate="no" href={`#agent-${agent.builtOn.id}`} className="underline">{agent.builtOn.name}</a>. </>
             : <>Built on an agent that isn&apos;t shared with you. </>)}
           {agent.builtOnCount > 0 && <>{agent.builtOnCount} agent{agent.builtOnCount === 1 ? '' : 's'} here {agent.builtOnCount === 1 ? 'was' : 'were'} built on this one.</>}
         </p>

@@ -73,7 +73,8 @@ export default function SettingsPreferences() {
         <label className="flex items-center gap-2 font-semibold text-slate-800 mb-2">
           <Languages className="w-4 h-4 text-cyan-600" /> Language
         </label>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <p className="mb-3 text-sm text-slate-700">Some pages are still in English. Choose your language separately in ResourceHub.</p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" translate="no">
           {visible.map((l) => (
             <button
               key={l.code}
@@ -90,8 +91,7 @@ export default function SettingsPreferences() {
               }`}
             >
               <div className="flex items-center gap-2">
-                <span className="text-lg">{l.flag}</span>
-                <span className={`text-sm font-medium ${lang === l.code ? 'text-cyan-700' : 'text-slate-700'}`}>
+                <span lang={l.code} className={`break-words text-sm font-medium ${lang === l.code ? 'text-cyan-700' : 'text-slate-700'}`}>
                   {l.label}
                 </span>
               </div>

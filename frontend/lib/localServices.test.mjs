@@ -78,7 +78,12 @@ const ages = [
 ]
 assert.deepEqual(ids(localServices(ages, step, opts(markham, { forWhom: 'adult' }))).sort(), ['adults', 'both'], 'an adult: never one only for teens')
 assert.deepEqual(ids(localServices(ages, { name: 'Join a peer support group for my autistic child' }, opts(markham, { forWhom: 'child' }))).sort(), ['both', 'teens'], 'their child: never one only for adults')
-assert.equal(ids(localServices(ages, step, opts(markham, { forWhom: null }))).length, 3, 'not known: all')
+const unknown = opts(markham, { forWhom: null })
+assert.deepEqual(ids(localServices(ages, { name: 'Join an autistic peer support group' }, unknown)).sort(),
+  ['adults', 'both', 'teens'], 'neither the profile nor the request specifies an age')
+assert.deepEqual(ids(localServices(ages, step, unknown)).sort(), ['adults', 'both'], 'the request itself says adults')
+assert.deepEqual(ids(localServices(ages, { name: 'Join a peer support group for my autistic child' }, unknown)).sort(),
+  ['both', 'teens'], 'the request itself says child')
 assert.equal(youthOnly({ name: 'Sibshops', description: 'For brothers and sisters aged 8 to 13' }), true)
 assert.equal(youthOnly({ name: 'Family program', description: 'For children and adults' }), false)
 assert.equal(adultOnly({ name: 'Adult Social Club', description: 'For autistic adults' }), true)

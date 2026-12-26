@@ -5,6 +5,7 @@ import { useRouter, useParams, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { BookOpen, Check, Lightbulb, Music, Pause, Play, PauseCircle, Upload } from 'lucide-react'
 import TaskCompanions, { useTaskPresentation } from '../../components/TaskCompanions'
+import GardenReceipt, { useGardenReceipt } from '../../components/GardenReceipt'
 import MotivationWheel from '../../components/MotivationWheel'
 import MomentCapture from '../../components/MomentCapture'
 import NoteToFutureSelf from '../../components/NoteToFutureSelf'
@@ -17,7 +18,7 @@ import { playTaskCompleteSound } from '../../../lib/taskSound'
 import { usePreferences } from '../../context/usePreferences'
 import { planBreak, planTiming } from '@/lib/calendarModel'
 import { readCalendarTask, setCalendarCompletion } from '@/lib/calendarHistory'
-import { doneThisWeek, taskChange } from '@/lib/planTaskDone'
+import { doneThisWeek, taskChange, weekKey } from '@/lib/planTaskDone'
 import { guidanceFor } from '@/lib/guidanceData'
 import { selectTodaysAnimal } from '@/lib/spiritAnimal'
 import { socialAvailable } from '@/lib/moments'
@@ -62,7 +63,6 @@ function TaskViewContent({ owner, taskId }: { owner: string; taskId: string }) {
   const completedTasks = doneThisWeek(weekly?.planTaskDone)
   const [isPlaying, setIsPlaying] = useState(false)
   const [musicFile, setMusicFile] = useState<string | null>(null)
-  const [finishedHere, setFinishedHere] = useState(false)
   const [capture, setCapture] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [social, setSocial] = useState(false)
@@ -88,7 +88,8 @@ function TaskViewContent({ owner, taskId }: { owner: string; taskId: string }) {
   // Only a successful negative lookup can identify a weekly plan task.
   const personal = own && own !== 'failed' ? own : null
   const current = own === null ? allTasks.get(taskId) : undefined
-  const taskName = personal?.name || current?.name || searchParams.get('name') || 'Task'
+  const suppliedName = personal?.name || current?.name || searchParams.get('name')
+  const taskName = suppliedName || 'Task'
   const milestone = crew?.plan.steps.find(m => m.id === current?.milestoneId)
   const minutes = current?.adjustedDuration || current?.estimatedDuration
   // The step's resources: the same list, order and edits as the Milestone view.
@@ -99,7 +100,8 @@ function TaskViewContent({ owner, taskId }: { owner: string; taskId: string }) {
   const ownTricks: string[] = taskHints(current?.helperTricks, milestone?.name || '', current?.name || current?.title)
   const milestoneTips = milestone ? guidanceFor((payload as any)?.milestoneGuidance, milestone.id, milestone.name)?.tips || [] : []
   const tricks = ownTricks.length ? ownTricks : milestoneTips.length ? milestoneTips : GENERAL_TRICKS
-  const tricksSource = ownTricks.length ? 'Ideas for this step.' : milestoneTips.length ? `Tips for “${milestone?.name}”.` : 'General ideas for getting started.'
+  const tricksSource = ownTricks.length ? 'Ideas for this step.' : milestoneTips.length
+    ? <>Tips for “<span translate="no">{milestone?.name}</span>”.</> : 'General ideas for getting started.'
 
   const dayOff = planBreak(new Date(), planTiming(prefs.planTiming).breaks)
   const todaysTasks = planTaskLists(schedule, planning, [], undefined, dayOff).today.filter(t => t.id !== taskId)
@@ -107,13 +109,15 @@ function TaskViewContent({ owner, taskId }: { owner: string; taskId: string }) {
   const [marking, setMarking] = useState(false)
   const [doneError, setDoneError] = useState('')
   const isDone = personal?.completed ?? (!!current && completedTasks.has(taskId))
+  const receipt = useGardenReceipt(weekKey(), id => id === taskId ? isDone : completedTasks.has(id) && todaysTasks.some(t => t.id === id))
+  const finishedHere = receipt.id === taskId
   const canSave = !!personal || (!!current && !!weekly && !loading)
   const toggleTask = async (id: string) => {
     if (!weekly || !todaysTasks.some(t => t.id === id)) return
     const done = !completedTasks.has(id)
     const result = await confirmTask(taskChange(id, done))
     setDoneError(result === 'failed' ? 'Task change not confirmed. Please try again.' : '')
-    if (result === 'saved' && done && !quiet) playTaskCompleteSound()
+    if (result === 'saved' && receipt.show(done ? id : undefined) && !quiet) playTaskCompleteSound()
   }
 
   const handleMusicUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -146,15 +150,14 @@ function TaskViewContent({ owner, taskId }: { owner: string; taskId: string }) {
       if (personal) {
         const changed = await setCalendarCompletion(owner, taskId, done, controller.signal)
         setOwn({ ...personal, completed: done })
-        if (!changed) { setFinishedHere(false); return }
+        if (!changed) return
       } else {
         const result = await confirmTask(taskChange(taskId, done))
         if (result === 'failed') throw new Error('Unconfirmed')
-        if (result === 'unchanged') { setFinishedHere(false); return }
+        if (result === 'unchanged') return
       }
       if (controller.signal.aborted) return
-      setFinishedHere(done)
-      if (done) {
+      if (receipt.show(done ? taskId : undefined)) {
         recordActiveDay()
         if (!quiet) playTaskCompleteSound()
       }
@@ -202,12 +205,12 @@ function TaskViewContent({ owner, taskId }: { owner: string; taskId: string }) {
             <CompanionSwitch on={companionOn} disabled={!ready} onChange={(on) => updatePreferences({ taskCompanion: on })} />
           </div>
           <p className="mb-1 mt-4 text-sm font-bold text-indigo-800">Task</p>
-          <h1 className="plan-title">{taskName}</h1>
+          <h1 className="plan-title">{suppliedName ? <span translate="no">{suppliedName}</span> : taskName}</h1>
           <p className="mt-1 text-sm text-slate-800">
             {milestone ? (
               <>
                 Part of{' '}
-                <Link href={`/milestones/${encodeURIComponent(milestone.id)}`} className="font-medium text-indigo-800 underline underline-offset-2">
+                <Link href={`/milestones/${encodeURIComponent(milestone.id)}`} translate="no" className="font-medium text-indigo-800 underline underline-offset-2">
                   {milestone.name}
                 </Link>
               </>
@@ -244,7 +247,7 @@ function TaskViewContent({ owner, taskId }: { owner: string; taskId: string }) {
               {current && weekly && weeklyFailed && <p role="status">Showing last saved progress. <button className="underline" onClick={retryWeekly}>Check again</button></p>}
               {doneError && <p role="alert" className="text-sm text-red-700">{doneError}</p>}
               {isDone && <div className="space-y-2 rounded-xl bg-emerald-50 p-3 text-emerald-950">
-                <p role="status" className="font-bold">{finishedHere ? 'You did it! Task saved.' : 'Task complete.'}</p>
+                {finishedHere ? <GardenReceipt plain={plain} quiet={quiet} detail /> : <p role="status" className="font-bold">Task complete.</p>}
                 <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm font-bold underline [&>*]:py-2">
                   {!!crew?.plan.steps.length && <Link href="/races?view=island">View my island</Link>}
                   <Link href="/calendar">Back to Calendar</Link>
@@ -294,7 +297,7 @@ function TaskViewContent({ owner, taskId }: { owner: string; taskId: string }) {
               <Lightbulb className="h-5 w-5 shrink-0 text-indigo-700" aria-hidden="true" /> Tips for this task
             </h2>
             <p className="mt-1 text-sm text-slate-600">{tricksSource}</p>
-            <ul className="mt-3 list-disc space-y-2 pl-5 marker:text-indigo-700">
+            <ul className="mt-3 list-disc space-y-2 pl-5 marker:text-indigo-700" translate={tricks === GENERAL_TRICKS ? undefined : 'no'}>
               {tricks.slice(0, 5).map((tip, i) => <li key={i}>{tip}</li>)}
             </ul>
           </section>
@@ -331,8 +334,9 @@ function TaskViewContent({ owner, taskId }: { owner: string; taskId: string }) {
                           }`}
                         >
                           <span className="grid h-5 w-5 shrink-0 place-items-center rounded border border-current" aria-hidden="true">{done && <Check size={15} />}</span>
-                          <span className="min-w-0 flex-1">{task.name}</span>
+                          <span className="min-w-0 flex-1" translate="no">{task.name}</span>
                         </button>
+                        {receipt.id === task.id && <GardenReceipt plain={plain} quiet={quiet} />}
                       </li>
                     )
                   })}

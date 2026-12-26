@@ -10,7 +10,6 @@ export const metadata: Metadata = {
   description: 'How people treat each other in Tidbits, what moderators remove, how to report something, and content notes.',
 }
 
-const APP = (process.env.NEXT_PUBLIC_GOAL_PLANNING_URL || 'http://localhost:3000').replace(/\/$/, '')
 
 /**
  * Tidbits' community guidelines (Riipen Labs, Group 15: "Visible safety
@@ -94,9 +93,8 @@ export default function CommunityGuidelinesPage() {
           <section className="mt-8 rounded-xl border border-amber-300 bg-amber-50 p-5" aria-labelledby="right-now">
             <h2 id="right-now" className="text-lg font-bold text-gray-900">Need help right now?</h2>
             <p className="mt-1 text-gray-800">
-              Tidbits is not watched around the clock. If you or someone else is in danger, call 911. In Canada you can call or
-              text 9-8-8 at any time.{' '}
-              <a href={`${APP}/help#talk-now`} className="font-medium text-blue-800 underline underline-offset-2">More people to call</a>
+              Tidbits is not watched around the clock. In immediate danger, contact local emergency services where you are.{' '}
+              <a href="/help#talk-now" className="font-medium text-blue-800 underline underline-offset-2">Find a helpline by country</a>
             </p>
           </section>
 

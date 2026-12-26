@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Accessibility, ArrowLeft, Home, LayoutGrid, MessageSquareHeart, PlusCircle, Settings, X } from 'lucide-react'
 import FeedbackLink from './FeedbackLink'
+import { useLanguage } from './Language'
 import ViewSwitch from './ViewSwitch'
 import { useAuth } from '@/lib/auth/AuthContext'
 import NotificationBell from '@/components/notifications/NotificationBell'
@@ -19,6 +20,7 @@ interface MobileNavProps {
 
 export default function MobileNav({ isOpen, onClose, backHref, backLabel, children }: MobileNavProps) {
   const { user } = useAuth()
+  const { t } = useLanguage()
   const pathname = usePathname()
   const drawer = useRef<HTMLDialogElement>(null)
 
@@ -48,29 +50,30 @@ export default function MobileNav({ isOpen, onClose, backHref, backLabel, childr
         <div className="flex h-full flex-col">
           <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-2">
             <h2 id="hub-menu-title" className="text-lg font-bold">ResourceHub</h2>
-            <button type="button" onClick={onClose} className="grid place-items-center rounded-lg hover:bg-slate-100" aria-label="Close menu">
+            <button type="button" onClick={onClose} className="grid place-items-center rounded-lg hover:bg-slate-100" aria-label={t('Close menu')}>
               <X size={22} aria-hidden="true" />
             </button>
           </header>
           <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-3 [overflow-wrap:anywhere]">
-            <Link href="/" className="hub-nav-link" onClick={onClose} aria-current={pathname === '/' ? 'page' : undefined}><Home size={20} aria-hidden="true" />Home</Link>
+            <Link href="/" className="hub-nav-link" onClick={onClose} aria-current={pathname === '/' ? 'page' : undefined}><Home size={20} aria-hidden="true" />{t('Home')}</Link>
+            <Link href="/help#talk-now" prefetch={false} data-info-exempt="true" className="hub-nav-link" onClick={onClose}><MessageSquareHeart size={20} aria-hidden="true" />{t('Help right now')}</Link>
             {children}
             {user && (
               <>
-                <Link href="/resources/new" onClick={onClose} className="hub-nav-link parent-hide"><PlusCircle size={20} aria-hidden="true" />Recommend a service</Link>
-                <Link href="/community/settings" onClick={onClose} className="hub-nav-link parent-hide"><Settings size={20} aria-hidden="true" />Tidbits settings</Link>
-                <ViewSwitch to="all" onDone={onClose} className="hub-nav-link parent-only w-full text-left"><LayoutGrid size={20} aria-hidden="true" />Show all of ResourceHub</ViewSwitch>
-                <ViewSwitch to="parent" onDone={onClose} className="hub-nav-link all-only w-full text-left"><LayoutGrid size={20} aria-hidden="true" />Parent view</ViewSwitch>
+                <Link href="/resources/new" onClick={onClose} className="hub-nav-link parent-hide"><PlusCircle size={20} aria-hidden="true" />{t('Recommend a service')}</Link>
+                <Link href="/community/settings" onClick={onClose} className="hub-nav-link parent-hide"><Settings size={20} aria-hidden="true" />{t('Tidbits settings')}</Link>
+                <ViewSwitch to="all" onDone={onClose} className="hub-nav-link parent-only w-full text-left"><LayoutGrid size={20} aria-hidden="true" />{t('Show all of ResourceHub')}</ViewSwitch>
+                <ViewSwitch to="parent" onDone={onClose} className="hub-nav-link all-only w-full text-left"><LayoutGrid size={20} aria-hidden="true" />{t('Parent view')}</ViewSwitch>
               </>
             )}
             <div className="border-t border-slate-200 pt-2">
-              <Link href="/settings/accessibility" className="hub-nav-link" onClick={onClose}><Accessibility size={20} aria-hidden="true" />Accessibility settings</Link>
-              <FeedbackLink className="hub-nav-link"><MessageSquareHeart size={20} aria-hidden="true" />Send feedback</FeedbackLink>
+              <Link href="/settings/accessibility" className="hub-nav-link" onClick={onClose}><Accessibility size={20} aria-hidden="true" />{t('Accessibility settings')}</Link>
+              <FeedbackLink className="hub-nav-link"><MessageSquareHeart size={20} aria-hidden="true" />{t('Send feedback')}</FeedbackLink>
             </div>
             {user && (
               <div className="flex items-center gap-2 border-t border-slate-200 px-3 pt-3">
                 <div className="min-w-0 flex-1 text-sm">
-                  <p className="truncate font-bold">{user.email?.split('@')[0] || 'User'}</p>
+                  <p className="truncate font-bold">{user.email?.split('@')[0] || t('User')}</p>
                   <p className="truncate text-slate-600">{user.email}</p>
                 </div>
                 <NotificationBell userId={user.id} />

@@ -9,7 +9,7 @@ import ServiceMap, { type View } from './ServiceMap'
 import { hasGoogleMapsEmbedKey } from './GoogleMapsEmbed'
 import ContactActions from './ContactActions'
 import type { Location, ContactInfo } from '@/types/database'
-import { costLabel } from '../ResourceCard'
+import { listedCost, listingTagLabel, priceLabel } from '@/lib/listingCost.js'
 import ListingImage from '../ListingImage'
 import type { ListingPhotos } from '@/lib/images/listing'
 import { SERVICE_TAGS, tagLabel } from '@/lib/filters/tags'
@@ -238,30 +238,26 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
   )
 }
 
-function ServiceFacts({ resource }: { resource: ResourceDetail }) {
-  const r = resource as any
-  const cost = costLabel(r)
-  const tags: string[] = Array.isArray(r.tags) ? r.tags : []
-  const delivery = { in_person: 'In person', online: 'Online', both: 'In person and online' }[String(r.delivery)] || null
-  if (!cost && !delivery && tags.length === 0) return null
+function ServiceFacts({ resource }: { resource: ResourceDetail & { tags?: string[] | null; delivery?: string | null } }) {
+  const cost = listedCost(resource)
+  const tags = Array.isArray(resource.tags) ? resource.tags : []
+  const delivery = { in_person: 'In person', online: 'Online', both: 'In person and online' }[String(resource.delivery)] || null
   const requires = SERVICE_TAGS.find((t) => t.id === 'requires_diagnosis')
   return (
     <section aria-labelledby="facts-heading">
       <h2 id="facts-heading" className="text-xl font-semibold text-gray-900 mb-3">At a glance</h2>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-        {cost && (
-          <div>
-            <dt className="font-medium text-gray-900">Cost</dt>
-            <dd className="text-gray-700">
-              {cost}
-              {r.cost_source === 'usual' && (
-                <span className="block text-xs text-gray-600">
-                  {r.cost_type === 'free' ? 'Usually free for this kind of place.' : 'Usually paid for this kind of place; the cost is not listed.'}
-                </span>
-              )}
-            </dd>
-          </div>
-        )}
+        <div>
+          <dt className="font-medium text-gray-900">Cost</dt>
+          <dd className="text-gray-700">
+            {cost ? priceLabel(resource, true) : 'Cost not confirmed for this service.'}
+            {(!cost || (cost.costType === 'paid' && cost.price == null)) && (
+              <span className="block text-sm text-gray-700">
+                Ask the provider what you would pay and what coverage applies before booking.
+              </span>
+            )}
+          </dd>
+        </div>
         {delivery && (
           <div>
             <dt className="font-medium text-gray-900">Offered</dt>
@@ -273,7 +269,7 @@ function ServiceFacts({ resource }: { resource: ResourceDetail }) {
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tags">
           {tags.map((t) => (
             <li key={t} className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-800">
-              {tagLabel(t)}
+              {listingTagLabel(t, tagLabel)}
             </li>
           ))}
         </ul>

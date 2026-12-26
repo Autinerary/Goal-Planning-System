@@ -16,10 +16,10 @@ Prices are NOT hardcoded. Provider pricing is a real-world fact that changes
 without notice, and a stale table would produce confident, wrong dollar
 figures. Set MODEL_PRICING to opt in:
 
-    MODEL_PRICING='{"gpt-4o":{"in":2.50,"out":10.00}}'   # USD per 1M tokens
+    MODEL_PRICING='{"gemini-flash-lite":{"in":0.33,"out":2.75}}'  # USD per 1M, see docs/gemini.md
 
-With no pricing configured, token limits still apply and no dollar amount is
-ever reported — the app says "not tracked" rather than inventing a number.
+Only show a dollar total if every recorded call has a price. The spend guard
+still counts known costs, and token limits apply whether priced or not.
 
 State lives in Supabase (public.llm_usage) so it survives a restart and is
 shared across workers. In-memory counters are kept in front of it as a
@@ -41,6 +41,7 @@ the ledger, so async code runs it in a worker thread (core/llm.py, _guard).
 from __future__ import annotations
 
 import json
+import math
 import os
 import threading
 import time
@@ -50,6 +51,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Deque, Dict, List, Optional, Tuple
 
+from core import model_registry as registry
 from database.supabase_client import get_supabase
 
 TABLE = "llm_usage"
@@ -77,7 +79,7 @@ def _float_env(name: str) -> Optional[float]:
         value = float(raw)
     except ValueError:
         return None
-    return value if value > 0 else None
+    return value if math.isfinite(value) and value > 0 else None
 
 
 REQUESTS_PER_MINUTE = _int_env("LLM_REQUESTS_PER_MINUTE", 30)
@@ -89,25 +91,61 @@ SPEND_PER_DAY_USD = _float_env("LLM_SPEND_PER_DAY_USD")
 ANONYMOUS = "anonymous"
 
 
-# Set when MODEL_PRICING is present but unusable. A silently ignored env var
-# looks identical to an unset one, which sends the operator looking for a bug
-# in the app rather than a typo in their config.
+# Warn even if only one model's price was unusable.
 PRICING_ERROR: Optional[str] = None
+
+
+def _vertex_names() -> Dict[str, Tuple[str, ...]]:
+    """The ledger uses the stable id. Operators may have priced the exact wire name instead."""
+    aliases = {}
+    for model in registry.MODELS.values():
+        if model.provider == "google":
+            wire = registry.wire_name(model)
+            names = (model.id, wire, wire.removeprefix("google/"))
+            for name in names:
+                aliases[name] = names
+    return aliases
+
+
+_VERTEX_NAMES = _vertex_names()
+
+
+def _dollars(value: object) -> Optional[float]:
+    # A database numeric can also arrive as a string. Never count a bad value as zero.
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    try:
+        amount = float(value)
+    except (ValueError, OverflowError):
+        return None
+    return amount if math.isfinite(amount) and amount >= 0 else None
+
+
+def _valid_price(name: str, entry: object) -> bool:
+    # Exactly two JSON numbers in USD per million. Don't silently ignore a different unit.
+    if not isinstance(entry, dict) or entry.keys() != {"in", "out"}:
+        return False
+    for rate in entry.values():
+        if not isinstance(rate, (int, float)) or _dollars(rate) is None:
+            return False
+        # Both US Vertex chat rates, if entered per token or per thousand, fall below a cent.
+        # Reject the wrong scale rather than guessing a multiplier or substituting a price.
+        if name in _VERTEX_NAMES and rate < 0.01:
+            return False
+    return True
 
 
 def _load_pricing() -> Dict[str, Dict[str, float]]:
     """USD per 1M tokens, keyed by model id. Empty when unconfigured."""
     global PRICING_ERROR
+    PRICING_ERROR = None
     raw = os.getenv("MODEL_PRICING", "").strip()
     if not raw:
         return {}
     try:
         parsed = json.loads(raw)
     except ValueError:
-        PRICING_ERROR = (
-            "MODEL_PRICING is set but is not valid JSON. Expected "
-            '{"model-id": {"in": 0.15, "out": 0.60}} in USD per 1M tokens.'
-        )
+        PRICING_ERROR = 'Invalid MODEL_PRICING JSON. Each model needs "in" and "out" prices in USD per 1M tokens.'
         print(f"[budget] {PRICING_ERROR}")
         return {}
 
@@ -117,18 +155,14 @@ def _load_pricing() -> Dict[str, Dict[str, float]]:
         print(f"[budget] {PRICING_ERROR}")
         return prices
     for model_id, entry in parsed.items():
-        if not isinstance(entry, dict):
-            continue
-        try:
-            prices[str(model_id)] = {
-                "in": float(entry.get("in", 0.0)),
-                "out": float(entry.get("out", 0.0)),
-            }
-        except (TypeError, ValueError):
-            continue
+        if model_id and model_id == model_id.strip() and _valid_price(model_id, entry):
+            prices[model_id] = {"in": float(entry["in"]), "out": float(entry["out"])}
 
-    if not prices:
-        PRICING_ERROR = "MODEL_PRICING parsed but contained no usable model prices."
+    if not prices or len(prices) != len(parsed):
+        PRICING_ERROR = (
+            'Invalid MODEL_PRICING entries ignored. Supply both "in" and "out" as numbers in USD per 1M tokens. '
+            'For Vertex chat check for rates below $0.01 per million.'
+        )
         print(f"[budget] {PRICING_ERROR}")
     return prices
 
@@ -149,16 +183,22 @@ class LimitExceeded(RuntimeError):
         self.message = message
 
 
+@dataclass(frozen=True)
+class _LedgerTotals:
+    tokens: int = 0
+    usd: float = 0.0  # Known costs only, even if some calls were unpriced.
+    unpriced_calls: int = 0
+
+
 @dataclass
 class _Usage:
     requests: Deque[float] = field(default_factory=deque)
-    # [timestamp, tokens, usd, written] — this process's own calls only.
+    # [timestamp, tokens, usd or None, written] — this process's own calls only.
     # `written` turns True once the call's ledger row has been written (or the
     # write gave up), so a re-read of the ledger knows which calls it counts.
     spend: Deque[List] = field(default_factory=deque)
     # Totals loaded from the ledger, covering calls this process never saw.
-    persisted_tokens: int = 0
-    persisted_usd: float = 0.0
+    persisted: _LedgerTotals = _LedgerTotals()
     loaded_at: float = 0.0
     # Only a session-verified id exists in auth.users, which the ledger's
     # foreign key requires. An unverified id is also a spoofing vector: it
@@ -172,10 +212,13 @@ class _Usage:
             self.spend.popleft()
 
     def tokens_today(self) -> int:
-        return self.persisted_tokens + sum(e[1] for e in self.spend)
+        return self.persisted.tokens + sum(e[1] for e in self.spend)
 
     def usd_today(self) -> float:
-        return self.persisted_usd + sum(e[2] for e in self.spend)
+        return self.persisted.usd + sum(e[2] for e in self.spend if e[2] is not None)
+
+    def unpriced_calls(self) -> int:
+        return self.persisted.unpriced_calls + sum(e[2] is None for e in self.spend)
 
 
 _usage: Dict[str, _Usage] = {}
@@ -198,10 +241,10 @@ def _is_uuid(value: str) -> bool:
         return False
 
 
-def _load_persisted(actor: str, verified: bool) -> Optional[Tuple[int, float]]:
+def _load_persisted(actor: str, verified: bool) -> Optional[Tuple[int, float, int]]:
     """Sum the last 24h from the ledger. None when it could not be read.
 
-    None and (0, 0.0) must stay distinct: the first means "unknown, keep what
+    None and (0, 0.0, 0) must stay distinct: the first means "unknown, keep what
     this process counted", the second means "genuinely nothing used today".
     Conflating them let a failed read erase the in-memory total, which removed
     the limit entirely.
@@ -216,7 +259,11 @@ def _load_persisted(actor: str, verified: bool) -> Optional[Tuple[int, float]]:
         q = sb.table(TABLE).select("total_tokens, cost_usd").gte("created_at", since)
         # Unverified and signed-out callers share the NULL-user rows.
         q = q.eq("user_id", actor) if verified else q.is_("user_id", "null")
-        rows = q.execute().data or []
+        rows = q.execute().data
+        if not isinstance(rows, list):
+            raise ValueError("missing usage rows")
+        tokens = sum(int(r["total_tokens"]) for r in rows)
+        costs = [_dollars(r.get("cost_usd")) for r in rows]
     except Exception as e:
         # A ledger read failure must not block generation; fall back to memory.
         _ledger_ok = False
@@ -224,9 +271,7 @@ def _load_persisted(actor: str, verified: bool) -> Optional[Tuple[int, float]]:
         return None
 
     _ledger_ok = True
-    tokens = sum(int(r.get("total_tokens") or 0) for r in rows)
-    usd = sum(float(r.get("cost_usd") or 0.0) for r in rows)
-    return (tokens, usd)
+    return tokens, sum(cost for cost in costs if cost is not None), costs.count(None)
 
 
 def _refresh(key: str, now: float) -> None:
@@ -249,7 +294,7 @@ def _refresh(key: str, now: float) -> None:
         # Keep counting in memory rather than granting a fresh allowance.
         return
     with _lock:
-        usage.persisted_tokens, usage.persisted_usd = loaded
+        usage.persisted = _LedgerTotals(*loaded)
         usage.loaded_at = now
         # Those calls are now included in the ledger figure; keeping them
         # would double-count. Calls whose row is still being written stay.
@@ -324,10 +369,11 @@ def _write_later(entry: List, *row) -> None:
 
 def cost_usd(model_id: str, prompt_tokens: int, completion_tokens: int) -> Optional[float]:
     """Cost of one call, or None when this model has no configured price."""
-    price = PRICING.get(model_id)
-    if not price:
+    names = _VERTEX_NAMES.get(model_id, (model_id,))
+    price = next((PRICING[name] for name in names if name in PRICING), None)
+    if price is None or not _valid_price(model_id, price):
         return None
-    return (prompt_tokens * price["in"] + completion_tokens * price["out"]) / 1_000_000
+    return _dollars((prompt_tokens * price["in"] + completion_tokens * price["out"]) / 1_000_000)
 
 
 def check(actor: Optional[str], model_id: str, planned_tokens: int, verified: bool = False) -> None:
@@ -402,9 +448,9 @@ def record(
     """
     key = actor or ANONYMOUS
     now = time.time()
-    total = max(0, int(prompt_tokens)) + max(0, int(completion_tokens))
+    prompt_tokens, completion_tokens = max(0, int(prompt_tokens)), max(0, int(completion_tokens))
     usd = cost_usd(model_id, prompt_tokens, completion_tokens)
-    entry = [now, total, usd or 0.0, False]
+    entry = [now, prompt_tokens + completion_tokens, usd, False]
 
     with _lock:
         usage = _usage.setdefault(key, _Usage())
@@ -417,7 +463,7 @@ def record(
 
 
 def snapshot(actor: Optional[str], verified: bool = False) -> Dict[str, object]:
-    """What this account has used. `usd` is None when prices aren't configured.
+    """What this account has used. Never present a known subtotal as a full estimate.
 
     It may read the ledger, so async code runs it in a worker thread.
     """
@@ -430,7 +476,9 @@ def snapshot(actor: Optional[str], verified: bool = False) -> Dict[str, object]:
     _refresh(key, now)
     with _lock:
         tokens = usage.tokens_today()
-        usd = usage.usd_today() if PRICING else None
+        unpriced = usage.unpriced_calls()
+        complete = pricing_configured() and not unpriced and _ledger_ok is not False
+        usd = _dollars(usage.usd_today()) if complete else None
         requests = len(usage.requests)
 
     return {
@@ -439,6 +487,7 @@ def snapshot(actor: Optional[str], verified: bool = False) -> Dict[str, object]:
         "tokens_today": tokens,
         "tokens_per_day_limit": TOKENS_PER_DAY,
         "tokens_remaining": max(0, TOKENS_PER_DAY - tokens),
+        "unpriced_calls": unpriced,
         # 6dp, matching the column: a real call can cost $0.00004, and rounding
         # that to 0.0 reports "free" for something that was not.
         "usd_today": round(usd, 6) if usd is not None else None,

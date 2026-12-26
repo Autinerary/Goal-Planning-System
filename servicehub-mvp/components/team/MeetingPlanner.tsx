@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CalendarPlus, Gift, Mail, MapPin, Phone, Video } from 'lucide-react'
+import { CalendarPlus, Mail, MapPin, Phone, Video } from 'lucide-react'
 import { MEETING_TYPES, meetingTaskName, newVideoLink, nextMeeting, type Meeting, type MeetingType } from '@/lib/team'
 import type { ContactInfo } from '@/types/database'
 import { safeHref } from '@/components/ui/safeUrl'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const CHECK_FEES = 'Confirm first-visit fees with the provider.'
 
 /** "Tuesday 21 October, 14:00". */
 export function meetingLong(m: Meeting): string {
@@ -35,7 +36,7 @@ function icsFor(m: Meeting, resource: { id: string; name: string }): string {
     `SUMMARY:${text(meetingTaskName(m, resource.name))}`,
     ...(m.type === 'in_person' && m.place ? [`LOCATION:${text(m.place)}`] : []),
     ...(m.type === 'video' && m.link ? [`LOCATION:${text(m.link)}`, `URL:${m.link}`] : []),
-    `DESCRIPTION:${text(`From your team on ResourceHub.${m.freeFirstVisit ? ' Their first visit is free.' : ''}`)}`,
+    `DESCRIPTION:${text(`From your team on ResourceHub.${m.freeFirstVisit ? ` ${CHECK_FEES}` : ''}`)}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ]
@@ -72,7 +73,7 @@ export default function MeetingPlanner({
   onSaved: (m: Meeting) => void
 }) {
   const scheduled = meeting?.type ? meeting : null
-  const freeHere = Array.isArray(resource.tags) && resource.tags.includes('free_first_visit')
+  const firstVisitTag = Array.isArray(resource.tags) && resource.tags.includes('free_first_visit')
   const address = (() => {
     const loc = (resource.location || {}) as { address?: string; city?: string }
     return [loc.address, loc.city].filter(Boolean).join(', ')
@@ -83,7 +84,7 @@ export default function MeetingPlanner({
   const [time, setTime] = useState('10:00')
   const [link, setLink] = useState('')
   const [place, setPlace] = useState(address)
-  const [free, setFree] = useState(freeHere)
+  const [free, setFree] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -94,7 +95,7 @@ export default function MeetingPlanner({
     if (scheduled?.type) setType(scheduled.type)
     if (scheduled?.link) setLink(scheduled.link)
     if (scheduled?.place) setPlace(scheduled.place)
-    if (scheduled) setFree(Boolean(scheduled.freeFirstVisit))
+    setFree(Boolean(scheduled?.freeFirstVisit))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meeting])
 
@@ -163,9 +164,7 @@ export default function MeetingPlanner({
           </span>
         </p>
         {scheduled.freeFirstVisit && (
-          <p className="mt-1 flex items-center gap-1.5 text-emerald-900">
-            <Gift className="h-4 w-4" aria-hidden="true" /> Their first visit is free.
-          </p>
+          <p className="mt-1 text-gray-700">{CHECK_FEES}</p>
         )}
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {scheduled.type === 'video' && safeHref(scheduled.link) && (
@@ -195,11 +194,7 @@ export default function MeetingPlanner({
         >
           Schedule the meeting{named}
         </button>
-        {freeHere && (
-          <p className="flex items-center gap-1.5 text-xs text-emerald-900">
-            <Gift className="h-3.5 w-3.5" aria-hidden="true" /> Their first visit is free.
-          </p>
-        )}
+        {firstVisitTag && <p className="text-xs text-gray-700">{CHECK_FEES}</p>}
       </div>
     )
   }
@@ -275,8 +270,8 @@ export default function MeetingPlanner({
       <label className="flex items-start gap-2 text-sm text-gray-900">
         <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} className="mt-0.5 h-4 w-4" />
         <span>
-          {freeHere ? 'This is the free first visit they offer' : 'This first visit is free'}
-          {freeHere && <span className="block text-xs text-gray-700">Their listing says their first visit is free.</span>}
+          Mark this first visit as no charge in my plan
+          <span className="block text-xs text-gray-700">{CHECK_FEES}</span>
         </span>
       </label>
       {error && (

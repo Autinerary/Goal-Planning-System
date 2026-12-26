@@ -7,6 +7,7 @@ import { MAX_STEP_NAME, MAX_STEP_DESCRIPTION } from '@/lib/stepEdits'
 import { crisisIn } from '@/lib/aiSafety'
 import { useGroupLines } from '../components/useGroupLines'
 import CrisisLines from '../components/CrisisLines'
+import AiNote from '../components/AiNote'
 import { LocalList } from './CrewBoard'
 
 export function Care() {
@@ -52,12 +53,14 @@ export default function Review({ draft, change, busy, save, cancel, error }: {
       </>}
       {draft.kind === 'change' && <>
         <h3 tabIndex={-1}>{draft.restore ? 'Use the original wording?' : 'Make this step smaller'}</h3>
+        {draft.suggestion === 'ai' && <AiNote source={{ onDevice: draft.safety?.by === 'device' }} safety={draft.safety ?? null} />}
+        {draft.suggestion === 'local' && <p role="status">No usable AI draft. This is a local suggestion you can change.</p>}
         <p>Now: <strong data-no-i18n="true">{draft.step.name}</strong></p>
         {draft.step.description && <p data-no-i18n="true">{draft.step.description}</p>}
         <label>Step name<input disabled={busy} value={draft.name} readOnly={draft.restore} required maxLength={MAX_STEP_NAME} onChange={e => change({ ...draft, name: e.target.value })} /></label>
         <label>How to start<textarea disabled={busy} readOnly={draft.restore} rows={3} maxLength={MAX_STEP_DESCRIPTION} value={draft.description} onChange={e => change({ ...draft, description: e.target.value })} /></label>
         <p>This changes the wording, not your progress.</p>
-        {draft.step.original && <button type="button" disabled={busy} onClick={() => change(smallerStep(draft.step, !draft.restore))}>{draft.restore ? 'Edit instead' : 'Preview original'}</button>}
+        {draft.step.original && <button type="button" disabled={busy} onClick={() => change({ ...smallerStep(draft.step, !draft.restore), pathId: draft.pathId, generatedAt: draft.generatedAt })}>{draft.restore ? 'Edit instead' : 'Preview original'}</button>}
       </>}
       {(draft.kind === 'finish' || draft.kind === 'undo') && <>
         <h3 tabIndex={-1}>{draft.kind === 'finish' ? 'Finished this step?' : 'Reopen this step?'}</h3>

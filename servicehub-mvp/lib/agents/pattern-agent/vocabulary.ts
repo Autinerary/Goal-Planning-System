@@ -16,7 +16,7 @@ const ALIASES: Array<[RegExp, string]> = [
   [/^(esl|language|english as .*)$/, 'language'],
   [/^(immigrant.*|refugee.*|newcomer.*)$/, 'newcomer'],
   [/^(low income|limited income|financial.*)$/, 'low income'],
-  [/^(visible minority)$/, 'visible minority'],
+  [/^((race |racialized person )?visible minority|racial background)$/, 'racial background'],
   [/^(lgbtq\+?|lgbtq2s\+?|2slgbtq\+?)$/, 'lgbtq'],
   [/^(chronic illness|chronic.*|autoimmune.*)$/, 'chronic illness'],
   [/^(rural.*|remote.*)$/, 'rural'],

@@ -57,7 +57,7 @@ export default function AboutPage() {
           <li>Something hard to use, or not working with your screen reader, keyboard or other tools: <Mail subject="Accessibility" />, or Feedback at the foot of any page.</li>
           <li>Proof that you used a service before you joined, to rate it: <a href={`mailto:${PROOF_EMAIL}`} className={linkClass}>{PROOF_EMAIL}</a>.</li>
           <li>A security problem: <Mail subject="Security" />. Please don’t share the details publicly until we have fixed it.</li>
-          <li>If you are in crisis or in danger now: call or text 9-8-8, or call 911. Autinerary isn’t a crisis service.</li>
+          <li>Autinerary isn’t a crisis service. In immediate danger, contact local emergency services. <a className="underline" href="/help#talk-now">Find a helpline by country</a>.</li>
         </List>
       </Section>
 

@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, ChangeEvent } from 'react'
 import { Search, X } from 'lucide-react'
-import { supportNeeds } from '@/lib/search/support'
+import { useLanguage } from '@/components/layout/Language'
+import { placeScope, supportNeeds } from '@/lib/search/support'
 
 interface SearchBarProps {
   query: string
@@ -19,10 +20,11 @@ export default function SearchBar({
   query,
   onQueryChange,
   onSubmit,
-  placeholder = 'Search...',
+  placeholder,
   showSuggestions = true,
-  label = 'Search resources',
+  label,
 }: SearchBarProps) {
+  const { t } = useLanguage()
   const [localQuery, setLocalQuery] = useState(query)
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [showSuggestionsList, setShowSuggestionsList] = useState(false)
@@ -56,7 +58,7 @@ export default function SearchBar({
 
   // Fetch suggestions
   useEffect(() => {
-    if (!showSuggestions || !typed.current || localQuery.length < 2 || supportNeeds(localQuery).length) {
+    if (!showSuggestions || !typed.current || localQuery.length < 2 || placeScope(localQuery) || supportNeeds(localQuery).length) {
       setSuggestions([])
       setShowSuggestionsList(false)
       setIsLoading(false)
@@ -155,23 +157,23 @@ export default function SearchBar({
             type="search"
             value={localQuery}
             onChange={handleChange}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t('Search...')}
             className="hub-input block pr-12 [&::-webkit-search-cancel-button]:hidden"
-            aria-label={label}
+            aria-label={label ?? t('Search resources')}
           />
           {localQuery && (
             <button
               type="button"
               onClick={handleClear}
               className="absolute inset-y-0 right-0 grid place-items-center rounded-lg text-slate-600 hover:text-slate-900"
-              aria-label="Clear search"
+              aria-label={t('Clear search')}
             >
               <X className="h-5 w-5" />
             </button>
           )}
         </div>
         <button type="submit" className="hub-action px-3 sm:px-5">
-          <Search size={18} aria-hidden="true" /><span className="max-[479px]:sr-only">Search</span>
+          <Search size={18} aria-hidden="true" /><span className="max-[479px]:sr-only">{t('Search')}</span>
         </button>
       </form>
 
@@ -179,9 +181,9 @@ export default function SearchBar({
       {showSuggestions && showSuggestionsList && (
         <div className="absolute z-40 mt-2 max-h-60 w-full overflow-auto rounded-xl border border-slate-300 bg-white p-1 shadow-lg">
           {isLoading ? (
-            <div className="px-4 py-3 text-sm text-gray-500">Loading suggestions...</div>
+            <div className="px-4 py-3 text-sm text-gray-500">{t('Loading suggestions...')}</div>
           ) : suggestions.length > 0 ? (
-            <ul aria-label="Search suggestions">
+            <ul aria-label={t('Search suggestions')}>
               {suggestions.map((suggestion, index) => (
                 <li key={index}>
                   <button
@@ -196,7 +198,7 @@ export default function SearchBar({
               ))}
             </ul>
           ) : (
-            <div className="px-4 py-3 text-sm text-gray-500">No suggestions found</div>
+            <div className="px-4 py-3 text-sm text-gray-500">{t('No suggestions found')}</div>
           )}
         </div>
       )}

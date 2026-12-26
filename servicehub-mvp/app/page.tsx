@@ -4,6 +4,8 @@ import { Fraunces } from 'next/font/google'
 import { createClient } from '@/lib/supabase/server'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
+import { UiText } from '@/components/layout/Language'
+import type { Phrase } from '@/lib/language'
 import ResourceCard from '@/components/resources/ResourceCard'
 import { HomeListSkeleton } from '@/components/ui/Skeleton'
 import PreviewGrid from '@/components/ui/PreviewGrid'
@@ -47,8 +49,8 @@ const displayFont = Fraunces({
   axes: ['opsz', 'SOFT'], fallback: ['Georgia', 'Times New Roman', 'serif'],
 })
 
-function EmptyCollection({ message }: { message: string }) {
-  return <p className="py-4">{message} <Link href="/search" className="font-bold text-indigo-800 underline">Browse all services</Link></p>
+function EmptyCollection({ message }: { message: Phrase }) {
+  return <p className="py-4"><UiText text={message} /> <Link href="/search" className="font-bold text-indigo-800 underline"><UiText text="Browse all services" /></Link></p>
 }
 
 async function RecommendedSection() {
@@ -95,12 +97,12 @@ async function RecommendedSection() {
             <div className="flex items-center gap-3 mb-2">
               <Search className="h-5 w-5 text-indigo-700" aria-hidden="true" />
               <h2 id="recommended-heading" className="text-2xl font-bold text-gray-900">
-                Places matched to you
+                <UiText text="Places matched to you" />
               </h2>
             </div>
             <p className="text-sm text-gray-600">
-              Add a topic to <Link href="/profile" className="underline">your profile</Link> to see places
-              rated by people who share it.
+              <UiText text="Add a topic to" /> <Link href="/profile" className="underline"><UiText text="your profile" /></Link>{' '}
+              <UiText text="to see places rated by people who share it." />
             </p>
           </div>
         </section>
@@ -277,11 +279,11 @@ async function RecommendedSection() {
           <div className="flex items-center gap-3 mb-2">
             <AlertTriangle className="h-5 w-5 text-red-700" aria-hidden="true" />
             <h2 id="recommended-heading" className="text-2xl font-bold text-gray-900">
-              Places to explore
+              <UiText text="Places to explore" />
             </h2>
           </div>
           <p className="text-sm text-red-600">
-            Unable to load recommendations at this time. Please try again later.
+            <UiText text="Unable to load recommendations at this time. Please try again later." />
           </p>
         </div>
       </section>
@@ -305,7 +307,7 @@ async function HighestRatingsSection() {
         <div className="flex items-center">
           <Star className="w-6 h-6 text-yellow-600 mr-2" aria-hidden="true" />
           <h2 id="highest-ratings-heading" className="text-2xl font-bold text-gray-900">
-            Highest Ratings
+            <UiText text="Highest Ratings" />
           </h2>
         </div>
         {/* Sort values the search page reads (decodeSortRules in app/search/page.tsx). "popular", "price" and
@@ -314,7 +316,7 @@ async function HighestRatingsSection() {
           href="/search?sort=rating:desc"
           className="text-sm text-blue-600 hover:text-blue-700 font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 rounded"
         >
-          See all, highest rated first
+          <UiText text="See all, highest rated first" />
         </Link>
       </div>
 
@@ -353,7 +355,7 @@ async function HighestRatingsByCategorySection() {
         <div className="flex items-center">
           <Star className="w-6 h-6 text-yellow-600 mr-2" aria-hidden="true" />
           <h2 id="highest-by-category-heading" className="text-2xl font-bold text-gray-900">
-            Highest Ratings by Category
+            <UiText text="Highest Ratings by Category" />
           </h2>
         </div>
       </div>
@@ -387,14 +389,14 @@ async function AvoidancesSection() {
         <div className="flex items-center">
           <AlertTriangle className="w-6 h-6 text-red-600 mr-2" aria-hidden="true" />
           <h2 id="avoidances-heading" className="text-2xl font-bold text-gray-900">
-            Resources to Avoid
+            <UiText text="Resources to Avoid" />
           </h2>
         </div>
       </div>
 
       <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
         <p className="text-sm text-red-800">
-          <strong>Note:</strong> These resources have consistently low ratings (1-2 stars) from multiple users. Review the reasons below before engaging.
+          <strong><UiText text="Note:" /></strong> <UiText text="These resources have consistently low ratings (1-2 stars) from multiple users. Review the reasons below before engaging." />
         </p>
       </div>
 
@@ -409,7 +411,7 @@ async function AvoidancesSection() {
             />
             {resource.avoidReasons && resource.avoidReasons.length > 0 && (
               <div className="mt-4 pt-4 border-t border-gray-200">
-                <h4 className="text-sm font-semibold text-gray-900 mb-2">Reasons to Avoid:</h4>
+                <h4 className="text-sm font-semibold text-gray-900 mb-2"><UiText text="Reasons to Avoid:" /></h4>
                 <ul className="space-y-1">
                   {resource.avoidReasons.slice(0, 3).map((reason: string, idx: number) => (
                     <li key={idx} className="text-sm text-gray-600 flex items-start">
@@ -439,17 +441,17 @@ async function CheapestSection() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="cheapest-heading" className="sr-only">
-            Lowest prices
+            <UiText text="Lowest prices" />
           </h2>
           <p className="text-sm text-slate-700">
-            Paid listings, lowest price first.
+            <UiText text="Paid listings, lowest price first." />
           </p>
         </div>
         <Link
           href="/search?sort=cost:asc"
           className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
-          See all
+          <UiText text="See all" />
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -499,14 +501,14 @@ async function LocationCollectionsSection() {
         <div className="flex items-center">
           <MapPin className="w-6 h-6 text-blue-600 mr-2" aria-hidden="true" />
           <h2 id="location-collections-heading" className="text-2xl font-bold text-gray-900">
-            {placeName ? `Near ${placeName}` : 'In Your Location'}
+            {placeName ? <UiText text="Near {place}" values={{ place: placeName }} /> : <UiText text="In Your Location" />}
           </h2>
         </div>
         <Link
           href="/search"
           className="text-sm text-blue-600 hover:text-blue-700 font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 rounded"
         >
-          See everything near you
+          <UiText text="See everything near you" />
         </Link>
       </div>
 
@@ -545,17 +547,17 @@ async function QualityListsSection() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="quality-lists-heading" className="sr-only">
-            Helpful reviews
+            <UiText text="Helpful reviews" />
           </h2>
           <p className="text-sm text-slate-700">
-            Reviews readers found helpful.
+            <UiText text="Reviews readers found helpful." />
           </p>
         </div>
         <Link
           href="/search?sort=reviews:desc"
           className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
-          See all
+          <UiText text="See all" />
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -601,17 +603,17 @@ async function RecentlyAddedSection() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="recently-added-heading" className="sr-only">
-            Recently added
+            <UiText text="Recently added" />
           </h2>
           <p className="text-sm text-slate-700">
-            New places and services.
+            <UiText text="New places and services." />
           </p>
         </div>
         <Link
           href="/search?sort=newest"
           className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
-          See all
+          <UiText text="See all" />
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -651,14 +653,14 @@ async function ClustersProfilesSection() {
           <div className="flex items-center">
             <Users className="mr-2 h-5 w-5 text-indigo-700" aria-hidden="true" />
             <h2 id="clusters-heading" className="text-2xl font-bold text-gray-900">
-              Clusters & Profiles
+              <UiText text="Clusters & Profiles" />
             </h2>
           </div>
           <Link
             href="/search"
             className="text-sm text-blue-600 hover:text-blue-700 font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 rounded"
           >
-            Explore patterns
+            <UiText text="Explore patterns" />
           </Link>
         </div>
 
@@ -719,9 +721,9 @@ export default async function Home({ searchParams }: { searchParams?: { collecti
         <>
         {view === 'all' && (
           <div className="border-b border-indigo-200 bg-indigo-50 px-4 py-2 text-center text-sm text-indigo-950" data-all-view-note>
-            You&rsquo;re seeing all of ResourceHub.{' '}
+            <UiText text="You’re seeing all of ResourceHub." />{' '}
             <ViewSwitch to="parent" className="font-semibold underline underline-offset-2">
-              Back to the parent view
+              <UiText text="Back to the parent view" />
             </ViewSwitch>
           </div>
         )}
@@ -729,7 +731,8 @@ export default async function Home({ searchParams }: { searchParams?: { collecti
 
         <div className="hub-shell pb-8 pt-2">
           <SectionCarousel {...lists} />
-          <section className="pt-3" aria-label={lists.active.title} data-collection={lists.active.id}>
+          <section className="pt-3" aria-labelledby="active-list-label" data-collection={lists.active.id}>
+            <span className="sr-only" id="active-list-label"><UiText text={lists.active.title} /></span>
             <Suspense key={lists.active.id} fallback={<HomeListSkeleton />}>
               <SelectedCollection id={lists.active.id} />
             </Suspense>

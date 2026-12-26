@@ -1,9 +1,9 @@
 """The similar-user group behind a plan, described without saying who is in it,
 and feedback on it as ground truth for Pattern Recognition (STEP 60).
 
-A plan keeps the people Pattern Recognition matched it with (agentResponses
-→ pattern_recognition → similar_users). The "Found N similar users" banner
-names only how many. With the feature on, opening the banner shows:
+A plan can keep retrieval results (agentResponses → pattern_recognition →
+similar_users). These are not authored stories or evidence of success. The
+optional feedback endpoint returns:
 
   * the group's size, counting only members whose account still exists
     (their vector is still in pattern_user_embeddings);
@@ -125,7 +125,11 @@ def current_group(sb, user_id: str) -> Optional[Dict[str, Any]]:
     # Plans saved since STEP 68 keep their members in plan_matches; older
     # ones may still hold them.
     members = plan_members(plan["payload"]) or saved_matches(sb, user_id, plan.get("path_id"))
-    ids = [m["user_id"] for m in members]
+    # Legacy plans may repeat a row or include the viewer. Neither supplies
+    # another account for the minimum shared-condition count.
+    distinct = {m["user_id"]: m for m in members if m["user_id"] != user_id}
+    members = list(distinct.values())
+    ids = list(distinct)
     if ids:
         alive = {str(r["user_id"]) for r in (sb.table("pattern_user_embeddings").select("user_id")
                                              .in_("user_id", ids).execute().data or [])}

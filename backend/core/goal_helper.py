@@ -37,6 +37,7 @@ from collections import defaultdict, deque
 from typing import Any, Deque, Dict, Iterable, List, Optional
 
 from core import llm
+from core.crisis import DIRECTORY, IMMEDIATE
 from core.guardrails import _SELF_HARM, validate_text
 
 # The goal categories setup shows (frontend/app/onboarding/page.tsx,
@@ -72,18 +73,17 @@ _CRISIS_EXTRA = re.compile(
 )
 
 CRISIS = {
-    "message": (
-        "It sounds like things may be really hard right now. You don't have to "
-        "work this out alone, and you can talk to someone now."
-    ),
+    "message": f"You don't have to work this out alone. {IMMEDIATE} {DIRECTORY}",
     # Text first where a line takes texts: many autistic people find a call the hardest way to reach out. The same
     # lines as the app's crisis card (frontend lib/crisis.ts).
     "lines": [
         {"name": "9-8-8 Suicide Crisis Helpline (Canada)", "how": "Text or call 9-8-8, any time"},
-        {"name": "Good2Talk, for college and university students in Ontario",
+        {"name": "Good2Talk, for college and university students in Ontario, Canada",
          "how": "Text GOOD2TALKON to 686868, or call 1-866-925-5454, any time"},
+        {"name": "Kids Help Phone, for young people in Canada",
+         "how": "Text CONNECT to 686868, or call 1-800-668-6868, any time"},
         {"name": "988 Suicide & Crisis Lifeline (US)", "how": "Text or call 988, any time"},
-        {"name": "Emergency services", "how": "Call 911 if you or someone else is in danger now"},
+        {"name": "Emergency services (Canada and US)", "how": "Call 911 if you or someone else is in danger now"},
     ],
     "after": "You can add a goal whenever you're ready, or leave it for now.",
 }

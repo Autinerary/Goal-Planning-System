@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { generateUserEmbeddingJob } from '@/lib/embeddings/background-jobs'
-import { readMyProfile } from '@/lib/onboarding/profile'
+import { profileUser, readMyProfile } from '@/lib/onboarding/profile'
 import { findNorm, isOtherNorm } from '@/lib/onboarding/setup'
 
 export const dynamic = 'force-dynamic'
@@ -22,14 +22,6 @@ export const dynamic = 'force-dynamic'
  * Both answer with the updated profile.
  */
 
-async function signedIn() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  return { supabase, user }
-}
-
 function refreshEmbedding(userId: string) {
   setImmediate(() => {
     generateUserEmbeddingJob(userId).catch((e) => console.error('[me/norms] embedding:', e))
@@ -37,7 +29,8 @@ function refreshEmbedding(userId: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const { supabase, user } = await signedIn()
+  const supabase = createClient()
+  const user = await profileUser(supabase, request)
   if (!user) return NextResponse.json({ error: 'Please sign in first.' }, { status: 401 })
 
   let body: any
@@ -70,7 +63,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const { supabase, user } = await signedIn()
+  const supabase = createClient()
+  const user = await profileUser(supabase, request)
   if (!user) return NextResponse.json({ error: 'Please sign in first.' }, { status: 401 })
 
   let body: any
@@ -98,7 +92,8 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const { supabase, user } = await signedIn()
+  const supabase = createClient()
+  const user = await profileUser(supabase, request)
   if (!user) return NextResponse.json({ error: 'Please sign in first.' }, { status: 401 })
 
   const type = (request.nextUrl.searchParams.get('type') || '').trim()

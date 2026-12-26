@@ -8,6 +8,8 @@ import TellUsForm from '../components/TellUsForm'
 import HelpSearch, { type HelpEntry } from './HelpSearch'
 import FeedbackButton from '../components/FeedbackButton'
 import HelpChat from '../components/HelpChat'
+import CrisisLines from '../components/CrisisLines'
+import PublicLanguage from '../components/PublicLanguage'
 
 export const metadata: Metadata = {
   title: 'What things are called · Autinerary',
@@ -82,7 +84,7 @@ const PLACES = [
   {
     name: 'ResourceHub',
     what: 'Services, places and things',
-    body: 'Services, places, products and books, rated by people with similar norms, and Tidbits, where people ask and answer questions.',
+    body: 'Search for services, places, products and books. Check reviews where available, or ask a question in Tidbits.',
     when: 'Go here to find help near you, or to ask.',
     account: 'You can look around without an account. Saving, rating and asking use the same account as the app.',
   },
@@ -102,7 +104,7 @@ const PLAN_TERMS: Term[] = [
   { id: 'analysis', term: 'Analysis', body: 'In the Calendar: your daily, weekly and monthly patterns, and your best days, from the tasks you tick, your own tasks and the milestones you finish. When in the day you get the most done, which weekdays, which weeks of the month, and the energy you chose. Only you see it.', href: '/calendar?view=analysis', linkText: 'Open Analysis' },
   { id: 'journal', term: 'Journal', body: 'A place to write how things are going and look back at your entries. Life Stats does not grade what you write.', href: '/reflection', linkText: 'Open the Journal' },
   { id: 'quick-note', term: 'Quick Note to Self', body: 'In the Journal: a thought to keep for later. Ask for it back and it shows on the next task you open, under From past you. “Stop for now” on a task leaves a note to future you the same way. Only you can read them, and they are all in your Memories.', href: '/reflection?mode=note', linkText: 'Write one' },
-  { id: 'path-model', term: 'Path model and Path Market', body: 'A path model is a ready-made starting point for a plan in one area of life, such as school or work, shared by someone with experience. Path Market lists them. Starting one offers goal ideas for you to choose from; nothing is chosen for you. You can share your own.', href: '/path-market', linkText: 'Open Path Market' },
+  { id: 'path-model', term: 'Path model and Path Market', body: 'A path model is a planning template. You choose which goals and steps to use. It is not evidence of what worked for someone else. Signed-in adults can look under “What people tried” for reviewed stories shared with permission. There may be none yet.', href: '/path-market', linkText: 'Open Path Market' },
 ]
 
 const PROGRESS_TERMS: Term[] = [
@@ -113,15 +115,16 @@ const PROGRESS_TERMS: Term[] = [
     href: '/stats',
     linkText: 'See your Life Stats',
   },
-  { id: 'streaks', term: 'Streaks and freezes', body: 'A streak is the number of days in a row you opened Autinerary or finished a task, counted in the browser you use. It shows from two days. A freeze covers one missed day so your streak doesn’t reset: you start with two, and earn one for every 7 days in a row, up to five.' },
+  { id: 'streaks', term: 'Active days', body: 'Opening the app while signed in or finishing a task counts once per day on this browser. The badge shows from two days and keeps up to 400 active dates. Breaks cost nothing. Plan tasks repeat each week, but a missed day never removes a completed milestone.' },
   { id: 'check-ins', term: 'Check-ins and the mood calendar', body: '“How are you today?”: pick how you feel from 1 to 10, and add a note if you like. Your mood calendar uses only your own check-ins. Skipped days stay blank.', href: '/stats', linkText: 'Open Life Stats' },
-  { term: 'Reels', body: 'A short slideshow of your progress: milestones done, streaks and stats. It builds itself as you go.' },
+  { term: 'Reels', body: 'A short slideshow of your progress: milestones done, active days and stats. It builds itself as you go.' },
 ]
 
 const YOU_TERMS: Term[] = [
   // Riipen Labs, Group 15: "Let users choose identity- vs. person-first language".
   { id: 'words', term: 'Words we use', body: 'In Settings, under Words we use: identity-first (“autistic person”), person-first (“person with autism”), or no preference. Your plan and the assistant write about autism and ADHD the way you choose. The app’s own pages say “neurodivergent” where they can. Talking with someone? Both are used in the community: ask which they prefer, and use the words they use for themselves.', href: '/profile/settings#words', linkText: 'Open Settings' },
   { id: 'norms', term: 'Norms', body: 'The systemic realities you navigate: for example a condition or difference such as autism or ADHD, your identity or circumstances, such as being an immigrant or English being an additional language, or money and access, such as limited transport. Autinerary talks about norms, not deficits. Sharing them is optional. They shape the tools and services suggested to you.' },
+  { id: 'private-norms', term: 'Private norms for Path Market', body: 'Adults can save separate, optional filters in Your profile. These choices are not sent to AI or added to a story. Matching checks every choice and your connection to it, not daily impact. You only see matches when at least three other authors with reviewed stories agreed to matching.', href: '/profile', linkText: 'Open Your profile' },
   { id: 'simple-view', term: 'Simple view and Show more', body: 'The Path starts in Simple view, with one thing at a time. “Show more” adds the rest, such as Life Stats and your people; “Simplify” goes back. It never changes by itself.' },
   { id: 'parent-view', term: 'Parent view', body: 'Simple view for parents, for anyone who answered “My child” when asked who they are here for: four tabs (Home, Calendar, Family and Resources), and a Home with your next step together, your children and how we keep your family’s information safe. “Show all features” opens the rest. Turn it off, or on, in Settings.' },
   { id: 'today-view', term: 'Today view', body: 'Simple view with one thing at a time, made with ADHD in mind: how much energy you have today (the Calendar’s Low, Balanced or High), one next step, your week with no streak to lose, and one thing from ResourceHub. “Make this easier” shows tricks or a shorter task, and “Not today” brings a task back later in the week. “Full view” opens the rest. It is on for people who told us ADHD is one of their norms; turn it off, or on, in Settings.' },
@@ -151,8 +154,8 @@ const HARE_WORLD_TERMS: Term[] = [
 
 const TOOLS_TERMS: Term[] = [
   { term: 'Pit Stop', body: 'Your tools: the apps, products and supports your plan suggested for your milestones, on shelves you can search. Your people are in Hare World.', href: '/pit-stop', linkText: 'Open Pit Stop' },
-  { term: 'ResourceHub', body: 'Services, places, products and books, rated by people with similar norms. It is a separate site with the same account; links from the app keep you signed in. Ratings and written reviews are public on each listing.', href: goHubHref('/'), linkText: 'Open ResourceHub' },
-  { id: 'tidbits', term: 'Tidbits', body: 'Questions and answers from people with similar experiences, in ResourceHub. You post under a pseudonym, not your real name. People vote answers up or down, the person who asked can accept one, and helpful points add up the votes, plus 15 for each accepted answer. It is a place to learn from each other, not a contest. You can delete your own posts and answers, and report anything that breaks the rules.', href: goHubHref('/community'), linkText: 'Open Tidbits' },
+  { term: 'ResourceHub', body: 'A directory on a separate site with the same account. Include a city and country when you search for local help. A listing can have public ratings and reviews. Check who a service is for and confirm any fees with the provider.', href: goHubHref('/'), linkText: 'Open ResourceHub' },
+  { id: 'tidbits', term: 'Tidbits', body: 'Community questions and answers in ResourceHub. You post under a pseudonym, not your real name. People vote answers up or down, the person who asked can accept one, and helpful points add up the votes, plus 15 for each accepted answer. It is a place to learn from each other, not a contest. You can delete your own posts and answers, and report anything that breaks the rules.', href: goHubHref('/community'), linkText: 'Open Tidbits' },
   // Riipen Labs, Group 15: "Visible safety signals in community spaces: clear
   // moderation policy, content warnings, and an easy report path".
   { id: 'community-guidelines', term: 'Community guidelines', body: 'How people treat each other in Tidbits and Hare World, what moderators remove, how to report something, and how to put a content note on a post about something hard. Moderators are people on the Autinerary team.', href: goHubHref('/community/guidelines'), linkText: 'Read the guidelines' },
@@ -199,21 +202,26 @@ const SEARCH_ENTRIES: HelpEntry[] = [
   { id: 'ai', term: 'AI', section: 'Where AI is used', text: 'AI writes your plan from your goal, the goal helper, Dream Self pictures and journal notes. Starter resources, energy levels and crisis lines are not AI. Suggestions for each step are linked from your next step on the Path.' },
   { id: 'no-ai', term: 'No-AI mode', section: 'Where AI is used', text: 'A switch in Settings: nothing you type or have saved is sent to an AI model, ours, another company’s or one on your own device. Your plan comes from our templates, your journal is saved without a reading, search matches your own words, and the assistant, My agents and voice control are off. The safety check uses word rules only.' },
   { id: 'stream', term: 'Stream', section: 'Where AI is used', text: 'Paste a message or add a chat screenshot: Stream marks the words that may not mean what they say, explains each one, and lists what the message asks you to do.' },
-  { id: 'ai-safety', term: 'Safety check', section: 'Where AI is used', text: 'What you write to the assistant, an agent or Stream, and the answer, are checked first: personal details hidden from the AI, crisis lines when someone may be in danger (in the journal too), unsafe answers written again. Light on purpose.' },
+  { id: 'ai-safety', term: 'Safety check', section: 'Where AI is used', text: 'Checks try to hide personal details in text and show help if someone may be in danger. They can miss things. Remove identifying details yourself before sending.' },
   { id: 'tell-us', term: 'Feedback', section: 'It’s in beta', text: 'Tell us what is hard, missing or too much, at any time.' },
-  { id: 'talk-now', term: 'Crisis lines', section: 'Talk to someone now', text: '9-8-8 Suicide Crisis Helpline, Kids Help Phone, 988 Lifeline, emergency 911.' },
+  { id: 'talk-now', term: 'Crisis lines', section: 'Talk to someone now', text: 'Local emergency services, Find A Helpline by country, Kids Help Phone in Canada, 9-8-8 / 988 and emergency 911 in Canada and the US.' },
 ]
 
 export default function HelpPage() {
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-10">
-      <article className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
+      <article className="mx-auto max-w-3xl break-words rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-10">
         <p className="text-sm font-semibold text-indigo-800">Autinerary</p>
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">What things are called</h1>
         <p className="mt-4 leading-relaxed text-slate-800">
           Autinerary uses some names of its own. This page says what each one means, in plain words. You can also tap{' '}
           <strong>Help</strong> at the top of any page, then tap a button, to see what that button does before it does it.
         </p>
+
+        <div id="talk-now" className="mt-5 scroll-mt-20">
+          <PublicLanguage />
+          <CrisisLines heading="Talk to someone now" reachOut />
+        </div>
 
         <HelpSearch entries={SEARCH_ENTRIES} />
 
@@ -301,9 +309,9 @@ export default function HelpPage() {
             <p>
               AI writes your plan from your goal: the steps, the tools suggested for each one, and short notes on why. If you
               ask for it, the goal helper in setup, labelled “AI helper”, turns your own words into goal ideas. AI also makes
-              Dream Self pictures, if you make one, and the short note you may see after a journal entry. In ResourceHub, a
-              search typed as a sentence and sent with Enter is read with AI, to pick the kind of place, the town and who it
-              is for; the results say what it understood, and you can take any part away or search the exact words. What it suggests for
+              Dream Self pictures, if you make one, and the short note you may see after a journal entry. ResourceHub can use AI
+              to interpret some search sentences. Directory listings come from ResourceHub, not from the model.
+              What it suggests for
               each step is on one page, <Link href="/recommend-choices" className={linkClass}>Suggestions for each step</Link>,
               linked from your next step on the Path. Where AI wrote something, the page says so.
             </p>
@@ -313,9 +321,11 @@ export default function HelpPage() {
               Autinerary suggests is medical or clinical advice.
             </p>
             <p>
-              Our AI is Google’s Gemini. It gets only what it needs, such as your goals and any norms you chose to share. We don’t
-              sell your information, show ads, or use it to train AI, and neither does Google with what it is sent. AI answers are
-              off on accounts for people under 18. <Link href="/privacy" className={linkClass}>Read Privacy</Link>
+              Our cloud assistant uses Gemini through Google Cloud Vertex AI. Depending on the feature, we may send your
+              question, goals and details you shared for planning. We don’t send your private Path Market filters or stories.
+              Autinerary doesn’t sell your information or use it to train AI. Google’s processing and retention depend on
+              the cloud agreement and settings. AI answers are off on accounts for people under 18.{' '}
+              <Link href="/privacy" className={linkClass}>Read Privacy</Link>
             </p>
             {/* Stream (app/stream; docs/stream-2026-12.md): from the Humber FAST team's prototype. */}
             <h3 id="stream" className="scroll-mt-20 pt-2 text-lg font-bold text-slate-900">Stream: make sense of a message</h3>
@@ -328,9 +338,9 @@ export default function HelpPage() {
               it reads the messages out and says how each person seems to feel, and how sure that reading is.
             </p>
             <p>
-              Stream is AI, so it can be wrong. What you paste goes to the AI model you chose (or your own model, if you use one),
-              with phone numbers and email addresses hidden, and goes through the safety check like the assistant. A screenshot
-              is sent as it is, and only our cloud models can read one. Nothing is kept: not the words, the picture or the answer.
+              Stream uses the model you chose and can be wrong. Remove private details before pasting text. Only cloud
+              models can read screenshots, so crop out anything you don’t want to share. Stream doesn’t save the message,
+              screenshot or explanation to your account. A cloud provider’s retention rules still apply.
               Stream began as a prototype by the Humber FAST team.
             </p>
             {/* No-AI mode (lib/noAi.ts): the switch that turns all of the above off. */}
@@ -353,16 +363,16 @@ export default function HelpPage() {
               burnout, your diagnosis or your medication are all fine, and it never stops you talking.
             </p>
             <ul className="list-disc space-y-1.5 pl-6">
-              <li>Phone numbers, email addresses, ID numbers, passwords and your own address are hidden from the AI first. You’re told when that happens, and the rest of your message is answered.</li>
-              <li>If what you write sounds like you, or someone you’re worried about, may be in danger, the answer is written with care and the crisis lines are shown. This never depends on the AI: you get the lines even if it can’t answer. The same goes for a journal entry, after you save it.</li>
-              <li>The crisis lines put texting first, for anyone who finds a call hard, and there are words ready to send to someone you trust, from your own phone or email. We don’t send them or keep them.</li>
+              <li>We try to hide phone numbers, email addresses, ID numbers, passwords and your address in text before sending it to a cloud model. Checks can miss things. Leave out anything you don’t want to share.</li>
+              <li>If the app recognizes signs of danger, it can show help even when AI can’t answer. You can always go to <a href="#talk-now" className={linkClass}>Talk to someone now</a> and choose a country yourself.</li>
+              <li>Where available, text options come before calls. You can edit a message to someone you trust and choose whether to send it from your phone or email. We don’t send it or keep it.</li>
               <li>If you ask for something unsafe, like help hurting someone or a scam, the AI says what it can’t help with and offers a safe way forward. If something looks like a scam, it names the warning signs.</li>
               <li>If an answer doesn’t pass the check, for example one telling you to change a medicine’s dose, it is written again. If that one doesn’t pass either, you’re told, instead of seeing it.</li>
             </ul>
             <p>
               Our own rules run first, on our server. Then, when the answer comes from Gemini, Gemini reads your message and the
               answer a second time, against rules written for the people who use Autinerary, so a figure of speech or a hard day
-              isn’t taken as danger. It sees them with your personal details already hidden.
+              is less likely to be mistaken for danger.
               When the AI runs on your own device, the check runs there too: our rules, then your own model reading every message
               and every answer (Llama 3.2 3B, if Ollama has it), and nothing leaves your device. The label under each answer says
               which. Before you train your own model, each item is checked on your device, and anything about someone at risk, or
@@ -417,22 +427,6 @@ export default function HelpPage() {
             <li>Chat inside collab groups</li>
           </ul>
         </Section>
-
-        {/* The same lines the goal helper shows (backend/core/goal_helper.py,
-            CRISIS). Linked from "Stuck?" on the Path. */}
-        <section id="talk-now" aria-labelledby="talk-now-heading" className="mt-12 scroll-mt-20 rounded-xl border-2 border-amber-300 bg-amber-50 p-5">
-          <h2 id="talk-now-heading" className="text-2xl font-bold text-slate-900">Talk to someone now</h2>
-          <p className="mt-2 text-slate-800">
-            If things are really hard right now, you don&apos;t have to work it out alone. These are free, at any time:
-          </p>
-          <ul className="mt-3 space-y-2 text-slate-900">
-            <li><strong>9-8-8 Suicide Crisis Helpline (Canada):</strong> call or text <a href="tel:988" className={linkClass}>9-8-8</a>, any time.</li>
-            <li><strong>Kids Help Phone, for children and young people:</strong> call <a href="tel:18006686868" className={linkClass}>1-800-668-6868</a> or text CONNECT to 686868, any time.</li>
-            <li><strong>988 Suicide &amp; Crisis Lifeline (US):</strong> call or text <a href="tel:988" className={linkClass}>988</a>, any time.</li>
-            <li><strong>Emergency services:</strong> call <a href="tel:911" className={linkClass}>911</a> if you or someone else is in danger now.</li>
-          </ul>
-          <p className="mt-3 text-sm text-slate-700">Autinerary isn&apos;t a crisis service, and nothing in it is medical advice.</p>
-        </section>
 
         <p className="mt-12 text-sm text-slate-700">
           Something here unclear, or a word missing? Email{' '}

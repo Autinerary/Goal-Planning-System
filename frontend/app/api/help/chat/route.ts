@@ -18,7 +18,16 @@ const seen = new Map<string, number[]>()
  * network address limits floods (30 questions an hour per server).
  */
 export async function POST(req: NextRequest) {
-  if (!cloudAiReady()) return NextResponse.json({ reply: 'The help chat isn’t set up yet. Please email heydevs@autinerary.ca.' })
+  const body = await req.json().catch(() => ({}))
+  const messages = (Array.isArray(body?.messages) ? body.messages : [])
+    .filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .slice(-8)
+    .map((m: any) => ({ role: m.role, content: String(m.content).slice(0, 1500) }))
+  const last = messages.at(-1)
+  if (last?.role !== 'user') return NextResponse.json({ error: 'Ask a question first.' }, { status: 400 })
+  // Rules-only care must work even without a configured model or remaining quota.
+  if (crisisIn(last.content)) return NextResponse.json({ reply: HELP_CARE_REPLY, crisis: true }, { headers: { 'Cache-Control': 'no-store' } })
+  if (!cloudAiReady()) return NextResponse.json({ local: true, reply: 'The help chat isn’t set up yet. Please email heydevs@autinerary.ca.' })
   const who = ipHash(req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip')) || 'unknown'
   const now = Date.now()
   const recent = (seen.get(who) || []).filter((t) => now - t < 3_600_000)
@@ -26,25 +35,23 @@ export async function POST(req: NextRequest) {
   seen.set(who, [...recent, now])
   if (seen.size > 5000) seen.clear()
 
-  const body = await req.json().catch(() => ({}))
-  const messages = (Array.isArray(body?.messages) ? body.messages : [])
-    .filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
-    .slice(-8)
-    .map((m: any) => ({ role: m.role, content: String(m.content).slice(0, 1500) }))
-  if (!messages.length || messages[messages.length - 1].role !== 'user') return NextResponse.json({ error: 'Ask a question first.' }, { status: 400 })
-  // Someone who may be in danger gets the crisis lines at once, and no AI (as in setup; lib/aiSafety.ts).
-  if (crisisIn(messages[messages.length - 1].content)) return NextResponse.json({ reply: HELP_CARE_REPLY, crisis: true })
   // No-AI mode (lib/noAi.ts), or a child's account (lib/childAccount.ts): the question isn't sent to a model. The
   // crisis answer above is word rules, and stays.
   const off = await noAiHere()
   if (off) return NextResponse.json({ reply: `${off === 'child' ? 'The help chat is AI, and AI answers aren’t available on accounts for people under 18.' : 'No-AI mode is on, so the help chat can’t answer.'} Every answer is on the Help page in words, and a person answers heydevs@autinerary.ca.`, noAi: true })
 
   try {
-    const reply = await askCloud([{ role: 'system', content: HELP_SYSTEM }, ...messages],
+    // Start fresh after a crisis exchange, even when an old browser submits it as history.
+    let start = 0
+    for (let i = 0; i < messages.length - 1; i++) {
+      if (messages[i].role === 'user' && crisisIn(messages[i].content)) start = i + 1
+    }
+    while (messages[start].role !== 'user') start++
+    const reply = await askCloud([{ role: 'system', content: HELP_SYSTEM }, ...messages.slice(start)],
       { maxTokens: 350, temperature: 0.2, timeoutMs: 10_000, openaiModel: process.env.OPENAI_HELP_MODEL })
-    return NextResponse.json({ reply: reply || 'I’m not sure. Please email heydevs@autinerary.ca.' })
-  } catch (e: any) {
-    console.error('[help-chat]', e?.message)
+    return NextResponse.json(reply ? { reply } : { local: true, reply: 'I’m not sure. Please email heydevs@autinerary.ca.' })
+  } catch {
+    console.error('[help-chat] unavailable')
     return NextResponse.json({ reply: 'The help chat can’t answer just now. Please try again, or email heydevs@autinerary.ca.' }, { status: 502 })
   }
 }

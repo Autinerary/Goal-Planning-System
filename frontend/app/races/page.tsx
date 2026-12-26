@@ -70,7 +70,10 @@ function RacesContent() {
   const { payload, pathPlanning, toolRecommendation, patternRecognition, calendarOptimization, reflectionAnalysis, adaptation, loading, refresh } = useAgentPath()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { prefs, update: updatePrefs } = usePreferences()
+  const { supabaseUser } = useAuth()
+  const isSignedIn = Boolean(supabaseUser)
+  const owner = supabaseUser?.id
+  const { prefs, update: updatePrefs } = usePreferences(owner)
   const { isSimple } = useDisclosure()
   const [characterAppearance, setCharacterAppearance] = useState<{ hairStyle?: string; hairColor?: string; skinColor?: string; accessory?: string; facialHair?: string; clothing?: string }>({})
   // The areas setup's goals were written under, in this browser (plans made
@@ -207,10 +210,6 @@ function RacesContent() {
   })
   const [addingBarrier, setAddingBarrier] = useState(false)
   const [newBarrierText, setNewBarrierText] = useState('')
-
-  const { supabaseUser } = useAuth()
-  const isSignedIn = Boolean(supabaseUser)
-  const owner = supabaseUser?.id
 
   const [liveStats, setLiveStats] = useState<string[] | null>(null)
 
@@ -1300,6 +1299,7 @@ function RacesContent() {
                   <ChevronDown className="ml-auto shrink-0 group-open:rotate-180" size={18} aria-hidden="true" />
                 </summary>
                 <GoalsEditor
+                  owner={owner ?? ''}
                   day={day}
                   goals={userGoalNames}
                   areas={goalArea}

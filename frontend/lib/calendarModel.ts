@@ -49,7 +49,7 @@ export interface PlanTiming {
 export function planTiming(raw?: PlanTiming): PlanTiming {
   return {
     start: raw?.start === 'morning' || raw?.start === 'afternoon' || raw?.start === 'evening' ? raw.start : 'auto',
-    breaks: raw?.breaks === 'none' || raw?.breaks === 'ontario' ? raw.breaks : 'winter',
+    breaks: raw?.breaks === 'winter' || raw?.breaks === 'ontario' ? raw.breaks : 'none',
   }
 }
 
@@ -59,7 +59,7 @@ export function startHour(start: PlanTiming['start'], automatic: number) {
 
 /** Optional plan breaks, not school closure or statutory entitlement claims. */
 export function planBreak(date: Date, mode: PlanTiming['breaks']) {
-  if (mode === 'none') return false
+  if (mode !== 'winter' && mode !== 'ontario') return false
   const month = date.getMonth() + 1
   const day = date.getDate()
   if ((month === 12 && day === 25) || (month === 1 && day === 1)) return true

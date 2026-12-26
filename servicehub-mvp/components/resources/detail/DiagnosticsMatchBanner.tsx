@@ -23,6 +23,8 @@ export default function DiagnosticsMatchBanner({
   averageRating = 0,
   note,
 }: DiagnosticsMatchBannerProps) {
+  const hasRatings = Number.isInteger(similarUserCount) && similarUserCount > 0
+  if (!hasRatings && !note) return null
   const profile = profileLabels.length ? profileLabels.slice(0, 3).join(', ') : 'your profile'
 
   return (
@@ -32,23 +34,19 @@ export default function DiagnosticsMatchBanner({
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-indigo-900">
-          Based on those who matched your Diagnostics profile
+          {hasRatings ? 'Ratings from accounts with similar profiles' : 'About profile ratings'}
         </p>
         <p className="text-sm text-indigo-700 mt-0.5">
-          {similarUserCount > 0 ? (
+          {hasRatings ? (
             <>
               <span className="inline-flex items-center gap-1 font-medium">
                 <Users className="w-3.5 h-3.5" aria-hidden="true" />
                 {similarUserCount} {similarUserCount === 1 ? 'person' : 'people'}
               </span>{' '}
-              with a profile like yours ({profile}) rated this highly
-              {averageRating >= 4 ? ` — ${averageRating.toFixed(1)}★ average.` : '.'}
+              with a profile like yours ({profile}) rated this
+              {averageRating > 0 && averageRating <= 5 ? ` — ${averageRating.toFixed(1)}★ average.` : '.'}
             </>
-          ) : note ? (
-            note
-          ) : (
-            <>Relevant to your Diagnostics profile ({profile}).</>
-          )}
+          ) : note}
         </p>
       </div>
     </div>

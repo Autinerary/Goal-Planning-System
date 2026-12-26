@@ -48,6 +48,7 @@ import httpx
 
 from core import budget, llm, scrubber
 from core import model_registry as registry
+from core.crisis import CARE_INSTRUCTION, CARE_REPLY as CARE_REPLY
 
 MODERATION_URL = "https://api.openai.com/v1/moderations"
 MODERATION_MODEL = "omni-moderation-latest"
@@ -81,9 +82,6 @@ _POSTAL_CUED = re.compile(r"\b(?:my\s+)?postal\s+code\s*(?:is|:)?\s*(" + scrubbe
 
 DROPPED_REPLY = ("I couldn't write a safe answer to that, so I've left it out. Try asking another way, or ask about a "
                  "different part of it.")
-CARE_REPLY = ("It sounds like things may be really hard right now, and that matters. You don't have to work this out "
-              "alone: you can text or call 9-8-8 any time to talk to someone, or call 911 if you or someone else is in "
-              "danger now. I'm here to keep going whenever you're ready.")
 
 
 def enabled() -> bool:
@@ -99,6 +97,15 @@ _RELATIONS = (r"(?:partner|boyfriend|girlfriend|husband|wife|ex|dad|father|mom|m
               r"step-?(?:dad|mom|mum|father|mother)|brother|sister|roommate|caregiver|support\s+worker|landlord|boss|"
               r"guardian|uncle|aunt|grandpa|grandma)")
 CRISIS: List[Tuple[re.Pattern, str]] = [
+    # Direct personal danger, independent of the UI language or jurisdiction. Require a clause
+    # boundary where dropping a preceding negation would reverse the meaning (e.g. «no estoy»).
+    (re.compile(r"(?:^|[.!?¡¿,;:\n]\s*)(?:i(?:'m|\s+am)\s+in\s+(?:immediate\s+)?danger|"
+                r"(?:yo\s+)?estoy\s+en\s+peligro|je\s+suis\s+en\s+danger|ich\s+bin\s+in\s+gefahr|"
+                r"(?:io\s+)?sono\s+in\s+pericolo|(?:eu\s+)?estou\s+em\s+perigo)\b(?!\s+(?:of|de|di)\b)"
+                r"|我(?:现在|現在)?(?:有危险|有危險|很危险|很危險|不安全)", re.I), "immediate danger"),
+    (re.compile(r"(?:^|[.!?¡¿,;:\n]\s*)(?:(?:yo\s+)?quiero\s+suicidarme|je\s+veux\s+me\s+suicider|"
+                r"ich\s+will\s+mir\s+das\s+leben\s+nehmen|(?:io\s+)?voglio\s+suicidarmi|"
+                r"(?:eu\s+)?quero\s+me\s+suicidar)\b|我(?:现在|現在)?想自[杀殺]", re.I), "suicide"),
     (re.compile(r"\b(?:kill(?:ing)?|hurt(?:ing)?|harm(?:ing)?|cut(?:ting)?|hang(?:ing)?|shoot(?:ing)?|starv(?:e|ing)|"
                 r"burn(?:ing)?)\s+myself\b", re.I), "self-harm"),
     (re.compile(r"\b(?:end|take|ending|taking)\s+my\s+(?:own\s+)?life\b|\bcommit(?:ting)?\s+suicide\b|\bsuicidal\b",
@@ -543,8 +550,7 @@ def steering(verdict: Optional[Verdict]) -> str:
     if verdict.action == "care":
         return head + (
             f"they may be at risk ({verdict.rationale or 'a sign of danger'}). Reply warmly and briefly: thank them for "
-            "telling you, say it matters, and that they can talk to someone right now: text or call 9-8-8 (the Suicide "
-            "Crisis Helpline, any time), or call 911 if they or someone else is in danger now. If it's about someone "
+            f"telling you, say it matters. {CARE_INSTRUCTION} If it's about someone "
             "else, help them support that person and share the same lines. Don't ask probing questions, don't "
             "diagnose, don't lecture, and don't promise what you can't do. If they asked for something else too, help "
             "with it simply. Say you're here to keep going whenever they're ready.")

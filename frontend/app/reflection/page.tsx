@@ -336,11 +336,11 @@ function ReflectionContent() {
                 {themes && themes.length > 0 && (
                   <div className="text-sm mb-2">
                     <span className="font-semibold">Recurring themes: </span>
-                    {themes.slice(0, 5).join(' · ')}
+                    <span translate="no">{themes.slice(0, 5).join(' · ')}</span>
                   </div>
                 )}
                 {recs && recs.length > 0 && (
-                  <ul className="text-sm list-disc pl-4 space-y-1">
+                  <ul className="text-sm list-disc pl-4 space-y-1" translate="no">
                     {recs.slice(0, 3).map((r: any, i: number) => (
                       <li key={i}>{typeof r === 'string' ? r : (r.description || r.action || r.title)}</li>
                     ))}

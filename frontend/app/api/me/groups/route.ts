@@ -20,9 +20,11 @@ async function me() {
   return user
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const user = await me()
   if (!user) return NextResponse.json({ groups: [] })
+  const expected = req.headers.get('x-hurtle-owner')
+  if (expected && expected !== user.id) return NextResponse.json({ groups: [] }, { status: 409 })
   const admin = createAdminClient()
   const { data: rows } = await admin.from('organization_members').select('org_id, role').eq('user_id', user.id).limit(50)
   if (!rows?.length) return NextResponse.json({ groups: [] })
@@ -44,7 +46,7 @@ export async function GET() {
       lines: cleanCrisisLines(o.crisis_lines),
       ...(role.get(o.id) === 'leader' && o.join_code ? { joinCode: o.join_code } : {}),
     })).sort((a, b) => a.name.localeCompare(b.name)),
-  })
+  }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
 
 export async function POST(req: NextRequest) {

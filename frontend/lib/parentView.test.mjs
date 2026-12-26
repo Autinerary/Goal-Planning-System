@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { parentViewOn, PARENT_TABS, parentTabFor, parentTabsShownOn } from './parentView.ts'
-import { familyPrivacyLines } from './familyPrivacy.ts'
+import { FAMILY_PRIVACY_SUMMARY, familyPrivacyLines } from './familyPrivacy.ts'
+import { worldHelp } from './worldHelp.js'
 
 // Who gets it: parents (setup's "My child"), unless they turn it off; anyone who turns it on.
 assert.equal(parentViewOn({ audience: 'child' }), true)
@@ -41,10 +42,19 @@ for (const sponsored of [false, true]) {
   const lines = familyPrivacyLines({ sponsored })
   assert.deepEqual(lines.map((l) => l.key), ['accounts', 'never', 'law', 'control', 'care'])
   const all = lines.map((l) => `${l.title} ${l.text}`).join(' ')
-  assert.match(all, /PIPEDA/)
-  assert.match(all, /Ohio/)
-  assert.match(all, /911/)
-  assert.match(all, /9-8-8/)
+  assert.match(all, /In Canada, protections may include PIPEDA/)
+  assert.match(all, /Ohio, United States/)
+  assert.match(all, /process information outside your country/)
+  assert.doesNotMatch(FAMILY_PRIVACY_SUMMARY, /Canada|PIPEDA/)
+  const care = lines.find(l => l.key === 'care')
+  const help = worldHelp('en')
+  assert.equal(care.text, `${help.note} ${help.danger}`)
+  assert.equal(care.link.href, '/help#talk-now')
+  assert.equal(care.link.label, help.choose)
+  assert.doesNotMatch(care.text, /911|9-?8-?8/, 'region-specific contacts belong in Help, not global advice')
+  assert.ok(help.lines.some(l => l.tel === '911' && l.name.includes('Canada / US')))
+  assert.ok(help.lines.some(l => l.tel === '988' && l.sms === '988' && l.name.includes('Canada')))
+  assert.ok(help.lines.some(l => l.tel === '988' && l.sms === '988' && l.name.includes('(US)')))
   assert.doesNotMatch(all, /HIPAA/, 'HIPAA is a US health law we do not claim')
   assert.equal(/don’t show ads/.test(all), !sponsored, 'no ads is only said while sponsored listings are off')
 }
@@ -58,12 +68,16 @@ assert.ok(fs.existsSync(new URL('../app/delete-my-data/page.tsx', import.meta.ur
 // …and the facts are still the policies' own words.
 assert.match(privacy, /stored in the United States/)
 assert.match(privacy, /United States \(Ohio\)/)
-// The parent pages say "We follow Canada’s privacy law (PIPEDA)": the policy says so too (13 December 2026).
-assert.match(privacy, /We follow Canada’s privacy law, the Personal Information Protection and Electronic Documents Act \(PIPEDA\)/)
+assert.match(privacy, /In Canada, protections may include the Personal Information Protection and Electronic Documents Act \(PIPEDA\)/)
+assert.match(privacy, /Providers can process information outside your country/)
 assert.match(privacy, /Connections to Autinerary are encrypted/)
 assert.match(privacy, /we don’t show ads/)
 assert.match(privacy, /see, correct or delete your information at any time/)
 assert.match(privacy, /add someone under 18 from their\s+own Family page/)
-assert.match(terms, /call or text 9-8-8/)
+assert.match(terms, /contact local emergency services where you are/)
+assert.match(terms, /href="\/help#talk-now"/)
+for (const page of ['../app/help/page.tsx', '../../servicehub-mvp/app/help/page.tsx']) {
+  assert.match(fs.readFileSync(new URL(page, import.meta.url), 'utf8'), /id="talk-now"/)
+}
 
 console.log('parentView: all checks passed')

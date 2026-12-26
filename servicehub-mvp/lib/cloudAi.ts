@@ -4,8 +4,8 @@
  * the assistant go through the backend (backend/core/llm.py). docs/gemini.md.
  *
  * With GOOGLE_VERTEX_API_KEY set, Google's Gemini answers, on our Google Cloud project; without it, OpenAI, as
- * before. The address keeps Gemini's work in the United States. Its key goes in a header of its own: Google refuses
- * a request that also has an Authorization header.
+ * before. The US endpoint alone does not establish processing or retention terms. The key goes in a header of its
+ * own: Google refuses a request that also has an Authorization header.
  *
  * Whoever calls this asks lib/noAiServer.ts first whether the person's words may go to a model (lib/noAi.test.mjs
  * lists every caller). Nothing here logs what was sent or what came back. The same file in both apps
@@ -27,7 +27,7 @@ export interface AskOptions {
   openaiModel?: string
 }
 
-/** Whether Google's model is the one that answers. Its terms rule out people under 18 (lib/childAccount.ts). */
+/** Whether Google's model answers. Our app keeps it off for under-18 accounts (lib/childAccount.ts). */
 export const usesGoogle = () => !!process.env.GOOGLE_VERTEX_API_KEY
 export const cloudAiReady = () => usesGoogle() || !!process.env.OPENAI_API_KEY
 

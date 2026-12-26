@@ -20,7 +20,30 @@ const body = (s) =>
 // (lib/cloudAi.ts, lib/childAccount.ts), and when the company behind it changed
 // (lib/aiChange.ts).
 let failed = false
-for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts', 'familyPrivacy.ts', 'assistantResult.ts', 'cloudAi.ts', 'childAccount.ts', 'aiChange.ts']) {
+// Both deployments recognize urgent messages offline. ResourceHub ships the
+// patterns only; the backend tests verify both generated copies against Python.
+const policy = read('frontend/lib/checkerPolicy.ts').split('export const CHECKER_POLICY = ')[1].split(' as const\n// policy:end')[0]
+const crisis = JSON.parse(policy).rules.crisis
+const hubCrisis = JSON.parse(read('servicehub-mvp/lib/crisisPatterns.js').split('export const CRISIS_PATTERNS = ')[1])
+if (!Array.isArray(crisis) || !crisis.length || JSON.stringify(crisis) !== JSON.stringify(hubCrisis)) {
+  console.error('Offline help rules differ: regenerate both with backend/scripts/write_checker_policy.py')
+  failed = true
+} else console.log(`Offline help: ok (${crisis.length} patterns match)`)
+
+for (const [hub, app] of [
+  ['lib/worldHelp.js', 'lib/worldHelp.js'],
+  ['components/HelpContacts.tsx', 'app/components/HelpContacts.tsx'],
+  ['lib/norms/private.ts', 'lib/norms/private.ts'],
+  ['components/PrivateNorms.tsx', 'app/components/PrivateNorms.tsx'],
+  ['app/api/me/private-norms/route.ts', 'app/api/me/private-norms/route.ts'],
+]) {
+  const a = read(`servicehub-mvp/${hub}`).replace('createClient as createServerSupabase', 'createServerSupabase')
+  if (a.trim() !== read(`frontend/${app}`).trim()) {
+    console.error(`${app}: shared contracts differ`)
+    failed = true
+  } else console.log(`${app}: ok`)
+}
+for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts', 'familyPrivacy.ts', 'assistantResult.ts', 'cloudAi.ts', 'childAccount.ts', 'aiChange.ts', 'listingCost.js', 'search/worldPlace.js', 'search/support.ts', 'stepFit.js', 'directoryAnswer.ts']) {
   const a = body(read(`servicehub-mvp/lib/${file}`))
   const b = body(read(`frontend/lib/${file}`))
   if (a !== b) {

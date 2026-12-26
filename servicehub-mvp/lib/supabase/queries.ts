@@ -7,7 +7,7 @@ import { conditionStems } from '@/lib/search/conditions'
 import { SHORT_WAITS } from '@/lib/waits'
 import { sharedCache, cacheKey } from '@/lib/cache/shared'
 import { searchWords, cleanTerm, inNameDescriptionOrCategory, orIlikeValue } from '@/lib/search/words'
-import { combinedFilter, matchesSupport, supportGroups, supportNeeds, type Need } from '@/lib/search/support'
+import { combinedFilter, listedCost, matchesListing, placeScope, supportGroups, supportNeeds, type Need, type Scope } from '@/lib/search/support'
 import { weightFor, RELATIONSHIP_ORDER, type Relationship } from '@/lib/trust/relationship'
 import { teamStates, type TeamState } from '@/lib/team'
 import { createAdminClient } from './admin'
@@ -959,6 +959,7 @@ export async function updateModerationStatus(
 export interface SearchFilters {
   query?: string // Text search
   support?: Need[] // required together, even if the sentence parser dropped words
+  scope?: Scope
   /**
    * Text as groups of words, each group required, any word in a group enough
    * (lib/search/understand.ts: "swimming" is swim, pool or aquatic). Used
@@ -1111,6 +1112,14 @@ export function calculateDistance(
       Math.sin(dLng / 2)
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
   return R * c
+}
+
+/** Missing or invalid coordinates cannot establish that a place is nearby. */
+export function distanceFrom(origin: { lat: number; lng: number }, location: unknown): number | undefined {
+  const point = location as Location | null
+  if (typeof point?.lat !== 'number' || !(Math.abs(point.lat) <= 90) ||
+      typeof point.lng !== 'number' || !(Math.abs(point.lng) <= 180)) return undefined
+  return calculateDistance(origin.lat, origin.lng, point.lat, point.lng)
 }
 
 // PostgREST takes lists of ids in the URL, and a long list fails outright:
@@ -1351,11 +1360,12 @@ async function searchPage(
   if (Date.now() < pageFunctionMissingUntil) return null
   if (badgeFilters(filters).length > 0) return null
 
-  const { userLocation, maxDistance } = filters
+  // Explicit distance limits use measured candidates in searchResources.
+  const { userLocation } = filters
   const words = searchWords(filters.query)
   const sortRules: SortRule[] = Array.isArray(sort) ? sort : [{ key: sort, direction: sort === 'cost' ? 'asc' : 'desc' }]
   const nearFirst = Boolean(userLocation) && !Array.isArray(sort) && sort === 'relevance'
-  const radiusKm = maxDistance || NEAR_KM
+  const radiusKm = NEAR_KM
 
   try {
     const index = await ratingIndex()
@@ -1405,7 +1415,6 @@ async function searchPage(
       lng: userLocation?.lng,
       province: userLocation?.province,
       radius_km: radiusKm,
-      max_km: userLocation && maxDistance ? maxDistance : undefined,
       near_first: nearFirst,
       sort: sortRules,
       offset: (page - 1) * pageSize,
@@ -1493,10 +1502,17 @@ export async function searchResources(
   nearCount?: number
 }> {
   const offset = (page - 1) * pageSize
-  const support = filters.support?.length ? filters.support : supportNeeds(filters.query, filters.conditions)
+  const scope = filters.scope || placeScope(filters.query)
+  const support = filters.support?.length ? [...filters.support] : supportNeeds(filters.query, filters.conditions)
+  const priceSort = Array.isArray(sort) ? sort.some(s => s.key === 'cost') : sort === 'cost'
+  if (filters.maxDistance != null && !filters.userLocation) throw new Error('Distance requires a starting point')
+  // A radius is a hard limit, not near-first sorting. The ordinary RPC uses
+  // rounded coordinates for cached pages and can return unmeasured listings.
+  if (scope || filters.costType || priceSort || filters.minPrice != null || filters.maxPrice != null || filters.maxDistance != null) support.push('offer')
   if (support.length) {
     filters = {
-      ...filters, support,
+      ...filters, support, scope,
+      query: scope ? (support.every(p => p === 'offer') ? scope.terms : undefined) : filters.query,
       conditions: filters.conditions?.filter(id => !combinedFilter(id)),
       groups: [...supportGroups(support), ...(filters.groups || [])],
     }
@@ -1525,20 +1541,8 @@ export async function searchResources(
   let results: SearchResult[] = matched.map((resource) => ({ ...resource }))
   if (userLocation) {
     results = results
-      .map((resource) => {
-        const location = resource.location as Location | null
-        const distance =
-          typeof location?.lat === 'number' && Math.abs(location.lat) <= 90 &&
-          typeof location.lng === 'number' && Math.abs(location.lng) <= 180
-            ? calculateDistance(userLocation.lat, userLocation.lng, location.lat, location.lng)
-            : undefined
-        return { ...resource, distance }
-      })
-      .filter((resource) => {
-        // Filter by max distance if specified
-        if (!maxDistance) return true
-        return resource.distance === undefined ? !support.length : resource.distance <= maxDistance
-      })
+      .map(resource => ({ ...resource, distance: distanceFrom(userLocation, resource.location) }))
+      .filter(({ distance }) => maxDistance == null || (distance != null && distance <= maxDistance))
   }
 
   // Sort results — supports either a single SortOption (legacy) or an ordered
@@ -1554,16 +1558,17 @@ export async function searchResources(
   // Montreal, 3,675 km away, among the ones in Vancouver. A distance filter
   // still removes everything beyond it; without one, farther places follow.
   const nearFirst = Boolean(userLocation) && !Array.isArray(sort) && sort === 'relevance'
-  const radiusKm = maxDistance || NEAR_KM
+  const radiusKm = maxDistance ?? NEAR_KM
   const scoringWords = Array.from(new Set([...textGroups(filters, words).flat(), ...softWords(filters)]))
 
   const compareByRule = (a: SearchResult, b: SearchResult, rule: SortRule): number => {
     const factor = rule.direction === 'asc' ? 1 : -1
     switch (rule.key) {
       case 'cost': {
-        const aPrice = (a as any).price as number | null | undefined
-        const bPrice = (b as any).price as number | null | undefined
+        const aPrice = listedCost(a)?.price
+        const bPrice = listedCost(b)?.price
         // Push null prices to the end regardless of direction.
+        if (aPrice == null && bPrice == null) return 0
         if (aPrice === null || aPrice === undefined) return 1
         if (bPrice === null || bPrice === undefined) return -1
         return (aPrice - bPrice) * factor
@@ -1628,12 +1633,16 @@ export async function searchResources(
   const pageRows = results.slice(offset, offset + pageSize)
   let full: Record<string, Resource> = {}
   try {
-    full = await fullRows(pageRows.map((r) => r.id))
+    full = await fullRows(pageRows.map((r) => r.id), support.length ? filters.status || 'approved' : undefined)
   } catch (error) {
     if (support.length) throw new Error('Support listings unavailable')
     console.error('Error loading resources for the page:', error)
   }
-  if (support.length && pageRows.some(r => full[r.id]?.id !== r.id)) throw new Error('Incomplete support listings')
+  if (support.length && pageRows.some(row => {
+    const current = full[row.id]
+    if (current?.id !== row.id || !matchesListing(current, support, filters)) return true
+    return maxDistance != null && userLocation && distanceFrom(userLocation, current.location) !== row.distance
+  })) throw new Error('Incomplete search listings')
   const paginatedResults = pageRows.map((r) => ({ ...(full[r.id] || {}), ...r }) as SearchResult)
 
   return {
@@ -1658,17 +1667,21 @@ const matchCache = sharedCache<SearchResult[]>({ ttlMs: 60_000, maxEntries: 20 }
 // Full rows for the pages being shown.
 const rowCache = sharedCache<Record<string, Resource>>({ ttlMs: 60_000, maxEntries: 300 })
 
-function fullRows(ids: string[]): Promise<Record<string, Resource>> {
+function fullRows(ids: string[], requiredStatus?: string): Promise<Record<string, Resource>> {
   if (ids.length === 0) return Promise.resolve({})
-  return rowCache(cacheKey([...ids].sort()), async () => {
+  const read = async () => {
     const supabase = createClient()
     const rows = await inBatches(ids, async (batch) => {
-      const { data, error } = await supabase.from('resources').select('*').in('id', batch)
+      let query = supabase.from('resources').select('*')
+      if (requiredStatus) query = query.eq('status', requiredStatus)
+      const { data, error } = await query.in('id', batch)
       if (error) throw error
       return data || []
     })
     return Object.fromEntries(rows.map((r) => [r.id, r as Resource]))
-  })
+  }
+  // A withdrawn or edited listing must not be restored from the detail cache.
+  return requiredStatus ? read() : rowCache(cacheKey([...ids].sort()), read)
 }
 
 /**
@@ -1734,7 +1747,7 @@ async function matchResources(filters: SharedSearchFilters): Promise<SearchResul
 
   let rows = await queryMatches(filters, groups, allowed, condKeys, condIds)
   const required = filters.support
-  if (required?.length) rows = rows.filter(row => matchesSupport(row, required, filters.costType))
+  if (required?.length) rows = rows.filter(row => matchesListing(row, required, filters))
   // Nothing has every word: show venues with any of them, most words first.
   else if (rows.length === 0 && !filters.groups?.length && words.length > 1) {
     rows = await queryMatches(filters, [words, ...extraGroups(filters)], allowed, condKeys, condIds)
@@ -1782,7 +1795,7 @@ async function queryMatches(
   const base = (withCount: boolean) => {
     let query = supabase
       .from('resources')
-      .select(filters.support?.length ? `${MATCH_COLUMNS}, cost_type, cost_source` : MATCH_COLUMNS, withCount ? { count: 'exact' } : undefined)
+      .select(filters.support?.length ? `${MATCH_COLUMNS}, age_ranges, tags, cost_type, cost_source, source_type, source_ref, import_batch` : MATCH_COLUMNS, withCount ? { count: 'exact' } : undefined)
       .eq('status', filters.status || 'approved')
 
     // Text: every group somewhere in the name, description or category; a
@@ -1926,7 +1939,7 @@ export async function getResourceCategories(): Promise<string[]> {
  * Get search suggestions based on common queries
  */
 export async function getSearchSuggestions(query: string, limit: number = 5): Promise<string[]> {
-  if (!query || query.length < 2 || supportNeeds(query).length) return []
+  if (!query || query.length < 2 || placeScope(query) || supportNeeds(query).length) return []
 
   const supabase = createClient()
   // Escaped and quoted (lib/search/words.ts): a comma, bracket, % or _ in what

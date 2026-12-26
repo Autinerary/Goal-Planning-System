@@ -17,6 +17,7 @@ import { MessageSquare } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getProduct, getProductReviews } from '@/lib/shop/queries'
 import { formatPrice } from '@/types/shop'
+import { listedCost, priceLabel } from '@/lib/listingCost.js'
 import NominateButton from '@/components/communityChoice/NominateButton'
 import KeepButton from '@/components/myResources/KeepButton'
 import CommunityChoiceBadge from '@/components/communityChoice/CommunityChoiceBadge'
@@ -85,10 +86,20 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
   const qualities = qualitiesOf(product.category, product.qualities || [])
   const values = valueLines(product.quality_values)
   const community = (product.community_links || []).filter((c) => c?.url && /^https?:\/\//.test(c.url))
-  const [choiceMap, discounts, buyHere] = await Promise.all([usersChoiceFor('product', [product.id]), activeDiscounts([product.id]), canBuyHere(product)])
+  const listing = { ...product, kind: 'product' }
+  const cost = listedCost(listing)
+  // Don't calculate a saving, advertise a code or offer a purchase from an
+  // imported price, a community observation or a missing amount.
+  const base = cost?.currency && cost.price != null && cost.price > 0 ? cost.price : null
+  const [choiceMap, discounts, buyHere] = await Promise.all([
+    usersChoiceFor('product', [product.id]),
+    activeDiscounts(base == null ? [] : [product.id]),
+    base != null && canBuyHere(product),
+  ])
   const choice = choiceMap.get(product.id) || []
   const discount = discounts.get(product.id)
-  const sale = discountedPrice(product.price, discount)
+  const reduced = base == null ? null : discountedPrice(base, discount)
+  const sale = base != null && reduced != null && reduced < base && (reduced > 0 || discount?.salePrice === 0) ? reduced : null
 
   // Pattern insights, derived from the reviews themselves rather than the
   // service-side pattern agent, which only knows about resources/ratings.
@@ -142,16 +153,16 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
               {sale != null ? (
                 <>
                   <span className="text-2xl font-bold text-gray-900">{formatPrice(sale, product.currency)}</span>
-                  <span className="text-base text-gray-700 line-through">{formatPrice(product.price, product.currency)}</span>
+                  <span className="text-base text-gray-700 line-through">{priceLabel(listing)}</span>
                 </>
               ) : (
-                <span className="text-2xl font-bold text-gray-900">{formatPrice(product.price, product.currency)}</span>
+                <span className="text-2xl font-bold text-gray-900">{priceLabel(listing)}</span>
               )}
             </div>
-            {product.price_note && <p className="mt-1 text-xs text-gray-700">{product.price_note}</p>}
-            {discount && (
+            {cost && product.price_note && <p className="mt-1 text-xs text-gray-700">{product.price_note}</p>}
+            {sale != null && discount && (
               <p className="mt-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
-                {discount.percent ? `${discount.percent}% off` : 'On sale'}
+                {discount.salePrice !== sale && discount.percent ? `${discount.percent}% off` : 'On sale'}
                 {discount.event ? ` for ${discount.event}` : ''}, until {longDay(discount.ends)}
                 {discount.code ? (
                   <>

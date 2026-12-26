@@ -17,5 +17,8 @@ assert.equal(insightMessage('calendar_optimization', { explanation: '  ', confid
 assert.equal(insightMessage('tool_recommendation', { confidence: 0.45 }), 'Confidence: 45%')
 assert.equal(insightMessage('path_planning', { summary: 'Sixteen steps.' }), 'Sixteen steps.')
 assert.equal(insightMessage('pattern_recognition', null), null)
+for (const slice of [{ summary: '3 similar users' }, { insight: 'fiction' }, { confidence: 0.8 }, { patterns: [{ description: 'fiction' }] }]) {
+	assert.doesNotMatch(insightMessage('pattern_recognition', slice), /similar users|fiction|confidence|%/i)
+}
 
 console.log('agentInsights: ok')

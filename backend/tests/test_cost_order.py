@@ -18,7 +18,9 @@ class CostOrderTests(unittest.TestCase):
             {"name": "40", "price": "40", "costType": "paid"},
             {"name": "zero", "price": 0, "costType": None},
         ]
-        self.assertEqual([t["name"] for t in cost_order(tools)], ["free", "zero", "40", "120", "paid no price", "unknown"])
+        trusted = [dict(t, sourceType='operator', costSource='listed') for t in tools]
+        self.assertEqual([t["name"] for t in cost_order(trusted)], ["free", "zero", "40", "120", "paid no price", "unknown"])
+        self.assertEqual(cost_order(tools), tools, 'without provenance all costs are unknown')
 
     def test_ties_keep_relevance_order(self):
         tools = [{"name": "a", "costType": "free"}, {"name": "b", "costType": "free"}]

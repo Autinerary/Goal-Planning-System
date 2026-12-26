@@ -15,7 +15,6 @@ import { CONTENT_NOTES } from '@/lib/community/contentNotes'
 // Set once this browser has posted, so the "Before you post" notes start
 // folded for people who have done it before.
 const POSTED_KEY = 'tidbits_posted_before'
-const APP = (process.env.NEXT_PUBLIC_GOAL_PLANNING_URL || 'http://localhost:3000').replace(/\/$/, '')
 
 export default function NewPostPage() {
   const router = useRouter()
@@ -194,7 +193,7 @@ export default function NewPostPage() {
           <li>Leave out personal details, yours or anyone else&apos;s. Moderators, who are people on the Autinerary team, remove those, and anything unkind or selling.</li>
           <li>Writing about something hard? Add a content note below, and readers choose whether to open it.</li>
           <li>Every post and answer has a Report button. <Link href="/community/guidelines" className="font-medium text-blue-800 underline underline-offset-2">Community guidelines</Link></li>
-          <li>Need help right now? Tidbits is not watched around the clock: call 911, or call or text 9-8-8. <a href={`${APP}/help#talk-now`} className="font-medium text-blue-800 underline underline-offset-2">Who to call</a></li>
+          <li>Need help right now? Tidbits is not watched around the clock. In immediate danger, contact local emergency services. <a href="/help#talk-now" className="font-medium text-blue-800 underline underline-offset-2">Find a helpline by country</a></li>
         </ul>
       </details>
 

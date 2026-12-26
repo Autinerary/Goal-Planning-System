@@ -95,8 +95,11 @@ export function suggestedStartHour(buckets: DoneBucket[], lowEnergy: boolean, no
   const pattern = dailyPattern(recent)
   const peak = total(recent) >= ENOUGH && new Set(recent.map(b => b.date)).size >= 2 && pattern.bestParts.length === 1
     ? pattern.parts.find(p => p.label === pattern.bestParts[0]) : undefined
+  // A tie or sparse history cannot establish a peak. It can still rule out a
+  // morning default if every recorded completion was outside the morning.
+  const outsideMorning = recent.length > 0 && !recent.some(b => b.hour >= 5 && b.hour < 12)
   const hour = peak?.id === 'night' ? 19 : peak?.id === 'evening' ? 18 : peak?.id === 'afternoon' ? 14
-    : peak ? 10 : lowEnergy ? 14 : 9
+    : peak ? 10 : lowEnergy || outsideMorning ? 14 : 9
   return { hour, peak: peak?.label ?? null, count: total(recent) }
 }
 

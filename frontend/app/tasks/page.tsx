@@ -8,12 +8,13 @@ import { useAgentPath } from '../context/AgentPathContext'
 import { useAuth } from '../context/AuthContext'
 import { CrewButton } from '../crew/Crew'
 import AgentInsightsBanner from '../components/AgentInsightsBanner'
+import GardenReceipt, { useGardenReceipt } from '../components/GardenReceipt'
 import TaskCompanions, { useTaskPresentation } from '../components/TaskCompanions'
 import { toast } from '../components/Toaster'
 import { playTaskCompleteSound } from '../../lib/taskSound'
 import { usePreferences } from '../context/usePreferences'
 import { planBreak, planTiming } from '@/lib/calendarModel'
-import { doneThisWeek, taskChange } from '@/lib/planTaskDone'
+import { doneThisWeek, taskChange, weekKey } from '@/lib/planTaskDone'
 import { selectTodaysAnimal } from '@/lib/spiritAnimal'
 import { planTaskLists, trickForToday } from '@/lib/taskDay'
 import { taskHints } from '@/lib/stepFit.js'
@@ -25,7 +26,7 @@ function CheckItem({ name, done, onToggle }: { name: string; done: boolean; onTo
     <button type="button" onClick={onToggle} aria-pressed={done}
       className={`flex min-h-[44px] w-full min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-left hover:border-indigo-500 ${done ? 'border-indigo-200 bg-indigo-50 text-indigo-900 line-through' : 'border-slate-200 text-slate-800'}`}>
       <Icon className="shrink-0 text-indigo-700" aria-hidden="true" size={18} />
-      <span className="min-w-0 flex-1">{name}</span>
+      <span className="min-w-0 flex-1" translate="no">{name}</span>
     </button>
   )
 }
@@ -35,7 +36,7 @@ export default function TasksPage() {
   const { supabaseUser, isLoading } = useAuth()
   const { prefs, update: updatePreferences, weekly, weeklyFailed, retryWeekly, confirmTask, synced, chatAllowed } = usePreferences(supabaseUser?.id)
   const ready = !isLoading && synced && (!supabaseUser || chatAllowed !== null)
-  const { companionOn, quiet } = useTaskPresentation(prefs, ready)
+  const { companionOn, plain, quiet } = useTaskPresentation(prefs, ready)
   const { pathPlanning, calendarOptimization, payload } = useAgentPath()
   const schedule = payload?.schedule || calendarOptimization?.schedule || []
   // Prefer today's weekday in the calendar, then the plan. Never fill gaps with demo tasks.
@@ -51,7 +52,8 @@ export default function TasksPage() {
     : []
   // Task ticks are shared with the calendar; the goals checklist stays local.
   const completedTasks = doneThisWeek(weekly?.planTaskDone)
-  const [finished, setFinished] = useState<string>()
+  const receipt = useGardenReceipt(JSON.stringify([supabaseUser?.id, payload?.id, payload?.generatedAt, weekKey()]),
+    id => completedTasks.has(id) && tasksToRender.some(t => t.id === id))
   const [completedGoals, setCompletedGoals] = useState<Set<string>>(new Set())
   const [isPlaying, setIsPlaying] = useState(false)
   const [musicFile, setMusicFile] = useState<string | null>(null)
@@ -69,8 +71,7 @@ export default function TasksPage() {
     const saved = await confirmTask(taskChange(id, done))
     if (saved === 'failed') toast.error('Task change not confirmed. Please try again.')
     if (saved !== 'saved') return
-    setFinished(done ? id : undefined)
-    if (done && !quiet) playTaskCompleteSound()
+    if (receipt.show(done ? id : undefined) && !quiet) playTaskCompleteSound()
   }
 
   const toggleGoal = (id: string) => {
@@ -107,7 +108,7 @@ export default function TasksPage() {
     <div className="plan-shell task-surface relative min-h-screen pb-10 pt-5 sm:pt-7">
       {companionOn && (
         <TaskCompanions
-          energized={!quiet && !!finished && completedTasks.has(finished)}
+          energized={!quiet && !!receipt.id}
           animal={selectTodaysAnimal(prefs.gamification?.animals, prefs.gamification?.mode, schedule as any)?.animal || null}
           onTurnOff={() => updatePreferences({ taskCompanion: false })}
         />
@@ -141,19 +142,22 @@ export default function TasksPage() {
           )}
           <div className="space-y-2">
             {tasksToRender.map((task: { id: string; name: string }) => (
-              <div key={task.id} className="flex items-stretch gap-1">
-                {weekly ? <CheckItem name={task.name} done={completedTasks.has(task.id)} onToggle={() => toggleTask(task.id)} />
-                  : <span className="w-full self-center">{task.name}</span>}
-                <Link href={`/tasks/${encodeURIComponent(task.id)}?name=${encodeURIComponent(task.name)}`}
-                  aria-label={`Open ${task.name}`} className="flex shrink-0 items-center rounded-lg px-2 text-sm font-bold text-indigo-800 hover:bg-indigo-50">Open</Link>
+              <div key={task.id}>
+                <div className="flex items-stretch gap-1">
+                  {weekly ? <CheckItem name={task.name} done={completedTasks.has(task.id)} onToggle={() => toggleTask(task.id)} />
+                    : <span className="w-full self-center" translate="no">{task.name}</span>}
+                  <Link href={`/tasks/${encodeURIComponent(task.id)}?name=${encodeURIComponent(task.name)}`}
+                    aria-label={`Open ${task.name}`} className="flex shrink-0 items-center rounded-lg px-2 text-sm font-bold text-indigo-800 hover:bg-indigo-50">Open</Link>
+                </div>
+                {receipt.id === task.id && <GardenReceipt plain={plain} quiet={quiet} />}
               </div>
             ))}
           </div>
           {totalTasks > 0 && weekly && (
             <aside className="mt-5 border-t border-slate-200 pt-4" data-todays-trick>
               <h3 className="flex items-center gap-2 font-bold"><Lightbulb size={18} className="text-amber-700" aria-hidden="true" /> Today&apos;s trick</h3>
-              <p className="mt-2">{todaysTrick.trick}</p>
-              {todaysTrick.task && <p className="mt-1 text-sm text-slate-600">For “{todaysTrick.task}”</p>}
+              <p className="mt-2" translate={todaysTrick.task ? 'no' : undefined}>{todaysTrick.trick}</p>
+              {todaysTrick.task && <p className="mt-1 text-sm text-slate-600">For “<span translate="no">{todaysTrick.task}</span>”</p>}
             </aside>
           )}
         </section>
@@ -171,7 +175,7 @@ export default function TasksPage() {
               </>
             )}
             <p className="text-slate-700">{allDone ? 'You’ve finished today’s tasks.' : totalTasks ? 'Check off a task when you finish it. Open it for tips.' : 'Add a task to your calendar to get started.'}</p>
-            {finished && completedTasks.has(finished) && <p className="mt-3" role="status">Task saved. <Link className="font-bold underline" href="/races?view=island">View my island</Link></p>}
+            {receipt.id && <p className="mt-3"><Link className="font-bold underline" href="/races?view=island">View my island</Link></p>}
             {isPlaying && !companionOn && (
               <p className="mt-3 text-sm" role="status">Music is playing.</p>
             )}

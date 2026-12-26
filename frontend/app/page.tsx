@@ -92,7 +92,7 @@ const WHAT_YOU_GET = [
   {
     icon: PenLine,
     title: 'A journal to look back on',
-    body: 'Write how things went and notice what is working. Streak freezes mean one missed day does not undo the weeks before it.',
+    body: 'Write how things went and notice what is working. You can take a break without losing your progress.',
   },
   {
     icon: MessagesSquare,
@@ -210,7 +210,7 @@ const NEED_SOURCE =
 const NORM_EXAMPLES = [
   'Autism', 'ADHD', 'OCD', 'Bipolar', 'Anxiety', 'Learning differences',
   'Chronic illness', 'Physical disability', 'First-generation',
-  'Visible minority', 'LGBTQ+', 'English as an additional language',
+  'Racial discrimination', 'LGBTQ+', 'Language access', 'Low income', 'Rural access',
 ]
 
 export default function HomePage() {
@@ -323,7 +323,7 @@ export default function HomePage() {
                   <p className="font-semibold text-slate-900">Supporting someone</p>
                 </div>
                 <p className="mt-2 text-sm text-slate-600">
-                  Parents, caregivers, educators and allies can sign up too. Ontario parents get <Link href="/kits" className="font-medium text-indigo-700 underline underline-offset-2">starter kits</Link> for assessment and school support.
+                  Parents, caregivers, educators and allies can sign up too. <Link href="/kits" className="font-medium text-indigo-700 underline underline-offset-2">Starter kits</Link> help you prepare questions anywhere, with separate guides for specific places.
                 </p>
                 <p className="mt-2 text-sm">
                   <Link href="/parents" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">What Autinerary does for parents</Link>
@@ -343,8 +343,8 @@ export default function HomePage() {
             <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
               <p className="text-sm font-semibold text-emerald-900">At your own pace</p>
               <p className="mt-1 text-sm text-emerald-800">
-                How you work is not something to fix. Every step is small, your answers are saved, and{' '}
-                <Link href="/help#talk-now" className="font-medium underline underline-offset-2">someone answers email</Link> at {CONTACT_EMAIL}.
+                How you work is not something to fix. For app questions, email <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium underline underline-offset-2">{CONTACT_EMAIL}</a>.{' '}
+                <Link href="/help#talk-now" className="font-medium underline underline-offset-2">Find immediate support by country</Link>.
               </p>
             </div>
           </div>

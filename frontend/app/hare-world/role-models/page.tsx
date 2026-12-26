@@ -16,7 +16,7 @@ interface RoleModel {
 // Starting categories from Odosa's list — a submitter can also type their
 // own, since a fixed list will never cover everyone this is meant to include.
 const SUGGESTED_CATEGORIES = [
-  'Black', 'Neurodivergent', 'Visible Minority', 'Parent', 'Sibling',
+  'Black', 'Neurodivergent', 'Multiracial', 'Parent', 'Sibling',
   'Young Leader', 'LGBTQ+', 'Disability', 'Immigrant',
 ]
 

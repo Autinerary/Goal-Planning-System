@@ -18,7 +18,7 @@ export interface EditableCalendarTask {
   completedAt?: string | null
 }
 
-export async function syncCalendarChange(before: EditableCalendarTask[], after: EditableCalendarTask[], request: typeof fetch = fetch, owner?: string) {
+export async function syncCalendarChange(before: EditableCalendarTask[], after: EditableCalendarTask[], request: typeof fetch = fetch, owner?: string, signal?: AbortSignal) {
   const previous = new Map(before.map(task => [task.id, task]))
   const next = new Map(after.map(task => [task.id, task]))
   const write = async (id: string, task?: EditableCalendarTask) => {
@@ -36,6 +36,16 @@ export async function syncCalendarChange(before: EditableCalendarTask[], after: 
     }
   }
   const changed = [...new Set([...previous.keys(), ...next.keys()])].filter(id => JSON.stringify(previous.get(id)) !== JSON.stringify(next.get(id)))
+  // A tick (including undo/redo) must never upsert a deleted appointment or
+  // overwrite its time. A task just added here may not yet have a false flag.
+  if (owner && changed.length === 1) {
+    const id = changed[0]
+    const from = previous.get(id), to = next.get(id)
+    const fields = (task: EditableCalendarTask) => JSON.stringify({ ...task, completed: undefined, completedAt: undefined })
+    if (from && to && !!from.completed !== !!to.completed && fields(from) === fields(to)) {
+      return writeCompletion(owner, id, !!to.completed, request, signal)
+    }
+  }
   const applied: string[] = []
   try {
     for (const id of changed) { await write(id, next.get(id)); applied.push(id) }
@@ -61,19 +71,26 @@ export async function readCalendarTask(owner: string, id: string, signal?: Abort
   return { completed: row.completed as boolean, name: row.name as string }
 }
 
-export async function setCalendarCompletion(owner: string, id: string, completed: boolean, signal?: AbortSignal) {
+async function writeCompletion(owner: string, id: string, completed: boolean, request: typeof fetch, signal?: AbortSignal) {
   if (!owner || !validTaskId(id)) throw new Error('Invalid task')
-  const response = await fetch(`/api/me/calendar/${encodeURIComponent(id)}`, {
+  const response = await request(`/api/me/calendar/${encodeURIComponent(id)}`, {
     method: 'PATCH', credentials: 'include', signal, headers: { 'Content-Type': 'application/json', 'x-hurtle-owner': owner },
     body: JSON.stringify({ completed }),
   })
   const saved = response.ok && await response.json()
+  const at = saved?.task?.completed_at
   if (signal?.aborted || saved?.owner !== owner || saved.ok !== true || typeof saved.changed !== 'boolean' ||
-      saved.task?.client_id !== id || saved.task.completed !== completed) {
+      saved.task?.client_id !== id || saved.task.completed !== completed ||
+      (completed && (saved.changed || at !== null) ? typeof at !== 'string' || !Number.isFinite(Date.parse(at)) : at !== null)) {
     throw new Error('Save not confirmed')
   }
+  return { id, completed, completedAt: at as string | null, changed: saved.changed as boolean }
+}
+
+export async function setCalendarCompletion(owner: string, id: string, completed: boolean, signal?: AbortSignal) {
+  const saved = await writeCompletion(owner, id, completed, fetch, signal)
   window.dispatchEvent(new Event(CALENDAR_PROGRESS_CHANGED))
-  return saved.changed as boolean
+  return saved.changed
 }
 
 /** Keep the last verified garden on a transient error, never across accounts. */
@@ -126,6 +143,7 @@ export function useCalendarHistory(userId?: string, authLoading = false) {
   const [ready, setReady] = useState(false)
   const locked = useRef(false)
   const generation = useRef(0)
+  const pending = useRef<AbortController>()
   const owner = useRef<string>()
   const additions = useRef<EditableCalendarTask[]>([])
   const storageKey = `calendarAddedTasks:${userId || 'guest'}`
@@ -186,32 +204,51 @@ export function useCalendarHistory(userId?: string, authLoading = false) {
     void load()
     return () => {
       generation.current += 1
+      pending.current?.abort()
       calendarListeners.delete(receive)
     }
   }, [userId, authLoading, storageKey])
-  const change = async (next: EditableCalendarTask[], direction: 'edit' | 'undo' | 'redo' = 'edit') => {
-    if (!ready || authLoading || locked.current) {
+  const commit = async (next: EditableCalendarTask[], direction: 'edit' | 'undo' | 'redo' = 'edit') => {
+    if (!ready || authLoading || owner.current !== storageKey || locked.current) {
       setError(locked.current ? 'A calendar change is still saving. Please try again when it finishes.' : 'Wait for your calendar to load before making changes.')
-      return false
+      return null
     }
     const current = generation.current
+    const controller = new AbortController()
+    pending.current = controller
     locked.current = true
     setBusy(true)
     setError('')
     try {
-      if (userId) await syncCalendarChange(tasks, next, fetch, userId)
-      if (generation.current !== current) return false
+      const tick = userId ? await syncCalendarChange(tasks, next, fetch, userId, controller.signal) : undefined
+      if (generation.current !== current) return null
+      if (tick) next = next.map(task => task.id === tick.id ? { ...task, completed: tick.completed, completedAt: tick.completedAt } : task)
+      // Guest storage is the only copy. A failed write isn't a successful edit.
+      if (!userId) localStorage.setItem(storageKey, JSON.stringify(next))
       if (direction === 'undo') { setPast(past.slice(0, -1)); setFuture([...future, tasks]) }
       else if (direction === 'redo') { setFuture(future.slice(0, -1)); setPast([...past, tasks].slice(-30)) }
       else { setPast([...past, tasks].slice(-30)); setFuture([]) }
       setTasks(next)
-      try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch {}
-      if (userId) window.dispatchEvent(new Event(CALENDAR_PROGRESS_CHANGED))
-      return true
-    } catch (failure) { if (generation.current === current) setError(failure instanceof Error ? failure.message : 'Calendar change failed.'); return false }
-    finally { if (generation.current === current) { locked.current = false; mergeAdditions(); setBusy(false) } }
+      if (userId) {
+        try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch {}
+        window.dispatchEvent(new Event(CALENDAR_PROGRESS_CHANGED))
+      }
+      return { tick }
+    } catch (failure) { if (generation.current === current) setError(failure instanceof Error ? failure.message : 'Calendar change failed.'); return null }
+    finally { if (generation.current === current) { pending.current = undefined; locked.current = false; mergeAdditions(); setBusy(false) } }
+  }
+  const change = async (next: EditableCalendarTask[], direction: 'edit' | 'undo' | 'redo' = 'edit') => !!await commit(next, direction)
+  const complete = async (id: string, completed: boolean): Promise<'saved' | 'unchanged' | 'failed'> => {
+    const task = tasks.find(t => t.id === id)
+    if (!task || !validTaskId(id)) return 'failed'
+    if (!!task.completed === completed) return 'unchanged'
+    const completedAt = completed && !userId ? new Date().toISOString() : null
+    const result = await commit(tasks.map(t => t === task ? { ...t, completed, completedAt } : t))
+    if (!result) return 'failed'
+    // Local-only edits don't contribute to an account's island.
+    return result.tick?.changed ? 'saved' : 'unchanged'
   }
   const current = !authLoading && owner.current === storageKey
-  return { tasks: current ? tasks : [], change, ready: current && ready, busy: !current || busy || !ready, error: current ? error : '', canUndo: current && past.length > 0, canRedo: current && future.length > 0,
+  return { tasks: current ? tasks : [], change, complete, ready: current && ready, busy: !current || busy || !ready, error: current ? error : '', canUndo: current && past.length > 0, canRedo: current && future.length > 0,
     undo: () => past.length && change(past[past.length - 1], 'undo'), redo: () => future.length && change(future[future.length - 1], 'redo') }
 }

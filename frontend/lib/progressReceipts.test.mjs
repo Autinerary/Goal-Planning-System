@@ -247,6 +247,42 @@ test('a lost Calendar response reconciles exactly once without changing the orig
   assert.equal(notifications, 2)
 })
 
+test('Calendar ticks and history use the actual row, never upsert, even after an ambiguous save', async t => {
+  const f = fixture(t)
+  const id = 'visit/one'
+  const before = [{ id, name: 'Visit', day: 'Monday', time: '15:00' }]
+  const after = [{ ...before[0], completed: true, completedAt: null }]
+  const row = { client_id: id, user_id: owner, completed: false, day: 'Tuesday', time: '18:00' }
+  f.tables.calendar_tasks.push(row)
+  let lost = true
+  const request = async (url, init) => {
+    assert.equal(url, '/api/me/calendar/visit%2Fone')
+    assert.equal(init.method, 'PATCH')
+    assert.equal(init.headers['x-hurtle-owner'], owner)
+    const body = JSON.parse(init.body)
+    assert.deepEqual(Object.keys(body), ['completed'])
+    const reply = await f.detail.PATCH(call(body), { params: { id } })
+    if (lost) { lost = false; throw Error('lost') }
+    return reply
+  }
+  const tick = () => syncCalendarChange(before, after, request, owner)
+  await assert.rejects(tick(), /lost/)
+  const at = row.completed_at
+  assert.ok(at)
+  assert.deepEqual(await tick(), { id, changed: false, completed: true, completedAt: at })
+  assert.deepEqual(await syncCalendarChange(after, before, request, owner), { id, changed: true, completed: false, completedAt: null })
+  assert.equal((await tick()).changed, true)
+  assert.equal(row.time, '18:00')
+  assert.equal(row.day, 'Tuesday')
+  f.tables.calendar_tasks.length = 0
+  await assert.rejects(tick(), /not confirmed/)
+  assert.equal(f.tables.calendar_tasks.length, 0)
+  for (const at of [null, '', 'not a date', 5]) {
+    const bad = async () => Response.json({ owner, changed: true, ok: true, task: { client_id: id, completed: true, completed_at: at } })
+    await assert.rejects(syncCalendarChange(before, after, bad, owner), /not confirmed/)
+  }
+})
+
 test('Calendar history confirms the correct row, rolls back earlier operations and reports an uncertain rollback', async t => {
   const f = fixture(t)
   const first = { id: 'one', name: 'Visit', day: 'Friday', time: '15:00', completed: false }

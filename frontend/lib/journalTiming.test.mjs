@@ -37,6 +37,10 @@ const today = new Date(2026, 11, 24, 13)
 test('low energy uses an afternoon default, repeated night completions suggest evening and explicit choice wins', () => {
   const sparse = bucketsFrom({ doneHours: { '2026-12-23': { 22: 6 }, '2026-12-25': { 10: 5 } } })
   assert.equal(suggestedStartHour(sparse, true, today).hour, 14)
+  assert.deepEqual(suggestedStartHour(sparse, false, today), { hour:14, peak:null, count:6 })
+  const split = bucketsFrom({doneHours:{'2026-12-20':{14:3},'2026-12-21':{18:3}}})
+  assert.deepEqual(suggestedStartHour(split, false, today), {hour:14,peak:null,count:6})
+  assert.equal(startHour('morning', suggestedStartHour(split, false, today).hour),10)
   const observed = bucketsFrom({ doneHours: { '2026-12-21': { 22: 3 } }, ownDone: [new Date(2026, 11, 23, 21)], milestonesDone: [new Date(2026, 11, 22, 23)] })
   const suggestion = suggestedStartHour(observed, true, today)
   assert.deepEqual(suggestion, { hour: 19, peak: 'Night', count: 5 })
@@ -46,8 +50,22 @@ test('low energy uses an afternoon default, repeated night completions suggest e
   assert.equal(suggestedStartHour([{ date: '2026-11-31', hour: 14, count: 10 }, { date: '2026-12-24', hour: 19, count: 3 }], false, today).count, 0)
 })
 
-test('preview respects fixed times, holidays, individual moves, buffers and task identity across weeks', () => {
+test('no automatic holidays by default in Calendar or Today; stored regional choices are opt-in', () => {
+  assert.deepEqual(planTiming(), { start: 'auto', breaks: 'none' })
+  assert.deepEqual(planTiming({ start: 'evening', breaks: 'unknown' }), { start: 'evening', breaks: 'none' })
   const flexible = { hour: 14, breaks: planTiming().breaks }
+  for (const date of [new Date(2026, 11, 25), new Date(2027, 0, 1)]) {
+    const step = { id: 'step', name: 'Study', priority: 'medium', day: 'Friday', scheduledDate: null, time: null, durationMinutes: 30, flexible }
+    assert.equal(occurrencesInRange([step], date, date)[0]?.task.time, '14:00')
+    const schedule = [{ date: toISODate(date), tasks: [{ id: 's', name: 'Study' }] }]
+    assert.deepEqual(tasksForToday({ schedule }, 'worst', date, planBreak(date, flexible.breaks)).map(t => t.id), ['s'])
+    for (const breaks of ['ontario', 'winter']) assert.ok(planBreak(date, planTiming({ breaks }).breaks))
+  }
+  assert.equal(planBreak(new Date(2027, 6, 1), planTiming({ breaks: 'winter' }).breaks), false)
+})
+
+test('preview respects fixed times, holidays, individual moves, buffers and task identity across weeks', () => {
+  const flexible = { hour: 14, breaks: planTiming({ start: 'auto', breaks: 'winter' }).breaks }
   const step = { id: 'step', name: 'Study', priority: 'medium', day: 'Thursday', scheduledDate: null, time: '09:00', durationMinutes: 30, flexible }
   const visit = { ...step, id: 'visit', flexible: undefined, scheduledDate: '2026-12-24', time: '14:00' }
   const tasks = [step, { ...step, id: 'other' }, visit]

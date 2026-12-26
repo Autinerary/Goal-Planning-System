@@ -12,6 +12,8 @@ import UserAvatar from '../components/UserAvatar'
 import DefaultAvatar from '../components/DefaultAvatar'
 import ProfileCompletion from '../components/ProfileCompletion'
 import NewPasswordFields from '../components/NewPasswordFields'
+import BirthDateRecovery from '../components/BirthDateRecovery'
+import PrivateNorms from '../components/PrivateNorms'
 import PronounsField from '../components/PronounsField'
 import PhotoField from './PhotoField'
 import ChangeEmail from './ChangeEmail'
@@ -237,6 +239,8 @@ export default function ProfilePage() {
         {/* Account */}
         <section id="account" aria-labelledby="account-heading" className={card}>
           <h2 id="account-heading" className="text-lg font-bold text-slate-900">Account</h2>
+          <BirthDateRecovery />
+          {supabaseUser && !supabaseUser.is_anonymous && <PrivateNorms owner={supabaseUser.id} />}
 
           <form onSubmit={saveName} className="mt-4">
             <label htmlFor="account-name" className="block text-sm font-semibold text-slate-800 mb-1">Your name</label>

@@ -22,6 +22,8 @@ export const CHECKER_POLICY = {
   ],
   "rules": {
     "crisis": [
+      "(?:^|[.!?¡¿,;:\\n]\\s*)(?:i(?:'m|\\s+am)\\s+in\\s+(?:immediate\\s+)?danger|(?:yo\\s+)?estoy\\s+en\\s+peligro|je\\s+suis\\s+en\\s+danger|ich\\s+bin\\s+in\\s+gefahr|(?:io\\s+)?sono\\s+in\\s+pericolo|(?:eu\\s+)?estou\\s+em\\s+perigo)\\b(?!\\s+(?:of|de|di)\\b)|我(?:现在|現在)?(?:有危险|有危險|很危险|很危險|不安全)",
+      "(?:^|[.!?¡¿,;:\\n]\\s*)(?:(?:yo\\s+)?quiero\\s+suicidarme|je\\s+veux\\s+me\\s+suicider|ich\\s+will\\s+mir\\s+das\\s+leben\\s+nehmen|(?:io\\s+)?voglio\\s+suicidarmi|(?:eu\\s+)?quero\\s+me\\s+suicidar)\\b|我(?:现在|現在)?想自[杀殺]",
       "\\b(?:kill(?:ing)?|hurt(?:ing)?|harm(?:ing)?|cut(?:ting)?|hang(?:ing)?|shoot(?:ing)?|starv(?:e|ing)|burn(?:ing)?)\\s+myself\\b",
       "\\b(?:end|take|ending|taking)\\s+my\\s+(?:own\\s+)?life\\b|\\bcommit(?:ting)?\\s+suicide\\b|\\bsuicidal\\b",
       "\\bwant(?:ed)?\\s+to\\s+die\\b(?!\\s+(?:of|from|laughing|with|in\\s+peace))",

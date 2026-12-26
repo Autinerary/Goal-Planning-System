@@ -3,10 +3,10 @@ import { createServerSupabase } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { activePathRow, planMilestones, planTools, updateActivePath } from '@/lib/activePath'
 import {
-  MAX_REACHED, MAX_TOOLS, cleanEdits, excludedKeys, toolKey, visibleTools, withAdded, withRemoved, withRestored,
+  MAX_REACHED, MAX_TOOLS, cleanEdits, excludedKeys, resourceIdOf, toolKey, visibleTools, withAdded, withRemoved, withRestored,
   type PlanTool, type ToolEdits,
 } from '@/lib/milestoneTools'
-import { rankMore } from '@/lib/moreTools'
+import { personPlace, rankMore } from '@/lib/moreTools'
 import { hubPool } from '@/lib/hubPool'
 
 export const dynamic = 'force-dynamic'
@@ -59,13 +59,27 @@ export async function POST(req: NextRequest) {
   } else {
     if (visibleTools(base, edits).length >= MAX_TOOLS) return NextResponse.json({ error: MAX_REACHED, full: true }, { status: 409 })
     const exclude = excludedKeys(base, edits)
-    // The plan's own next pick first (it ranked six), then ResourceHub's best match.
-    added = base.find((t) => !exclude.has(toolKey(t))) || null
-    if (!added) {
-      const { pool, ratings } = await hubPool(admin)
-      const norms = Array.isArray(row.payload.userProfile?.barrierTypes) ? row.payload.userProfile.barrierTypes : []
-      added = rankMore(pool, milestone, { exclude, norms, ratings, limit: 1, hubUrl: HUB_URL })[0] || null
+    const [{ data: profile }, { pool, ratings }] = await Promise.all([
+      admin.from('profiles').select('location').eq('id', user.id).maybeSingle(),
+      hubPool(admin),
+    ])
+    const up = row.payload.userProfile
+    const place = personPlace(profile?.location, up?.location, up?.demographics?.location)
+    const norms = Array.isArray(up?.barrierTypes) ? up.barrierTypes : []
+    const options = { place, exclude, norms, ratings, limit: 1, hubUrl: HUB_URL }
+    // Prefer the plan's next pick, but use the current approved listing for
+    // eligibility and price. A saved sixth pick can predate a move.
+    for (const pick of base) {
+      if (exclude.has(toolKey(pick))) continue
+      const id = resourceIdOf(pick)
+      if (!id && !place) { added = pick; break }
+      const listing = pool.find(r => r.id === id)
+      const current = listing && rankMore([listing], milestone, options)[0]
+      if (!current) continue
+      added = { ...current, id: pick.id, helpsWith: pick.helpsWith, estimatedTime: pick.estimatedTime }
+      break
     }
+    added ??= rankMore(pool, milestone, options)[0] ?? null
     if (!added) {
       return NextResponse.json({ edits, added: null, full: false, message: 'Nothing else in ResourceHub matches this milestone yet.' })
     }

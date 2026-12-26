@@ -8,7 +8,7 @@ live services. Use separate test infrastructure and synthetic data for QA.
 
 ## 1. Choose and verify database changes
 
-The [migration collection](all_migrations.sql) currently ends at **STEP 110**.
+The [migration collection](all_migrations.sql) currently ends at **STEP 112**.
 It is neither an applied-migration ledger nor one transaction. The block
 through STEP 97 commits before STEP 98. Later steps have their own transaction
 boundaries or standalone statements. **Do not paste or rerun the entire file
@@ -66,13 +66,29 @@ activity or accounts as evidence. Dispose of the test database afterwards.
 These three steps were exercised twice in disposable PostgreSQL with synthetic
 tables. That does **not** verify the historical collection or any hosted schema.
 
+### Private filters and first-person experiences
+
+- **[111 — private paths](../backend/database/migrations/2026_private_paths.sql).** Requires Supabase auth, server-only service access in both apps and the protected STEP 68 admin check. No direct browser grants. Review privacy, deletion, incident reporting and human review capacity before enabling collection. Keep private request/response bodies out of logs, session replay, translation, AI and analytics. Restrict backups.
+- In staging, use three synthetic adult authors, a separate reader and an independent authorized reviewer. Verify one account cannot read or change another’s filters. A submitted experience is pending until the reviewer checks the story, country and any expressly allowed matching tags. Reject identifiers, unique combinations, unsafe guidance, unsupported provider claims or unclear permission. Check that two matching approvals are insufficient, that all three authors must allow matching and that every saved choice and relationship must agree. The reader’s own story never counts. Editing requires fresh permission and review. Withdrawal must remove future listings and matches. Full restart removes both records; backups must never restore consent or approval. Account deletion cascades via `auth.users`. No production sample stories.
+
+### Optional signup pricing research
+
+- **[112 — signup price interest](../backend/database/migrations/2026_signup_price_interest.sql).** Standalone after Supabase auth and roles. Confirm `auth.users` cascade, RLS on, no public or browser grants, and only select/insert/delete for `service_role`. The database supplies the consent timestamp. STEPs 111 and 112 were each rehearsed twice with synthetic data in disposable PostgreSQL, **not** applied or verified on a host.
+- **Off by default.** Get study, privacy, consent wording, data access, jurisdiction, logging exclusions and retention/deletion approval first. The flag is build-wide, not country-specific. Restrict the build to the approved audience or leave off. Do not capture request/response bodies, headers with account IDs, form values or session replay. No new tracking. See the [study and reporting protocol](../docs/worldwide-validation-2026-12.md).
+- Only after verification, a Hurtle build with `NEXT_PUBLIC_SIGNUP_PRICE_RESEARCH=on` and payments and paywall **off** offers the question. ResourceHub redirects signup to Hurtle. Disable by rebuilding without the flag. Keep owner read, export and withdrawal working even after collection stops. Do not change payment settings to run the study.
+- In isolated staging test email and new Google registration, the 24-hour account window, underage/managed and older-account exclusions, empty, refused, zero and each USD amount with and without explicit permission. One answer only. A slow, rejected or unavailable save must not interrupt account creation. Verify no new checkout or entitlement. Switch accounts; check Settings, export, withdrawal, progress preservation, full restart, no restoration from backup and account deletion. Keep QA rows out of research.
+
+### Optional sourced search
+
+Leave `RESOURCEHUB_OUTSIDE_SEARCH` unset unless the operator approves the opt-in flow, provider and device preferences across apps, Places API (New) terms, geography, attribution, quotas, key restrictions and costs. ResourceHub requires `RESOURCEHUB_OUTSIDE_SEARCH=on`, Vertex mode and separate server-only `GOOGLE_VERTEX_API_KEY` and `GOOGLE_PLACES_API_KEY`. Never upload raw profiles or private choices. Confirm managed, under-18, No-AI and private selections cannot trigger discovery. Verify place evidence and the unchecked Google Maps label, with no automatic directory publication. Disable by removing the flag in a reviewed deployment.
+
 ## 2. Verify configuration in the target environment
 
 | Where | Confirm |
 | --- | --- |
 | Both web builds | `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the intended project. Only public values belong in `NEXT_PUBLIC_*`. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server for privileged operations. |
 | Cross-app links | Hurtle: `NEXT_PUBLIC_SERVICE_HUB_URL`. ResourceHub: `NEXT_PUBLIC_GOAL_PLANNING_URL`. Test sign-in handoff and a visitor opening the TMU guide without passing search text. |
-| Chat | Set the FastAPI origin, without a route suffix, in **both** apps. Check the [Hurtle proxy](../frontend/app/api/assistant/chat/route.ts) and [ResourceHub proxy](../servicehub-mvp/app/api/assistant/chat/route.ts). Both read `NEXT_PUBLIC_API_URL` then `BACKEND_URL`. Set `NEXT_PUBLIC_API_URL` explicitly for Hurtle: its [build config](../frontend/next.config.js) can supply `API_URL` or localhost instead of an empty value. |
+| Chat | Set the HTTPS FastAPI origin in **both** projects. [Hurtle](../frontend/app/api/assistant/chat/route.ts) needs `NEXT_PUBLIC_API_URL` at build time. [ResourceHub](../servicehub-mvp/app/api/assistant/chat/route.ts) reads `BACKEND_URL`, then `NEXT_PUBLIC_API_URL`, then `API_URL`. Only the production Vercel project with `VERCEL_PROJECT_PRODUCTION_URL=servicehub-six.vercel.app` defaults to the documented Render origin when none is set. No preview or fork should depend on that default. No redirects. |
 | Backend | Verify the approved [provider and model](../backend/core/model_registry.py), credentials, availability, private routing, usage budget and account settings. A web build or backend health response is not a successful model answer. |
 | Mail and jobs | Review [schedules](../frontend/vercel.json) against actual hosting limits. Check `CRON_SECRET`, `RESEND_API_KEY`, `REMINDER_FROM_EMAIL`, `NEXT_PUBLIC_APP_URL` and newsletter address where applicable. Use a test sink, not live jobs, to test delivery. |
 
@@ -84,6 +100,7 @@ verify recovery. Ignoring or removing a file does not revoke a credential.
 
 ## 3. Verify chat and alerts before a demo
 
+- Check the [Vertex deployment and meter](../docs/gemini.md). The server-side Vertex key in ResourceHub powers search, not its chat proxy. For a 503 inspect the sanitized `assistant_unavailable` category: configuration (origin), connection (transport), upstream (check Render), or no_reply. A token allowance warning is not a Google credit alert; set and test the provider's own billing notifications separately.
 - With approval for the deployed configuration and any costs, use a QA
   account and a fictional, non-private question. Ask **Architect, Explorer,
   Scout, Observer, Engineer and Timekeeper** separately. Check the signed-in

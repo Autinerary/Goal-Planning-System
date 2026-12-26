@@ -4,7 +4,8 @@ import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
 import { listProducts, type ProductSort } from '@/lib/shop/queries'
-import { formatPrice, type Product } from '@/types/shop'
+import { priceLabel } from '@/lib/listingCost.js'
+import type { Product } from '@/types/shop'
 import { SHOP_GROUPS, SHOP_CATEGORIES, canonicalCategory, shopCategory, shopGroup } from '@/lib/shop/categories'
 import { qualitiesForGroup, qualitiesOf, SHARED_CORE, isQuality, qualityLabel } from '@/lib/shop/qualities'
 import { usersChoiceFor, type UsersChoice } from '@/lib/shop/usersChoice'
@@ -56,7 +57,7 @@ function ProductCard({ product, choice }: { product: Product; choice: UsersChoic
           </ul>
         )}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
-          <span className="font-bold text-indigo-900">{formatPrice(product.price, product.currency)}</span>
+          <span className="font-bold text-indigo-900">{priceLabel({ ...product, kind: 'product' })}</span>
           {(product.rating_count ?? 0) > 0 && (
             <span className="flex items-center gap-1 text-sm text-slate-700">
               <Star className="h-4 w-4 fill-amber-300 text-amber-800" aria-hidden="true" />

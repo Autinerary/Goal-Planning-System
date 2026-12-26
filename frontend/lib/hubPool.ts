@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LocalRow, RatingAgg } from '@/lib/moreTools'
+import { listedCost } from './listingCost.js'
 
 /**
  * ResourceHub's listings and ratings, read at most every ten minutes and
@@ -29,7 +30,7 @@ export async function hubPool(admin: SupabaseClient): Promise<{ pool: LocalRow[]
     }
     if ((data || []).length < 1000) break
   }
-  const cols = 'id, name, description, category, tags, cost_type, price, contact_info, is_first_party, location, geo_lat, geo_lng, delivery, status, source_url, source_type'
+  const cols = 'id, name, description, category, tags, age_ranges, cost_type, cost_source, price, currency, contact_info, is_first_party, location, geo_lat, geo_lng, delivery, status, source_url, source_type, source_ref, import_batch'
   const { data: checked } = await admin.from('resources').select(cols).eq('status', 'approved').eq('source_type', 'operator').limit(3000)
   const have = new Set((checked || []).map((r: any) => r.id))
   const ratedIds = Array.from(ratings.keys()).filter((id) => !have.has(id))
@@ -38,25 +39,34 @@ export async function hubPool(admin: SupabaseClient): Promise<{ pool: LocalRow[]
     const { data } = await admin.from('resources').select(cols).eq('status', 'approved').in('id', ratedIds.slice(i, i + 100))
     rated.push(...(data || []))
   }
-  const pool: LocalRow[] = [...(checked || []), ...rated].map((r: any) => ({
-    id: r.id,
-    name: r.name,
-    description: r.description,
-    category: r.category,
-    tags: Array.isArray(r.tags) ? r.tags : [],
-    cost_type: r.cost_type ?? null,
-    price: r.price ?? null,
-    website: r.contact_info?.website || null,
-    is_first_party: r.is_first_party ?? null,
-    contact_info: r.contact_info ?? null,
-    location: r.location ?? null,
-    delivery: r.delivery ?? null,
-    geo_lat: r.geo_lat ?? null,
-    geo_lng: r.geo_lng ?? null,
-    status: r.status ?? null,
-    source_url: r.source_url ?? null,
-    source_type: r.source_type ?? null,
-  }))
+  const pool: LocalRow[] = [...(checked || []), ...rated].map((r: any) => {
+    // Approval and operator attribution alone don't verify a price. Retain
+    // the origin evidence server-side, but not an unverified amount or tier.
+    const cost = listedCost(r)
+    return {
+      id: r.id,
+      name: r.name,
+      description: r.description,
+      category: r.category,
+      tags: Array.isArray(r.tags) ? r.tags : [],
+      age_ranges: Array.isArray(r.age_ranges) ? r.age_ranges : [],
+      cost_type: cost?.costType ?? null,
+      price: cost?.price ?? null,
+      currency: cost?.currency ?? null,
+      cost_source: r.cost_source ?? null,
+      source_type: r.source_type ?? null,
+      source_ref: r.source_ref ?? null,
+      import_batch: r.import_batch ?? null,
+      is_first_party: r.is_first_party ?? null,
+      contact_info: r.contact_info ?? null,
+      location: r.location ?? null,
+      delivery: r.delivery ?? null,
+      geo_lat: r.geo_lat ?? null,
+      geo_lng: r.geo_lng ?? null,
+      status: r.status ?? null,
+      source_url: r.source_url ?? null,
+    }
+  })
   cache = { at: Date.now(), pool, ratings }
   return cache
 }

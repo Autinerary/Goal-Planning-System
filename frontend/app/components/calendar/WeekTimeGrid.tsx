@@ -303,7 +303,7 @@ export default function WeekTimeGrid({
                     }}
                   >
                     <span className="block text-[0.625rem] font-bold leading-tight line-clamp-2">
-                      {occ.conflict ? 'Conflict: ' : occ.needsReview ? 'Check time: ' : ''}{occ.task.name}
+                      {occ.conflict ? 'Conflict: ' : occ.needsReview ? 'Check time: ' : ''}<span translate="no">{occ.task.name}</span>
                     </span>
                     {height > 34 && (
                       <span className="block text-[0.5625rem]">
