@@ -1345,7 +1345,8 @@ export async function loadPhrases(lang: LanguageCode): Promise<boolean> {
   if (column === undefined) return false
   if (more?.lang === lang) return true
   try {
-    const { default: words } = await import(`./phrases/${lang}.json`)
+    // The whole file, not `{ default: words }`: with that, a production build leaves its phrases out.
+    const words = await import(`./phrases/${lang}.json`).then((file) => file.default)
     // With the phrases above, which can be a value in one of these (“Workplace: opens later”).
     more = { lang, find: phraseBook(lang, { ...Object.fromEntries([...byText.values()].map(({ english, row }) => [english, row[column]])), ...words }) }
     return true

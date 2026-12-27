@@ -44,6 +44,8 @@ jobs:
         run: npx next build
         env:
           NEXT_TELEMETRY_DISABLED: 1
+      - name: Translations (they are in the build)
+        run: node ../scripts/qa/check-built-phrases.mjs
 
   resourcehub:
     name: ResourceHub (types, unit tests, build)
@@ -75,6 +77,8 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
           SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
+      - name: Translations (they are in the build)
+        run: node ../scripts/qa/check-built-phrases.mjs
 
   backend:
     name: Backend (unit tests)
