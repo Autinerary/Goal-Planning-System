@@ -7,6 +7,7 @@ import * as words from './words.ts'
 import * as listingCost from '../listingCost.js'
 import * as worldPlace from './worldPlace.js'
 import * as townsJs from './towns.js'
+import * as otherWordsJs from './otherWords.js'
 
 const { priceLabel } = listingCost
 
@@ -200,6 +201,7 @@ test('a need is read from what was typed, and a listing for somebody else is nev
 // ── The real search handler, word reader and queries, against a small directory ──
 // The stand-in database reads the same filters the app sends (PostgREST's), and
 // has the search function (STEP 77/78). No Next runtime, AI, sign-in or network.
+const otherWordsJson = JSON.parse(readFileSync(new URL('./otherWords.json', import.meta.url), 'utf8'))
 function load(path, modules) {
   const src = readFileSync(new URL(path, import.meta.url), 'utf8')
   const { outputText } = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } })
@@ -305,12 +307,13 @@ function directory() {
   const server = { createClient: () => client }
   const kinds = load('./kinds.ts', {})
   const townsHere = load('./townsHere.ts', { './places.json': { default: places }, './towns.js': townsJs })
+  const otherWordsHere = load('./otherWordsHere.ts', { './otherWords.json': { default: otherWordsJson }, './places.json': { default: places }, './otherWords.js': otherWordsJs })
   const noCache = { sharedCache: () => (_, get) => get(), cacheKey: JSON.stringify }
   const deps = {
     './server': server, './admin': { createAdminClient: () => client }, '@/lib/supabase/server': server,
     '@/lib/search/support': support, './support': support, '@/lib/search/words': words, './words': words,
     '@/lib/search/worldPlace.js': worldPlace, './worldPlace.js': worldPlace, '@/lib/listingCost.js': listingCost,
-    '@/lib/search/townsHere': townsHere, './townsHere': townsHere, './kinds': kinds, './places.json': { default: places },
+    '@/lib/search/townsHere': townsHere, './townsHere': townsHere, './otherWordsHere': otherWordsHere, '@/lib/search/otherWords.js': otherWordsJs, './kinds': kinds, './places.json': { default: places },
     '@/lib/cache/shared': noCache, '@/lib/moderation/queue': { heldForReview: async () => new Set() },
     '@/lib/ratings/raterContext': { loadRaterContext: async () => new Map(), MIN_BREAKDOWN_GROUP: 5 },
     '@/lib/places/province': load('../places/province.ts', {}), '@/lib/search/conditions': load('./conditions.ts', {}), '@/lib/search/lifeAreas': load('./lifeAreas.ts', {}),
@@ -325,7 +328,7 @@ function directory() {
   deps['@/lib/search/plan'] = load('./plan.ts', deps)
   deps['@/lib/supabase/queries'] = load('../supabase/queries.ts', deps)
   const { GET } = load('../../app/api/search/route.ts', deps)
-  const request = args => GET({ nextUrl: { searchParams: new URLSearchParams(args) } })
+  const request = args => GET({ nextUrl: { searchParams: new URLSearchParams(args) }, cookies: { get: () => (state.language ? { value: state.language } : undefined) } })
   const run = async args => {
     const response = await request(args)
     assert.equal(response.status, 200, JSON.stringify(args))
@@ -612,4 +615,43 @@ test('a town typed with no country is the person’s own, then one in their prov
   state.profile = false
   assert.deepEqual(await ids({ q: 'library in Sydney, Australia' }), ['au'])
   assert.deepEqual(state.forbidden, [])
+})
+
+test('a search in another language finds what the English one does, and says what it searched for', async () => {
+  const { state, run, ids } = directory()
+  const inToronto = { city: 'Toronto', province: 'ON', country: 'Canada' }
+  state.rows = [
+    { id: 'black', name: 'Bloor Counselling', category: 'Therapist', description: 'A Black therapist for adults with ADHD', location: inToronto },
+    { id: 'plain', name: 'Queen Counselling', category: 'Therapist', description: 'Therapy for adults', location: inToronto },
+    { id: 'library', name: 'Lillian H. Smith', category: 'Library', location: inToronto },
+    { id: 'biblio', name: 'Bibliothèque Gabrielle-Roy', category: 'Community Center', location: at.Montreal ?? { city: 'Montreal', province: 'QC', country: 'Canada' } },
+    { id: 'casa', name: 'La Casa', category: 'Restaurant', location: inToronto }, { id: 'jobs', name: 'Job Skills', category: 'Employment', location: inToronto },
+  ]
+  for (const q of ['terapeuta negra con TDAH en Toronto', 'thérapeute noire avec un TDAH à Toronto', '多伦多有多动症的黑人治疗师', 'Schwarze Therapeutin mit ADHS in Toronto', 'terapeuta nera con ADHD a Toronto', 'terapeuta negra com TDAH em Toronto']) {
+    const page = await run({ q })
+    assert.deepEqual([page.results.map((r) => r.id), page.you.place, page.checked], [['black'], 'Toronto, ON', true], q)
+    assert.match(page.read, /therapist/, q)
+  }
+  // What a close one lacks is said in the person's own words, and so is what wasn't checked.
+  const near = await run({ q: 'terapeuta negra con ansiedad en Toronto' })
+  assert.deepEqual(near.closest.map((r) => [r.id, r.missing]), [['black', ['ansiedad']]])
+  // English stays as it was typed, without a word about it.
+  for (const q of ['Black therapist in Toronto', 'library in Toronto']) assert.equal((await run({ q })).read, undefined, q)
+  // Quebec's libraries say so only in French, whichever language is typed.
+  for (const q of ['library in Montreal', 'bibliothèque à Montréal', '蒙特利尔的图书馆']) assert.deepEqual((await run({ q })).results.map((r) => r.id).slice(0, 1), ['biblio'], q)
+  // A listing's own name is looked for as it is; in a sentence, or on a Spanish page, the word is a word.
+  assert.equal((await run({ q: 'La Casa' })).read, undefined)
+  assert.equal((await run({ q: 'busco una casa' })).read, 'housing')
+  state.language = 'es'
+  assert.equal((await run({ q: 'casa' })).read, 'housing')
+  // “Search the exact words instead”.
+  const exact = await run({ q: 'terapeuta en Toronto', exact: '1' })
+  assert.deepEqual([exact.read, exact.results.map((r) => r.id)], [undefined, []])
+  assert.ok(!state.forbidden.includes('AI'))
+})
+
+test('career counselling is about work, not therapy', async () => {
+  const { plan } = directory()
+  for (const q of ['career counselling near me', 'employment counsellor in Toronto']) assert.doesNotMatch(JSON.stringify(await plan(q)), /therap/i, q)
+  assert.deepEqual((await plan('counselling in Toronto')).support, ['therapy'])
 })

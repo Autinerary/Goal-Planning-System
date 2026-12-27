@@ -31,6 +31,9 @@ export function searchWords(query?: string): string[] {
   return text ? [text] : []
 }
 
+/** The words a product has to have: “blankets” finds a blanket too. */
+export const productWords = (query?: string) => searchWords(query).map((w) => (w.length > 4 ? w.replace(/s$/, '') : w))
+
 /**
  * A PostgREST `or` filter matching any of the terms in the name, description
  * or category. Terms must already be cleaned (cleanTerm / searchWords). In

@@ -186,7 +186,7 @@ export async function understandWithAI(raw: string): Promise<Understood> {
     `Norms (ids): ${NORMS.map((n) => `${n.id} (${n.label})`).join('; ')}`,
     `Who it is for (ids): ${AGES.map((a) => `${a.id} (${a.label})`).join('; ')}`,
     'Return JSON: {"kinds": [ids, at most 2, only ones the search asks for], "place": "the town or city named, or null", ' +
-      '"norms": [ids], "for": [ids], "other_words": [at most 4 single words that matter and are none of the above, e.g. quiet]}',
+      '"norms": [ids], "for": [ids], "other_words": [at most 4 single words that matter and are none of the above, in English, e.g. quiet]}',
   ].join('\n')
 
   const answer = await Promise.race([

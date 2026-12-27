@@ -1,8 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { searchProducts } from './products'
 import { orIlikeValue } from './words'
-import { planSearch, type SearchPlan } from './plan'
-import { AROUND_KM, listedTown, searchResources } from '@/lib/supabase/queries'
+import { planSearch, readSearch, type SearchPlan } from './plan'
+import { AROUND_KM, listedTown, listingNamed, searchResources } from '@/lib/supabase/queries'
 
 /**
  * Search across every kind of thing ResourceHub holds (Odosa).
@@ -48,6 +48,8 @@ export interface UniversalResults {
   total: number
   /** How the search was read: the needs, the kind of place and where. */
   plan?: SearchPlan
+  /** The English words searched for, when others were typed. */
+  read?: string
   /** Not checked, because reading them failed. That isn't “no matches”. */
   failed: ResultKind[]
 }
@@ -59,6 +61,9 @@ export interface UniversalFilters {
   kinds?: ResultKind[]
   /** Norm tags. Applies to services and posts; products carry no norm data. */
   norms?: string[]
+  /** The language the page is in, and “Search the exact words instead”. */
+  lang?: string
+  exact?: boolean
   /** How to order within each section. */
   sort?: 'relevance' | 'rating' | 'newest'
 }
@@ -80,10 +85,13 @@ export async function universalSearch(
   filters: UniversalFilters = {},
   perKind = 12
 ): Promise<UniversalResults> {
-  const term = (query || '').trim()
-  if (!term) return EMPTY
+  const written = (query || '').trim()
+  if (!written) return EMPTY
+  // Listings and shop items are in English. Tidbits are searched for the words as typed as well.
+  const reading = filters.exact ? undefined : await readSearch(written, filters.lang, listingNamed)
+  const term = reading?.text ?? written
   // Read as the search page reads it (lib/search/plan.ts), by words alone.
-  const plan = await planSearch(term, { home: savedPlace, listed: listedTown })
+  const plan = await planSearch(term, { written, exact: filters.exact, home: savedPlace, listed: listedTown })
   const elsewhere = Boolean(plan.support.length || plan.place)
   const failed: ResultKind[] = []
 
@@ -98,7 +106,7 @@ export async function universalSearch(
   const supabase = createClient()
   // Escaped and quoted: a comma or bracket in what someone typed used to end
   // the filter or add conditions to it (lib/search/words.ts).
-  const like = orIlikeValue(term.slice(0, 200))
+  const likes = Array.from(new Set([term, written])).map((text) => orIlikeValue(text.slice(0, 200)))
 
   // All three in parallel — one slow source should not hold up the others.
   // Each is caught individually so a single failure degrades that section
@@ -138,7 +146,7 @@ export async function universalSearch(
         .from('community_posts')
         .select('id, title, body_markdown, answer_count, accepted_answer_id, barrier_tags, score, created_at')
         .eq('is_deleted', false)
-        .or(`title.ilike.${like},body_markdown.ilike.${like}`)
+        .or(likes.map((like) => `title.ilike.${like},body_markdown.ilike.${like}`).join(','))
       // overlaps, not contains: several norms should widen the result set,
       // not demand a post carry all of them.
       if (normFilterActive) q = q.overlaps('barrier_tags', norms)
@@ -232,6 +240,7 @@ export async function universalSearch(
     posts: postResults,
     total: serviceResults.length + productResults.length + postResults.length,
     plan,
+    read: reading?.lang ? term : undefined,
     failed,
   }
 }

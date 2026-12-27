@@ -49,6 +49,35 @@ A whole plan (about 350 texts) costs about 3 US cents for each language, once in
 
 Somebody's own model on their own device writes the plan in its own way, and nothing there is translated.
 
+## Searching
+
+Listings are in English, so a search in another language used to find nothing. Now ResourceHub reads “terapeuta en
+Toronto” as “therapist in Toronto”, searches for that, and says so above the results, with a button to search for the
+exact words instead. This works in both chats, in “Search ResourceHub” and in the shop too.
+
+- **It is a word list, not AI.** `lib/search/otherWords.js` reads the words from `otherWords.json`, on our server. Nothing
+  is sent to a translator, so it works for everybody, also with AI turned off or under 18.
+- **English stays as it was typed.** So does a listing's own name (“La Casa”), when a listing has it.
+- **What a listing doesn't mention** is said back in the person's own words.
+
+The list has about 590 English words and how people type each one, plus provinces and cities. `scripts/search-words/`
+makes it:
+
+| File | What is in it |
+|---|---|
+| `english.mjs` | The English words. Add one here |
+| `little.mjs` | Little words (“near me”, “for”, “who speaks”), written by hand |
+| `fixed.mjs` | Corrections. They win over what AI wrote |
+| `build.mjs` | Asks Google's Gemini for the words that have no answer yet, and writes the file in both apps |
+
+```sh
+GOOGLE_VERTEX_API_KEY=… node scripts/search-words/build.mjs
+node scripts/search-words/build.mjs --tidy    # after a change in little.mjs or fixed.mjs. Costs nothing
+```
+
+`lib/search/otherWords.test.mjs` checks searches in all six languages, and that the examples in the search boxes work as
+they are shown.
+
 ## What AI answers
 
 The chats, the journal's analysis, setup's helpers and Stream answer in the language of the words they are given, not the
@@ -119,7 +148,8 @@ be the same as in English, and the words about danger, consent and deleting an a
 
 - **Native speakers.** AI wrote and checked these words. Before anyone promotes a language, a native speaker with lived
   experience should read at least setup, the crisis help, the consent boxes, the words for disability, and the crisis
-  phrases in `backend/tests/crisis_phrases.json`: how people really say it, and what is only a figure of speech.
+  phrases in `backend/tests/crisis_phrases.json`: how people really say it, and what is only a figure of speech. The search
+  words in `lib/search/otherWords.json` need the same: how people really ask for a service.
 - **More languages.** Fifteen more are listed in Settings and can't be chosen yet. To add one: add it to `LANGUAGES` in
   `scripts/phrases/translate.mjs`, `lib/i18n.ts` and `lib/language.ts`, with its column in both phrase books and its
   crisis lines in `lib/worldHelp.js` and its crisis phrases in `backend/core/crisis_words.py`, then run the script.

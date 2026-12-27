@@ -77,7 +77,7 @@ export default function CookiesPage() {
             ['sb-…-auth-token (in two parts)', 'Keeps you signed in, on the app and on ResourceHub. A cookie from our sign-in provider, Supabase.', 'Until you sign out, or about 13 months'],
             ['autinerary_a11y', 'ResourceHub only: your accessibility settings (text size, dark mode), so the page is right before it appears. A cookie.', 'One year'],
             ['rh_view', 'ResourceHub only, for parents: whether you are seeing the parent view or all of ResourceHub, so the page is right before it appears. A cookie.', 'One year, or until you sign out'],
-            ['rh_language', 'ResourceHub only: the language you chose there, so that signing in opens in it too. A cookie.', 'One year, or until you choose English'],
+            ['rh_language', 'ResourceHub only: the language you chose there, so that signing in opens in it too, and a search is read in it. A cookie.', 'One year, or until you choose English'],
             ['autinerary_cookie_consent, rh_cookie_consent', 'Your answer to the question about counting visits, on each site.', 'Until you change it'],
           ]}
         />

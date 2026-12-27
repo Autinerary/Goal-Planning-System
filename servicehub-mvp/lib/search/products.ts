@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { sharedCache, cacheKey } from '@/lib/cache/shared'
-import { searchWords, inNameDescriptionOrCategory } from '@/lib/search/words'
+import { productWords, inNameDescriptionOrCategory } from '@/lib/search/words'
 import { expandShopFilter } from '@/lib/shop/categories'
 import { listedCost } from '@/lib/listingCost.js'
 
@@ -64,7 +64,7 @@ async function queryProducts(filters: ProductSearchFilters, limit: number, colum
 
   // Every word somewhere in the name, description or category, as in venue
   // search (lib/search/words.ts).
-  for (const word of searchWords(filters.query)) {
+  for (const word of productWords(filters.query)) {
     q = q.or(inNameDescriptionOrCategory([word]))
   }
   if (filters.categories && filters.categories.length > 0) {

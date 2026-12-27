@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { adFree, isPlacement, pickPromotion, PAYMENTS_ON, SPONSORED_ON } from '@/lib/sponsored'
 import { impressionToken } from '@/lib/sponsoredToken'
+import { readTyped } from '@/lib/search/otherWordsHere'
 import { placeScope, supportNeeds } from '@/lib/search/support'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,8 @@ export async function GET(req: NextRequest) {
   const none = NextResponse.json({ items: [] }, { headers: { 'Cache-Control': 'no-store' } })
   if (!SPONSORED_ON) return none
   const sp = req.nextUrl.searchParams
-  if (placeScope(sp.get('q') || '') || supportNeeds(sp.get('q') || '').length) return none
+  const words = readTyped(sp.get('q') || '', req.cookies.get('rh_language')?.value).text
+  if (placeScope(words) || supportNeeds(words).length) return none
   const placement = sp.get('placement') || 'search'
   if (!isPlacement(placement) || placement === 'paths') return none
   const {
@@ -33,7 +35,7 @@ export async function GET(req: NextRequest) {
   if (await adFree(db, user?.id ?? null)) return none
   const item = await pickPromotion(db, {
     placement,
-    text: (sp.get('q') || '').slice(0, 400),
+    text: words.slice(0, 400),
     categories: (sp.get('category') || '').split(',').slice(0, 5),
     province: sp.get('province') || '',
   })

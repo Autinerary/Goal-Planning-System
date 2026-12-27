@@ -9,6 +9,7 @@ import {
   nearGroup,
   AROUND_KM,
   listedTown,
+  listingNamed,
   NEAR_KM,
   TooManyMatches,
   type SearchFilters,
@@ -21,7 +22,7 @@ import { lifeAreaKeywords } from '@/lib/search/lifeAreas'
 import { searchProducts } from '@/lib/search/products'
 import { conditionStems } from '@/lib/search/conditions'
 import { isNeed, nearbyRequest, placeScope, savedCountryScope } from '@/lib/search/support'
-import { couldBeOthers, planSearch } from '@/lib/search/plan'
+import { couldBeOthers, planSearch, readSearch } from '@/lib/search/plan'
 import { towns } from '@/lib/search/townsHere'
 import { isShopFilterId } from '@/lib/shop/categories'
 import { clientIp, rateLimited } from '@/lib/rateLimit'
@@ -100,11 +101,18 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams
 
     // Extract query parameters
-    const typed = searchParams.get('q') || undefined
+    const written = searchParams.get('q') || undefined
     const conditions = searchParams.get('conditions')?.split(',').filter(Boolean)
     // “Search the exact words instead” is exact=1; a part taken away is drop=.
     const exact = searchParams.get('exact') === '1'
     const drop = (searchParams.get('drop') || '').split(',').filter(Boolean)
+    // Listings are in English: “terapeuta en Toronto” is searched as “therapist in Toronto”, and the page says so (`read`).
+    const reading = written && !exact ? await readSearch(written, request.cookies.get('rh_language')?.value, listingNamed) : undefined
+    const typed = reading?.text ?? written
+    const read = reading?.lang ? typed : undefined
+    // What we say back to the person is in their own words.
+    const theirs = new Map(Object.entries(reading?.said ?? {}).map(([en, said]) => [en.toLowerCase(), said]))
+    const inTheirWords = (words: string[]) => words.map((word) => theirs.get(word.toLowerCase()) ?? word)
     const typedPlace = placeScope(typed)
     const categories = searchParams.get('categories')
       ? searchParams.get('categories')!.split(',').filter(Boolean)
@@ -224,7 +232,7 @@ export async function GET(request: NextRequest) {
     // place and where. With AI too when someone pressed Enter on a sentence
     // (ai=1), but never for a mix of needs: those are checked by rule.
     const plan = await planSearch(typed, {
-      conditions, exact, drop, home: async () => home, listed: listedTown, needs: csv('needs')?.filter(isNeed),
+      conditions, exact, drop, written, home: async () => home, listed: listedTown, needs: csv('needs')?.filter(isNeed),
       mayAsk: searchParams.get('ai') === '1' ? () => mayReadWithAI(request) : undefined,
     })
     const { support, understood, query, groups } = plan
@@ -261,7 +269,7 @@ export async function GET(request: NextRequest) {
       savedCountry = listingScope?.country
     }
     if (maxDistance !== undefined && !userLocation) {
-      return NextResponse.json({ code: 'location_required' }, { status: 422 })
+      return NextResponse.json({ code: 'location_required', placeTyped: plan.hasPlace }, { status: 422 })
     }
 
     let maxKm = maxDistance ?? (plan.placeOnly && userLocation ? AROUND_KM : undefined)
@@ -546,6 +554,7 @@ export async function GET(request: NextRequest) {
           ? Math.max(keywordResult.nearCount || 0, merged.filter((r) => nearGroup(r, radiusKm, userLocation?.province) === 0).length)
           : undefined,
         you: { signedIn, place, country },
+        read,
         checked,
         understood,
         tidbits,
@@ -559,6 +568,8 @@ export async function GET(request: NextRequest) {
     // No semantic results, return keyword results (+ any matching products).
     return NextResponse.json({
       ...keywordResult,
+      ...(keywordResult.closest && { closest: keywordResult.closest.map((row) => ({ ...row, missing: inTheirWords(row.missing ?? []) })) }),
+      read,
       results: [...keywordResult.results, ...products],
       total: (keywordResult.total || 0) + products.length,
       productCount: products.length,
@@ -567,7 +578,7 @@ export async function GET(request: NextRequest) {
       checked,
       scope: listingScope,
       names: plan.names,
-      unused: plan.unused,
+      unused: inTheirWords(plan.unused),
       understood,
       tidbits,
       ...(await (async () => {

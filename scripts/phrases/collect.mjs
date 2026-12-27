@@ -34,8 +34,8 @@ export const tidy = (s) => s.trim().replace(/\s+/g, ' ')
 // licences; what is written to an AI model or to a service in the person's name; word lists the searches match on; and
 // words that already have their own translations (the crisis contacts).
 const ENGLISH = {
-  frontend: /^(app\/(admin|privacy|terms|cookies|refunds|credits|business\/outreach)\/|lib\/(i18n|worldHelp|stepFit|aiSafety|deviceSafety|modelSafetyTest|chatRules|signupKit|trainingSet|savedLocation|phrases|planTranslate|voiceWords)\.|lib\/search\/(worldPlace|support|towns|townsHere|kinds|understand|words)\.|lib\/tune\/|lib\/island3d\/|lib\/supabase\/)/,
-  'servicehub-mvp': /^(app\/(admin|seed)\/|components\/admin\/|lib\/(language|worldHelp|stepFit|llm|cloudAi|phrases)\.|lib\/search\/(worldPlace|support|towns|townsHere|understand|words|products|outside)\.|lib\/agents\/|lib\/supabase\/|lib\/embeddings\/|lib\/moderation\/)/,
+  frontend: /^(app\/(admin|privacy|terms|cookies|refunds|credits|business\/outreach)\/|lib\/(i18n|worldHelp|stepFit|aiSafety|deviceSafety|modelSafetyTest|chatRules|signupKit|trainingSet|savedLocation|phrases|planTranslate|voiceWords)\.|lib\/search\/(worldPlace|support|towns|townsHere|otherWords|otherWordsHere|kinds|understand|words)\.|lib\/tune\/|lib\/island3d\/|lib\/supabase\/)/,
+  'servicehub-mvp': /^(app\/(admin|seed)\/|components\/admin\/|lib\/(language|worldHelp|stepFit|llm|cloudAi|phrases)\.|lib\/search\/(worldPlace|support|towns|townsHere|otherWords|otherWordsHere|understand|words|products|outside)\.|lib\/agents\/|lib\/supabase\/|lib\/embeddings\/|lib\/moderation\/)/,
 }
 // Of what only the server runs, just the answers people see: what an address of ours says went wrong, a chat's own
 // replies, a notice. Not the emails, or what staff, a timer or the payment company asks for.
@@ -52,9 +52,10 @@ const CATEGORIES = 'Amusement Park, Animal Therapy, Bank, Café, Child Care, Cin
 // Lower-case words Hurtle shows from its lists: animals and their colours, and one answer.
 const PLAIN_WORDS = 'bunny, fox, owl, cat, dog, bear, deer, butterfly, turtle, penguin, dolphin, dragon, orange, gold, green, teal, blue, purple, pink, red, either'.split(', ')
 const PAGE = /^(page|layout|template|error|global-error|not-found|loading)\.tsx$/
-/** The files that pages load, or (with `server`) the ones only the app's own addresses do. */
-function files(app, server = false) {
-  const base = join(ROOT, app), queue = [], seen = new Set(server ? files(app) : [])
+/** The files that pages load, or (with `server`) the ones only the app's own addresses do. A server file whose type a
+ * page names (`import type`) is read both ways: as one that shows words, and as one that answers with them. */
+function files(app, server = false, types = true) {
+  const base = join(ROOT, app), queue = [], seen = new Set(server ? files(app, false, false) : [])
   const pages = new Set(seen)
   const walk = (dir) => readdirSync(dir).forEach((n) => {
     const f = join(dir, n)
@@ -69,7 +70,7 @@ function files(app, server = false) {
   while (queue.length) {
     const f = queue.pop()
     if (seen.has(f)) continue
-    const text = readFileSync(f, 'utf8')
+    const raw = readFileSync(f, 'utf8'), text = types ? raw : raw.replace(/^(?:import|export) type [^'"]*from\s+['"][^'"]+['"]/gm, '')
     if (server ? NOT_SEEN.test(relative(base, f)) : /^import ['"]server-only['"]/m.test(text)) continue
     seen.add(f)
     for (const [, a, b] of text.matchAll(/(?:from\s+|import\s+|import\(\s*)(?:'([^']+)'|"([^"]+)")/g)) {

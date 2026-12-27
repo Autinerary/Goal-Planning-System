@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import type { Product, ProductReview } from '@/types/shop'
 import { SHOP_CATEGORIES, canonicalCategory, expandShopFilter } from '@/lib/shop/categories'
 import { tasteScore } from '@/lib/shop/taste'
+import { inNameDescriptionOrCategory, productWords } from '@/lib/search/words'
 import { loadRaterContext, withHiddenRaterFields } from '@/lib/ratings/raterContext'
 import { heldForReview } from '@/lib/moderation/queue'
 
@@ -54,13 +55,13 @@ const CATEGORY_ORDER = new Map(SHOP_CATEGORIES.map((c, i) => [c.id, i]))
 /** Active products for the Shop. Real data only: empty is empty. */
 export async function listProducts(filters: ProductFilters = {}): Promise<Product[]> {
   const supabase = createClient()
-  const term = (filters.query || '').trim().replace(/[%,()]/g, ' ').slice(0, 80)
+  const words = productWords((filters.query || '').slice(0, 80))
   const build = (step82: boolean) => {
     let q = supabase.from('products').select('*').eq('status', 'active')
     const cats = filters.category ? expandShopFilter([filters.category]) : filters.group ? expandShopFilter([filters.group]) : []
     if (filters.category || filters.group) q = q.in('category', cats.length ? cats : ['-'])
     if (step82 && filters.qualities?.length) q = q.contains('qualities', filters.qualities)
-    if (term) q = q.or(step82 ? `name.ilike.%${term}%,description.ilike.%${term}%,brand.ilike.%${term}%` : `name.ilike.%${term}%,description.ilike.%${term}%`)
+    for (const word of words) q = q.or(`${inNameDescriptionOrCategory([word])}${step82 ? `,brand.ilike.%${word}%` : ''}`)
     return q.order('created_at', { ascending: false }).limit(500)
   }
   let { data, error } = await build(true)

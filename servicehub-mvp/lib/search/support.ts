@@ -142,8 +142,8 @@ export function supportNeeds(raw = '', selected: readonly string[] = []): Need[]
   const cost = asks('cost')
   const free = /\b(?:free|at no cost)\b/.test(text)
   if (asks('doctor')) parts.add('doctor')
-  // “Massage therapist” and “therapy dog” are something else.
-  const therapist = asks('therapy') && !/\b(?:physical|massage|animal|pet|equine|horse|aqua\w*|light|radiation|hormone|respiratory) therap|\btherapy (?:dogs?|putty|balls?|swings?|pools?|cats?)\b/.test(text)
+  // “Massage therapist”, “therapy dog” and “career counselling” are something else.
+  const therapist = asks('therapy') && !/\b(?:career|job|employment|vocational|academic|guidance|credit|debt|financial|budget|legal|immigration) counsel|\b(?:physical|massage|animal|pet|equine|horse|aqua\w*|light|radiation|hormone|respiratory) therap|\btherapy (?:dogs?|putty|balls?|swings?|pools?|cats?)\b/.test(text)
   const exact = (['speech', 'occupational'] as const).filter(asks)
   for (const id of exact.length ? exact : therapist ? ['therapy'] as const : []) parts.add(id)
   if (needs.academic.evidence.test(text) && accommodations.test(text)) {

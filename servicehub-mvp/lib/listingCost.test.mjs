@@ -210,7 +210,7 @@ test('product evidence survives both search card projections, including a safe l
   })
   const noTowns = { './places.json': { default: { places: [] } } }
   const reading = { './words': words, './support': support, './kinds': load('./search/kinds.ts'), './worldPlace.js': worldPlace, ...noTowns,
-    './townsHere': load('./search/townsHere.ts', { ...noTowns, './towns.js': towns }) }
+    './townsHere': load('./search/townsHere.ts', { ...noTowns, './towns.js': towns }), './otherWordsHere': { readTyped: text => ({ text, sure: true, said: {} }) } }
   const { universalSearch } = load('./search/universal.ts', {
     '@/lib/supabase/server': server, './products': products, './words': words,
     './plan': load('./search/plan.ts', { ...reading, './understand': load('./search/understand.ts', reading) }),

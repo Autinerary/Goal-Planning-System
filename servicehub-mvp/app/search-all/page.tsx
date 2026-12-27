@@ -1,8 +1,10 @@
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { Search, Handshake, ShoppingBag, MessagesSquare, CheckCircle2, Star, MapPin } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import Breadcrumbs from '@/components/layout/Breadcrumbs'
+import { UiText } from '@/components/layout/Language'
 import NextSteps from '@/components/search/NextSteps'
 import { universalSearch, type UniversalResult, type UniversalResults, type ResultKind } from '@/lib/search/universal'
 import { priceLabel } from '@/lib/listingCost.js'
@@ -53,12 +55,14 @@ function buildHref(opts: {
   kinds: ResultKind[]
   norms: string[]
   sort: string
+  exact?: boolean
 }): string {
   const p = new URLSearchParams()
   if (opts.q) p.set('q', opts.q)
   if (opts.kinds.length) p.set('kinds', opts.kinds.join(','))
   if (opts.norms.length) p.set('norms', opts.norms.join(','))
   if (opts.sort && opts.sort !== 'relevance') p.set('sort', opts.sort)
+  if (opts.exact) p.set('exact', '1')
   return `/search-all?${p.toString()}`
 }
 
@@ -118,7 +122,7 @@ function ResultRow({ r }: { r: UniversalResult }) {
 export default async function SearchAllPage({
   searchParams,
 }: {
-  searchParams: { q?: string; kinds?: string; norms?: string; sort?: string }
+  searchParams: { q?: string; kinds?: string; norms?: string; sort?: string; exact?: string }
 }) {
   const q = (searchParams.q || '').trim()
   const parseList = (v?: string) =>
@@ -128,8 +132,11 @@ export default async function SearchAllPage({
   const norms = parseList(searchParams.norms)
   const sort = (searchParams.sort as 'relevance' | 'rating' | 'newest') || 'relevance'
 
+  const exact = searchParams.exact === '1'
+  const here = { q, kinds, norms, sort, exact }
+
   const results: UniversalResults = q
-    ? await universalSearch(q, { kinds, norms, sort })
+    ? await universalSearch(q, { kinds, norms, sort, exact, lang: cookies().get('rh_language')?.value })
     : { services: [], products: [], posts: [], total: 0, failed: [] }
   const { plan } = results
   const byKind: Record<ResultKind, UniversalResult[]> = {
@@ -179,7 +186,7 @@ export default async function SearchAllPage({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">Show</span>
               <Link
-                href={buildHref({ q, kinds: [], norms, sort })}
+                href={buildHref({ ...here, kinds: [] })}
                 className={chip(kinds.length === 0)}
               >
                 Everything
@@ -190,7 +197,7 @@ export default async function SearchAllPage({
                 return (
                   <Link
                     key={sec.kind}
-                    href={buildHref({ q, kinds: only ? [] : [sec.kind], norms, sort })}
+                    href={buildHref({ ...here, kinds: only ? [] : [sec.kind] })}
                     className={`${chip(only)} inline-flex items-center gap-1.5`}
                   >
                     <Icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -210,12 +217,7 @@ export default async function SearchAllPage({
                 return (
                   <Link
                     key={n.id}
-                    href={buildHref({
-                      q,
-                      kinds,
-                      norms: on ? norms.filter((x) => x !== n.id) : [...norms, n.id],
-                      sort,
-                    })}
+                    href={buildHref({ ...here, norms: on ? norms.filter((x) => x !== n.id) : [...norms, n.id] })}
                     className={chip(on)}
                   >
                     {n.label}
@@ -223,7 +225,7 @@ export default async function SearchAllPage({
                 )
               })}
               {norms.length > 0 && (
-                <Link href={buildHref({ q, kinds, norms: [], sort })} className="text-xs text-blue-600 underline underline-offset-2 ml-1">
+                <Link href={buildHref({ ...here, norms: [] })} className="text-xs text-blue-600 underline underline-offset-2 ml-1">
                   Clear norms
                 </Link>
               )}
@@ -232,7 +234,7 @@ export default async function SearchAllPage({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">Sort</span>
               {(['relevance', 'rating', 'newest'] as const).map((sv) => (
-                <Link key={sv} href={buildHref({ q, kinds, norms, sort: sv })} className={`${chip(sort === sv)} capitalize`}>
+                <Link key={sv} href={buildHref({ ...here, sort: sv })} className={`${chip(sort === sv)} capitalize`}>
                   {sv}
                 </Link>
               ))}
@@ -246,6 +248,12 @@ export default async function SearchAllPage({
           </div>
         )}
 
+        {results.read && (
+          <p className="mt-4 text-sm text-slate-700">
+            <UiText text="Listings are in English, so we searched for “{words}”." values={{ words: results.read }} />{' '}
+            <Link href={buildHref({ ...here, exact: true })} className="font-semibold text-indigo-800 underline">Search the exact words instead</Link>
+          </p>
+        )}
         {!q ? (
           <div className="mt-10 text-center text-gray-500">
             <Search className="w-8 h-8 mx-auto text-gray-300 mb-3" aria-hidden="true" />
@@ -265,7 +273,7 @@ export default async function SearchAllPage({
             </p>
             {(kinds.length > 0 || norms.length > 0) && (
               <Link
-                href={buildHref({ q, kinds: [], norms: [], sort })}
+                href={buildHref({ ...here, kinds: [], norms: [] })}
                 className="inline-block mt-3 px-4 py-2 rounded-xl border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50"
               >
                 Clear all filters
@@ -291,7 +299,7 @@ export default async function SearchAllPage({
                       {section.label}
                       <span className="text-sm font-normal text-gray-500">({rows.length})</span>
                     </h2>
-                    <Link href={section.kind === 'service' ? `/search?${new URLSearchParams({ q })}` : section.browseHref} className="text-xs font-medium text-blue-600 underline underline-offset-2">
+                    <Link href={section.kind === 'service' ? `/search?${new URLSearchParams({ q, ...(exact && { exact: '1' }) })}` : section.browseHref} className="text-xs font-medium text-blue-600 underline underline-offset-2">
                       {section.kind === 'service' ? 'See all matching services' : section.browseLabel} →
                     </Link>
                   </div>

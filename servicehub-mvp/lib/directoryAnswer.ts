@@ -4,6 +4,7 @@ import { KINDS, kindsAsked } from './search/kinds'
 import { nextMove } from './search/nextSteps'
 import { coversPlace, matchesSupport, placeScope, supportNeeds, venueCategories, type Need, type Scope } from './search/support'
 import { countryCode } from './search/worldPlace.js'
+import { readTyped } from './search/otherWordsHere'
 import { towns } from './search/townsHere'
 import { audienceMatcher, type Listing } from './stepFit.js'
 import { priceLabel } from './listingCost.js'
@@ -71,8 +72,8 @@ export function topicSoFar(earlier: readonly string[], home?: string): Topic {
 }
 
 /** Only a place, as an answer to “which city?”. */
-export function placeOnly(text: string): boolean {
-  const place = text.trim().replace(/^(?:in|near|around|em|en|dans)\s+/i, '')
+export function placeOnly(typed: string): boolean {
+  const text = readTyped(typed).text, place = text.trim().replace(/^(?:in|near|around|em|en|dans)\s+/i, '')
   if (text.length > 100 || !/^[\p{L}\p{M}\s.'’,-]+$/u.test(place) ||
       /^(?:what|who|why|how|where|tell|next|can|i|we|help|show|find|plan)\b/i.test(place)) return false
   const scope = placeScope(`in ${place}`)
@@ -94,13 +95,15 @@ export const readEarlier = (raw: unknown): string[] =>
 
 /** The only service facts returned by chat. No prose, addresses, contact
  * records, uploaded names, scores or provider-supplied URLs are forwarded. */
-export async function directoryAnswer({ db, search, words, earlier = [], picks, home }: {
+export async function directoryAnswer({ db, search, words: typed, earlier: wrote = [], picks, home }: {
   db: SupabaseClient; search: Search; words: string; earlier?: readonly string[]; picks?: Picks; home?: string
 }): Promise<DirectoryResult> {
+  // Listings are written in English, and so are the words a request is read by (lib/search/otherWords.js).
+  const words = readTyped(typed).text, earlier = wrote.map((text) => readTyped(text).text)
   const asked = topicOf(words, home)
   // A question that names no help or place (“Who can help me there?”) is about
   // what was said before, or the step in view.
-  const own = !words || aboutPicks.test(words)
+  const own = !typed || aboutPicks.test(typed)
   const before = topicSoFar(own ? [] : earlier, home)
   const topic = asksFor(asked) || own ? asked : asksFor(before) ? before : topicOf(picks?.step ?? '')
   const said = asked.place ?? before.place

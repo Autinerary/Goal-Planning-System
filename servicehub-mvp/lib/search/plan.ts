@@ -2,6 +2,7 @@ import { isSentence, searchFor, understandByWords, understandWithAI, withoutPart
 import { needWords, placeScope, supportNeeds, type Need, type Scope } from './support'
 import { listingPlace, provinceName } from './worldPlace.js'
 import { towns } from './townsHere'
+import { readTyped } from './otherWordsHere'
 import { searchWords } from './words'
 
 /** How to run what someone typed: ResourceHub's search page, its search-everything page and the chat share it. */
@@ -40,6 +41,13 @@ function placeName(scope: NonNullable<Scope>) {
   return [title(scope.city), region ? title(region) : country].filter(Boolean).join(', ')
 }
 
+/** What was typed, as the English words listings use, when it is in one of our other languages (`page`: the page's own).
+ * A listing's name stays as it is (“La Casa”); `named` says whether there is one. */
+export async function readSearch(typed: string, page: string | undefined, named: (name: string) => Promise<boolean>) {
+  const reading = readTyped(typed, page)
+  return reading.lang && !reading.sure && (await named(typed)) ? { text: typed, sure: true, said: {}, lang: undefined } : reading
+}
+
 /** A town typed with neither a country nor a province. */
 export const couldBeOthers = (scope: NonNullable<Scope>) => !scope.region && (!scope.country || Boolean(scope.assumed))
 
@@ -47,6 +55,8 @@ const ASKING = /^(?:friendly|coach|coaching|speaks?|speaking|spoken|pays?|paying
 
 export async function planSearch(raw = '', options: {
   conditions?: string[]
+  /** The words before they were read as English (readSearch): they can be a service's name too. */
+  written?: string
   /** Needs already worked out by rule (the chats), beside what was typed. */
   needs?: Need[]
   /** “Search the exact words instead”, and parts taken away from what was understood. */
@@ -102,7 +112,7 @@ export async function planSearch(raw = '', options: {
   const checkedPlace = scope && (support.length > 0 || !(town || (scope.country === 'CA' && !scope.region && !scope.city)))
   return {
     raw, typed, support, kinds, understood, unused,
-    names: Array.from(new Set([typed, ...(scope?.bare ? [raw.trim()] : [])])).filter(Boolean),
+    names: Array.from(new Set([typed, ...(scope?.bare ? [raw.trim()] : []), (options.written ?? '').trim()])).filter(Boolean),
     query: support.length ? undefined : query,
     groups: support.length ? (everyWord ? searchWords(query).map((w) => [w]) : undefined) : asked?.groups.length ? asked.groups : undefined,
     softWords: asked?.softWords.length ? asked.softWords : undefined,

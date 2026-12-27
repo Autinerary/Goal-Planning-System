@@ -1,5 +1,5 @@
 // The kinds of place, with the words people use for them (triggers) and the
-// words listings use (terms). Categories in ResourceHub, and the Ontario
+// words listings use (terms; in Quebec some are only in French). Categories in ResourceHub, and the Ontario
 // import's (scripts/import-ontario-services.mjs). Kept identical in both apps.
 export interface Intent {
   id: string
@@ -11,14 +11,14 @@ export interface Intent {
 }
 
 export const KINDS: (Intent & { triggers: string[] })[] = [
-  { id: 'swimming', label: 'Swimming', triggers: ['swim', 'swimming', 'swims', 'pool', 'pools', 'aquatic', 'aquatics', 'swim lessons'], terms: ['swim', 'pool', 'aquatic'] },
+  { id: 'swimming', label: 'Swimming', triggers: ['swim', 'swimming', 'swims', 'pool', 'pools', 'aquatic', 'aquatics', 'swim lessons'], terms: ['swim', 'pool', 'aquatic', 'piscine'] },
   { id: 'riding', label: 'Horseback riding and animal programs', triggers: ['horse', 'horses', 'horseback', 'riding', 'equestrian', 'equine', 'hippotherapy', 'animal therapy', 'pet therapy', 'animal assisted', 'farm animals'], terms: ['horse', 'equestrian', 'riding', 'equine', 'animal therapy', 'animal-assisted'] },
   { id: 'diagnosis', label: 'Diagnosis and assessment', triggers: ['diagnosis', 'diagnose', 'diagnosed', 'diagnostic', 'assessment', 'assessments', 'assess', 'evaluation', 'evaluate', 'testing for', 'screening'], terms: ['diagnos', 'assessment', 'psycholog', 'developmental'] },
   { id: 'therapy', label: 'Therapists and counselling', triggers: ['therapist', 'therapists', 'therapy', 'counsellor', 'counselor', 'counselling', 'counseling', 'psychotherapist', 'psychotherapy', 'psychologist', 'aba', 'occupational therapy', 'speech therapy', 'speech therapist', 'occupational therapist', 'ot', 'slp'], terms: ['therap', 'counsel', 'psycholog'] },
   { id: 'doctor', label: 'Doctors and clinics', triggers: ['doctor', 'doctors', 'physician', 'gp', 'family doctor', 'clinic', 'clinics', 'paediatrician', 'pediatrician', 'psychiatrist', 'nurse practitioner', 'walk-in', 'walk in', 'medical'], terms: ['doctor', 'clinic', 'medical', 'physician', 'health centre', 'health center', 'hospital'] },
-  { id: 'jobs', label: 'Jobs and job training', triggers: ['job', 'jobs', 'work', 'employment', 'employer', 'employers', 'career', 'careers', 'hiring', 'hire', 'job training', 'internship', 'apprenticeship', 'resume', 'résumé'], terms: ['employ', 'job', 'career', 'workforce'] },
-  { id: 'study', label: 'Study spots', triggers: ['study', 'studying', 'study spot', 'study spots', 'quiet place to work', 'place to study', 'work from'], terms: ['library', 'caf', 'coffee'] },
-  { id: 'library', label: 'Libraries', triggers: ['library', 'libraries'], terms: ['library'] },
+  { id: 'jobs', label: 'Jobs and job training', triggers: ['job', 'jobs', 'work', 'employment', 'employer', 'employers', 'career', 'careers', 'hiring', 'hire', 'job training', 'internship', 'apprenticeship', 'resume', 'résumé', 'job coach', 'job coaching', 'career counselling', 'career counseling', 'career counsellor', 'career counselor', 'employment counselling', 'employment counseling', 'employment counsellor'], terms: ['employ', 'job', 'career', 'workforce'] },
+  { id: 'study', label: 'Study spots', triggers: ['study', 'studying', 'study spot', 'study spots', 'quiet place to work', 'place to study', 'work from'], terms: ['library', 'biblioth', 'caf', 'coffee'] },
+  { id: 'library', label: 'Libraries', triggers: ['library', 'libraries'], terms: ['library', 'biblioth'] },
   { id: 'cafe', label: 'Cafés', triggers: ['cafe', 'café', 'cafes', 'cafés', 'coffee', 'coffee shop', 'coffee shops', 'tea'], terms: ['caf', 'coffee'] },
   { id: 'restaurant', label: 'Restaurants', triggers: ['restaurant', 'restaurants', 'eat', 'eating out', 'dinner', 'lunch', 'brunch', 'breakfast', 'diner'], terms: ['restaurant', 'diner', 'bistro', 'grill', 'eatery'] },
   { id: 'hotel', label: 'Hotels', triggers: ['hotel', 'hotels', 'motel', 'motels', 'stay', 'stay overnight', 'accommodation', 'lodging', 'inn'], terms: ['hotel', 'motel', 'inn', 'lodge'] },
@@ -31,7 +31,7 @@ export const KINDS: (Intent & { triggers: string[] })[] = [
   { id: 'campus', label: 'Colleges and universities', triggers: ['college', 'colleges', 'university', 'universities', 'campus', 'campuses'], terms: ['college', 'universit', 'campus'] },
   { id: 'support', label: 'Support groups', triggers: ['support group', 'support groups', 'peer support', 'parent group', 'parents group', 'meetup', 'social group', 'social skills'], terms: ['support', 'peer', 'social skills'] },
   { id: 'recreation', label: 'Recreation and sports', triggers: ['recreation', 'sports', 'sport', 'gym', 'gyms', 'community centre', 'community center', 'activities', 'camp', 'camps', 'martial arts', 'dance', 'climbing'], terms: ['recreation', 'sport', 'community cent', 'arena', 'gym', 'camp'] },
-  { id: 'child_care', label: 'Child care', triggers: ['daycare', 'day care', 'child care', 'childcare', 'preschool', 'nursery'], terms: ['child care', 'childcare', 'daycare', 'day care', 'preschool', 'nursery'] },
+  { id: 'child_care', label: 'Child care', triggers: ['daycare', 'day care', 'child care', 'childcare', 'preschool', 'nursery'], terms: ['child care', 'childcare', 'daycare', 'day care', 'preschool', 'nursery', 'garderie'] },
   { id: 'housing', label: 'Housing and shelter', triggers: ['housing', 'shelter', 'group home', 'supported housing', 'respite'], terms: ['housing', 'shelter', 'residential', 'respite'] },
   { id: 'food', label: 'Food support', triggers: ['food bank', 'food banks', 'meal', 'meals', 'groceries', 'food support'], terms: ['food bank', 'food support', 'meal'] },
 ]
@@ -55,7 +55,8 @@ export function phrasesIn<T extends { triggers: string[] }>(text: string, list: 
   for (const { item, said } of phrases) {
     if (out.has(item) || !rest.includes(` ${said.toLowerCase()} `)) continue
     out.set(item, { ...item, said })
-    for (const t of item.triggers) rest = rest.replaceAll(` ${t.toLowerCase()} `, ' ')
+    // “Career counselling” before “career”, or “counselling” is left over.
+    for (const t of [said, ...item.triggers]) rest = rest.replaceAll(` ${t.toLowerCase()} `, ' ')
   }
   return { found: list.flatMap((item) => out.get(item) ?? []), rest }
 }

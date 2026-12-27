@@ -12,6 +12,7 @@ import {
 } from '@/lib/search/support'
 import { borderStates, listingPlace } from '@/lib/search/worldPlace.js'
 import { towns } from '@/lib/search/townsHere'
+import { plainKey } from '@/lib/search/otherWords.js'
 import { knownPrice } from '@/lib/listingCost.js'
 import { weightFor, RELATIONSHIP_ORDER, type Relationship } from '@/lib/trust/relationship'
 import { teamStates, type TeamState } from '@/lib/team'
@@ -2083,6 +2084,21 @@ async function namedLike(name: string): Promise<any[]> {
     .eq('status', 'approved').ilike('name', `%${words.join('%')}%`).order('id').limit(50)
   if (error) throw error
   return data || []
+}
+
+/** Is this a listing's name, or whole words in one (“La Casa”)? Asked only about words of another language. */
+const listingNames = sharedCache<boolean>({ ttlMs: 10 * 60_000, maxEntries: 500 })
+export async function listingNamed(name: string): Promise<boolean> {
+  const words = cleanTerm(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  if (!words.length || words.length > 8) return false
+  return listingNames(cacheKey({ words }), async () => {
+    // One word has to be all of the name: “terapeuta” is in many.
+    const { data, error } = await createClient().from('resources').select('name').eq('status', 'approved')
+      .ilike('name', words.length > 1 ? `%${words.join('%')}%` : words[0]).limit(20)
+    if (error) throw error
+    const said = ` ${plainKey(name)} `
+    return (data || []).some((row) => ` ${plainKey(row.name)} `.includes(said))
+  }).catch(() => false)
 }
 
 /** All venues matching the filters, as light rows. Every text group must match, any word in it. */

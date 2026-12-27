@@ -1,8 +1,11 @@
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { Star, Plus, ShoppingBag, LayoutGrid, Check, Search } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
+import { UiText } from '@/components/layout/Language'
 import { createClient } from '@/lib/supabase/server'
+import { readTyped } from '@/lib/search/otherWordsHere'
 import { listProducts, type ProductSort } from '@/lib/shop/queries'
 import { priceLabel } from '@/lib/listingCost.js'
 import type { Product } from '@/types/shop'
@@ -81,13 +84,16 @@ function ProductCard({ product, choice }: { product: Product; choice: UsersChoic
 export default async function ShopPage({
   searchParams,
 }: {
-  searchParams: { group?: string; category?: string; q?: string; qualities?: string; sort?: string }
+  searchParams: { group?: string; category?: string; q?: string; qualities?: string; sort?: string; exact?: string }
 }) {
   const category = searchParams.category ? canonicalCategory(searchParams.category) : undefined
   const group = category ? shopCategory(category).group : shopGroup(searchParams.group || '')?.id
   const selected = (searchParams.qualities || '').split(',').filter(isQuality)
   const sort = (SORTS.some((s) => s.id === searchParams.sort) ? searchParams.sort : 'category') as ProductSort
   const query = (searchParams.q || '').slice(0, 80)
+  const exact = searchParams.exact === '1'
+  // Products are described in English.
+  const read = exact ? null : readTyped(query, cookies().get('rh_language')?.value)
 
   const supabase = createClient()
   const {
@@ -101,12 +107,12 @@ export default async function ShopPage({
     likes = prefs?.likes || []
     avoids = prefs?.avoids || []
   }
-  const products = await listProducts({ group, category, qualities: selected, query, sort, likes, avoids })
+  const products = await listProducts({ group, category, qualities: selected, query: read?.text ?? query, sort, likes, avoids })
   const choice = await usersChoiceFor('product', products.map((p) => p.id))
 
   const href = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams()
-    const next = { group, category, q: query || undefined, qualities: selected.join(',') || undefined, sort: sort === 'category' ? undefined : sort, ...patch }
+    const next = { group, category, q: query || undefined, qualities: selected.join(',') || undefined, sort: sort === 'category' ? undefined : sort, exact: exact ? '1' : undefined, ...patch }
     for (const [k, v] of Object.entries(next)) if (v) p.set(k, v)
     const s = p.toString()
     return s ? `/shop?${s}` : '/shop'
@@ -173,6 +179,12 @@ export default async function ShopPage({
             <Search className="h-4 w-4" aria-hidden="true" /> Search
           </button>
         </form>
+        {read?.lang && (
+          <p className="mb-4 text-sm text-slate-700">
+            <UiText text="Listings are in English, so we searched for “{words}”." values={{ words: read.text }} />{' '}
+            <Link href={href({ exact: '1' })} className="font-semibold text-indigo-800 underline">Search the exact words instead</Link>
+          </p>
+        )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <aside aria-label="Categories and qualities" className="min-w-0">

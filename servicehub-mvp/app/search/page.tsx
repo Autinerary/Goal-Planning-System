@@ -129,6 +129,8 @@ function SearchResults() {
   // How the search was read (lib/search/understand.ts), and where each place
   // on the page is on the person's team (lib/team.ts).
   const [understood, setUnderstood] = useState<Understood | null>(null)
+  // The English words it was searched for, when it was typed in another language (lib/search/otherWords.js).
+  const [read, setRead] = useState<{ of: string; as: string } | null>(null)
   const [team, setTeam] = useState<Record<string, TeamState>>({})
   // The person's own tags on the page (in their support team, owned, read),
   // and their country, for Education's school system.
@@ -155,8 +157,10 @@ function SearchResults() {
       ratingStars: list('ratingStars').map(Number).filter(Number.isFinite), drop: list('drop'), tags: list('tags'),
     }
   }, [searchParams])
-  const needs = useMemo(() => supportNeeds(query, conditions), [query, conditions])
-  const typedPlace = useMemo(() => placeScope(query), [query])
+  const inEnglish = read?.of === query ? read.as : undefined
+  const asked = inEnglish ?? query
+  const needs = useMemo(() => supportNeeds(asked, conditions), [asked, conditions])
+  const typedPlace = useMemo(() => placeScope(asked), [asked])
   const minRating = searchParams.get('minRating') ? Number(searchParams.get('minRating')) : undefined
   const minPrice = searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : undefined
   const maxPrice = searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : undefined
@@ -293,11 +297,13 @@ function SearchResults() {
             return
           }
           if (response.status === 422 && data?.code === 'location_required') {
-            setError({ message: typedPlace ? 'We cannot measure distance for this place. Remove the distance filter to check listings there.' : 'Remove the distance filter or set a starting location to check distances.', type: 'validation' })
+            setError({ message: data.placeTyped ? 'We cannot measure distance for this place. Remove the distance filter to check listings there.' : 'Remove the distance filter or set a starting location to check distances.', type: 'validation' })
             return
           }
           throw new Error('Search unavailable')
         }
+        const asked = typeof data.read === 'string' ? data.read : query
+        const needs = supportNeeds(asked, conditions), typedPlace = placeScope(asked)
         // “March of Dimes Canada” looks like a place until the server has checked its towns.
         const placeTyped = typeof data.you?.placeTyped === 'boolean' ? data.you.placeTyped : Boolean(typedPlace)
         const saved = !placeTyped ? savedCountryScope(data.you?.savedCountry) : undefined
@@ -317,6 +323,7 @@ function SearchResults() {
           closest: Array.isArray(data.closest) ? data.closest.filter((r: any) => typeof r?.id === 'string' && r.name && Array.isArray(r.missing)) : [],
         })
         setUnderstood(data.understood || null)
+        setRead(asked === query ? null : { of: query, as: asked })
         setTeam(data.team || {})
         setMine(data.mine || {})
         setCountry(data.you?.country || null)
@@ -383,7 +390,6 @@ function SearchResults() {
     }
   }, [
     query,
-    typedPlace,
     categories,
     barriers,
     conditions,
@@ -392,7 +398,6 @@ function SearchResults() {
     ageRanges,
     specialTags,
     sourceTypes,
-    needs,
     activities,
     therapy,
     ratingStars,
@@ -422,6 +427,7 @@ function SearchResults() {
     },
     [updateSearchParams]
   )
+  const searchExactly = () => updateSearchParams({ exact: '1', ai: undefined, drop: undefined })
   const handleQuerySubmit = useCallback(
     (newQuery: string) => {
       // A mix of needs is checked by rule, listing by listing, never read by AI.
@@ -675,7 +681,7 @@ function SearchResults() {
       const norm = findNorm(decodeCondition(token).id)
       if (norm) return norm
     }
-    return query ? normForSearch(query) : undefined
+    return asked ? normForSearch(asked) : undefined
   })()
 
   // Near first, split into "Near <place>" and "Broader options". For a mix of
@@ -726,6 +732,7 @@ function SearchResults() {
     </div>
   )
   const serviceCount = total - productCount
+  const [beforeWords, afterWords] = t('Listings are in English, so we searched for “{words}”.').split('{words}')
   const [beforePlace, afterPlace] = t('Checking listings in {place}, not your saved location. Edit the place in your search to change it.').split('{place}')
 
   // Filters that depend on what people have rated or saved find little until
@@ -835,6 +842,10 @@ function SearchResults() {
                   {filters.length > 1 && <button type="button" onClick={clearFilters} className="px-2 text-sm font-bold text-indigo-800 hover:underline">{t('Clear all filters')}</button>}
                 </div>
               )}
+              {!error && !loading && inEnglish && <p className="mb-2 text-sm text-slate-700">
+                {beforeWords}<strong lang="en" translate="no">{inEnglish}</strong>{afterWords}{' '}
+                {(checked.on || !understood) && <button type="button" onClick={searchExactly} className="font-semibold text-indigo-800 underline">{t('Search the exact words instead')}</button>}
+              </p>}
               {!error && !loading && typedPlace && place && <p className="mb-2 text-sm text-slate-700">{beforePlace}<strong data-no-i18n="true">{place}</strong>{afterPlace}</p>}
               {!error && !loading && nearInfo?.savedCountry && <p className="mb-2 text-sm text-slate-700">
                 {fill(t('Checking listings in your saved country ({country}). Type a different place to change it.'), { country: new Intl.DisplayNames(lang, { type: 'region' }).of(nearInfo.savedCountry) || nearInfo.savedCountry })}
@@ -845,7 +856,7 @@ function SearchResults() {
                 <UnderstoodBanner
                   understood={understood}
                   onDrop={(part) => updateSearchParams({ drop: Array.from(new Set([...drop, part])) })}
-                  onExact={() => updateSearchParams({ exact: '1', ai: undefined, drop: undefined })}
+                  onExact={searchExactly}
                   onFilterNorms={(ids) => updateSearchParams({ barriers: Array.from(new Set([...barriers, ...ids])) })}
                   onFilterAges={(ranges) => updateSearchParams({ ageRanges: Array.from(new Set([...ageRanges, ...ranges])) })}
                   normsApplied={understood.norms.some((n) => barriers.includes(n.id))}
@@ -861,7 +872,7 @@ function SearchResults() {
                 <FoundSummary
                   services={results.filter((r: any) => r.kind !== 'product')}
                   understood={understood}
-                  query={searchParams.get('q') || ''}
+                  query={asked}
                   team={team}
                   signedIn={Boolean(nearInfo?.signedIn)}
                   nearFirst={Boolean(nearInfo?.nearFirst)}
@@ -964,7 +975,7 @@ function SearchResults() {
               )}
 
               {/* Tidbits as commentaries, when Commentaries or the Tidbits source is chosen. */}
-              {!checked.on && !error && !loading && page === 1 && <TidbitCommentaries tidbits={tidbits} query={query} />}
+              {!checked.on && !error && !loading && page === 1 && <TidbitCommentaries tidbits={tidbits} query={asked} />}
 
               {/* Results */}
               {!error && loading ? (
