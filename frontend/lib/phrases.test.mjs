@@ -1,7 +1,7 @@
 // From frontend: node lib/phrases.test.mjs. The words of both apps in six languages (docs/languages.md).
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { phraseBook } from './phrases.js'
+import { phraseBook, unbroken } from './phrases.js'
 import { fault } from '../../scripts/phrases/check.mjs'
 
 const es = phraseBook('es', {
@@ -84,6 +84,14 @@ assert.equal(date('es', '9:00 a.m. – 10:30 a.m.'), '9:00 – 10:30')
 for (const text of ['28', '2026', '14:30', 'Marching on', 'Sat down', 'Monday morning', 'Second try']) assert.equal(date('de', text), undefined, text)
 
 // The files themselves: the same phrases in all six, each one usable, and really translated.
+// In French no line starts with “?”, “:” or “»”. A clock time, a link and the other languages stay as they are.
+assert.equal(unbroken('fr', 'Chercher « Paris » : prêt ? Oui !'), 'Chercher «\u00a0Paris\u00a0»\u00a0: prêt\u00a0? Oui\u00a0!')
+assert.equal(unbroken('fr', 'À 10:30, https://a.org/?b=1'), 'À 10:30, https://a.org/?b=1')
+assert.equal(unbroken('es', 'a ? b'), 'a ? b')
+const french = phraseBook('fr', { 'Open “{0}”?': 'Ouvrir « {0} » ?', 'Autism': 'Autisme' })
+assert.equal(french('Open “Autism”?'), 'Ouvrir «\u00a0Autism\u00a0»\u00a0?')
+assert.equal(french('Open “My plan”?'), 'Ouvrir «\u00a0My plan\u00a0»\u00a0?')
+
 const languages = ['de', 'es', 'fr', 'it', 'pt', 'zh']
 const urgent = /\b(911|988|crisis|suicid|emergency|danger|delete|under 18|consent|I agree)\b/i
 for (const app of ['frontend', 'servicehub-mvp']) {

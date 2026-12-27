@@ -5,7 +5,7 @@
 // This file holds the app's first phrases, there from the start and offline. The rest
 // are in lib/phrases/<language>.json, loaded when a language is chosen: loadPhrases.
 
-import { phraseBook, sameCase } from './phrases.js'
+import { phraseBook, sameCase, unbroken } from './phrases.js'
 import type { Find } from './phrases.js'
 
 export type LanguageCode =
@@ -1361,9 +1361,9 @@ export function findWords(lang: LanguageCode): Find {
     if (column === undefined) return undefined
     const shown = typeof pieces === 'string' ? pieces : pieces.join(''), text = normalizeText(shown), first = byText.get(text)
     const theirs = own?.(shown)
-    if (theirs !== undefined) return theirs
-    if (first) return sameCase(lang, shown.trim(), first.english, first.row[column])
-    return numberedLabel(text, column) ?? (more?.lang === lang ? more.find(pieces, attribute, own) : undefined)
+    const said = theirs ?? (first ? sameCase(lang, shown.trim(), first.english, first.row[column]) :
+      numberedLabel(text, column) ?? (more?.lang === lang ? more.find(pieces, attribute, own) : undefined))
+    return said === undefined ? undefined : unbroken(lang, said)
   }
 }
 

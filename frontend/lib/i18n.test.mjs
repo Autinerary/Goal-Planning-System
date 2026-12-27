@@ -101,7 +101,7 @@ assert.deepEqual(locales.map(l => translatePhrase(l, 'Calendar')),
 assert.deepEqual(locales.map(l => translatePhrase(l, 'Step 2 of 13')),
   ['Step 2 of 13', 'Paso 2 de 13', 'Étape 2 sur 13', '第 2 步，共 13 步', 'Schritt 2 von 13', 'Passo 2 di 13', 'Passo 2 de 13'])
 assert.deepEqual(locales.map(l => translatePhrase(l, 'You did it!')),
-  ['You did it!', '¡Lo lograste!', 'Vous avez réussi !', '你做到了！', 'Du hast es geschafft!', 'Ce l’hai fatta!', 'Você conseguiu!'])
+  ['You did it!', '¡Lo lograste!', 'Vous avez réussi\u00a0!', '你做到了！', 'Du hast es geschafft!', 'Ce l’hai fatta!', 'Você conseguiu!'])
 
 const odd = ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf', '', '   ', null, undefined, 0, false, {}]
 const numbered = [

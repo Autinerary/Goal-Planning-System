@@ -27,6 +27,10 @@ export function sameCase(lang, shown, english, said) {
   return said
 }
 
+/** French keeps “?”, “:” and “»” beside the word before them: a line can't break at the space between.
+ * @param {string} lang @param {string} said */
+export const unbroken = (lang, said) => (lang === 'fr' ? said.replace(/« /g, '«\u00a0').replace(/ (?=[»?!:;%])/g, '\u00a0') : said)
+
 // ------------------------------------------------------------------ dates and times
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const LONG_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
@@ -260,7 +264,8 @@ export function phraseBook(lang, all) {
     if (seen.size > 4000) seen.clear()
     before.set(theirs ?? before, seen)
     own = theirs
-    const said = (pieces.length > 1 ? one(text, attribute, 0, false, meetings(pieces)) : undefined) ?? look(text, attribute, 0)
+    const found = (pieces.length > 1 ? one(text, attribute, 0, false, meetings(pieces)) : undefined) ?? look(text, attribute, 0)
+    const said = found === undefined ? undefined : unbroken(lang, found)
     seen.set(id, said)
     return said
   }

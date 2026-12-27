@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { catalog, fill, isLanguage, LANGUAGES, storedLanguage, translate } from './language.ts'
+import { unbroken } from './phrases.js'
 import { homeLists } from './homeLists.ts'
 import { PARENT_MORE, PARENT_NEEDS } from './parentView.ts'
 import { CONDITION_GROUPS } from './search/conditions.ts'
@@ -32,7 +33,7 @@ test('every catalog entry resolves in each language and retains all named slots'
     for (const code of translations) {
       const text = translate(code, english)
       assert.ok(text.trim(), `${code}: ${english}`)
-      assert.equal(text, row[code], `${code}: ${english}`)
+      assert.equal(text, unbroken(code, row[code]), `${code}: ${english}`)
       assert.deepEqual(slots(text), slots(english), `${code}: ${english}`)
     }
   }

@@ -1,4 +1,4 @@
-import { phraseBook } from './phrases.js'
+import { phraseBook, unbroken } from './phrases.js'
 import type { Find } from './phrases.js'
 
 /**
@@ -500,7 +500,7 @@ export async function loadPhrases(lang: Language): Promise<boolean> {
 
 export function translate(lang: Language, english: string): string {
   if (!isLanguage(lang) || lang === 'en') return english
-  if (Object.hasOwn(catalog, english)) return catalog[english as Phrase][lang] ?? english
+  if (Object.hasOwn(catalog, english)) return unbroken(lang, catalog[english as Phrase][lang] ?? english)
   return (more?.lang === lang ? more.find(english) : undefined) ?? english
 }
 
@@ -508,7 +508,7 @@ export function translate(lang: Language, english: string): string {
 export function findWords(lang: Language): Find {
   return (pieces, attribute) => {
     const key = (typeof pieces === 'string' ? pieces : pieces.join('')).trim().replace(/\s+/g, ' ')
-    if (lang !== 'en' && Object.hasOwn(catalog, key)) return catalog[key as Phrase][lang]
+    if (lang !== 'en' && Object.hasOwn(catalog, key)) return unbroken(lang, catalog[key as Phrase][lang])
     return more?.lang === lang ? more.find(pieces, attribute) : undefined
   }
 }
