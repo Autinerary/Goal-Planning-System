@@ -5,7 +5,8 @@ import { CRISIS_PATTERNS } from './crisisPatterns.js'
 // check still runs and can also identify cases these narrow rules miss.
 const crisis = CRISIS_PATTERNS.map(pattern => new RegExp(pattern, 'i'))
 export function crisisIn(text: string) {
-  const words = text.trim().replace(/[’‘ʼ]/g, "'")
+  // Small letters, no accents: as the server reads them (backend core/crisis_words.py, bare).
+  const words = text.trim().replace(/[’‘ʼ]/g, "'").toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/œ/g, 'oe')
   return crisis.some(pattern => pattern.test(words))
 }
 

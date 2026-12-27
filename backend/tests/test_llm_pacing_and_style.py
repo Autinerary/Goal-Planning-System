@@ -146,6 +146,22 @@ class StyleTests(unittest.TestCase):
             self.assertEqual(calls[2][0]["content"], "CHAT")
             self.assertEqual(calls[3][0]["role"], "user")
 
+    def test_a_plan_is_written_in_english_and_the_rest_answers_in_their_language(self):
+        # A plan made from a goal in Spanish came out in two languages, and the directory search reads its steps.
+        from api.routes.assistant import SYSTEM_PROMPT
+        cloud, device = SimpleNamespace(provider="google"), SimpleNamespace(provider="device")
+        for agent in ("path_planning", "calendar_optimization", "tool_recommendation", "adaptation"):
+            self.assertEqual(llm._told("Plan.", cloud, agent), f"Plan.\n\n{llm.IN_ENGLISH}")
+            self.assertEqual(llm._told("Plan.", device, agent), "Plan.", "nothing translates it there")
+        for agent in ("reflection_analysis", "goal_helper", "agent_setup", "stream"):
+            for model in (cloud, device):
+                self.assertEqual(llm._told("Read.", model, agent), f"Read.\n\n{llm.IN_THEIRS}")
+        for agent in (None, "safety_check"):
+            self.assertEqual(llm._told("Check.", cloud, agent), "Check.")
+        self.assertIn("Answer in the language the person writes in.", SYSTEM_PROMPT)
+        with llm.use_selection(None, language_style="identity"):
+            self.assertTrue(llm._told("Plan.", cloud, "path_planning").endswith(llm.language_rule()))
+
     def test_the_choice_ends_with_its_block(self):
         with llm.use_selection(None, language_style="identity"):
             self.assertTrue(llm.language_rule())

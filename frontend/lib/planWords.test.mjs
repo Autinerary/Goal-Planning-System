@@ -52,6 +52,7 @@ test('our own words come first, then what was translated; a step is found by its
   assert.equal(page('Next: Call the clinic', false, own), 'Siguiente: Llama a la clínica')
   assert.equal(page('Next: Call the clinic'), undefined, 'without it this could be a note of theirs')
   assert.equal(page(['Next: ', 'Call the clinic'], false, own), 'Siguiente: Llama a la clínica')
+  assert.equal(page('3. Call the clinic', false, own), '3. Llama a la clínica')
 })
 
 test('at most 80 texts and 12,000 letters at a time, all of them, in order', () => {

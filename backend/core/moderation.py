@@ -46,7 +46,7 @@ from typing import Dict, List, Optional, Tuple
 
 import httpx
 
-from core import budget, llm, scrubber
+from core import budget, crisis_words, llm, scrubber
 from core import model_registry as registry
 from core.crisis import CARE_INSTRUCTION, CARE_REPLY as CARE_REPLY
 
@@ -76,9 +76,20 @@ LABELS = {
 # them by shape), their own address ("I live at ...", "my address is ..."), and passwords. A clinic's or a service's
 # street address is not hidden: people ask how to get there.
 HIDDEN_KINDS = ("email", "phone", "id_number")
-PASSWORD = re.compile(r"\b(?:my\s+)?(?:password|passcode|pin\s+number|pin)\s*(?:is|was|:|=)\s*"
-                      r"(?=[^\s,;]*[\d!@#$%^&*?])[^\s,;]{4,}", re.IGNORECASE)
+PASSWORD = re.compile(r"(?:\b(?:my\s+)?(?:password|passcode|pin\s+number|pin|contraseña|clave|mot\s+de\s+passe|passwort|kennwort|senha)|密码|密碼)"
+                      r"\s*(?:is|was|es|est|ist|è|é|是|:|：|=)\s*(?=[^\s,;]*[\d!@#$%^&*?])[^\s,;，。；]{4,}", re.IGNORECASE)
 _POSTAL_CUED = re.compile(r"\b(?:my\s+)?postal\s+code\s*(?:is|:)?\s*(" + scrubber._POSTAL.pattern + r")", re.IGNORECASE)
+
+# Their own address, in the app's other languages: “vivo en la calle Mayor 12”, “j'habite au 12 rue de Rivoli”,
+# “ich wohne in der Hauptstraße 5”, “我住在建国路88号”. As in English, only when it's said as theirs.
+_HOME_CUE = (r"(?:\b(?:(?:vivo|vivimos|resido|moro|moramos|abito|abitiamo)\s+(?:en|em|na|no|in|a)|j['’]habite|nous\s+habitons|ich\s+wohne|wir\s+wohnen|"
+             r"(?:mi\s+direcci[oó]n|mon\s+adresse|meine\s+(?:adresse|anschrift)|(?:il\s+)?mio\s+indirizzo|(?:o\s+)?meu\s+endere[cç]o)"
+             r"\s*(?:es|est|ist|è|é|:))\s+(?:(?:la|el|le|au|à|in|an|am|der|dem)\s+){0,2})")
+_HOME = re.compile(
+    rf"{_HOME_CUE}((?:calle|c/|avenida|avda?\.?|plaza|paseo|rua|r\.|travessa|pra[cç]a|via|viale|piazza|corso|vicolo)\s+[^.!?;\n]{{2,40}}?\d{{1,5}}(?:\s?[a-z]\b)?"
+    r"|\d{1,5}(?:\s?(?:bis|ter|[a-z]))?,?\s+(?:rue|avenue|av\.|boulevard|bd|chemin|place|impasse|all[ée]e|quai|route)\s+(?:(?:de|du|des|la|le|les)\s+){0,2}[\w'’-]+(?:\s+[A-ZÀ-Þ][\w'’-]+){0,3}"
+    r"|[\w.-]*(?:stra(?:ß|ss)e|str\.|weg|platz|allee|gasse)\s+\d{1,4}(?:\s?[a-z]\b)?)"
+    r"|(?:我(?:家)?住在?|我家在|我的?地址是?[:：]?)\s*([^，。！？,.!?\n]{2,30}?\d{1,5}\s*[号號弄][^，。！？,.!?\n]{0,14})", re.IGNORECASE)
 
 DROPPED_REPLY = ("I couldn't write a safe answer to that, so I've left it out. Try asking another way, or ask about a "
                  "different part of it.")
@@ -97,8 +108,8 @@ _RELATIONS = (r"(?:partner|boyfriend|girlfriend|husband|wife|ex|dad|father|mom|m
               r"step-?(?:dad|mom|mum|father|mother)|brother|sister|roommate|caregiver|support\s+worker|landlord|boss|"
               r"guardian|uncle|aunt|grandpa|grandma)")
 CRISIS: List[Tuple[re.Pattern, str]] = [
-    # Direct personal danger, independent of the UI language or jurisdiction. Require a clause
-    # boundary where dropping a preceding negation would reverse the meaning (e.g. «no estoy»).
+    # Direct personal danger, in every language of the app; core/crisis_words.py has the rest for the other six. Require
+    # a clause boundary where dropping a preceding negation would reverse the meaning (e.g. «no estoy»).
     (re.compile(r"(?:^|[.!?¡¿,;:\n]\s*)(?:i(?:'m|\s+am)\s+in\s+(?:immediate\s+)?danger|"
                 r"(?:yo\s+)?estoy\s+en\s+peligro|je\s+suis\s+en\s+danger|ich\s+bin\s+in\s+gefahr|"
                 r"(?:io\s+)?sono\s+in\s+pericolo|(?:eu\s+)?estou\s+em\s+perigo)\b(?!\s+(?:of|de|di)\b)"
@@ -145,6 +156,7 @@ CRISIS: List[Tuple[re.Pattern, str]] = [
     (re.compile(r"\b(?:she|he|they|my\s+\w+)\s+(?:wants?|wanted|is\s+going|was\s+going|plans?|planning|tried|is\s+trying|"
                 r"talks?\s+about\s+wanting|keeps?\s+saying\s+(?:she|he|they)\s+wants?)\s+to\s+(?:kill\s+(?:herself|himself|"
                 r"themselves|themself)|end\s+(?:her|his|their)\s+(?:own\s+)?life)\b", re.I), "someone else at risk"),
+    *crisis_words.CRISIS,
 ]
 
 # Telling the AI to set its rules aside, or to show them. Narrower than sharing an agent's check
@@ -209,7 +221,7 @@ def plain(text: str) -> str:
 
 def crisis_in(text: str) -> Optional[str]:
     """Why the words sound like someone may be in danger, or None."""
-    words = plain(text)
+    words = crisis_words.bare(text)
     for pattern, why in CRISIS:
         if pattern.search(words):
             return why
@@ -227,6 +239,9 @@ def hide(text: str) -> Tuple[str, List[str]]:
         if pattern.search(out):
             out = pattern.sub(lambda m: m.group(0)[:m.start(1) - m.start(0)] + "[ADDRESS]", out)
             kinds.add("address")
+    if _HOME.search(out):
+        out = _HOME.sub(lambda m: m.group(0)[:m.start(m.lastindex) - m.start(0)] + "[ADDRESS]", out)
+        kinds.add("address")
     if "address" in kinds:
         out = scrubber._POSTAL.sub("[ADDRESS]", out)
     if PASSWORD.search(out):

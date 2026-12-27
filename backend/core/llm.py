@@ -158,6 +158,26 @@ def _styled(system: str) -> str:
     return f"{system}\n\n{rule}" if rule else system
 
 
+# The language of an answer. A plan is written in English whatever language the goals are in: our rules, the directory
+# search and the calendar read it, and the app shows it in the language someone chose (frontend lib/planWords.ts). On
+# their own device nothing is translated, so there it may keep theirs. The agents that read what someone wrote answer
+# in that language, as the chats do (api/routes/assistant.py).
+_WRITE_THE_PLAN = frozenset({"path_planning", "calendar_optimization", "tool_recommendation", "adaptation"})
+_READ_THEIR_WORDS = frozenset({"reflection_analysis", "goal_helper", "agent_setup", "stream"})
+IN_ENGLISH = "Write in English, whatever language the person's own words are in."
+IN_THEIRS = ("Write your sentences in the language the person's own words are in. Keep the names and set values of the "
+             "JSON exactly as they are given here.")
+
+
+def _told(system: str, model: registry.Model, agent: Optional[str]) -> str:
+    """What the model is told: the caller's words, which language to write in, and how they asked to be written about."""
+    if agent in _WRITE_THE_PLAN and model.provider != "device":
+        system = f"{system}\n\n{IN_ENGLISH}"
+    elif agent in _READ_THEIR_WORDS:
+        system = f"{system}\n\n{IN_THEIRS}"
+    return _styled(system)
+
+
 def parse_selection(raw: Optional[Dict[str, Any]]) -> Optional[Selection]:
     """Build a Selection from untrusted request JSON.
 
@@ -561,7 +581,7 @@ async def complete_text(
     try:
         resp = await client.chat.completions.create(
             messages=[
-                {"role": "system", "content": _styled(system)},
+                {"role": "system", "content": _told(system, model, agent)},
                 {"role": "user", "content": user},
             ],
             **tuned,
@@ -688,7 +708,7 @@ async def complete_json(
     if model is None:
         return None
     return await _json_answer(model, effort, [
-        {"role": "system", "content": _styled(system) + " Respond ONLY with valid JSON."},
+        {"role": "system", "content": _told(system, model, agent) + " Respond ONLY with valid JSON."},
         {"role": "user", "content": user},
     ], temperature, max_tokens, agent, hints=_device_hints(model, agent, think))
 
@@ -720,7 +740,7 @@ async def complete_json_image(
         return None
     # A picture is read as about a thousand tokens of input: counted, so the budget sees it.
     return await _json_answer(model, effort, [
-        {"role": "system", "content": _styled(system) + " Respond ONLY with valid JSON."},
+        {"role": "system", "content": _told(system, model, agent) + " Respond ONLY with valid JSON."},
         {"role": "user", "content": [
             {"type": "text", "text": text},
             {"type": "image_url", "image_url": {"url": image_url, "detail": "high"}},

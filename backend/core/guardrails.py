@@ -22,6 +22,7 @@ import re
 from typing import List, Optional, Tuple
 
 from core.crisis import CARE_REPLY
+from core.crisis_words import crisis_elsewhere
 
 # ---------------------------------------------------------------------------
 # Blocklists — lowercase, checked against lowercased input
@@ -146,7 +147,7 @@ def validate_text(text: str) -> Optional[str]:
         return "Goals involving changing race aren't supported."
 
     # 10. The goal validator runs even when model access is unavailable.
-    if _SELF_HARM.search(text):
+    if _SELF_HARM.search(text) or crisis_elsewhere(text) in ("suicide", "self-harm", "an overdose"):
         return CARE_REPLY
     if _HARM_OTHERS.search(text):
         return "Goals involving harming others aren't supported."

@@ -62,6 +62,9 @@ assert.equal(es('Autism · Charity'), 'Autismo · Organización benéfica')
 assert.equal(es('Toronto · 2.4 km away'), 'Toronto · a 2.4 km')
 assert.equal(es('Toronto · Ontario'), undefined)
 
+// A line in a list to choose from keeps its number.
+assert.deepEqual([es('2. Save'), es('12. 3 of 5 steps done'), es('2. Save the date'), es('2. ')], ['2. Guardar', '12. 3 de 5 pasos hechos', undefined, undefined])
+
 // What people write stays as they wrote it, even when some of it is ours.
 for (const text of ['Save the date', 'I will save it later', 'Autism, and my son', 'The others below come close. Thank you!', 'Sent Monday, to Ada.', 'Thanks!', '', '12', '…',
   'constructor', '__proto__', 'toString', 'x'.repeat(3000)]) assert.equal(es(text), undefined, text.slice(0, 40))

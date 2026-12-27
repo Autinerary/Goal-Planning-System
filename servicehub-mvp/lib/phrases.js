@@ -233,6 +233,10 @@ export function phraseBook(lang, all) {
       const theirs = whole === undefined ? side.map((part) => look(part, attribute, depth + 1)) : []
       if (whole !== undefined || theirs.some((part) => part !== undefined)) return whole ?? side.map((part, i) => theirs[i] ?? part).join(' · ')
     }
+    // “2. Call the clinic”, in a list to choose from: the number stays.
+    const [, number, line] = /^(\d{1,3}\. )(\S.*)$/.exec(text) || []
+    const said = line && look(line, attribute, depth)
+    if (said) return number + said
     const parts = (text.match(/(?:[^.!?]|[.!?](?!\s|$))+[.!?]*/g) || []).map((part) => part.trim()).filter(Boolean)
     if (parts.length < 9) { const said = each(parts, attribute, depth); if (said?.length) return said.join(lang === 'zh' ? '' : ' ') }
     const list = text.split(', ').map(known)

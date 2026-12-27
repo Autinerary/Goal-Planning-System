@@ -35,7 +35,11 @@ const numbered = /^(\s*)\d+([.)]\s)/
 const sentences = (line: string) => line.replace(stop, (found, end) => (end ? `${found}\u0000` : found)).split('\u0000')
 const bare = (word: string) => word.replace(/^[’']+|[’']+$/g, '').toLowerCase()
 
-function unsupported(sentence: string, said: string) {
+// The directory of crisis lines is the one address we give a model (backend core/crisis.py), so an answer keeps it.
+const ourLink = /(?:https?:\/\/)?(?:www\.)?findahelpline\.com\b\/?/gi
+
+function unsupported(whole: string, said: string) {
+  const sentence = whole.replace(ourLink, ' ')
   const known = new Set((said.match(/[\p{L}\p{N}_’'-]+/gu) || []).map((w) => w.replace(/^[’'-]+|[’'-]+$/g, '').toLowerCase()))
   const isKnown = (word: string, list: string[]) => list.includes(bare(word)) || known.has(bare(word))
   return Array.from(sentence.matchAll(organisation)).some((m) => m[1].trim().split(/\s+/).some((w) => !isKnown(w, ordinary))) ||

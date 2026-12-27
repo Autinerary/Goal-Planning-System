@@ -1,9 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { countryCodes } from '../../lib/search/worldPlace.js'
 import {
-  MAX_HITS, TOPICS, isCity, isCountry, isHit, isTopic, searchText, type OutsideHit,
+  MAX_HITS, NOT_OFFERED, TOPICS, isCity, isCountry, isHit, isTopic, offeredCountries, searchText, type OutsideHit,
 } from '../../lib/search/outside'
 
 const endpoint = '/api/search/outside'
@@ -99,11 +98,12 @@ export default function OutsideSearch(props: { city?: string; country?: string }
             <select className="min-w-0 rounded border p-2" value={country} autoComplete="off"
               onChange={e => { reset(); setCountry(e.target.value) }}>
               <option value="">Choose a country</option>
-              {countryCodes.map(code => ({ code, name: regions.of(code) || code })).sort((a, b) => a.name.localeCompare(b.name)).map(({ code, name }) =>
+              {offeredCountries.map(code => ({ code, name: regions.of(code) || code })).sort((a, b) => a.name.localeCompare(b.name)).map(({ code, name }) =>
                 <option key={code} value={code}>{name}</option>)}
             </select>
           </label>
         </div>
+        {!!props.country && NOT_OFFERED.includes(props.country) && <p>Google Maps search isn’t available for this country.</p>}
         {choices ? <>
           <p>Google Gemini (Vertex AI) gets the topic “{topic}” and two fixed choices: “{choices[0]}” or “{choices[1]}”. It gets no location or results.</p>
           <div>Google Maps (Places API) gets the region {country} and one of these searches:
@@ -113,6 +113,10 @@ export default function OutsideSearch(props: { city?: string; country?: string }
             <input type="checkbox" autoComplete="off" checked={consent} onChange={e => setConsent(e.target.checked)} />
             I confirm this is only a municipality and agree to share the details shown above for this search only.
           </label>
+          <p className="flex flex-wrap gap-x-3">
+            <a className="underline" href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener noreferrer">Google Maps terms</a>
+            <a className="underline" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s Privacy Policy</a>
+          </p>
         </> : <p>Choose a topic, city and country to preview the search. This optional search uses Google cloud services, not a model on your device.</p>}
         <button type="button" className="rounded border px-3 py-2 font-semibold disabled:opacity-50"
           disabled={!choices || !consent || busy} onClick={search}>Search Google Maps</button>
@@ -120,13 +124,13 @@ export default function OutsideSearch(props: { city?: string; country?: string }
       <div role="status" className="mt-3">
         {busy && 'Searching outside ResourceHub…'}
         {state === 'failed' && 'Outside search failed. Try again later.'}
-        {state === 'limited' && 'Too many outside searches. Please wait before trying again.'}
+        {state === 'limited' && 'The limit for outside searches is reached. Try again in a minute, or tomorrow.'}
         {hits?.length === 0 && 'No matches could be confirmed in this city and country.'}
         {hits && hits.length > 0 && <>
           <p>External results, not approved ResourceHub listings. Check the topic, eligibility, fees and availability with each provider.</p>
           <ul>{hits.map(hit => (
             <li key={hit.mapsUrl} className="mt-2">
-              <a className="underline" href={hit.mapsUrl} target="_blank" rel="noopener noreferrer" data-no-i18n="true">{hit.name}</a> · Unchecked · Google Maps
+              <a className="underline" href={hit.mapsUrl} target="_blank" rel="noopener noreferrer" data-no-i18n="true">{hit.name}</a> · Unchecked · <span translate="no">Google Maps</span>
             </li>
           ))}</ul>
         </>}

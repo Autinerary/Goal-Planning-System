@@ -172,7 +172,7 @@ function MilestoneView() {
                 className="min-h-[44px] w-full min-w-0 max-w-full truncate rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-800"
               >
                 {planMilestoneList.map((m: any, i: number) => (
-                  <option key={m.id} value={m.id}>{`${i + 1}. ${m.name || m.title}${completedMilestoneIds.has(m.id) ? ' (done)' : ''}`}</option>
+                  <option key={m.id} value={m.id} data-phrases="">{`${i + 1}. ${m.name || m.title}${completedMilestoneIds.has(m.id) ? ' (done)' : ''}`}</option>
                 ))}
               </select>
             </label>

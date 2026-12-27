@@ -994,7 +994,7 @@ const phrases: Record<EnglishLabel | CrewJob, Row> & Record<string, Row> = {
   'At least 8 characters': ['Al menos 8 caracteres', 'Au moins 8 caractères', '至少 8 个字符', 'Mindestens 8 Zeichen', 'Almeno 8 caratteri', 'Pelo menos 8 caracteres'],
   'One uppercase letter': ['Una letra mayúscula', 'Une lettre majuscule', '一个大写字母', 'Ein Großbuchstabe', 'Una lettera maiuscola', 'Uma letra maiúscula'],
   'One number': ['Un número', 'Un chiffre', '一个数字', 'Eine Ziffer', 'Un numero', 'Um número'],
-  '(done)': ['(cumplido)', '(rempli)', '（已满足）', '(erfüllt)', '(soddisfatto)', '(atendido)'],
+  '(done)': ['(listo)', '(fait)', '（已完成）', '(erledigt)', '(fatto)', '(feito)'],
   '(not yet)': ['(aún no)', '(pas encore)', '（尚未满足）', '(noch nicht)', '(non ancora)', '(ainda não)'],
   'The two passwords don’t match yet.': ['Las contraseñas aún no coinciden.', 'Les deux mots de passe ne correspondent pas encore.', '两次输入的密码还不一致。', 'Die beiden Passwörter stimmen noch nicht überein.', 'Le due password non coincidono ancora.', 'As senhas ainda não coincidem.'],
   'The two passwords are different.': ['Las dos contraseñas son diferentes.', 'Les deux mots de passe sont différents.', '两次输入的密码不同。', 'Die beiden Passwörter sind unterschiedlich.', 'Le due password sono diverse.', 'As duas senhas são diferentes.'],

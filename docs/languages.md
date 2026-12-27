@@ -35,7 +35,8 @@ is sent anywhere. Only whole phrases match: what people write is never changed.
 
 ## The steps of a plan
 
-A plan is written in English, and the backend works with it in English. The page shows its steps in the person's language:
+A plan is written in English, whatever language the goals are in (`IN_ENGLISH` in `backend/core/llm.py`), because the
+backend's rules and the search for services read it. The page shows its steps in the person's language:
 
 - **Our own steps and tips** (`backend/core/step_lines.py`, `milestone_guidance.py` and others) are in the JSON files, like
   the rest. A plan made without AI is in the person's language with nothing sent.
@@ -45,6 +46,16 @@ A plan is written in English, and the backend works with it in English. The page
 - `lib/planWords.ts` finds a step on the page by its whole text, also inside a part marked `data-no-i18n`.
 
 A whole plan (about 350 texts) costs about 3 US cents for each language, once in each browser.
+
+Somebody's own model on their own device writes the plan in its own way, and nothing there is translated.
+
+## What AI answers
+
+The chats, the journal's analysis, setup's helpers and Stream answer in the language of the words they are given, not the
+language of the page (`IN_THEIRS` in `backend/core/llm.py`, and the chats' own instructions).
+
+The rules that notice someone in danger know all seven languages (`backend/core/crisis_words.py`), and so do the ones
+that hide a home address or a password from the AI (`backend/core/moderation.py`).
 
 ## Voice commands
 
@@ -107,8 +118,9 @@ be the same as in English, and the words about danger, consent and deleting an a
 ## What still needs people
 
 - **Native speakers.** AI wrote and checked these words. Before anyone promotes a language, a native speaker with lived
-  experience should read at least setup, the crisis help, the consent boxes and the words for disability.
+  experience should read at least setup, the crisis help, the consent boxes, the words for disability, and the crisis
+  phrases in `backend/tests/crisis_phrases.json`: how people really say it, and what is only a figure of speech.
 - **More languages.** Fifteen more are listed in Settings and can't be chosen yet. To add one: add it to `LANGUAGES` in
   `scripts/phrases/translate.mjs`, `lib/i18n.ts` and `lib/language.ts`, with its column in both phrase books and its
-  crisis words in `lib/worldHelp.js`, then run the script. Arabic and Urdu also need the page to read from right to
-  left.
+  crisis lines in `lib/worldHelp.js` and its crisis phrases in `backend/core/crisis_words.py`, then run the script.
+  Arabic and Urdu also need the page to read from right to left.

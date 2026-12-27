@@ -23,9 +23,8 @@ function optedOut(meta: Record<string, unknown> | undefined) {
     (meta.ai_mode !== undefined && meta.ai_mode !== 'google' && meta.ai_mode !== 'cloud'))
 }
 
-// Keep off until the operator reviews Maps terms/attribution, disclosure and
-// privacy (including request logging), and sets up separate Places API (New)
-// billing, key restrictions and quotas. Vertex access does not cover Places.
+// Needs its own key for the Places API (New), with nothing else on it, and a daily
+// limit at Google: 100 searches a day stays inside the free 5,000 a month (setup/RUNBOOK.md).
 async function eligible(request: Request) {
   try {
     if (process.env.RESOURCEHUB_OUTSIDE_SEARCH !== 'on' || request.headers.has('x-no-ai')) return null
@@ -124,6 +123,8 @@ export async function POST(request: Request) {
         ...(type && { includedType: type, strictTypeFiltering: true }), pageSize: MAX_HITS,
       }),
     })
+    // The day's limit at Google is used up.
+    if (response.status === 429) return reply({ error: 'limited' }, 429)
     if (!response.ok) return reply({ error: 'failed' }, 502)
     const results = confirmedHits(await response.json(), input)
     return results === null ? reply({ error: 'failed' }, 502) : reply({ results })

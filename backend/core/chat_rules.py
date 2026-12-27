@@ -106,6 +106,8 @@ _ORG = re.compile(r"\b((?:[A-Z][\w&’'-]*\s+(?:(?:of|for|and|the|&)\s+)?){1,5})
 _SEND_TO = re.compile(r"\b(?:[Cc]ontact|[Vv]isit|[Tt]ry|[Cc]all|[Uu]se|[Dd]ownload|[Jj]oin|[Rr]ecommend|[Ll]ook up|[Ss]earch for|[Cc]heck out|[Ss]ign up (?:for|with))\s+(?:the\s+)?([A-Z][\w’'-]*)")
 # Any address, but not a file (“resume.pdf”).
 _LINK = re.compile(r"https?\s*:|www\s*\.|\w@\w|\b[\w-]{2,}\.(?!(?:pdf|docx?|txt|xlsx?|pptx?|png|jpe?g|csv|zip|mp3|mp4|md|js)\b)[a-z]{2,}\b")
+# The directory of crisis lines is the one address we give a model (core/crisis.py), so an answer keeps it.
+_OUR_LINK = re.compile(r"(?:https?://)?(?:www\.)?findahelpline\.com\b/?", re.I)
 _PHONE = re.compile(r"(?:\d[ ().+-]{0,2}){7}")
 _DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 _PRICE = re.compile(r"\b(?:costs?|charges?|fees?|prices?|priced|sessions?|appointments?|therap\w+|covers?|coverage|grants?|benefits?|bursar\w+|rebates?|credits?|per (?:hour|visit|session))\b", re.I)
@@ -122,6 +124,7 @@ _NUMBERED = re.compile(r"^(\s*)\d+([.)]\s)")
 
 
 def _unsupported(sentence: str, said: str) -> bool:
+    sentence = _OUR_LINK.sub(" ", sentence)
     known = {w.strip("’'-").lower() for w in re.findall(r"[\w’'-]+", said)}
     named = [w for m in _ORG.finditer(sentence) for w in m.group(1).split() if w.strip("’'").lower() not in _ORDINARY | known]
     sent = [m.group(1) for m in _SEND_TO.finditer(sentence) if m.group(1).strip("’'").lower() not in _MAY_NAME | known]

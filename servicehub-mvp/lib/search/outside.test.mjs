@@ -128,6 +128,7 @@ test('consent, topic, ISO, municipality and account throttle precede any provide
   for (const patch of [
     { consent: false }, { consent: undefined }, { consent: 'yes' }, { query: 'private words' },
     { topic: 'constructor' }, { topic: 'raw query' }, { country: 'ZZ' }, { country: 'ca' },
+    { country: 'VN' }, { country: 'CN' }, // Google Maps' own terms leave these out
     { city: '123 Main St' }, { city: 'Town, CA' }, { city: 'a@b.net' }, { city: 'Town\nname' },
   ]) await read(await s.post({ ...input, ...patch }), 400)
   await read(await s.post(input, { body: ' '.repeat(1024) + JSON.stringify(input) }), 400)
@@ -192,6 +193,8 @@ test('free text, model failures and Places failures never become suggestions or 
   s.modelError = false
   s.status = 503
   await read(await s.post(), 502)
+  s.status = 429 // the day's limit at Google
+  assert.deepEqual(await read(await s.post(), 429), { error: 'limited' })
   s.status = 200
   s.places = { error: { message: 'hidden' } }
   await read(await s.post(), 502)

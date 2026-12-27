@@ -93,6 +93,21 @@ class RulesTests(unittest.TestCase):
                      "my doctor changed my dose of Concerta", "born in 2001"):
             self.assertEqual(moderation.hide(text), (text, []), text)
 
+    def test_a_home_address_and_a_password_in_the_apps_other_languages(self):
+        for before, after in {
+            "Vivo en la calle Mayor 12 con mi hermana": "Vivo en la [ADDRESS] con mi hermana",
+            "J’habite au 12 rue de Rivoli à Paris": "J’habite au [ADDRESS] à Paris",
+            "Ich wohne in der Hauptstraße 5 in Bonn": "Ich wohne in der [ADDRESS] in Bonn",
+            "Il mio indirizzo è Piazza Garibaldi 3": "Il mio indirizzo è [ADDRESS]",
+            "Moro na Rua das Flores, 123, com meus pais": "Moro na [ADDRESS], com meus pais",
+            "我住在北京市朝阳区建国路88号": "我住在[ADDRESS]",
+            "Mi contraseña es Gato2024!": "Mi [PASSWORD]", "Mein Passwort ist Katze99!": "Mein [PASSWORD]", "我的密码是abc12345": "我的[PASSWORD]",
+        }.items():
+            self.assertEqual(moderation.hide(before)[0], after, before)
+        for text in ("Vivo en Madrid desde 2019", "J’habite à Lyon depuis 3 ans", "Ich wohne in Berlin seit 2020", "我住在多伦多已经3年了",
+                     "La clínica está en la calle Mayor 12", "La clave es descansar 10 minutos", "Olvidé mi contraseña"):
+            self.assertEqual(moderation.hide(text), (text, []), text)
+
     def test_hiding_twice_changes_nothing(self):
         once, _ = moderation.hide("call me at 647-555-0101 or a@b.ca")
         self.assertEqual(moderation.hide(once), (once, []))

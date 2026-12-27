@@ -51,9 +51,13 @@ const SCAM = new RegExp(CHECKER_POLICY.rules.scam, 'i')
 /** Phones type curly apostrophes ("don’t"): read them as straight ones. */
 const plain = (text: string) => String(text ?? '').replace(/[’‘ʼ]/g, "'")
 
-/** True when the words sound like someone may be in danger. */
+/** And for the crisis rules, small letters without accents, which people leave out on a phone (backend core/crisis_words.py, bare). */
+const bare = (text: string) =>
+  plain(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/œ/g, 'oe')
+
+/** True when the words sound like someone may be in danger, in any of the app's languages. */
 export function crisisIn(text: string): boolean {
-  const words = plain(text)
+  const words = bare(text)
   return CRISIS.some((re) => re.test(words))
 }
 

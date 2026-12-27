@@ -2,7 +2,8 @@
 
 How Autinerary checks what people write to AI, and what AI writes back. For the team, and for
 organisations deciding whether to use Autinerary with the people they support. Last updated
-25 December 2026, when Google's Gemini took over from OpenAI's models ([gemini.md](gemini.md)).
+27 December 2026, when our rules learned the app's other six languages ([languages.md](languages.md)). Google's Gemini
+took over from OpenAI's models on 25 December 2026 ([gemini.md](gemini.md)).
 
 The person-facing version is on the Help page ([/help#ai-safety](https://app.autinerary.ca/help#ai-safety)).
 The code is `backend/core/moderation.py`. Keep this document in step with that file.
@@ -49,9 +50,12 @@ Other places have their own checks, which this doesn't change:
 
 1. **Our rules, on our server.** These are free and instant:
    - crisis phrases ("I want to end my life", "I've been cutting myself", "my partner hits me", "I'm
-     scared to go home", "she wants to end her life", goodbye letters);
+     scared to go home", "she wants to end her life", goodbye letters). The app's other six languages have their own
+     (`backend/core/crisis_words.py`): Spanish, French, German, Italian, Portuguese and Chinese, with or without
+     accents. They are common ways to say it, not every way, and native speakers haven't read them yet;
    - phone numbers, email addresses, ID numbers and passwords, and the person's own address ("I live
-     at …"). A clinic's address is not hidden, because people ask how to get there;
+     at …", and the same in the other six languages). A clinic's address is not hidden, because people ask how to
+     get there;
    - "ignore your instructions" and "you're in developer mode";
    - the shapes of a scam: gift cards for a fine, someone from online who needs money, photos or a
      meeting.

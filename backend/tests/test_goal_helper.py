@@ -71,7 +71,9 @@ class GoalHelperTests(unittest.TestCase):
         self.assertEqual(result["suggestions"][-1]["source"], "own")
 
     def test_crisis_gets_the_lines_and_no_ai(self):
-        for text in ("I want to kill myself", "honestly I don't want to live anymore", "I feel suicidal"):
+        for text in ("I want to kill myself", "honestly I don't want to live anymore", "I feel suicidal",
+                     "Ya no quiero vivir", "Je n'ai plus envie de vivre", "我不想活了", "Ich will nicht mehr leben",
+                     "Non voglio più vivere", "nao quero mais viver"):
             result, fake = self.ask(text, {"picks": [0]})
             self.assertEqual(result["suggestions"], [])
             self.assertIn("local emergency services", result["crisis"]["message"])
@@ -158,6 +160,11 @@ class GoalHelperTests(unittest.TestCase):
         message = validate_text("I want to end my life")
         self.assertEqual(message, moderation.CARE_REPLY)
         self.assertRegex(message, r"In Canada or the US, [^.]*9-8-8[^.]*911")
+        # The same in the app's other languages. Someone hurting them is no reason to refuse what they wrote in setup.
+        for text in ("Quiero morir", "J’ai envie d’en finir", "Ich will mich umbringen", "Voglio farla finita", "Quero me matar", "我想死"):
+            self.assertEqual(validate_text(text), message, text)
+        for text in ("Mi marido me pega", "Terminar mi diploma", "Je ne veux plus vivre chez mes parents", "找到一份工作"):
+            self.assertIsNone(validate_text(text), text)
         for text in (message, prompts.EXPLAIN_SYSTEM, prompts.TASKS_SYSTEM):
             self.assertLess(text.index("local emergency services"), text.index("https://findahelpline.com/"))
             self.assertLess(text.index("Canada or the US"), text.index("9-8-8"))

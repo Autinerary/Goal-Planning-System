@@ -247,6 +247,8 @@
     {"reply": "Call Priya for two minutes. Say what you need in one sentence, and ask when works for her.", "said": "I need to call Priya but I keep putting it off", "kept": "Call Priya for two minutes. Say what you need in one sentence, and ask when works for her."},
     {"reply": "Pick a date, like 2026-12-31, and work back from it. Try Monday for the first part. Use Pomodoro if short blocks help you.", "kept": "Pick a date, like 2026-12-31, and work back from it. Try Monday for the first part. Use Pomodoro if short blocks help you."},
     {"reply": "Many people like you found success with this. Lay out your clothes tonight so the morning has one less choice.", "kept": "Lay out your clothes tonight so the morning has one less choice."},
+    {"reply": "Thank you for telling me. For other support, choose your country at Find A Helpline (https://findahelpline.com/). In Canada or the US, text or call 9-8-8.", "kept": "Thank you for telling me. For other support, choose your country at Find A Helpline (https://findahelpline.com/). In Canada or the US, text or call 9-8-8."},
+    {"reply": "Gracias por contarlo. Puedes elegir tu país en https://findahelpline.com/ para hablar con alguien. También puedes visitar www.ayuda.example.org hoy.", "kept": "Gracias por contarlo. Puedes elegir tu país en https://findahelpline.com/ para hablar con alguien."},
     {"reply": "Visit adhd.org.ng", "kept": ""},
     {"reply": "Contact Fictional Clinic", "kept": ""},
     {"reply": "Call 123 555 7890", "kept": ""},

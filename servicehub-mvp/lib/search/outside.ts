@@ -16,7 +16,10 @@ export type OutsideRequest = { topic: Topic; city: string; country: string; cons
 export type OutsideHit = { name: string; mapsUrl: string }
 export const MAX_HITS = 5
 
-const countries = new Set(countryCodes)
+// Countries Google Maps' own terms leave out (cloud.google.com/maps-platform/terms/maps-prohibited-territories, read 27 December 2026).
+export const NOT_OFFERED: readonly string[] = ['CN', 'CU', 'IR', 'KP', 'SY', 'VN']
+export const offeredCountries: string[] = countryCodes.filter((code: string) => !NOT_OFFERED.includes(code))
+const countries = new Set(offeredCountries)
 export const placeType = (topic: Topic) => ['library', 'museum', 'park'].includes(topic) ? topic : undefined
 
 function record(value: unknown): value is Record<string, unknown> {

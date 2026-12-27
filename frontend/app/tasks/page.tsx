@@ -20,13 +20,13 @@ import { planTaskLists, trickForToday } from '@/lib/taskDay'
 import { taskHints } from '@/lib/stepFit.js'
 import CompanionSwitch from '../components/CompanionSwitch'
 
-function CheckItem({ name, done, onToggle }: { name: string; done: boolean; onToggle: () => void }) {
+function CheckItem({ name, step, done, onToggle }: { name: string; step?: boolean; done: boolean; onToggle: () => void }) {
   const Icon = done ? CheckCircle2 : Circle
   return (
     <button type="button" onClick={onToggle} aria-pressed={done}
       className={`flex min-h-[44px] w-full min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-left hover:border-indigo-500 ${done ? 'border-indigo-200 bg-indigo-50 text-indigo-900 line-through' : 'border-slate-200 text-slate-800'}`}>
       <Icon className="shrink-0 text-indigo-700" aria-hidden="true" size={18} />
-      <span className="min-w-0 flex-1" translate="no">{name}</span>
+      <span className="min-w-0 flex-1">{step && 'Advance: '}<span translate="no">{name}</span></span>
     </button>
   )
 }
@@ -46,8 +46,8 @@ export default function TasksPage() {
   const firstMilestoneName: string | undefined = pathPlanning?.milestones?.[0]?.name
   const goalsToRender = profileGoals.length
     ? [
-        ...profileGoals.slice(0, 3).map((g: string, idx: number) => ({ id: `g${idx + 1}`, name: g })),
-        ...(firstMilestoneName ? [{ id: 'g_ms', name: `Advance: ${firstMilestoneName}` }] : []),
+        ...profileGoals.slice(0, 3).map((g: string, idx: number) => ({ id: `g${idx + 1}`, name: g, step: false })),
+        ...(firstMilestoneName ? [{ id: 'g_ms', name: firstMilestoneName, step: true }] : []),
       ]
     : []
   // Task ticks are shared with the calendar; the goals checklist stays local.
@@ -203,7 +203,7 @@ export default function TasksPage() {
           )}
           <div className="space-y-2">
             {goalsToRender.map(goal => (
-              <CheckItem key={goal.id} name={goal.name} done={completedGoals.has(goal.id)} onToggle={() => toggleGoal(goal.id)} />
+              <CheckItem key={goal.id} name={goal.name} step={goal.step} done={completedGoals.has(goal.id)} onToggle={() => toggleGoal(goal.id)} />
             ))}
           </div>
         </section>

@@ -38,6 +38,7 @@ from typing import Any, Deque, Dict, Iterable, List, Optional
 
 from core import llm
 from core.crisis import DIRECTORY, IMMEDIATE
+from core.crisis_words import crisis_elsewhere
 from core.guardrails import _SELF_HARM, validate_text
 
 # The goal categories setup shows (frontend/app/onboarding/page.tsx,
@@ -114,7 +115,7 @@ SYSTEM = (
 
 
 def in_crisis(text: str) -> bool:
-    return bool(_SELF_HARM.search(text or "") or _CRISIS_EXTRA.search(text or ""))
+    return bool(_SELF_HARM.search(text or "") or _CRISIS_EXTRA.search(text or "") or crisis_elsewhere(text))
 
 
 def clean_ideas(raw: Iterable[Any]) -> List[Dict[str, str]]:
