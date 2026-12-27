@@ -82,7 +82,7 @@ function dateIn(lang, text) {
 }
 
 // ------------------------------------------------------------------ phrases with values in them
-/** @typedef {{ test: RegExp, texts: string[], parts?: RegExp[], anchor: string, quoted: boolean[], names: boolean[], said: string[], order: number[], small: boolean, weak: boolean, beside: boolean, size: number }} Pattern */
+/** @typedef {{ test: RegExp, longest: RegExp, texts: string[], parts?: RegExp[], anchor: string, quoted: boolean[], names: boolean[], said: string[], order: number[], small: boolean, weak: boolean, beside: boolean, sentences: boolean, size: number }} Pattern */
 
 /** Values written side by side (“{0}{1}”) are one value here: nothing says where the first ends.
  * @param {string} english @param {string} said @returns {[string, string] | null} */
@@ -108,8 +108,10 @@ function compile(key, value) {
   const said = pair[1].replace(/\{=/g, '{').split(/\{(\d+)\}/)
   const names = new Set([...pair[1].matchAll(/\{=(\d+)\}/g)].map(([, n]) => Number(n)))
   const all = texts.join(' '), words = wordsIn(all), own = words.filter((word) => !SMALL.test(word)).length
+  /** @param {string} value */
+  const test = (value) => new RegExp(`^${parts.map((part, i) => (i % 2 ? value : literal(part))).join('')}$`)
   return {
-    test: new RegExp(`^${parts.map((part, i) => (i % 2 ? '([\\s\\S]*?)' : literal(part))).join('')}$`),
+    test: test('([\\s\\S]*?)'), longest: test('([\\s\\S]*)'),
     // The longest run of plain letters has to be there before the slower test is worth making.
     anchor: texts.flatMap((t) => t.split(/[^\p{L}\p{N} ]+/u)).sort((a, b) => b.length - a.length)[0].trim(),
     quoted: order.map((_, i) => /["“‘«]$/.test(texts[i])),
@@ -119,6 +121,7 @@ function compile(key, value) {
     // “Go to {0}” can begin anybody's sentence. “{0} of {1} steps done” and “You joined {0}.” can't.
     weak: !own || words.length < 2 || own < 2 && !/[.!?:;“”«»%·()/]/.test(all),
     beside: key.includes(' · '),
+    sentences: /[.!?] /.test(all),
     size: texts.join('').length,
   }
 }
@@ -184,43 +187,61 @@ export function phraseBook(lang, all) {
 
   /** @type {Own | undefined} The ones of whoever is asking now. */
   let own
+  /** How many values in the phrase found last we have no word for. */
+  let unknown = 0
   /** @param {string} text */
   const known = (text) => {
     // “Toronto, ON” is in Ontario, not switched on.
     const key = plain(text), near = /^[A-Z]{2}$/.test(key) ? undefined : loose.get(key.toLowerCase())
     return own?.(text) ?? exact.get(key) ?? (near ? sameCase(lang, key, ...near) : dateIn(lang, key))
   }
-  /** One phrase, with or without values; or only the ones that hold “ · ” themselves.
-   * @param {string} text @param {boolean} attribute @param {number} depth @param {boolean} [beside] @param {number[]} [cuts] @returns {string | undefined} */
-  function one(text, attribute, depth, beside = false, cuts) {
+  /** One phrase, with or without values; or only the ones that hold “ · ”, or several sentences, themselves.
+   * @param {string} text @param {boolean} attribute @param {number} depth @param {'' | 'beside' | 'sentences'} [only] @param {number[]} [cuts] @returns {string | undefined} */
+  function one(text, attribute, depth, only = '', cuts) {
     const found = known(text)
+    unknown = 0
     if (found !== undefined || depth > 2) return found
     const key = plain(text)
-    pattern: for (const p of patterns) {
-      if (beside && !p.beside || !key.includes(plain(p.anchor))) continue
+    for (const p of patterns) {
+      if (only && !p[only] || !key.includes(plain(p.anchor))) continue
       const match = cuts ? fit(p, text.trim(), cuts) : p.test.exec(text.trim())?.slice(1)
-      if (!match) continue
-      /** @type {Record<number, string>} */
-      const values = {}
-      for (let i = 0; i < p.order.length; i++) {
-        const value = match[i]
-        const inner = own?.(value) ?? (p.quoted[i] || p.names[i] || !/\p{L}/u.test(value) ? undefined : look(value, false, depth + 1))
-        if (p.weak && !cuts && (!attribute || p.small) && !p.quoted[i] && inner === undefined && /\p{L}/u.test(value)) continue pattern
-        values[p.order[i]] = inner === undefined ? value : value.replace(value.trim(), () => inner)
-      }
-      return p.said.map((part, i) => (i % 2 ? values[Number(part)] ?? '' : part)).join('')
+      const made = match && filled(p, match, !cuts && (!attribute || p.small), depth)
+      if (!made) continue
+      // “Call Dr. Lee. Education. Next step”: a name can hold a full stop itself.
+      const again = only === 'sentences' && made.unknown && p.names.includes(true) ? p.longest.exec(text.trim())?.slice(1) : undefined
+      const other = again && filled(p, again, !attribute || p.small, depth)
+      const best = other && other.unknown < made.unknown ? other : made
+      unknown = best.unknown
+      return best.said
     }
     return undefined
   }
+  /** A phrase with its values in it, and how many of those we have no word for. Undefined when it says too little to be surely ours.
+   * @param {Pattern} p @param {string[]} match @param {boolean} doubt @param {number} depth @returns {{ said: string, unknown: number } | undefined} */
+  function filled(p, match, doubt, depth) {
+    /** @type {Record<number, string>} */
+    const values = {}
+    let missing = 0
+    for (let i = 0; i < p.order.length; i++) {
+      const value = match[i], letters = /\p{L}/u.test(value)
+      const inner = own?.(value) ?? (p.quoted[i] || p.names[i] || !letters ? undefined : look(value, false, depth + 1))
+      if (inner === undefined && letters) {
+        if (p.weak && doubt && !p.quoted[i]) return undefined
+        if (!p.names[i]) missing++
+      }
+      values[p.order[i]] = inner === undefined ? value : value.replace(value.trim(), () => inner)
+    }
+    return { said: p.said.map((part, i) => (i % 2 ? values[Number(part)] ?? '' : part)).join(''), unknown: missing }
+  }
 
   /** Sentences one after another, each of them ours. The shortest that fits first: “… for St. John’s, NL.” is one.
-   * @param {string[]} parts @param {boolean} attribute @param {number} depth @returns {string[] | undefined} */
+   * @param {string[]} parts @param {boolean} attribute @param {number} depth @returns {{ said: string[], unknown: number } | undefined} */
   function each(parts, attribute, depth) {
-    if (!parts.length) return []
+    if (!parts.length) return { said: [], unknown: 0 }
     for (let n = 1; n <= parts.length; n++) {
-      const first = one(parts.slice(0, n).join(' '), attribute, depth)
+      const first = one(parts.slice(0, n).join(' '), attribute, depth), missing = unknown
       const rest = first === undefined ? undefined : each(parts.slice(n), attribute, depth)
-      if (first !== undefined && rest) return [first, ...rest]
+      if (first !== undefined && rest) return { said: [first, ...rest.said], unknown: missing + rest.unknown }
     }
     return undefined
   }
@@ -234,7 +255,7 @@ export function phraseBook(lang, all) {
     // “Toronto · Under 1 km away”: the app puts these side by side, so each is looked up alone and a name stays.
     const side = text.split(' · ')
     if (side.length > 1 && side.length < 9) {
-      const whole = one(text, attribute, depth, true)
+      const whole = one(text, attribute, depth, 'beside')
       const theirs = whole === undefined ? side.map((part) => look(part, attribute, depth + 1)) : []
       if (whole !== undefined || theirs.some((part) => part !== undefined)) return whole ?? side.map((part, i) => theirs[i] ?? part).join(' · ')
     }
@@ -243,7 +264,11 @@ export function phraseBook(lang, all) {
     const said = line && look(line, attribute, depth)
     if (said) return number + said
     const parts = (text.match(/(?:[^.!?]|[.!?](?!\s|$))+[.!?]*/g) || []).map((part) => part.trim()).filter(Boolean)
-    if (parts.length < 9) { const said = each(parts, attribute, depth); if (said?.length) return said.join(lang === 'zh' ? '' : ' ') }
+    // “Step 2: Ask for more time. Education. Next step” is one phrase of ours, not three: whichever leaves the least in English.
+    const together = parts.length > 1 ? one(text, attribute, depth, 'sentences') : undefined, missing = unknown
+    const apart = parts.length && parts.length < 9 && (together === undefined || missing) ? each(parts, attribute, depth) : undefined
+    if (together !== undefined && !(apart && apart.unknown < missing)) return together
+    if (apart) return apart.said.join(lang === 'zh' ? '' : ' ')
     const list = text.split(', ').map(known)
     if (list.length > 1 && list.every((part) => part !== undefined)) return list.join(lang === 'zh' ? '、' : ', ')
     // “Education: opens later”
@@ -265,7 +290,7 @@ export function phraseBook(lang, all) {
     if (seen.size > 4000) seen.clear()
     before.set(theirs ?? before, seen)
     own = theirs
-    const found = (pieces.length > 1 ? one(text, attribute, 0, false, meetings(pieces)) : undefined) ?? look(text, attribute, 0)
+    const found = (pieces.length > 1 ? one(text, attribute, 0, '', meetings(pieces)) : undefined) ?? look(text, attribute, 0)
     const said = found === undefined ? undefined : unbroken(lang, found)
     seen.set(id, said)
     return said

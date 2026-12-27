@@ -89,6 +89,14 @@ const codes = phraseBook('fr', { 'On': 'Activé', 'Or': 'Ou', 'Toronto': 'Toront
 assert.deepEqual([codes('Toronto, ON'), codes('ON'), codes('Portland, OR'), codes('AI'), codes('On'), codes('on')], [undefined, undefined, undefined, 'IA', 'Activé', 'activé'])
 assert.equal(codes(['ResourceHub has ', '95', ' matches for ', 'Toronto, ON', '.']), '95 résultats pour Toronto, ON.')
 
+// A phrase of several sentences goes before its sentences one by one: what a stepping stone says aloud.
+const stone = phraseBook('es', { 'Step {0}: {1}. {2}. {3}': 'Paso {0}: {=1}. {2}. {3}', 'Step {0}: {1}': 'Paso {0}: {1}', '{0} step': '{0} paso',
+  'Education': 'Educación', 'Next step': 'Próximo paso', 'Saved.': 'Guardado.', 'You have {0} new messages.': 'Tienes {0} mensajes nuevos.' })
+const plan = (text) => (text === 'Ask for more time' ? 'Pedir más tiempo' : undefined)
+assert.equal(stone('Step 2: Ask for more time. Education. Next step', true, plan), 'Paso 2: Pedir más tiempo. Educación. Próximo paso')
+assert.equal(stone('Step 2: Call Dr. Lee. Education. Next step', true, plan), 'Paso 2: Call Dr. Lee. Educación. Próximo paso')
+assert.equal(stone('Saved. You have 3 new messages.'), 'Guardado. Tienes 3 mensajes nuevos.')
+
 // In French no line starts with “?”, “:” or “»”. A clock time, a link and the other languages stay as they are.
 assert.equal(unbroken('fr', 'Chercher « Paris » : prêt ? Oui !'), 'Chercher «\u00a0Paris\u00a0»\u00a0: prêt\u00a0? Oui\u00a0!')
 assert.equal(unbroken('fr', 'À 10:30, https://a.org/?b=1'), 'À 10:30, https://a.org/?b=1')
