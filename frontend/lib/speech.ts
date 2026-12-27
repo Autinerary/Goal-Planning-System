@@ -6,7 +6,8 @@
 // navigation's confirmations.
 
 import { loadPreferences } from '@/lib/preferences'
-import { localVoice, noAiOn } from '@/lib/noAi'
+import { translatePhrase, type LanguageCode } from '@/lib/i18n'
+import { localVoice, noAiOn, speaks } from '@/lib/noAi'
 
 export const SPEECH_RATES = [
   { id: 0.8, label: 'Slower' },
@@ -29,9 +30,8 @@ const NATURAL = /natural|neural|enhanced|premium|online|google/i
 
 /** The voices for a language, more natural-sounding ones first. */
 export function voicesFor(language: string, voices: SpeechSynthesisVoice[], localOnly = false): SpeechSynthesisVoice[] {
-  const base = (language || 'en').split('-')[0].toLowerCase()
   return voices
-    .filter((v) => v.lang.toLowerCase().startsWith(base) && (!localOnly || v.localService))
+    .filter((v) => speaks(v, language) && (!localOnly || v.localService))
     .sort((a, b) => Number(NATURAL.test(b.name)) - Number(NATURAL.test(a.name)) || a.name.localeCompare(b.name))
 }
 
@@ -51,10 +51,11 @@ export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   })
 }
 
+/** Our own words are said in the chosen language; a page's are in it already. A title and its text are two pieces. */
 function utteranceFor(text: string): SpeechSynthesisUtterance | null {
   const prefs = loadPreferences()
   const a = prefs.accessibility
-  const utterance = new SpeechSynthesisUtterance(text)
+  const utterance = new SpeechSynthesisUtterance(translatePhrase(prefs.language as LanguageCode, text))
   utterance.lang = prefs.language
   utterance.rate = a.speechRate || 1
   utterance.volume = a.speechVolume ?? 1
@@ -67,7 +68,7 @@ function utteranceFor(text: string): SpeechSynthesisUtterance | null {
     return utterance
   }
   if (a.voiceName) {
-    const voice = window.speechSynthesis.getVoices().find((v) => v.name === a.voiceName)
+    const voice = window.speechSynthesis.getVoices().find((v) => v.name === a.voiceName && speaks(v, prefs.language))
     if (voice) {
       utterance.voice = voice
       utterance.lang = voice.lang
@@ -98,7 +99,7 @@ export function speechChunks(text: string, max = 220): string[] {
       continue
     }
     let piece = ''
-    for (const sentence of line.match(/[^.!?]+[.!?]*\s*/g) || [line]) {
+    for (const sentence of line.match(/[^.!?。！？]+[.!?。！？]*\s*/g) || [line]) {
       if ((piece + sentence).length > max && piece) {
         out.push(piece.trim())
         piece = ''

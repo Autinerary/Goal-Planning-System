@@ -51,10 +51,15 @@ export const NO_AI_CHANGES: { title: string; text: string }[] = [
 /**
  * A voice that runs on this device, for reading aloud in No-AI mode (lib/speech.ts): the browser's "online" and
  * "natural" voices send the text to their maker's service to be spoken. The chosen voice if it is one of this
- * device's, else one for the language, else any; null when the device has none.
+ * device's and speaks the language, else one that does, else any; null when the device has none.
  */
 export function localVoice<V extends { name: string; lang: string; localService: boolean }>(voices: V[], language: string, chosenName?: string | null): V | null {
   const local = voices.filter((v) => v.localService)
-  const base = (language || 'en').split('-')[0].toLowerCase()
-  return local.find((v) => v.name === chosenName) || local.find((v) => v.lang.toLowerCase().startsWith(base)) || local[0] || null
+  const speaking = local.filter((v) => speaks(v, language))
+  return speaking.find((v) => v.name === chosenName) || speaking[0] || local[0] || null
+}
+
+/** Is this a voice for the language? One chosen while reading in English can't read Spanish aloud. */
+export function speaks(voice: { lang: string }, language: string): boolean {
+  return voice.lang.toLowerCase().startsWith((language || 'en').split('-')[0].toLowerCase())
 }

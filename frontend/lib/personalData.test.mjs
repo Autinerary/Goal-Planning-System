@@ -27,7 +27,7 @@ globalThis.window = { localStorage: local, sessionStorage: session, dispatchEven
 const { claimBrowserFor, releaseBrowser, noSessionHere, clearPersonalData, browserOwner, ownLocalProfile, OWNER_KEY } = await import('./personalData.ts')
 const { savePreferences, loadPreferences } = await import('./preferences.ts')
 
-const SENSITIVE = ['autinerary_onboarding_draft', 'autinerary_path_seed', 'autinerary_profile', 'autinerary_onboarding_choices', 'autinerary_generation_job', 'raceExtraBarriers']
+const SENSITIVE = ['autinerary_onboarding_draft', 'autinerary_path_seed', 'autinerary_profile', 'autinerary_onboarding_choices', 'autinerary_generation_job', 'raceExtraBarriers', 'autinerary_plan_words']
 const KEPT = ['autinerary_active_days', 'autinerary_path_snapshots', 'calendarAddedTasks:user-a']
 const fill = () => {
   local.setItem('autinerary_onboarding_draft', JSON.stringify({ step: 1, data: { goals: ['A’s goal'] } }))
@@ -36,6 +36,7 @@ const fill = () => {
   local.setItem('autinerary_onboarding_choices', '{}')
   local.setItem('autinerary_generation_job', 'job-1')
   local.setItem('raceExtraBarriers', '["Anxiety"]')
+  local.setItem('autinerary_plan_words', JSON.stringify({ user: 'user-a', lang: 'es', words: { 'Call the clinic': 'Llama a la clínica' } }))
   local.setItem('autinerary_active_days', '["2026-11-17"]')
   local.setItem('autinerary_path_snapshots', '[]')
   local.setItem('calendarAddedTasks:user-a', '[]')

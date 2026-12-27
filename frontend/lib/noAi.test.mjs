@@ -51,10 +51,12 @@ const voices = [
   { name: 'Google US English', lang: 'en-US', localService: false },
   { name: 'Samantha', lang: 'en-US', localService: true },
   { name: 'Amélie', lang: 'fr-CA', localService: true },
+  { name: 'Daniel', lang: 'en-GB', localService: true },
 ]
 assert.equal(localVoice(voices, 'en-CA').name, 'Samantha')
 assert.equal(localVoice(voices, 'fr').name, 'Amélie')
-assert.equal(localVoice(voices, 'en', 'Amélie').name, 'Amélie', 'the chosen voice, when it is on the device')
+assert.equal(localVoice(voices, 'en', 'Daniel').name, 'Daniel', 'the chosen voice, when it is on the device')
+assert.equal(localVoice(voices, 'fr', 'Daniel').name, 'Amélie', 'but not one that can’t speak the language they read the app in now')
 assert.equal(localVoice(voices, 'en', 'Google US English').name, 'Samantha', 'never the online one')
 assert.equal(localVoice(voices, 'de').name, 'Samantha', 'any local voice before none')
 assert.equal(localVoice([voices[0]], 'en'), null, 'no voice on this device: nothing is read aloud')
@@ -73,6 +75,7 @@ const GUARDS = {
   'app/api/bulk-import/parse/route.ts': { guard: 'await noAiFor(supabase, user.id)' },
   'app/api/calendar/extract-photo/route.ts': { guard: 'await noAiFor(supabase, user.id)' },
   'app/api/me/ideal-self/route.ts': { guard: 'await noAiHere()' },
+  'app/api/me/plan-words/route.ts': { guard: 'await noAiFor(supabase, user.id)' },
   'lib/contactLookup.ts': { caller: 'app/api/me/signups/lookup/route.ts', guard: 'await noAiFor(admin, user.id)', before: 'lookUpContact(' },
   'lib/formMapper.ts': { caller: 'app/api/me/signups/request/route.ts', guard: 'map: noAi ? undefined : mapFields', uses: 'mapFields' },
 }
@@ -111,6 +114,7 @@ for (const [file, g] of Object.entries(GUARDS)) {
     'app/api/help/chat/route.ts': "off === 'child'",
     'app/api/bulk-import/parse/route.ts': "if (childWithoutAi(user)) return noAiRefusal('child')",
     'app/api/calendar/extract-photo/route.ts': "if (childWithoutAi(user)) return noAiRefusal('child')",
+    'app/api/me/plan-words/route.ts': "if (childWithoutAi(user)) return noAiRefusal('child')",
     'lib/formMapper.ts': null,
   }
   const asks = found.filter((f) => /\baskCloud(?:ForJson)?\(/.test(fs.readFileSync(path.join(root, f), 'utf8'))).sort()

@@ -3,7 +3,9 @@
 import { useNoAi } from '@/lib/useNoAi'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Mic, MicOff, Volume2, VolumeX, X, ChevronLeft, ChevronRight, Hand, Signpost, ShoppingCart, Flame, type LucideIcon, Map as MapIcon } from 'lucide-react'
-import { speak } from '@/lib/speech'
+import { loadPreferences } from '@/lib/preferences'
+import { speakAll } from '@/lib/speech'
+import { introCommand, listenFor } from '@/lib/voiceCommands'
 
 /**
  * First-run introduction overlay (Eliyana: "a microphone button would be a good
@@ -140,7 +142,7 @@ export default function FirstRunIntro() {
     if (!visible || !ttsOn || !ttsSupported) return
     const { title, body } = STEPS[step]
     try {
-      speak(`${title}. ${body}`)
+      speakAll([title, body])
     } catch {
       /* ignore */
     }
@@ -155,10 +157,9 @@ export default function FirstRunIntro() {
 
   const handleVoiceCommand = useCallback(
     (transcript: string) => {
-      const t = transcript.toLowerCase()
-      if (/\b(next|continue|forward|go on|okay|ok)\b/.test(t)) go(1)
-      else if (/\b(back|previous|go back)\b/.test(t)) go(-1)
-      else if (/\b(skip|close|exit|stop|done|finish|start|got it|let's go|explore)\b/.test(t)) finish()
+      const command = introCommand(transcript, loadPreferences().language)
+      if (command === 'skip') finish()
+      else if (command) go(command === 'next' ? 1 : -1)
     },
     [go, finish]
   )
@@ -172,7 +173,7 @@ export default function FirstRunIntro() {
     try {
       const Ctor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
       const rec: SpeechRecognitionLike = new Ctor()
-      rec.lang = 'en-US'
+      rec.lang = listenFor(loadPreferences().language, navigator.languages)
       rec.continuous = false
       rec.interimResults = false
       rec.onresult = (e: any) => {

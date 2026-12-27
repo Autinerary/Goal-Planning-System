@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: 'What Autinerary and ResourceHub keep in your browser, why, and your choice about counting visits.',
 }
 
-const UPDATED = '13 December 2026'
+const UPDATED = '27 December 2026'
 
 // On a phone the table can scroll sideways, so its box can be reached and scrolled with the keyboard (WCAG 2.1.1).
 function Table({ label, rows }: { label: string; rows: [ReactNode, ReactNode, ReactNode][] }) {
@@ -92,6 +92,7 @@ export default function CookiesPage() {
           <li>Display and accessibility settings, unfinished setup answers, whether setup has already taken you to ResourceHub, tasks you set aside with “Not today” this week, the tour’s progress, and which notes and prompts you have already seen.</li>
           <li>The pages you have opened this time, for the way back, and the days you have used the app, so it can show more of itself as you go, and your streak.</li>
           <li>Things that live only here: your agents (My agents), your own model’s settings, and your Start here answers.</li>
+          <li>If you read the app in a language other than English: the steps of your plan in that language, until you sign out.</li>
           <li>A copy of the app’s files, so it opens when you are offline.</li>
           <li>
             If you use a model in your browser: its files (about 1.2 GB) and any model you tuned, in this browser’s storage, for

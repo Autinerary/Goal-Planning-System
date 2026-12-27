@@ -11,8 +11,8 @@ const LOCALE = { es: 'es', fr: 'fr-CA', zh: 'zh-CN', de: 'de', it: 'it', pt: 'pt
 /** A mark on its own, after words in this language. @type {Record<string, Record<string, string>>} */
 const MARKS = { zh: { '.': '。', ',': '，', ':': '：', ';': '；', '!': '！', '?': '？' } }
 
-/** @param {string} text */
-const plain = (text) => text.trim().replace(/\s+/g, ' ').replace(/[’‘]/g, "'").replace(/…/g, '...')
+/** One way to write a phrase, whatever its spaces and apostrophes. @param {string} text */
+export const plain = (text) => text.trim().replace(/\s+/g, ' ').replace(/[’‘]/g, "'").replace(/…/g, '...')
 /** @param {string} text @returns {string[]} */
 const wordsIn = (text) => text.match(/\p{L}{2,}/gu) || []
 const SMALL = /^(an|the|of|to|in|on|at|by|for|and|or|but|if|so|is|are|was|were|be|as|with|from|its?|no|not|this|that|these|those|your?|yours|my|me|we|us|our|he|him|his|she|her|they|them|their|has|have|had|do|did|does|will|can|up|out|all)$/i
@@ -151,7 +151,9 @@ function fit(p, text, cuts) {
   return from(0, 0) ? values : null
 }
 
-/** @typedef {(english: string | string[], attribute?: boolean) => string | undefined} Find */
+/** Texts that aren't in the files but have a translation: the steps of the person's own plan (frontend/lib/planWords.ts).
+ * @typedef {(english: string) => string | undefined} Own */
+/** @typedef {(english: string | string[], attribute?: boolean, own?: Own) => string | undefined} Find */
 
 /**
  * Looks up what the page shows: a text, or the pieces of one that stand side by side (“3”, “ of ”, “7”, “ done”). Only
@@ -176,10 +178,12 @@ export function phraseBook(lang, all) {
   }
   patterns.sort((a, b) => b.size - a.size)
 
+  /** @type {Own | undefined} The ones of whoever is asking now. */
+  let own
   /** @param {string} text */
   const known = (text) => {
     const key = plain(text), near = loose.get(key.toLowerCase())
-    return exact.get(key) ?? (near ? sameCase(lang, key, ...near) : dateIn(lang, key))
+    return own?.(text) ?? exact.get(key) ?? (near ? sameCase(lang, key, ...near) : dateIn(lang, key))
   }
   /** One phrase, with or without values; or only the ones that hold “ · ” themselves.
    * @param {string} text @param {boolean} attribute @param {number} depth @param {boolean} [beside] @param {number[]} [cuts] @returns {string | undefined} */
@@ -195,7 +199,7 @@ export function phraseBook(lang, all) {
       const values = {}
       for (let i = 0; i < p.order.length; i++) {
         const value = match[i]
-        const inner = p.quoted[i] || p.names[i] || !/\p{L}/u.test(value) ? undefined : look(value, false, depth + 1)
+        const inner = own?.(value) ?? (p.quoted[i] || p.names[i] || !/\p{L}/u.test(value) ? undefined : look(value, false, depth + 1))
         if (p.weak && !cuts && (!attribute || p.small) && !p.quoted[i] && inner === undefined && /\p{L}/u.test(value)) continue pattern
         values[p.order[i]] = inner === undefined ? value : value.replace(value.trim(), () => inner)
       }
@@ -238,17 +242,20 @@ export function phraseBook(lang, all) {
     return name !== undefined && state !== undefined && more === undefined ? `${name}${{ zh: '：', fr: ' : ' }[lang] ?? ': '}${state}` : undefined
   }
 
-  /** @type {Map<string, string | undefined>} */
-  const seen = new Map()
-  return (english, attribute = false) => {
+  /** What was found before, for each `own`. @type {WeakMap<Own | object, Map<string, string | undefined>>} */
+  const before = new WeakMap()
+  return (english, attribute = false, theirs) => {
     const pieces = Array.isArray(english) ? english : [english]
     if (pieces.some((piece) => typeof piece !== 'string')) return undefined
     const text = pieces.join('')
     if (attribute && MARKS[lang]?.[text]) return MARKS[lang][text]
     if (text.length > 1500 || !/\p{L}/u.test(text)) return undefined
     const id = `${attribute ? 'a' : 't'}${pieces.join('\0')}`
+    const seen = before.get(theirs ?? before) ?? new Map()
     if (seen.has(id)) return seen.get(id)
     if (seen.size > 4000) seen.clear()
+    before.set(theirs ?? before, seen)
+    own = theirs
     const said = (pieces.length > 1 ? one(text, attribute, 0, false, meetings(pieces)) : undefined) ?? look(text, attribute, 0)
     seen.set(id, said)
     return said

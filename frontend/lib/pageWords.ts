@@ -8,10 +8,14 @@
  * Never touched: anything inside data-no-i18n="true" or translate="no" (what people wrote, names, listings), unless
  * something nearer says data-phrases. That is for our own words inside a part the browser's translator must stay out
  * of: this looks words up on the device and sends nothing anywhere.
+ *
+ * Hurtle also has `own`: the steps of the person's plan and their translations (frontend/lib/planWords.ts). A step is
+ * found by its whole text, so it is changed in those parts too, and nothing beside it is.
  */
-import type { Find } from './phrases.js'
+import type { Find, Own } from './phrases.js'
 
-const OFF = '[data-no-i18n="true"],[translate="no"],script,style,code,pre,textarea,[contenteditable]:not([contenteditable="false"])'
+const NEVER = 'script,style,code,pre,textarea,[contenteditable]:not([contenteditable="false"])'
+const OFF = `[data-no-i18n="true"],[translate="no"],${NEVER}`
 const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt', 'aria-description', 'aria-valuetext', 'aria-roledescription', 'label']
 
 type Kept = { source: string; shown: string }
@@ -21,6 +25,12 @@ const attributes = new WeakMap<Element, Map<string, Kept>>()
 const isOff = (el: Element | null) => {
   const near = el?.closest(`${OFF},[data-phrases]`)
   return !el || (!!near && !near.hasAttribute('data-phrases'))
+}
+
+/** How to look words up here: any phrase, only the plan's steps, or not at all. Null when all goes back to English. */
+function finder(el: Element, find: Find | null, own?: Own): Find | null | undefined {
+  if (!find || !isOff(el)) return find && ((text, attribute) => find(text, attribute, own))
+  return own && !el.closest(NEVER) ? (text) => own(typeof text === 'string' ? text : text.join('')) : undefined
 }
 
 /** Is this marked as words of ours, so that “Ada’s path” is known to be a name and a word? */
@@ -40,8 +50,10 @@ function rows(parent: Node): Text[][] {
   return found
 }
 
-function changeTexts(parent: Node, find: Find | null) {
-  if (!(parent instanceof Element) || isOff(parent)) return
+function changeTexts(parent: Node, all: Find | null, own?: Own) {
+  if (!(parent instanceof Element)) return
+  const find = finder(parent, all, own)
+  if (find === undefined) return
   const put = (text: string, said?: string) => (said === undefined ? text : text.replace(text.trim(), () => said))
   for (const row of rows(parent)) {
     const sources = row.map((node) => english(node.nodeValue ?? '', texts.get(node)))
@@ -65,12 +77,14 @@ function show(node: Text, source: string, shown: string) {
   if (node.nodeValue !== shown) node.nodeValue = shown
 }
 
-function changeLabels(el: Element, find: Find | null) {
-  let kept = attributes.get(el)
+function changeLabels(el: Element, all: Find | null, own?: Own) {
+  let kept = attributes.get(el), find: Find | null | undefined
   for (const name of ATTRIBUTES) {
     const now = el.getAttribute(name)
+    if (!now) continue
     // A textarea's own hint is ours; what is typed in it isn't.
-    if (!now || isOff(el.localName === 'textarea' ? el.parentElement : el)) continue
+    find ??= finder((el.localName === 'textarea' && el.parentElement) || el, all, own)
+    if (find === undefined) return
     const source = english(now, kept?.get(name))
     const shown = find?.(source, true) ?? source
     if (!kept) attributes.set(el, (kept = new Map()))
@@ -79,38 +93,38 @@ function changeLabels(el: Element, find: Find | null) {
   }
 }
 
-function changeAll(root: Node, find: Find | null) {
+function changeAll(root: Node, find: Find | null, own?: Own) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT)
   for (let node: Node | null = root; node; node = walker.nextNode()) {
     if (!(node instanceof Element)) continue
-    changeLabels(node, find)
-    changeTexts(node, find)
+    changeLabels(node, find, own)
+    changeTexts(node, find, own)
   }
 }
 
 /** What the browser itself asks (“Delete this note?”) isn't on the page, so it is changed on the way there, line by line. */
 const asks: { alert?: typeof window.alert; confirm?: typeof window.confirm } = {}
-function changeQuestions(find: Find | null) {
-  const said = (text: unknown) => String(text ?? '').split('\n').map((line) => find?.(line, true) ?? line).join('\n')
+function changeQuestions(find: Find | null, own?: Own) {
+  const said = (text: unknown) => String(text ?? '').split('\n').map((line) => find?.(line, true, own) ?? line).join('\n')
   const alert = (asks.alert ??= window.alert.bind(window)), confirm = (asks.confirm ??= window.confirm.bind(window))
   window.alert = find ? (text?: unknown) => alert(said(text)) : alert
   window.confirm = find ? (text?: string) => confirm(said(text)) : confirm
 }
 
 /** Changes the page now and as it changes. Null puts the English back. Returns how to stop. */
-export function changeWords(find: Find | null): () => void {
-  changeAll(document.body, find)
-  changeQuestions(find)
+export function changeWords(find: Find | null, own?: Own): () => void {
+  changeAll(document.body, find, own)
+  changeQuestions(find, own)
   if (!find) return () => {}
   const watcher = new MutationObserver((changes) => {
     // One piece of a phrase that changes, comes or goes changes the whole phrase: once for each element.
     const parents = new Set<Node | null>()
     for (const change of changes) {
-      if (change.type === 'attributes') changeLabels(change.target as Element, find)
+      if (change.type === 'attributes') changeLabels(change.target as Element, find, own)
       else parents.add(change.type === 'characterData' ? change.target.parentNode : change.target)
-      change.addedNodes.forEach((node) => changeAll(node, find))
+      change.addedNodes.forEach((node) => changeAll(node, find, own))
     }
-    parents.forEach((parent) => { if (parent) changeTexts(parent, find) })
+    parents.forEach((parent) => { if (parent) changeTexts(parent, find, own) })
   })
   watcher.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES })
   return () => watcher.disconnect()

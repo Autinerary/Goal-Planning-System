@@ -40,6 +40,8 @@ export const PERSONAL_KEYS = [
   // The plan's answers in this browser (goals, norms, role), and norms added on Races.
   'autinerary_profile',
   'raceExtraBarriers',
+  // The plan's steps in their language (lib/planWords.ts).
+  'autinerary_plan_words',
   // Suggestions waiting to be added, notifications, the order pages were visited in, and what My agents was asked.
   'pendingCalendarSuggestions',
   'pendingSavedResources',

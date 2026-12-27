@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { onlySmallWords } from '../../frontend/lib/phrases.js'
+import { backendWords } from './backend.mjs'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const ts = createRequire(join(ROOT, 'frontend/package.json'))('typescript')
@@ -33,7 +34,7 @@ export const tidy = (s) => s.trim().replace(/\s+/g, ' ')
 // licences; what is written to an AI model or to a service in the person's name; word lists the searches match on; and
 // words that already have their own translations (the crisis contacts).
 const ENGLISH = {
-  frontend: /^(app\/(admin|privacy|terms|cookies|refunds|credits|business\/outreach)\/|lib\/(i18n|worldHelp|stepFit|aiSafety|deviceSafety|modelSafetyTest|chatRules|signupKit|trainingSet|savedLocation|phrases)\.|lib\/search\/(worldPlace|support|towns|townsHere|kinds|understand|words)\.|lib\/tune\/|lib\/island3d\/|lib\/supabase\/)/,
+  frontend: /^(app\/(admin|privacy|terms|cookies|refunds|credits|business\/outreach)\/|lib\/(i18n|worldHelp|stepFit|aiSafety|deviceSafety|modelSafetyTest|chatRules|signupKit|trainingSet|savedLocation|phrases|planTranslate|voiceWords)\.|lib\/search\/(worldPlace|support|towns|townsHere|kinds|understand|words)\.|lib\/tune\/|lib\/island3d\/|lib\/supabase\/)/,
   'servicehub-mvp': /^(app\/(admin|seed)\/|components\/admin\/|lib\/(language|worldHelp|stepFit|llm|cloudAi|phrases)\.|lib\/search\/(worldPlace|support|towns|townsHere|understand|words|products|outside)\.|lib\/agents\/|lib\/supabase\/|lib\/embeddings\/|lib\/moderation\/)/,
 }
 // Of what only the server runs, just the answers people see: what an address of ours says went wrong, a chat's own
@@ -353,6 +354,7 @@ export function collect(app) {
   const read = (list, server) => { for (const f of list) if (!ENGLISH[app].test(relative(join(ROOT, app), f))) readFile(app, f, add, server) }
   read(files(app), false)
   read(files(app, true), true)
+  for (const { text, about, file, theirs } of backendWords(app)) if (reads(text, true) && strong(text)) add(text, about, file, theirs)
   for (const [name, fields] of Object.entries(DATA)) {
     const data = join(ROOT, app, name)
     if (!existsSync(data)) continue

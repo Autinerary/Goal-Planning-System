@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useAgentPath } from '@/app/context/AgentPathContext'
 import { backendAuthHeaders } from '@/lib/backendAuth'
 import { loadPreferences } from '@/lib/preferences'
 import { guidanceComplete } from '@/lib/guidanceData'
@@ -32,6 +33,7 @@ export function useMilestoneGuidance(
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   const [why, setWhy] = useState<string | null>(null)
+  const { addGuidance } = useAgentPath()
 
   useEffect(() => {
     if (!enabled || complete || !payload || milestones.length === 0) return
@@ -71,6 +73,7 @@ export function useMilestoneGuidance(
     request.then((g) => {
       if (cancelled) return
       setFetched(g)
+      if (g) addGuidance(payload.id, g)
       setFailed(!g)
       setWhy(g ? null : whyNot.get(key) ?? null)
       setLoading(false)

@@ -224,7 +224,6 @@ const phrases: Record<EnglishLabel | CrewJob, Row> & Record<string, Row> = {
   'Clear all': ['Borrar todo', 'Tout effacer', '全部清除', 'Alle löschen', 'Cancella tutto', 'Limpar tudo'],
   'Start voice commands': ['Activar comandos de voz', 'Activer les commandes vocales', '开启语音指令', 'Sprachbefehle aktivieren', 'Attiva i comandi vocali', 'Ativar comandos de voz'],
   'Stop voice commands': ['Desactivar comandos de voz', 'Désactiver les commandes vocales', '关闭语音指令', 'Sprachbefehle deaktivieren', 'Disattiva i comandi vocali', 'Desativar comandos de voz'],
-  'Voice commands (English)': ['Comandos de voz (en inglés)', 'Commandes vocales (en anglais)', '语音指令（英语）', 'Sprachbefehle (Englisch)', 'Comandi vocali (in inglese)', 'Comandos de voz (em inglês)'],
   'Your plan': ['Tu plan', 'Votre plan', '你的计划', 'Dein Plan', 'Il tuo piano', 'Seu plano'],
   'Parent view': ['Vista para padres', 'Vue parents', '家长视图', 'Elternansicht', 'Vista genitori', 'Visão dos pais'],
   'Today view': ['Vista de hoy', 'Vue du jour', '今日视图', 'Tagesansicht', 'Vista di oggi', 'Visão de hoje'],
@@ -1358,11 +1357,13 @@ export async function loadPhrases(lang: LanguageCode): Promise<boolean> {
 /** What the page shows, from either place: for changeWords (lib/pageWords.ts). Complete UI labels only. */
 export function findWords(lang: LanguageCode): Find {
   const column = columnByLanguage.get(lang)
-  return (pieces, attribute) => {
+  return (pieces, attribute, own) => {
     if (column === undefined) return undefined
     const shown = typeof pieces === 'string' ? pieces : pieces.join(''), text = normalizeText(shown), first = byText.get(text)
+    const theirs = own?.(shown)
+    if (theirs !== undefined) return theirs
     if (first) return sameCase(lang, shown.trim(), first.english, first.row[column])
-    return numberedLabel(text, column) ?? (more?.lang === lang ? more.find(pieces, attribute) : undefined)
+    return numberedLabel(text, column) ?? (more?.lang === lang ? more.find(pieces, attribute, own) : undefined)
   }
 }
 

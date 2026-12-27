@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 // Where privacy questions and requests go (lib/contact.ts).
 const CONTACT = CONTACT_EMAIL
-const UPDATED = '25 December 2026'
+const UPDATED = '27 December 2026'
 
 // Sponsored listings (STEP 83; lib/sponsored.ts): what this page says changes when the team turns them on.
 const SPONSORED = process.env.NEXT_PUBLIC_SPONSORED === 'on'
@@ -26,7 +26,7 @@ const PROVIDERS: { name: string; does: string; gets: string }[] = [
   {
     name: 'Google Cloud Vertex AI (Gemini)',
     does: 'Writes plans and suggestions and answers questions via a US endpoint',
-    gets: `Depending on the feature: goals, general norms you shared for planning and your preferences; a journal entry for a reading; goal helper text; assistant questions, selected plan details and About me if you choose to share it; Help questions; some ResourceHub search sentences; a photo or list you choose to import for review${SIGNUP ? '; form labels when a provider’s sign-up form needs interpreting' : ''}. We don’t submit your separate private matching filters or Path Market stories for these purposes. Google may process and retain request data under the applicable cloud agreement and safety settings`,
+    gets: `Depending on the feature: goals, general norms you shared for planning and your preferences; a journal entry for a reading; goal helper text; assistant questions, selected plan details and About me if you choose to share it; Help questions; some ResourceHub search sentences; the steps of your plan, to translate them if you read the app in another language; a photo or list you choose to import for review${SIGNUP ? '; form labels when a provider’s sign-up form needs interpreting' : ''}. We don’t submit your separate private matching filters or Path Market stories for these purposes. Google may process and retain request data under the applicable cloud agreement and safety settings`,
   },
   {
     name: 'Google Cloud (the safety check)',
@@ -467,6 +467,12 @@ export default function PrivacyPage() {
                 can vouch for them. They also see the safety check’s counts for the group, week by week: never words, never
                 who, only once the group has 10 members, and with counts of 1 or 2 hidden. Your group’s own crisis lines show on
                 your crisis card. Leave at any time; deleting your account leaves every group.
+              </li>
+              <li>
+                <strong>Your plan in another language.</strong> If you read the app in a language other than English, the steps and
+                tips in your plan go to Google’s Gemini to be translated. We don’t save the translation: it stays in your browser
+                until you sign out. With AI turned off, on accounts for people under 18, or with your own model, nothing is sent,
+                and the steps AI wrote stay in English.
               </li>
               <li>
                 <strong>Tell Autinerary what you need.</strong> What you type goes to Google’s Gemini (or your own model) to set up your

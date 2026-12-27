@@ -6,7 +6,7 @@ import { recordVisit } from '@/lib/disclosure'
 import { recordLoginDay } from '@/lib/streak'
 import { useAuth } from '../context/AuthContext'
 import { describeElement } from '@/lib/infoMode'
-import { speak, stopSpeaking } from '@/lib/speech'
+import { speakAll, stopSpeaking } from '@/lib/speech'
 
 /**
  * Applies the user's accessibility settings to the document on mount and
@@ -29,7 +29,7 @@ export default function AccessibilityProvider() {
       lastSpoken = Date.now()
       const description = describeElement(control)
       // In the voice, speed and volume chosen in Settings → Accessibility.
-      speak([description.title, description.body].filter(Boolean).join('. '))
+      speakAll([description.title, description.body].filter((part): part is string => Boolean(part)))
     }
     const cancel = () => stopSpeaking()
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') cancel() }

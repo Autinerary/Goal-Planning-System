@@ -40,6 +40,7 @@ export interface AgentPathPayload {
   agentResponses?: AgentResponse[]
   milestones?: any[]
   tasks?: any[]
+  milestoneGuidance?: Record<string, unknown>
   lastAdaptation?: any
 }
 
@@ -48,6 +49,8 @@ interface AgentPathContextValue {
   loading: boolean
   error: string | null
   refresh: () => Promise<void>
+  /** What to avoid and what helps, once the backend has written it into the plan (lib/useMilestoneGuidance.ts). */
+  addGuidance: (pathId: string | undefined, guidance: Record<string, unknown>) => void
   // Per-agent slices (result objects, not the wrapper)
   patternRecognition: any
   pathPlanning: any
@@ -182,6 +185,7 @@ export function AgentPathProvider({ children }: { children: ReactNode }) {
       loading: !current || loading,
       error: current ? error : null,
       refresh: () => load(),
+      addGuidance: (pathId, guidance) => setPayload((plan) => (plan && plan.id === pathId ? { ...plan, milestoneGuidance: { ...plan.milestoneGuidance, ...guidance } } : plan)),
       patternRecognition: pickAgent(active, 'pattern_recognition'),
       pathPlanning: pickAgent(active, 'path_planning'),
       toolRecommendation: pickAgent(active, 'tool_recommendation'),

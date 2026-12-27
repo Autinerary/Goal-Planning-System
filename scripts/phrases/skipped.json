@@ -39,6 +39,7 @@
  "Use short sentences and everyday words. One idea per sentence. No idioms or jargon. Say what to do, then why, then how long it takes. If a word might be new, explain it in brackets.",
  "Verdana",
  "West Asian MENA",
+ "What we know about this person (use it to personalise, don't repeat it back verbatim): {0} {1}",
  "You are a kind, plain-spoken planning assistant.",
  "You are an agent inside Autinerary, a life-planning app for people who navigate neurodivergence, disability, and",
  "a[href], area[href], button:not([disabled]), input:not([disabled]):not([type=\"hidden\"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])",

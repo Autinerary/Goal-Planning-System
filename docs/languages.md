@@ -10,7 +10,8 @@ language: `https://app.autinerary.ca/?lang=es`.
 | Words | Where | Who translated them |
 |---|---|---|
 | The first phrases (menus, setup, crisis help) | `frontend/lib/i18n.ts`, `servicehub-mvp/lib/language.ts` | Earlier work, by hand and with AI |
-| Everything else the apps say | `lib/phrases/<language>.json` in each app | Google's Gemini, read again by a second AI pass |
+| Everything else the apps say, and what the backend says (error messages, plans made from our templates) | `lib/phrases/<language>.json` in each app | Google's Gemini, read again by a second AI pass |
+| The steps AI wrote for somebody's plan | That person's browser, until they sign out | Google's Gemini, when they open Hurtle in another language |
 | Crisis lines | `lib/worldHelp.js` | Fixed text. Never translated by AI on the page |
 | Dates and times | The browser (`Intl`) | |
 
@@ -32,6 +33,25 @@ is sent anywhere. Only whole phrases match: what people write is never changed.
 - **Capitals.** Only English capitalizes every word of a title. In the other languages the `capitalize` class
   makes only the first letter a capital (`globals.css`).
 
+## The steps of a plan
+
+A plan is written in English, and the backend works with it in English. The page shows its steps in the person's language:
+
+- **Our own steps and tips** (`backend/core/step_lines.py`, `milestone_guidance.py` and others) are in the JSON files, like
+  the rest. A plan made without AI is in the person's language with nothing sent.
+- **What AI wrote** goes to `POST /api/me/plan-words`, at most 80 texts at a time. The route sends only texts that are in
+  the person's own plan, and nothing for somebody who turned AI off or is under 18. A translation that lost a number or a
+  link isn't shown.
+- `lib/planWords.ts` finds a step on the page by its whole text, also inside a part marked `data-no-i18n`.
+
+A whole plan (about 350 texts) costs about 3 US cents for each language, once in each browser.
+
+## Voice commands
+
+People can speak to Hurtle in the language they read it in. The words are in `frontend/lib/voiceWords.js`; English
+commands work in every language. When you change a sentence that tells people what to say ("Say “help”"), use words from
+that file: `lib/voiceCommands.test.mjs` checks each one.
+
 ## What stays in English
 
 - The Terms, the Privacy Policy and the other legal pages. A lawyer should have those translated.
@@ -39,7 +59,7 @@ is sent anywhere. Only whole phrases match: what people write is never changed.
 - Messages the app writes for somebody to send to a service, because the service has to read them.
 - The six robots' names (Explorer, Architect, Scout, Timekeeper, Observer, Engineer), product names and program names.
 - Staff pages, and the emails the apps send.
-- Voice commands. The app reads aloud in the chosen language, but listens for commands in English.
+- A person's goals, which are their own words. With AI turned off, or for somebody under 18, also the steps AI wrote earlier.
 
 ## When you add or change words
 
@@ -65,7 +85,7 @@ is sent anywhere. Only whole phrases match: what people write is never changed.
 | `--like 'Life Stats'` | Only phrases with these words |
 | `--only es,fr` | Only these languages |
 
-A few new phrases cost less than a cent. All 10,500 phrases in six languages cost about US$9, with the second reader.
+A few new phrases cost less than a cent. All 11,100 phrases in six languages cost about US$12, with the second reader.
 
 To correct one phrase, change it in the JSON file, then run the script once: it writes the `{=0}` marks again, and
 never overwrites a phrase that is there unless you run `--review`.
@@ -74,6 +94,12 @@ never overwrites a phrase that is there unless you run `--review`.
 says which fields are for people) and keeps the list of listing categories, which are only in the database
 (`CATEGORIES`). When you add a category to the database, add it there too. `skipped.json` holds texts that
 no person reads: styles, cookies, instructions to an AI model.
+
+**Words in the backend.** `scripts/phrases/backend.mjs` reads them from its Python files. Run it alone to see the list:
+`node scripts/phrases/backend.mjs`. A new file with words for people has to be added there.
+
+**After a build,** `scripts/qa/check-built-phrases.mjs` looks for the translations in what will be published. The checks
+on GitHub run it for both apps.
 
 `frontend/lib/phrases.test.mjs` checks every phrase in both apps: values such as `{0}`, numbers, links and names have to
 be the same as in English, and the words about danger, consent and deleting an account have to be there in all six.

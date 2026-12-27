@@ -11,7 +11,7 @@ Cloud startup credits.
 | Where | What uses it |
 |---|---|
 | Render, the backend | Plans, the journal, the assistant, My agents, Stream, the safety check, matching |
-| Vercel, `goal-planning-app` | The help chat, reading a pasted list or a photo of a schedule, reading a sign-up form's words |
+| Vercel, `goal-planning-app` | The help chat, reading a pasted list or a photo of a schedule, reading a sign-up form's words, a plan's steps in another language ([languages.md](languages.md)) |
 | Vercel, `servicehub` | Search by sentence, why a place fits, the check on a listing's words |
 
 While the key is set, OpenAI's chat models aren't offered or used, even for someone who chose one earlier.

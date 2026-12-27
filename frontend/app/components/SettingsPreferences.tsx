@@ -74,6 +74,7 @@ export default function SettingsPreferences() {
           <Languages className="w-4 h-4 text-cyan-600" /> Language
         </label>
         <p className="mb-3 text-sm text-slate-700">Languages other than English were translated by AI. Tell us if something reads wrong. Legal pages, listings and what people write stay as they are. ResourceHub opens in the language you choose here.</p>
+        <p className="mb-3 text-sm text-slate-700">Google’s Gemini translates the steps of your plan. If AI is turned off, the steps AI wrote stay in English.</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" translate="no">
           {visible.map((l) => (
             <button

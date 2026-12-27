@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation'
 import { Mic, MicOff } from 'lucide-react'
 import { usePreferences } from '../context/usePreferences'
 import { goHubHref } from '@/lib/serviceHub'
-import { speak, speakAll } from '@/lib/speech'
+import { speak, speakAll, speechChunks } from '@/lib/speech'
+import { translatePhrase, type LanguageCode } from '@/lib/i18n'
 import { noAiOn } from '@/lib/noAi'
-import { VOICE_HELP, bestMatch, parseVoiceCommand } from '@/lib/voiceCommands'
+import { VOICE_HELP, bestMatch, listenFor, parseVoiceCommand } from '@/lib/voiceCommands'
 
 interface Recognition {
   lang: string
@@ -18,23 +19,6 @@ interface Recognition {
   onend: (() => void) | null
   start: () => void
   abort: () => void
-}
-
-/** The page's words in pieces short enough for every browser's voice. */
-function pieces(text: string, max = 220): string[] {
-  const out: string[] = []
-  for (const line of text.split(/\n+/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean)) {
-    let piece = ''
-    for (const sentence of line.match(/[^.!?]+[.!?]*\s*/g) || [line]) {
-      if ((piece + sentence).length > max && piece) {
-        out.push(piece.trim())
-        piece = ''
-      }
-      piece += sentence
-    }
-    if (piece.trim()) out.push(piece.trim())
-  }
-  return out
 }
 
 /** What a screen reader would call a control: its aria-label, its label, or its words. */
@@ -51,9 +35,9 @@ function nameOf(el: HTMLElement): string {
  * Voice commands (Odosa, October 2026: "'voice command' & 'talk' with the app
  * to navigate it"; lib/voiceCommands.ts). Off unless chosen in Accessibility,
  * or by choosing low vision or blind there. While the microphone is on it
- * keeps listening: go to a page, go back, scroll, read the page, click a
- * button by its name, search ResourceHub, or ask the assistant; "help" says
- * all of these. Every answer is spoken. The browser's speech service hears
+ * keeps listening, in the language the app is read in: go to a page, go back,
+ * scroll, read the page, click a button by its name, search ResourceHub, or
+ * ask the assistant; "help" says all of these. Every answer is spoken. The browser's speech service hears
  * the audio (the privacy page says so); Autinerary keeps no recordings.
  */
 export default function VoiceNavigation() {
@@ -75,6 +59,14 @@ export default function VoiceNavigation() {
       setMessage('')
     }
   }, [enabled])
+  // Another language while it is on: the microphone starts again (`onend` below), listening for that one.
+  const language = useRef(prefs.language)
+  useEffect(() => {
+    if (language.current === prefs.language) return
+    language.current = prefs.language
+    if (recognition.current) recognition.current.lang = listenFor(prefs.language, navigator.languages)
+    recognition.current?.abort()
+  }, [prefs.language])
 
   if (!enabled) return null
 
@@ -85,11 +77,11 @@ export default function VoiceNavigation() {
   }
 
   const act = (said: string) => {
-    const c = parseVoiceCommand(said)
+    const c = parseVoiceCommand(said, language.current)
     switch (c.kind) {
       case 'go': {
         if (c.to === 'next-step') {
-          const open = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="/milestones/"]')).find((a) => /open this step/i.test(a.textContent || ''))
+          const open = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="/milestones/"]')).find((a) => (a.textContent || '').includes(translatePhrase(language.current as LanguageCode, 'Open this step')))
           if (open) { tell('Opening your next step.', true); open.click(); return }
           tell('Opening your Path. Your next step is at the top: say "click open this step".', true)
           router.push('/path')
@@ -106,13 +98,13 @@ export default function VoiceNavigation() {
         if (c.dir === 'top') window.scrollTo({ top: 0, behavior: 'smooth' })
         else if (c.dir === 'bottom') window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })
         else window.scrollBy({ top: c.dir === 'down' ? h : -h, behavior: 'smooth' })
-        setMessage(`Scrolled ${c.dir}.`)
+        setMessage({ up: 'Scrolled up.', down: 'Scrolled down.', top: 'Scrolled to the top.', bottom: 'Scrolled to the bottom.' }[c.dir])
         return
       }
       case 'read': {
         const main = (document.querySelector('main') as HTMLElement | null) || document.body
         setMessage('Reading the page. Say "stop" to stop.')
-        speakAll(pieces(window.getSelection?.()?.toString() || main.innerText))
+        speakAll(speechChunks(window.getSelection?.()?.toString() || main.innerText))
         return
       }
       case 'stop': window.speechSynthesis?.cancel(); setMessage('Stopped.'); return
@@ -152,7 +144,7 @@ export default function VoiceNavigation() {
     if (!Constructor) { tell('Voice commands don’t work in this browser. Chrome, Edge and Safari support them.', true); return }
     const instance = new Constructor()
     recognition.current = instance
-    instance.lang = 'en-US'
+    instance.lang = listenFor(prefs.language, navigator.languages)
     instance.continuous = true
     instance.interimResults = false
     // Browsers stop listening after a silence: start again while it is on.
@@ -195,7 +187,7 @@ export default function VoiceNavigation() {
 
   return (
     <div data-info-exempt="true" data-speech-exempt="true" className="relative">
-      <button type="button" onClick={toggle} aria-label={listening ? 'Stop voice commands' : 'Start voice commands'} aria-pressed={listening} title="Voice commands (English)" className="rounded-lg p-2">
+      <button type="button" onClick={toggle} aria-label={listening ? 'Stop voice commands' : 'Start voice commands'} aria-pressed={listening} title="Voice commands" className="rounded-lg p-2">
         {listening ? <MicOff className="h-5 w-5 text-red-600" /> : <Mic className="h-5 w-5" />}
       </button>
       {message && (
