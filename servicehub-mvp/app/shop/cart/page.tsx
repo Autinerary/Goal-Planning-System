@@ -96,7 +96,7 @@ export default function CartPage() {
                     {ls.map((l) => (
                       <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                         <span>
-                          <Link href={`/shop/${l.product_id}`} className="font-medium text-gray-900 underline underline-offset-2" data-no-i18n="true">
+                          <Link href={`/shop/${l.product_id}`} className="font-medium text-gray-900 underline underline-offset-2" data-no-i18n={l.product?.name ? 'true' : undefined}>
                             {l.product?.name || 'A product'}
                           </Link>
                           {Object.keys(l.variation || {}).length > 0 && (

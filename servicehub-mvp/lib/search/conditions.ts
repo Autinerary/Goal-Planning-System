@@ -176,7 +176,7 @@ const CONDITION_STEMS: Record<string, string[]> = {
   dyslexia: ['dyslex', 'reading disab', 'reading disorder'],
   motor_vocal_differences: ['tourette', 'tic disorder', 'stutter', 'stammer', 'dyspraxia', 'developmental coordination', 'apraxia'],
   tourette: ['tourette', 'tic disorder'],
-  anxiety: ['anxi', 'panic disorder'],
+  anxiety: ['anxiet', 'anxious', 'panic disorder'],
   ocd: ['obsessive compulsive', 'obsessive-compulsive', ' ocd'],
   paranoid_pd: ['paranoid personality', 'personality disorder'],
   schizoid_pd: ['schizoid', 'personality disorder'],

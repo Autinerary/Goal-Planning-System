@@ -33,7 +33,7 @@ export const KINDS: (Intent & { triggers: string[] })[] = [
   { id: 'recreation', label: 'Recreation and sports', triggers: ['recreation', 'sports', 'sport', 'gym', 'gyms', 'community centre', 'community center', 'activities', 'camp', 'camps', 'martial arts', 'dance', 'climbing'], terms: ['recreation', 'sport', 'community cent', 'arena', 'gym', 'camp'] },
   { id: 'child_care', label: 'Child care', triggers: ['daycare', 'day care', 'child care', 'childcare', 'preschool', 'nursery'], terms: ['child care', 'childcare', 'daycare', 'day care', 'preschool', 'nursery', 'garderie'] },
   { id: 'housing', label: 'Housing and shelter', triggers: ['housing', 'shelter', 'group home', 'supported housing', 'respite'], terms: ['housing', 'shelter', 'residential', 'respite'] },
-  { id: 'food', label: 'Food support', triggers: ['food bank', 'food banks', 'meal', 'meals', 'groceries', 'food support'], terms: ['food bank', 'food support', 'meal'] },
+  { id: 'food', label: 'Food support', triggers: ['food bank', 'food banks', 'meal', 'meals', 'groceries', 'food support'], terms: ['food bank', 'food support', 'meal program', 'meals on wheels', 'community meal', 'free meal'] },
 ]
 
 // In a chat or a step's name these are rarely the kind of place someone is asking for: “after work”, “stay calm”, “my school”.

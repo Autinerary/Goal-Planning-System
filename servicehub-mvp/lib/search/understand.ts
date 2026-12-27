@@ -53,7 +53,7 @@ const NORMS: { id: string; label: string; stem: string; triggers: string[] }[] =
   { id: 'adhd', label: 'ADHD', stem: 'adhd', triggers: ['adhd', 'add', 'attention deficit'] },
   { id: 'audhd', label: 'AuDHD (Autism + ADHD)', stem: 'audhd', triggers: ['audhd'] },
   { id: 'ocd', label: 'OCD', stem: 'ocd', triggers: ['ocd', 'obsessive compulsive'] },
-  { id: 'anxiety', label: 'Anxiety', stem: 'anxi', triggers: ['anxiety', 'anxious', 'panic'] },
+  { id: 'anxiety', label: 'Anxiety', stem: 'anxiet', triggers: ['anxiety', 'anxious', 'panic'] },
   { id: 'dyslexia', label: 'Dyslexia', stem: 'dyslex', triggers: ['dyslexia', 'dyslexic'] },
   { id: 'tourette', label: 'Tourette', stem: 'tourette', triggers: ['tourette', 'tourettes', "tourette's", 'tics'] },
   { id: 'specific_learning_disabilities', label: 'Specific Learning Disabilities', stem: 'learning disab', triggers: ['learning disability', 'learning disabilities', 'learning disorder'] },

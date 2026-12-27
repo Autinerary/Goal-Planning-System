@@ -44,6 +44,9 @@ export function formatDistance(km: number): string {
   return `${Math.round(km).toLocaleString('en-CA')} km`
 }
 
+/** “15 km away”. */
+export const howFar = (km: number) => (km < 1 ? 'Under 1 km away' : `${formatDistance(km)} away`)
+
 /** Shared by full and shorthand cards. */
 export function costLabel(row: CostEvidence): string {
   return priceLabel(row, true)
@@ -85,11 +88,9 @@ export default function ResourceCard({
   const badgeLimit = list ? 5 : 3
   const location = listing.location as { city?: string; province?: string; lat?: number } | null
   const measured = typeof distance === 'number' && Number.isFinite(distance) && distance >= 0
-  const place = online ? 'Online' : [
-    location?.city || (!measured && location?.province),
-    measured && `${formatDistance(distance)} away`,
-    !measured && locationShared === false && location?.lat != null && 'location not shared',
-  ].filter(Boolean).join(' · ') || 'Location not specified'
+  // The town is a name; the rest is in the page's language.
+  const town = online ? '' : location?.city || (!measured && location?.province) || ''
+  const where = online ? 'Online' : measured ? howFar(distance) : locationShared === false && location?.lat != null ? 'location not shared' : town ? '' : 'Location not specified'
   const cost = costLabel(listing)
   const hasRating = typeof ratingCount === 'number' && Number.isSafeInteger(ratingCount) && ratingCount > 0 &&
     typeof averageRating === 'number' && averageRating > 0 && averageRating <= 5
@@ -110,7 +111,7 @@ export default function ResourceCard({
           <h3 className="mt-2 text-xl font-bold leading-tight tracking-tight text-slate-900 group-hover:underline" data-no-i18n="true">{listing.name}</h3>
           {!product && (
             <p className="mt-2 flex items-start gap-1.5 text-sm text-slate-700">
-              <LocationIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span data-no-i18n="true">{place}</span>
+              <LocationIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{town && <span data-no-i18n="true">{town}{where && ' · '}</span>}{where}</span>
             </p>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">

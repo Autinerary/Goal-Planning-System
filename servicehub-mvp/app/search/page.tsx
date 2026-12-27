@@ -691,7 +691,8 @@ function SearchResults() {
   // Near first, split into "Near <place>" and "Broader options". For a mix of
   // needs in a town: what is there, what is online, and what serves everyone.
   const radiusKm = nearInfo?.nearFirst ? nearInfo.radiusKm : undefined
-  const place = nearInfo?.place || ''
+  // “Northern Ontario” has a name in each language. “Toronto, ON” stays as it is.
+  const place = t(nearInfo?.place || '')
   // Only for a town or province: from all of a country, what is “in” it isn't in the person's town.
   const reached = checked.on && (checked.scope?.city || checked.scope?.region || checked.scope?.area) && results.some((r) => r.reach && r.reach !== 'in')
   const sections = reached ? [

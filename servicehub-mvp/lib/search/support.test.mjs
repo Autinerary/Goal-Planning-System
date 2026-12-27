@@ -675,6 +675,9 @@ test('listings in an area, all of a city, and around a campus; and a name we don
   assert.deepEqual((await ids({ q: 'ADHD therapy in downtown Toronto' })).sort(), ['scar', 'tor'])
   const campus = await run({ q: 'ADHD therapy near McMaster University' })
   assert.deepEqual([campus.results.map(r => r.id), campus.scope.around], [['ham'], true])
+  // How far it is says something from a campus, but not from the largest town of a region.
+  assert.ok(campus.results[0].distance < 10)
+  assert.deepEqual((await run({ q: 'ADHD therapy in the GTA' })).results.map(r => r.distance), Array(5).fill(undefined))
   // “Jobs in welding” has to mention welding. So does a town abroad that we don't know, so Canada's services are never shown as if they were there.
   state.rows = [{ id: 'weld', name: 'Trades Hub', category: 'Employment', description: 'Jobs in welding and carpentry', location: point('Toronto') }, { id: 'jobs', name: 'Job Centre', category: 'Employment', description: 'Jobs', location: point('Toronto') },
     { ...clinic, id: 'tor', location: point('Toronto') }, { ...clinic, id: 'national' }]
@@ -739,6 +742,18 @@ test('a search in another language finds what the English one does, and says wha
   const exact = await run({ q: 'terapeuta en Toronto', exact: '1' })
   assert.deepEqual([exact.read, exact.results.map((r) => r.id)], [undefined, []])
   assert.ok(!state.forbidden.includes('AI'))
+})
+
+test('a restaurant is no food bank', async () => {
+  const { state, ids } = directory()
+  state.rows = [{ id: 'dinner', name: 'Family Style Meals', category: 'Restaurant', description: '' }, { id: 'bank', name: 'Daily Bread', category: 'Food Support', description: '' }, { id: 'wheels', name: 'Meals on Wheels', category: 'Senior Care', description: '' }]
+  assert.deepEqual((await ids({ q: 'food bank' })).sort(), ['bank', 'wheels'])
+})
+
+test('anxiety isn’t in Shaanxi', async () => {
+  const { state, ids } = directory()
+  state.rows = [{ id: 'noodles', name: 'Shaanxi Restaurant', category: 'Restaurant', description: '' }, { id: 'clinic', name: 'Bay Street Clinic', category: 'Therapist', description: 'Help with anxiety' }]
+  for (const search of [{ q: 'anxiety' }, { q: 'anxious' }, { q: 'help with anxiety' }, { q: 'ansiedad en adultos' }]) assert.deepEqual(await ids(search), ['clinic'], JSON.stringify(search))
 })
 
 test('career counselling is about work, not therapy', async () => {

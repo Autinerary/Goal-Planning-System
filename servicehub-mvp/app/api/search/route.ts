@@ -360,6 +360,11 @@ export async function GET(request: NextRequest) {
 
     // Option 2: Traditional keyword search
     const keywordResult = await searchResources(filters, sort, page, pageSize)
+    // “147 km away” would be from the largest town of a region (Sudbury for Northern Ontario), so nothing is said.
+    if (listingScope?.area && !keywordResult.around) for (const list of ['results', 'closest'] as const) {
+      const rows = keywordResult[list]
+      if (rows) Object.assign(keywordResult, { [list]: rows.map((row) => ({ ...row, distance: undefined })) })
+    }
 
     // Resolve shop items ONCE, above both return paths.
     //

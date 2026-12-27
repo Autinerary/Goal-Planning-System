@@ -202,7 +202,7 @@ export default function FriendProfilePage() {
               <div className="flex items-start gap-4">
                 <div className="text-6xl">{bundle.profile?.avatar_emoji || '👤'}</div>
                 <div className="flex-1 min-w-0">
-                  <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 truncate" data-no-i18n="true">
+                  <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 truncate" data-no-i18n={bundle.profile?.display_name ? 'true' : undefined}>
                     {bundle.profile?.display_name || 'Unnamed friend'}
                   </h1>
                   <p className="text-sm text-slate-500 mb-2">
@@ -263,7 +263,7 @@ export default function FriendProfilePage() {
                                   ) : (
                                     <span className="w-4 h-4 border border-slate-300 rounded-full flex-shrink-0" />
                                   )}
-                                  <span className={done ? 'text-slate-500 line-through' : 'text-slate-800'} data-no-i18n="true">
+                                  <span className={done ? 'text-slate-500 line-through' : 'text-slate-800'} data-no-i18n={m.name || m.title ? 'true' : undefined}>
                                     {m.name || m.title || 'Milestone'}
                                   </span>
                                 </li>

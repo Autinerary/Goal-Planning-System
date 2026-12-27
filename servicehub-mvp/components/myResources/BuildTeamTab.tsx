@@ -320,7 +320,7 @@ function WishlistCard({ row, onChange }: { row: BuildTeamRow; onChange: (state: 
       <div className="p-4 flex-1 flex flex-col">
         <Link
           href={resource ? `/resources/${resource.id}` : '#'}
-          className="text-sm font-semibold text-gray-900 hover:text-blue-600 line-clamp-2" data-no-i18n="true"
+          className="text-sm font-semibold text-gray-900 hover:text-blue-600 line-clamp-2" data-no-i18n={resource?.name ? 'true' : undefined}
         >
           {resource?.name ?? 'Unknown service'}
         </Link>
@@ -350,7 +350,7 @@ function TeamCard({ row, onChange }: { row: BuildTeamRow; onChange: (state: Team
         <div>
           <Link
             href={resource ? `/resources/${resource.id}` : '#'}
-            className="text-base font-semibold text-gray-900 hover:text-blue-600 line-clamp-2" data-no-i18n="true"
+            className="text-base font-semibold text-gray-900 hover:text-blue-600 line-clamp-2" data-no-i18n={resource?.name ? 'true' : undefined}
           >
             {resource?.name ?? 'Unknown service'}
           </Link>

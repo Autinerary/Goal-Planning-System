@@ -2,9 +2,18 @@
 
 import Link from 'next/link'
 import { Bell, X } from 'lucide-react'
-import { formatDistanceToNow } from 'date-fns'
 import type { Notification } from '@/types/database'
 import { sameSiteLink } from '@/components/ui/safeNext'
+import { useLanguage } from '@/components/layout/Language'
+
+const UNITS = [[525_600, 'year'], [43_200, 'month'], [1440, 'day'], [60, 'hour'], [1, 'minute']] as const
+/** “3 days ago”, in the page's language. */
+function since(date: string, lang: string) {
+  const minutes = (Date.parse(date) - Date.now()) / 60_000
+  if (!Number.isFinite(minutes)) return ''
+  const [size, unit] = UNITS.find(([size]) => Math.abs(minutes) >= size) ?? [1, 'minute']
+  return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(Math.round(minutes / size), unit)
+}
 
 interface NotificationItemProps {
   notification: Notification
@@ -19,6 +28,7 @@ export default function NotificationItem({
   onDelete,
   showDelete = false,
 }: NotificationItemProps) {
+  const { lang } = useLanguage()
   const handleClick = () => {
     if (!notification.read && onMarkAsRead) {
       onMarkAsRead(notification.id)
@@ -72,7 +82,7 @@ export default function NotificationItem({
           </p>
           <div className="flex items-center justify-between">
             <time className="text-xs text-gray-500">
-              {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
+              {since(notification.created_at, lang)}
             </time>
             {!notification.read && (
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">

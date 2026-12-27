@@ -53,7 +53,7 @@ const needs = {
   neuro: rule(2, 'neurodivergent', ['neurodiv', 'adhd', 'autis', 'audhd', 'dyslex', 'attention deficit'], 'neurodiver\\w*|adhd|audhd|autis\\w*|dyslex\\w*|attention deficit'),
   adhd: rule(2, 'ADHD', ['adhd', 'attention deficit', 'audhd'], 'adhd|attention deficit|audhd'),
   autism: rule(2, 'autism', ['autis', 'audhd'], 'autistic|autism[eo]?|autistas?|audhd'),
-  anxiety: rule(2, 'anxiety', ['anxi'], 'anxi\\w+|panic attacks?'),
+  anxiety: rule(2, 'anxiety', ['anxiet', 'anxious'], 'anxi\\w+|panic attacks?'),
   depression: rule(2, 'depression', ['depress'], 'depress\\w+'),
   ocd: rule(2, 'OCD', ['ocd', 'obsessive'], 'ocd|obsessive compulsive'),
   trauma: rule(2, 'trauma', ['trauma', 'ptsd'], 'trauma\\w*|c?ptsd|post traumatic'),

@@ -405,7 +405,7 @@ useEffect(() => {
               </h2>
               {!progressKnown ? <p>Choose a robot while we check your progress.</p> : nextMilestone ? (
                 <>
-                  <p className="path-step-name mt-2 text-slate-900" data-no-i18n="true">{nextMilestone.name || nextMilestone.title || 'Your next milestone'}</p>
+                  <p className="path-step-name mt-2 text-slate-900" data-no-i18n={nextMilestone.name || nextMilestone.title ? 'true' : undefined}>{nextMilestone.name || nextMilestone.title || 'Your next milestone'}</p>
                   {island && nextMilestone.description && <p className="mt-3 text-slate-700" data-no-i18n="true">{nextMilestone.description}</p>}
                   <div className="mt-4 flex flex-wrap gap-2">
                     {island && !crew.progressError && <button className="plan-action" onClick={() => crew.open('path_planning', 'finish', nextMilestone.id)}>Finish step</button>}

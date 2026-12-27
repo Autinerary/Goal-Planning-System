@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { BookmarkCheck, Bookmark, Star } from 'lucide-react'
 import ListingImage from '@/components/resources/ListingImage'
-import { formatDistance } from '@/components/resources/ResourceCard'
+import { howFar } from '@/components/resources/ResourceCard'
 import { findNeed } from '@/lib/onboarding/setup'
 import type { MatchedPlace } from '@/lib/onboarding/first'
 
@@ -99,7 +99,7 @@ export default function MatchedPlaceCard({
             </Link>
           </h3>
           <p className="mt-0.5 text-sm text-gray-600">
-            {[place.category, where, place.distance !== undefined ? `${formatDistance(place.distance)} away` : '']
+            {[place.category, where, place.distance !== undefined ? howFar(place.distance) : '']
               .filter(Boolean)
               .join(' · ')}
           </p>
