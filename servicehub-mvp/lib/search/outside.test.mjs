@@ -46,7 +46,7 @@ const place = {
 }
 
 function fixture() {
-  const env = { RESOURCEHUB_OUTSIDE_SEARCH: 'on', GOOGLE_VERTEX_API_KEY: 'synthetic', GOOGLE_PLACES_API_KEY: 'synthetic' }
+  const env = { RESOURCEHUB_OUTSIDE_SEARCH: 'on', GOOGLE_VERTEX_API_KEY: 'synthetic', GOOGLE_OUTSIDE_SEARCH_KEY: 'synthetic' }
   const user = { id: 'account-id', is_anonymous: false, app_metadata: { date_of_birth: '1980-01-01' },
     user_metadata: { history: 'not for a provider' } }
   const calls = []
@@ -102,7 +102,8 @@ async function read(response, status = 200) {
 test('GET is boolean-only; POST rechecks all guards, including a change since preview', async () => {
   for (const block of [
     s => delete s.env.RESOURCEHUB_OUTSIDE_SEARCH, s => { s.env.RESOURCEHUB_OUTSIDE_SEARCH = 'true' },
-    s => { s.vertex = false }, s => { s.env.GOOGLE_PLACES_API_KEY = ' ' },
+    s => { s.vertex = false }, s => { s.env.GOOGLE_OUTSIDE_SEARCH_KEY = ' ' },
+    s => { delete s.env.GOOGLE_OUTSIDE_SEARCH_KEY; s.env.GOOGLE_PLACES_API_KEY = 'the key of the ratings' },
     s => { s.authError = new Error() }, s => { s.user = null }, s => { s.user.is_anonymous = true },
     s => delete s.user.is_anonymous,
     s => { s.user.app_metadata = {}; s.user.user_metadata = { adult_verified: true, dob: '1980-01-01' } },

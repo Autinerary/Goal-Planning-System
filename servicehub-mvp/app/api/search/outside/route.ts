@@ -23,12 +23,12 @@ function optedOut(meta: Record<string, unknown> | undefined) {
     (meta.ai_mode !== undefined && meta.ai_mode !== 'google' && meta.ai_mode !== 'cloud'))
 }
 
-// Needs its own key for the Places API (New), with nothing else on it, and a daily
-// limit at Google: 100 searches a day stays inside the free 5,000 a month (setup/RUNBOOK.md).
+// Needs its own key for the Places API (New), in a Google project with a daily limit, not the
+// one the Google ratings use: 60 searches a day stays inside the free 5,000 a month (setup/RUNBOOK.md).
 async function eligible(request: Request) {
   try {
     if (process.env.RESOURCEHUB_OUTSIDE_SEARCH !== 'on' || request.headers.has('x-no-ai')) return null
-    const key = process.env.GOOGLE_PLACES_API_KEY?.trim()
+    const key = process.env.GOOGLE_OUTSIDE_SEARCH_KEY?.trim()
     if (!key || !usesGoogle() || !process.env.GOOGLE_VERTEX_API_KEY?.trim() ||
       (process.env.PRIVATE_MODE && process.env.PRIVATE_MODE !== 'off')) return null
 

@@ -45,7 +45,8 @@ export function sameService(listing: Lookup, place: { displayName?: { text?: str
 }
 
 /**
- * The place id for a listing (the one thing we may keep), or null when none matches. Costs one "IDs only" search.
+ * The place id for a listing (the one thing we may keep), or null when none matches. Costs one Text Search Pro: names and
+ * addresses aren't "IDs only". The free 5,000 a month are shared with the outside search (setup/RUNBOOK.md).
  * A timeout or network failure throws rather than answering null, so the caller doesn't record "no match" for
  * 90 days because Google was slow once.
  */
