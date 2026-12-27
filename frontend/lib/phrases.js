@@ -269,8 +269,10 @@ export function phraseBook(lang, all) {
     const apart = parts.length && parts.length < 9 && (together === undefined || missing) ? each(parts, attribute, depth) : undefined
     if (together !== undefined && !(apart && apart.unknown < missing)) return together
     if (apart) return apart.said.join(lang === 'zh' ? '' : ' ')
-    const list = text.split(', ').map(known)
-    if (list.length > 1 && list.every((part) => part !== undefined)) return list.join(lang === 'zh' ? '、' : ', ')
+    const items = text.split(', '), list = items.map(known)
+    // “Call the clinic, Sunday 27 December, 12:01”: a time or a number stays.
+    if (list.length > 1 && list.some((part) => part !== undefined) && list.every((part, i) => part !== undefined || !/\p{L}/u.test(items[i])))
+      return list.map((part, i) => part ?? items[i]).join(lang === 'zh' ? '、' : ', ')
     // “Education: opens later”
     const [name, state, more] = text.split(': ').map(known)
     return name !== undefined && state !== undefined && more === undefined ? `${name}${{ zh: '：', fr: ' : ' }[lang] ?? ': '}${state}` : undefined

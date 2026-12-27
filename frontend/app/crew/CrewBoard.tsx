@@ -6,7 +6,7 @@ import { fetchWithTimeout } from '@/lib/backendTimeout'
 import { AFTERNOON_REVIEW, entryWords, journalSignals } from '@/lib/journalSignals'
 import { createClient } from '@/lib/supabase/client'
 import { firstMove } from '@/lib/stepStart'
-import { readList, type Draft } from '@/lib/crewActions'
+import { readList, type Draft, type Listed } from '@/lib/crewActions'
 import { goalAreas } from '@/lib/goalCategories'
 import type { DirectoryResult, SourceCard } from '@/lib/chatLookup'
 import { ownLocalProfile } from '@/lib/personalData'
@@ -94,7 +94,7 @@ function LatestEntry({ userId }: { userId: string }) {
 }
 
 export function LocalList({ kind }: { kind: 'agenda' | 'notes' }) {
-  const [items, setItems] = useState<string[] | null>()
+  const [items, setItems] = useState<Listed[] | null>()
   const [attempt, retry] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
@@ -109,7 +109,7 @@ export function LocalList({ kind }: { kind: 'agenda' | 'notes' }) {
     <p className="crew-fine">Only shown here, not sent to AI.</p>
     {items === undefined ? <p role="status">Checking…</p> : items === null ? <p role="alert">Couldn’t load this list. <button onClick={() => retry(n => n + 1)}>Try again</button></p>
       : !items.length ? <p>{kind === 'agenda' ? 'No added tasks in these seven days.' : 'No quick notes yet.'}</p>
-      : <ul data-no-i18n="true">{items.map((text, i) => <li key={i}>{text}</li>)}</ul>}
+      : <ul>{items.map(({ text, when, done }, i) => <li key={i}>{when && `${when} — `}<span data-no-i18n="true">{text}</span>{done && ' (done)'}</li>)}</ul>}
   </>
 }
 

@@ -96,6 +96,9 @@ const plan = (text) => (text === 'Ask for more time' ? 'Pedir más tiempo' : und
 assert.equal(stone('Step 2: Ask for more time. Education. Next step', true, plan), 'Paso 2: Pedir más tiempo. Educación. Próximo paso')
 assert.equal(stone('Step 2: Call Dr. Lee. Education. Next step', true, plan), 'Paso 2: Call Dr. Lee. Educación. Próximo paso')
 assert.equal(stone('Saved. You have 3 new messages.'), 'Guardado. Tienes 3 mensajes nuevos.')
+// A block in the calendar: a time in a list stays as it is, a word we don't have keeps the whole list as it was.
+assert.equal(stone('Ask for more time, Sunday 27 December, 12:01', true, plan), 'Pedir más tiempo, domingo, 27 de diciembre, 12:01')
+assert.deepEqual([stone('Education, my own words, 12:01', true, plan), stone('12:01, 14')], [undefined, undefined])
 
 // In French no line starts with “?”, “:” or “»”. A clock time, a link and the other languages stay as they are.
 assert.equal(unbroken('fr', 'Chercher « Paris » : prêt ? Oui !'), 'Chercher «\u00a0Paris\u00a0»\u00a0: prêt\u00a0? Oui\u00a0!')

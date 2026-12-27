@@ -95,14 +95,17 @@ export async function saveDraft(draft: Exclude<Draft, { kind: 'task' }>, signal?
   return { message: `${action}: ${draft.step.name}.` }
 }
 
+/** A note or a task as it was written, and for a task its date and time, and whether it is done. */
+export type Listed = { text: string; when?: string; done?: boolean }
+
 /** These lists are rendered locally, never added to the conversation sent to AI. */
-export async function readList(kind: 'agenda' | 'notes', signal: AbortSignal, today = new Date()): Promise<string[]> {
+export async function readList(kind: 'agenda' | 'notes', signal: AbortSignal, today = new Date()): Promise<Listed[]> {
   const res = await fetchWithTimeout(kind === 'agenda' ? calendar : notes, { credentials: 'include', cache: 'no-store', signal })
   if (!res.ok) throw new Error('unavailable')
   const data = await res.json()
   if (kind === 'notes') {
     if (data?.available === false || !Array.isArray(data?.notes)) throw new Error('unavailable')
-    return data.notes.filter((n: { kind: string }) => n.kind === 'note').slice(0, 10).map((n: { body: string }) => n.body)
+    return data.notes.filter((n: { kind: string }) => n.kind === 'note').slice(0, 10).map((n: { body: string }) => ({ text: n.body }))
   }
   if (!Array.isArray(data?.tasks)) throw new Error('unavailable')
   const tasks: CalendarTask[] = data.tasks.map((row: Record<string, unknown>) => ({
@@ -111,6 +114,8 @@ export async function readList(kind: 'agenda' | 'notes', signal: AbortSignal, to
   }))
   const end = new Date(today)
   end.setDate(today.getDate() + 6)
-  return occurrencesInRange(tasks, today, end).map(({ task, date }) =>
-    `${date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${task.time} — ${task.name}${task.completed ? ' (done)' : ''}`)
+  return occurrencesInRange(tasks, today, end).map(({ task, date }) => ({
+    text: task.name, done: !!task.completed,
+    when: `${date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${task.time}`,
+  }))
 }
