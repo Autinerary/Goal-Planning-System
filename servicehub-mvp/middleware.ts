@@ -165,8 +165,9 @@ export async function middleware(request: NextRequest) {
 
   // If user is not authenticated and trying to access a protected route, redirect to Goal Planning login
   if (!user) {
-    // The language chosen here (components/layout/Language.tsx), so the app's sign-in opens in it.
-    const lang = request.cookies.get('rh_language')?.value
+    // The language of the link they followed (?lang=es), or the one chosen here (components/layout/Language.tsx), so
+    // the app's sign-in opens in it.
+    const lang = request.nextUrl.searchParams.get('lang') || request.cookies.get('rh_language')?.value
     const inTheirLanguage = lang && /^(es|fr|zh|de|it|pt)$/.test(lang) ? `&lang=${lang}` : ''
     // Only a page load counts for the one-minute guard below. A prefetch used
     // to start it, so the click that followed went to ResourceHub's own
