@@ -86,7 +86,7 @@ Off until ResourceHub has all three: `RESOURCEHUB_OUTSIDE_SEARCH=on`, a server-o
 - **The cost cap goes on first.** Each search is billed as Text Search Pro: 5,000 free a month, then US$32 per 1,000 (checked 27 December 2026). Before the key is used, set a daily quota at Google of **100 text searches** for the project. That is about 3,100 a month, so the search stays free. When Google says the limit is reached, people are told to try again tomorrow. Nothing else depends on it.
 - **Who can use it.** A signed-in adult who agrees to each search, three times a minute at most. Under-18 accounts, No-AI mode and device-only AI never reach it. Never send raw profiles or private choices.
 - **Where it isn't offered.** Google's Maps terms exclude China, Cuba, Iran, North Korea, Syria and Vietnam. That list is `NOT_OFFERED` in `servicehub-mvp/lib/search/outside.ts`. The terms also exclude Crimea, Donetsk and Luhansk. Those are regions, not countries, so the list does not cover them. Check it all against Google's page when the terms change.
-- **What people see.** Results are marked unchecked, with "Google Maps" beside each one in plain, untranslated text. They are never saved or added to the directory.
+- **What people see.** Up to five places in the chosen country, in Google's order. Each has the town and region Google gives, because some can be outside the town asked for. Closed places are left out. Results are marked unchecked, with "Google Maps" beside each one in plain, untranslated text. They are never saved or added to the directory.
 - **To turn it off:** remove the flag and redeploy ResourceHub.
 
 ## 2. Verify configuration in the target environment

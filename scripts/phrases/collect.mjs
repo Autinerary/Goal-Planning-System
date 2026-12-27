@@ -370,6 +370,10 @@ export function collect(app) {
   if (app === 'frontend') for (const word of PLAIN_WORDS) add(word, '', join(ROOT, app, 'app/components/GamificationSettings.tsx'))
   for (const name of CATEGORIES) add(name, 'What kind of place or service a listing is.', join(ROOT, app, 'app/page.tsx'))
   for (const name of AREAS) add(name, 'A part of Canada, by its usual name on a map. Without an article before it, because it stands after a colon or in brackets too.', join(ROOT, app, 'lib/search/areas.js'))
+  // What ResourceHub's search of Google Maps can look for (the rest of that file is what is sent there).
+  const outside = join(ROOT, app, 'lib/search/outside.ts')
+  const topics = existsSync(outside) ? readFileSync(outside, 'utf8').match(/TOPICS = \{([^}]+)\}/)[1] : ''
+  for (const [, topic] of topics.matchAll(/^ +'?([A-Za-z -]+)'?: \[/gm)) add(topic, 'What to look for on Google Maps, in a list to pick from.', outside)
   // The names of what somebody can ask a search for (the rest of that file is what listings are matched on).
   const support = join(ROOT, app, 'lib/search/support.ts')
   for (const [, label] of readFileSync(support, 'utf8').matchAll(/: rule\(\d, '([^']+)'/g)) add(label, 'Doesn’t mention: {…}', support)

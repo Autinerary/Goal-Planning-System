@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useLanguage } from '@/components/layout/Language'
 import {
   MAX_HITS, NOT_OFFERED, TOPICS, isCity, isCountry, isHit, isTopic, offeredCountries, searchText, type OutsideHit,
 } from '../../lib/search/outside'
@@ -14,6 +15,7 @@ type State = 'checking' | 'disabled' | 'unreachable' | 'ready' | 'searching' | '
 
 // The parent keys this component by search, so a new search starts without consent or results.
 export default function OutsideSearch(props: { city?: string; country?: string }) {
+  const { lang } = useLanguage()
   const [state, setState] = useState<State>('checking')
   const [city, setCity] = useState(isCity(props.city) ? props.city : '')
   const [country, setCountry] = useState(isCountry(props.country) ? props.country : '')
@@ -41,7 +43,7 @@ export default function OutsideSearch(props: { city?: string; country?: string }
   if (state === 'unreachable') return <p role="status">Could not check outside search availability.</p>
 
   const choices = isTopic(topic) && isCity(city) && isCountry(country) ? TOPICS[topic] : null
-  const regions = new Intl.DisplayNames('en', { type: 'region' })
+  const regions = new Intl.DisplayNames(lang, { type: 'region' })
   const busy = state === 'searching'
   function reset() {
     active.current?.abort()
@@ -98,7 +100,7 @@ export default function OutsideSearch(props: { city?: string; country?: string }
             <select className="min-w-0 rounded border p-2" value={country} autoComplete="off"
               onChange={e => { reset(); setCountry(e.target.value) }}>
               <option value="">Choose a country</option>
-              {offeredCountries.map(code => ({ code, name: regions.of(code) || code })).sort((a, b) => a.name.localeCompare(b.name)).map(({ code, name }) =>
+              {offeredCountries.map(code => ({ code, name: regions.of(code) || code })).sort((a, b) => a.name.localeCompare(b.name, lang)).map(({ code, name }) =>
                 <option key={code} value={code}>{name}</option>)}
             </select>
           </label>
@@ -107,7 +109,7 @@ export default function OutsideSearch(props: { city?: string; country?: string }
         {choices ? <>
           <p>Google Gemini (Vertex AI) gets the topic “{topic}” and two fixed choices: “{choices[0]}” or “{choices[1]}”. It gets no location or results.</p>
           <div>Google Maps (Places API) gets the region {country} and one of these searches:
-            <ul className="list-disc pl-5">{choices.map(wording => <li key={wording}>{searchText(wording, city, country)}</li>)}</ul>
+            <ul className="list-disc pl-5">{choices.map(wording => <li key={wording} data-no-i18n="true">{searchText(wording, city, country)}</li>)}</ul>
           </div>
           <label className="flex items-start gap-2">
             <input type="checkbox" autoComplete="off" checked={consent} onChange={e => setConsent(e.target.checked)} />
@@ -125,12 +127,13 @@ export default function OutsideSearch(props: { city?: string; country?: string }
         {busy && 'Searching outside ResourceHub…'}
         {state === 'failed' && 'Outside search failed. Try again later.'}
         {state === 'limited' && 'The limit for outside searches is reached. Try again in a minute, or tomorrow.'}
-        {hits?.length === 0 && 'No matches could be confirmed in this city and country.'}
+        {hits?.length === 0 && 'Google Maps found nothing for this. Try another topic, or a bigger town nearby.'}
         {hits && hits.length > 0 && <>
           <p>External results, not approved ResourceHub listings. Check the topic, eligibility, fees and availability with each provider.</p>
+          <p className="mt-2">Google Maps gave them in this order, by how well they match. Some can be outside {city}, so look at the town beside each name.</p>
           <ul>{hits.map(hit => (
             <li key={hit.mapsUrl} className="mt-2">
-              <a className="underline" href={hit.mapsUrl} target="_blank" rel="noopener noreferrer" data-no-i18n="true">{hit.name}</a> · Unchecked · <span translate="no">Google Maps</span>
+              <a className="underline" href={hit.mapsUrl} target="_blank" rel="noopener noreferrer" data-no-i18n="true">{hit.name}</a> · {hit.where && <><span data-no-i18n="true">{hit.where}</span> · </>}Unchecked · <span translate="no">Google Maps</span>
             </li>
           ))}</ul>
         </>}

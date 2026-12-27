@@ -129,7 +129,7 @@ test('consent, topic, ISO, municipality and account throttle precede any provide
     { consent: false }, { consent: undefined }, { consent: 'yes' }, { query: 'private words' },
     { topic: 'constructor' }, { topic: 'raw query' }, { country: 'ZZ' }, { country: 'ca' },
     { country: 'VN' }, { country: 'CN' }, // Google Maps' own terms leave these out
-    { city: '123 Main St' }, { city: 'Town, CA' }, { city: 'a@b.net' }, { city: 'Town\nname' },
+    { city: '123 Main St' }, { city: 'Town, CA' }, { city: 'a@b.net' }, { city: 'b.net' }, { city: 'Town\nname' },
   ]) await read(await s.post({ ...input, ...patch }), 400)
   await read(await s.post(input, { body: ' '.repeat(1024) + JSON.stringify(input) }), 400)
   await read(await s.post(input, { headers: { 'content-type': 'application/json', origin: 'https://other.invalid' } }), 400)
@@ -153,20 +153,24 @@ test('unavailable guards and cancelled model requests cannot start a Places look
   assert.deepEqual(s.calls, ['limit', 'model'])
 })
 
-test('only general wording goes to Gemini, only an attested lookup to Places, only a name and Maps source back', async () => {
+test('only general wording goes to Gemini, only an attested lookup to Places, only a name, its town and Maps source back', async () => {
   const s = fixture()
   const badUrls = ['http://maps.google.com/?cid=4', 'https://maps.google.com.example/?cid=5',
     'https://www.google.com/url?q=https://bad.invalid', 'https://maps.google.com@bad.invalid/?cid=2',
     'https://www.google.com/maps/place/X?next=https://bad.invalid']
   s.places.places = [
     ...badUrls.map(googleMapsUri => ({ ...place, googleMapsUri })),
-    ...[ [city], [country], [city, { ...country, shortText: 'US' }],
-      [country, { ...city, longText: 'Montréal Nord' }], [country, { ...city, types: ['sublocality'] }],
+    // No country, another country, or two of them.
+    ...[ undefined, [], [city], [city, { ...country, shortText: 'US' }], [city, country, { ...country, shortText: 'US' }],
     ].map(addressComponents => ({ ...place, addressComponents, googleMapsUri: 'https://maps.google.com/?cid=9' })),
+    ...['CLOSED_PERMANENTLY', 'CLOSED_TEMPORARILY', 'FUTURE_OPENING'].map(businessStatus =>
+      ({ ...place, businessStatus, googleMapsUri: 'https://maps.google.com/?cid=8' })),
     { ...place, types: ['park'], googleMapsUri: 'https://maps.google.com/?cid=10' },
     { ...place, attributions: [{}], googleMapsUri: 'https://maps.google.com/?cid=11' }, place, place,
   ]
-  assert.deepEqual(await read(await s.post()), { results: [{ name: 'Example library', mapsUrl: place.googleMapsUri }] })
+  assert.deepEqual(await read(await s.post()), {
+    results: [{ name: 'Example library', where: city.longText, mapsUrl: place.googleMapsUri }],
+  })
   assert.deepEqual(s.calls, ['limit', 'model', 'places'])
   assert.match(s.prompt, /library/)
   assert.doesNotMatch(s.prompt, /Montréal|CA|account-id|not for a provider|Example library|synthetic/)
@@ -174,10 +178,40 @@ test('only general wording goes to Gemini, only an attested lookup to Places, on
   assert.equal(s.lookup.method, 'POST')
   assert.equal(s.lookup.cache, 'no-store')
   assert.equal(s.lookup.redirect, 'error')
+  // Nothing in a dearer price band, and no address, phone number, photo or review.
+  assert.equal(s.lookup.headers['X-Goog-FieldMask'],
+    'places.displayName,places.addressComponents,places.googleMapsUri,places.types,places.businessStatus,places.attributions')
   assert.deepEqual(JSON.parse(s.lookup.body), {
     textQuery: 'community library in Montréal, CA', regionCode: 'CA', includedType: 'library',
     strictTypeFiltering: true, pageSize: 5,
   })
+})
+
+// The address parts Google gave for real places on 27 December 2026, in the order it gave them.
+test('a place counts by its country, and shows the town Google gives, however its country writes addresses', () => {
+  const part = (longText, ...types) => ({ longText, types })
+  const where = (code, name, ...parts) => shared.hitsIn({ places: [{
+    ...place, businessStatus: 'OPERATIONAL', addressComponents: [...parts, { longText: name, shortText: code, types: ['country', 'political'] }],
+  }] }, { ...input, country: code }).map(hit => hit.where).join()
+  const region = name => part(name, 'administrative_area_level_1', 'political')
+  assert.equal(where('KE', 'Kenya', { longText: 'Kilimani Dagoreti North' }, part('Kilimani', 'sublocality_level_1', 'sublocality'),
+    part('Nairobi', 'locality'), region('Nairobi County')), 'Nairobi, Nairobi County')
+  assert.equal(where('JP', 'Japan', part('Minamiazabu', 'sublocality_level_2', 'sublocality'), part('Minato City', 'locality'), region('Tokyo')), 'Minato City, Tokyo')
+  assert.equal(where('BR', 'Brazil', part('Vila Mariana', 'sublocality_level_1', 'sublocality'), part('São Paulo', 'administrative_area_level_2'), region('São Paulo')),
+    'Vila Mariana, São Paulo')
+  assert.equal(where('MX', 'Mexico', part('Buenavista', 'sublocality_level_1'), part('Ciudad de México', 'locality'), region('Ciudad de México')), 'Ciudad de México')
+  assert.equal(where('AU', 'Australia', part('Petersham', 'locality'), part('Inner West Council', 'administrative_area_level_2'), region('New South Wales')),
+    'Petersham, New South Wales')
+  assert.equal(where('US', 'United States', part('Brooklyn', 'sublocality_level_1'), part('Kings County', 'administrative_area_level_2'), region('New York')), 'Brooklyn, New York')
+  assert.equal(where('GB', 'United Kingdom', part('Richmond', 'postal_town'), part('Greater London', 'administrative_area_level_2'), region('England')), 'Richmond, England')
+  // Nothing to name but the country, and text that isn't a name.
+  assert.equal(where('SG', 'Singapore'), '')
+  assert.equal(where('KE', 'Kenya', part('<b>Nairobi</b>', 'locality'), part('Nai\u202erobi', 'postal_town'), region('Nairobi County')), 'Nairobi County')
+  for (const name of ['St. John’s', "St. John's", 'Washington D.C', 'Stratford-upon-Avon', 'São Paulo', 'القاهرة', '東京'])
+    assert.equal(shared.isCity(name), name !== 'Washington D.C', name)
+  for (const hit of [{ name: 'x', mapsUrl: place.googleMapsUri }, { name: 'x', where: 1, mapsUrl: place.googleMapsUri },
+    { name: 'x', where: 'a\nb', mapsUrl: place.googleMapsUri }, { name: ' ', where: '', mapsUrl: place.googleMapsUri }])
+    assert.equal(shared.isHit(hit), false)
 })
 
 test('free text, model failures and Places failures never become suggestions or zero matches', async () => {

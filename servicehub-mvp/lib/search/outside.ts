@@ -13,7 +13,7 @@ export const TOPICS = {
 
 export type Topic = keyof typeof TOPICS
 export type OutsideRequest = { topic: Topic; city: string; country: string; consent: true }
-export type OutsideHit = { name: string; mapsUrl: string }
+export type OutsideHit = { name: string; where: string; mapsUrl: string }
 export const MAX_HITS = 5
 
 // Countries Google Maps' own terms leave out (cloud.google.com/maps-platform/terms/maps-prohibited-territories, read 27 December 2026).
@@ -32,7 +32,7 @@ export function isCountry(value: unknown): value is string {
 
 export function isCity(value: unknown): value is string {
   return typeof value === 'string' && value.length >= 2 && value.length <= 64 &&
-    /^\p{L}[\p{L}\p{M}]*(?:[ '’\-]\p{L}[\p{L}\p{M}]*){0,6}$/u.test(value)
+    /^\p{L}[\p{L}\p{M}]*\.?(?:[ '’\-]\p{L}[\p{L}\p{M}]*\.?){0,6}$/u.test(value)
 }
 
 export function isTopic(value: unknown): value is Topic {
@@ -77,45 +77,47 @@ function mapsLink(value: unknown): value is string {
   ))
 }
 
+const plain = (value: unknown, most: number): value is string =>
+  typeof value === 'string' && value.length <= most && !/[\p{Cc}\p{Cf}<>]/u.test(value)
+
 export function isHit(value: unknown): value is OutsideHit {
-  return record(value) && Object.keys(value).length === 2 && typeof value.name === 'string' &&
-    value.name.trim().length > 0 && value.name.length <= 160 && !/[\p{Cc}\p{Cf}<>]/u.test(value.name) &&
-    mapsLink(value.mapsUrl)
+  return record(value) && Object.keys(value).length === 3 && plain(value.name, 160) && value.name.trim().length > 0 &&
+    plain(value.where, 160) && mapsLink(value.mapsUrl)
 }
 
-function sameMunicipality(components: unknown, { country, city }: OutsideRequest) {
-  if (!Array.isArray(components)) return false
-  let foundCountry = false
-  let foundCity = false
-  for (const part of components) {
-    if (!record(part) || !Array.isArray(part.types)) return false
-    const municipality = part.types.includes('locality') || part.types.includes('postal_town')
-    if (part.types.includes('country')) {
-      if (municipality || part.shortText !== country) return false
-      foundCountry = true
-    }
-    if (municipality) {
-      if (typeof part.longText !== 'string' || placeKey(part.longText) !== placeKey(city)) return false
-      foundCity = true
-    }
-  }
-  return foundCountry && foundCity
+// The town and region of an address in this country, as Google writes them, or null when it is in another country.
+// The town isn't compared with the one asked for, because each country writes addresses its own way: Tokyo's libraries are
+// in "Chiyoda City", most of Sydney's places in a suburb, and São Paulo's have no town part. People see it beside the name.
+const TOWNS = ['locality', 'postal_town', 'sublocality_level_1', 'administrative_area_level_3', 'administrative_area_level_2']
+function whereIn(components: unknown, country: string): string | null {
+  if (!Array.isArray(components)) return null
+  // Some parts come without a type.
+  const parts = (type: string) => components.filter(part => record(part) && Array.isArray(part.types) && part.types.includes(type))
+  const countries = parts('country')
+  if (!countries.length || countries.some(part => part.shortText !== country)) return null
+  const name = (type: string) => parts(type).map(part => part.longText).find(text => plain(text, 78) && placeKey(text)) as string | undefined
+  const town = TOWNS.map(name).find(Boolean)
+  const region = name('administrative_area_level_1')
+  return [town, placeKey(region) === placeKey(town) ? '' : region].filter(Boolean).join(', ')
 }
 
 // A field-masked, successful Places response with no matches can be {}.
-export function confirmedHits(body: unknown, request: OutsideRequest): OutsideHit[] | null {
+export function hitsIn(body: unknown, request: OutsideRequest): OutsideHit[] | null {
   if (!record(body) || 'error' in body) return null
   if (Object.keys(body).length === 0) return []
   if (!Array.isArray(body.places)) return null
   const hits: OutsideHit[] = []
   for (const place of body.places) {
-    if (!record(place) || !record(place.displayName) || !sameMunicipality(place.addressComponents, request)) continue
+    if (!record(place) || !record(place.displayName)) continue
+    const where = whereIn(place.addressComponents, request.country)
+    // Closed, for good or for now, or not open yet.
+    if (where === null || (place.businessStatus !== undefined && place.businessStatus !== 'OPERATIONAL')) continue
     const type = placeType(request.topic)
     if (!Array.isArray(place.types) || (type ? !place.types.includes(type) :
       place.types.some(t => ['restaurant', 'bar', 'cafe', 'lodging', 'hotel', 'zoo'].includes(t)))) continue
     // Do not strip required third-party credit or expose additional provider URLs.
     if ('attributions' in place && (!Array.isArray(place.attributions) || place.attributions.length)) continue
-    const hit = { name: place.displayName.text, mapsUrl: place.googleMapsUri }
+    const hit = { name: place.displayName.text, where, mapsUrl: place.googleMapsUri }
     if (!isHit(hit) || hits.some(other => other.mapsUrl === hit.mapsUrl)) continue
     hits.push(hit)
     if (hits.length === MAX_HITS) break

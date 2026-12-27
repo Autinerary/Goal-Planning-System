@@ -5,7 +5,7 @@ import { usesGoogle } from '../../../../lib/cloudAi'
 import { completeJSON } from '../../../../lib/llm'
 import { rateLimited } from '../../../../lib/rateLimit'
 import {
-  chooseWording, confirmedHits, isRequest, MAX_HITS, searchText, TOPICS, placeType, type Topic,
+  chooseWording, hitsIn, isRequest, MAX_HITS, searchText, TOPICS, placeType, type Topic,
 } from '../../../../lib/search/outside'
 
 export const runtime = 'nodejs'
@@ -116,7 +116,8 @@ export async function POST(request: Request) {
       headers: {
         'Content-Type': 'application/json',
         'X-Goog-Api-Key': access.key,
-        'X-Goog-FieldMask': 'places.displayName,places.addressComponents,places.googleMapsUri,places.types,places.attributions',
+        // All of these are in the Text Search Pro price. Opening hours, ratings and phone numbers cost more.
+        'X-Goog-FieldMask': 'places.displayName,places.addressComponents,places.googleMapsUri,places.types,places.businessStatus,places.attributions',
       },
       body: JSON.stringify({
         textQuery: searchText(wording, input.city, input.country), regionCode: input.country,
@@ -126,7 +127,7 @@ export async function POST(request: Request) {
     // The day's limit at Google is used up.
     if (response.status === 429) return reply({ error: 'limited' }, 429)
     if (!response.ok) return reply({ error: 'failed' }, 502)
-    const results = confirmedHits(await response.json(), input)
+    const results = hitsIn(await response.json(), input)
     return results === null ? reply({ error: 'failed' }, 502) : reply({ results })
   } catch {
     // Never surface upstream errors, prompts, credentials, or a failed lookup as zero matches.

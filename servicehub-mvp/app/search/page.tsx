@@ -1047,7 +1047,7 @@ function SearchResults() {
                 <NextSteps needs={needs} country={checked.scope?.country ?? (country === 'Canada' ? 'CA' : country)} region={checked.scope?.region} kind={understood?.intents[0]?.id} />
               )}
               {!error && !loading && page === 1 && total === 0 && nearInfo?.signedIn && (typedPlace || checked.lost || needs.length > 0) && (
-                <OutsideSearch key={searchKey} city={checked.lost ?? typedPlace?.city} country={checked.scope?.country ?? typedPlace?.country} />
+                <OutsideSearch key={searchKey} city={checked.lost ?? (typedPlace?.city && (nearInfo.place?.split(',')[0] || typedPlace.city))} country={checked.scope?.country ?? typedPlace?.country} />
               )}
               {!error && !loading && page === 1 && total === 0 && (!nearInfo?.savedCountry || nearInfo.savedCountry === 'CA') &&
                 (!typedPlace || (/^(?:(?:downtown )?toronto|tmu|toronto metropolitan university)$/.test(typedPlace.city) && (!typedPlace.country || typedPlace.country === 'CA'))) && (needs.includes('tmu') ||
