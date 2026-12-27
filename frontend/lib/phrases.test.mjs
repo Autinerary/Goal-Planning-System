@@ -84,6 +84,11 @@ assert.equal(date('es', '9:00 a.m. – 10:30 a.m.'), '9:00 – 10:30')
 for (const text of ['28', '2026', '14:30', 'Marching on', 'Sat down', 'Monday morning', 'Second try']) assert.equal(date('de', text), undefined, text)
 
 // The files themselves: the same phrases in all six, each one usable, and really translated.
+// Two capitals are a province, a state or an abbreviation of ours: “ON” isn't “On”, nor “OR” “Or”.
+const codes = phraseBook('fr', { 'On': 'Activé', 'Or': 'Ou', 'Toronto': 'Toronto', 'AI': 'IA', 'ResourceHub has {0} matches for {1}.': '{0} résultats pour {1}.' })
+assert.deepEqual([codes('Toronto, ON'), codes('ON'), codes('Portland, OR'), codes('AI'), codes('On'), codes('on')], [undefined, undefined, undefined, 'IA', 'Activé', 'activé'])
+assert.equal(codes(['ResourceHub has ', '95', ' matches for ', 'Toronto, ON', '.']), '95 résultats pour Toronto, ON.')
+
 // In French no line starts with “?”, “:” or “»”. A clock time, a link and the other languages stay as they are.
 assert.equal(unbroken('fr', 'Chercher « Paris » : prêt ? Oui !'), 'Chercher «\u00a0Paris\u00a0»\u00a0: prêt\u00a0? Oui\u00a0!')
 assert.equal(unbroken('fr', 'À 10:30, https://a.org/?b=1'), 'À 10:30, https://a.org/?b=1')

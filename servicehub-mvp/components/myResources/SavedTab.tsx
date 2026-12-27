@@ -371,7 +371,7 @@ export default function SavedTab({ userId }: SavedTabProps) {
                       Saved {new Date(savedResource.created_at).toLocaleDateString()}
                     </div>
                     {location?.city && (
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1" data-no-i18n="true">
                         <MapPin className="w-3 h-3" aria-hidden="true" />
                         {location.city}
                       </div>

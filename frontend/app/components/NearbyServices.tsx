@@ -79,7 +79,9 @@ export default function NearbyServices({ app, nearby, place }: { app: Signups; n
                 <span className="sr-only"> (opens ResourceHub in a new tab)</span>
               </a>
               <span className="block text-xs text-slate-700">
-                {[label(s.category), [s.city, s.province].filter(Boolean).join(', ') || 'Location not listed', s.online && 'Online available'].filter(Boolean).join(' · ')}
+                {s.category && <>{label(s.category)} · </>}
+                {s.city || s.province ? <span data-no-i18n="true">{[s.city, s.province].filter(Boolean).join(', ')}</span> : 'Location not listed'}
+                {s.online && <> · Online available</>}
               </span>
             </span>
             <SignupButton app={app} service={app.requestFor(s.id)} resourceId={s.id} compact />

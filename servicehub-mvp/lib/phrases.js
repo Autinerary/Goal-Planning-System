@@ -186,7 +186,8 @@ export function phraseBook(lang, all) {
   let own
   /** @param {string} text */
   const known = (text) => {
-    const key = plain(text), near = loose.get(key.toLowerCase())
+    // “Toronto, ON” is in Ontario, not switched on.
+    const key = plain(text), near = /^[A-Z]{2}$/.test(key) ? undefined : loose.get(key.toLowerCase())
     return own?.(text) ?? exact.get(key) ?? (near ? sameCase(lang, key, ...near) : dateIn(lang, key))
   }
   /** One phrase, with or without values; or only the ones that hold “ · ” themselves.

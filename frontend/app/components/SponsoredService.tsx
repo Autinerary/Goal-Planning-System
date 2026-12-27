@@ -78,7 +78,7 @@ export default function SponsoredService({ text }: { text: string }) {
       >
         {item.headline}
       </a>
-      <p className="text-sm text-slate-800">
+      <p className="text-sm text-slate-800" data-no-i18n="true">
         {item.resource.name}
         {item.resource.city ? ` · ${item.resource.city}` : ''}
       </p>

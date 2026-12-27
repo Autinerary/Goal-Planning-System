@@ -99,7 +99,7 @@ export default function ResourcePreviewModal({
                     <div>
                       <div className="font-medium" data-no-i18n="true">{location.address}</div>
                       {location.city && (
-                        <div className="text-sm text-gray-600">
+                        <div className="text-sm text-gray-600" data-no-i18n="true">
                           {location.city}
                           {location.province && `, ${location.province}`}
                           {location.postal_code && ` ${location.postal_code}`}

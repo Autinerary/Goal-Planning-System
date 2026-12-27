@@ -150,7 +150,7 @@ export default function ResourceHeader({ resource, userId }: ResourceHeaderProps
           {/* Location */}
           <div className="flex items-center text-gray-600">
             <MapPin className="w-4 h-4 mr-1 flex-shrink-0" aria-hidden="true" />
-            <span>
+            <span data-no-i18n={location?.city ? 'true' : undefined}>
               {city}
               {province && `, ${province}`}
             </span>
