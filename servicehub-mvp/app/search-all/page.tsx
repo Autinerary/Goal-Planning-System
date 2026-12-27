@@ -254,6 +254,12 @@ export default async function SearchAllPage({
             <Link href={buildHref({ ...here, exact: true })} className="font-semibold text-indigo-800 underline">Search the exact words instead</Link>
           </p>
         )}
+        {plan?.lost && results.failed.length === 0 && (
+          <p className="mt-4 text-sm text-slate-700">
+            <UiText text={results.total > 0 ? 'These listings mention “{place}”. If it is a place, add its province or country to search there.'
+              : 'We don’t know a place called “{place}”. If it is one, add its province or country.'} values={{ place: plan.lost }} />
+          </p>
+        )}
         {!q ? (
           <div className="mt-10 text-center text-gray-500">
             <Search className="w-8 h-8 mx-auto text-gray-300 mb-3" aria-hidden="true" />

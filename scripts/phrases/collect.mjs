@@ -34,8 +34,8 @@ export const tidy = (s) => s.trim().replace(/\s+/g, ' ')
 // licences; what is written to an AI model or to a service in the person's name; word lists the searches match on; and
 // words that already have their own translations (the crisis contacts).
 const ENGLISH = {
-  frontend: /^(app\/(admin|privacy|terms|cookies|refunds|credits|business\/outreach)\/|lib\/(i18n|worldHelp|stepFit|aiSafety|deviceSafety|modelSafetyTest|chatRules|signupKit|trainingSet|savedLocation|phrases|planTranslate|voiceWords)\.|lib\/search\/(worldPlace|support|towns|townsHere|otherWords|otherWordsHere|kinds|understand|words)\.|lib\/tune\/|lib\/island3d\/|lib\/supabase\/)/,
-  'servicehub-mvp': /^(app\/(admin|seed)\/|components\/admin\/|lib\/(language|worldHelp|stepFit|llm|cloudAi|phrases)\.|lib\/search\/(worldPlace|support|towns|townsHere|otherWords|otherWordsHere|understand|words|products|outside)\.|lib\/agents\/|lib\/supabase\/|lib\/embeddings\/|lib\/moderation\/)/,
+  frontend: /^(app\/(admin|privacy|terms|cookies|refunds|credits|business\/outreach)\/|lib\/(i18n|worldHelp|stepFit|aiSafety|deviceSafety|modelSafetyTest|chatRules|signupKit|trainingSet|savedLocation|phrases|planTranslate|voiceWords|usStates)\.|lib\/search\/(worldPlace|support|towns|areas|townsHere|otherWords|otherWordsHere|kinds|understand|words)\.|lib\/tune\/|lib\/island3d\/|lib\/supabase\/)/,
+  'servicehub-mvp': /^(app\/(admin|seed)\/|components\/admin\/|lib\/(language|worldHelp|stepFit|llm|cloudAi|phrases|usStates)\.|lib\/search\/(worldPlace|support|towns|areas|townsHere|otherWords|otherWordsHere|understand|words|products|outside)\.|lib\/agents\/|lib\/supabase\/|lib\/embeddings\/|lib\/moderation\/)/,
 }
 // Of what only the server runs, just the answers people see: what an address of ours says went wrong, a chat's own
 // replies, a notice. Not the emails, or what staff, a timer or the payment company asks for.
@@ -49,6 +49,8 @@ const DATA = {
 }
 // What listings are filed under. These names are only in the database.
 const CATEGORIES = 'Amusement Park, Animal Therapy, Bank, Café, Child Care, Cinema, Community Center, Dentist, Doctor, Education Support, Employment, Food Support, Funding & Benefits, Horseback Riding, Hotel, Insurance & Financial Planning, Legal & Future Planning, Museum, Newcomer Services, Organization, Park, Recreation, Restaurant, School, Senior Care, Shelter, Social Services, Store, Support Group, Supported Housing, Swimming, Therapist, Zoo & Aquarium'.split(', ')
+// The parts of Canada the search names without a province (lib/search/areas.js). The others are written like an address (“Peel Region, ON”).
+const AREAS = 'Northern Ontario, Northwestern Ontario, Northeastern Ontario, Southwestern Ontario, Southeastern Ontario, Southern Ontario, Central Ontario, Eastern Ontario, National Capital Region, BC Interior, Northern BC, The Maritimes, Atlantic Canada, The Prairies, Western Canada, Eastern Canada, Northern Canada'.split(', ')
 // Lower-case words Hurtle shows from its lists: animals and their colours, and one answer.
 const PLAIN_WORDS = 'bunny, fox, owl, cat, dog, bear, deer, butterfly, turtle, penguin, dolphin, dragon, orange, gold, green, teal, blue, purple, pink, red, either'.split(', ')
 const PAGE = /^(page|layout|template|error|global-error|not-found|loading)\.tsx$/
@@ -367,6 +369,7 @@ export function collect(app) {
   }
   if (app === 'frontend') for (const word of PLAIN_WORDS) add(word, '', join(ROOT, app, 'app/components/GamificationSettings.tsx'))
   for (const name of CATEGORIES) add(name, 'What kind of place or service a listing is.', join(ROOT, app, 'app/page.tsx'))
+  for (const name of AREAS) add(name, 'A part of Canada, by its usual name on a map. Without an article before it, because it stands after a colon or in brackets too.', join(ROOT, app, 'lib/search/areas.js'))
   // The names of what somebody can ask a search for (the rest of that file is what listings are matched on).
   const support = join(ROOT, app, 'lib/search/support.ts')
   for (const [, label] of readFileSync(support, 'utf8').matchAll(/: rule\(\d, '([^']+)'/g)) add(label, 'Doesn’t mention: {…}', support)

@@ -19,6 +19,7 @@ export const FIXED = {
   quiet: ['tranquilo|tranquila|tranquilos|tranquilas|silencioso|silenciosa', 'calme|calmes|tranquille|tranquilles', '', 'ruhig|ruhige|ruhiger|ruhiges|ruhigen', 'tranquillo|tranquilla|tranquilli|silenzioso|silenziosa', 'tranquilo|tranquila|silencioso|silenciosa'],
   counselling: ['orientación psicológica|asesoramiento|asesoría', 'consultation|consultations|counseling', '心理咨询|心理諮詢|心理諮商|心理辅导|心理輔導|咨询|諮詢|辅导|輔導', 'Beratung|Beratungen|Beratungsstelle|Beratungsstellen', '', 'aconselhamento'],
   'online counselling': ['terapia en línea|terapia por internet|consejería en línea', 'thérapie en ligne|consultation en ligne|téléconsultation', '在线咨询|在線諮詢|线上咨询|線上諮詢|网上咨询|網上輔導', 'Online-Beratung|Onlineberatung|Online-Therapie|Onlinetherapie', 'terapia online|consulenza online', 'terapia online|terapia pela internet'],
+  group: ['grupo|grupos', 'groupe|groupes', '小组|小組|团体|團體', 'Gruppe|Gruppen', 'gruppo|gruppi', 'grupo|grupos'],
   support: ['apoyo|apoyos|soporte', 'soutien|accompagnement|appui', '支持|支援|扶持|援助', 'Unterstützung|Begleitung|Betreuung', 'supporto|sostegno', 'apoio|apoios|suporte'],
   services: ['servicios', 'services', '服务|服務|服务机构|服務機構', 'Dienste|Angebote|Dienstleistungen', 'servizi', 'serviços'],
   service: ['servicio', '', '', 'Dienst|Angebot', 'servizio', 'serviço'],
@@ -36,6 +37,32 @@ export const FIXED = {
   'Arabic speaking': ['arabófono|arabohablante', 'arabophone|arabophones', '', '', 'arabofono', 'arabófono'],
   'Chinese speaking': ['sinohablante', 'sinophone|sinophones', '华语|華語|中文服务|中文服務', '', 'sinofono', ''],
 }
+// Places people in Canada name in their own language that have no line in english.mjs. Same order.
+export const NAMED = {
+  'Quebec City': ['ciudad de Quebec', 'ville de Québec|Québec City', '魁北克城|魁北克市', 'Quebec-Stadt|Stadt Québec', 'città di Québec', 'cidade de Quebec|cidade do Quebec|cidade de Quebeque|cidade do Quebeque'],
+  'Northern Ontario': ['', '', '安省北部|北安省|北安大略', 'Nordontario', '', ''],
+  'Southern Ontario': ['', '', '安省南部|南安省|南安大略', 'Südontario', '', ''],
+  'Eastern Ontario': ['', '', '安省东部|安省東部|东安省|東安省', 'Ostontario', '', ''],
+  'Southwestern Ontario': ['', '', '安省西南部|西南安省', 'Südwestontario', '', ''],
+  'Greater Toronto Area': ['', 'région du Grand Toronto', '大多伦多地区|大多倫多地區|大多地区|大多地區|多伦多地区|多倫多地區|大多区|大多區', '', '', ''],
+  'Metro Vancouver': ['', '', '大温哥华地区|大溫哥華地區|大温地区|大溫地區|大温|大溫', '', '', ''],
+  'Peel Region': ['', '', '皮尔区|皮爾區|皮尔地区|皮爾地區|皮尔|皮爾', '', '', ''],
+  'York Region': ['', '', '约克区|約克區|约克地区|約克地區', '', '', ''],
+  'Durham Region': ['', '', '杜兰区|杜蘭區|杜兰地区|杜蘭地區|达勒姆区|達勒姆區|达勒姆地区|達勒姆地區', '', '', ''],
+  'Halton Region': ['', '', '荷顿区|荷頓區|哈尔顿区|哈爾頓區|荷顿地区|荷頓地區|哈尔顿地区|哈爾頓地區', '', '', ''],
+  'Waterloo Region': ['', '', '滑铁卢地区|滑鐵盧地區', '', '', ''],
+  'Niagara Region': ['', '', '尼亚加拉地区|尼亞加拉地區', '', '', ''],
+  'York University': ['', '', '约克大学|約克大學', '', '', ''],
+  'McMaster University': ['', '', '麦克马斯特大学|麥克馬斯特大學|麦马大学|麥馬大學|麦马|麥馬', '', '', ''],
+  'Western University': ['', '', '西安大略大学|西安大略大學|韦仕敦大学|韋仕敦大學', '', '', ''],
+  "Queen's University": ['', '', '女王大学|女王大學|皇后大学|皇后大學', '', '', ''],
+  'Toronto Metropolitan University': ['', '', '多伦多都会大学|多倫多都會大學|多伦多城市大学|多倫多城市大學', '', '', ''],
+  'McGill University': ['', '', '麦吉尔大学|麥吉爾大學|麦基尔大学|麥基爾大學|麦吉尔|麥吉爾', '', '', ''],
+  'Concordia University': ['', '', '康考迪亚大学|康考迪亞大學|康考迪亚|康考迪亞', '', '', ''],
+  'University of British Columbia': ['', '', '英属哥伦比亚大学|英屬哥倫比亞大學|不列颠哥伦比亚大学|不列顛哥倫比亞大學|卑诗大学|卑詩大學', '', '', ''],
+  'Simon Fraser University': ['', '', '西蒙菲莎大学|西蒙菲莎大學|西蒙弗雷泽大学|西門菲沙大學', '', '', ''],
+}
+
 // Everyday English that is a word in one of the other languages too, beside the ones build.mjs finds in our own texts.
 export const ENGLISH_TOO = `ad addictions adolescent afro agenda aggression allocation angst arcade asl assurance automobile barbershop basket beanbag bin blonde boulder
   bouldering bus cane comment commerce concerto cordial counselor creche depressive diagnose die digital dove evaluation exclusion exterior extracurricular football fur gaming

@@ -8,6 +8,7 @@ import * as listingCost from '../listingCost.js'
 import * as worldPlace from './worldPlace.js'
 import * as townsJs from './towns.js'
 import * as otherWordsJs from './otherWords.js'
+import * as areasJs from './areas.js'
 
 const { priceLabel } = listingCost
 
@@ -169,11 +170,64 @@ test('a town typed without “in” starts after what is looked for, and a name 
     assert.deepEqual([scope?.terms, scope?.city, scope?.region, scope?.guess], [terms, city, region, guess], query)
   }
   for (const [query, terms, city, country] of [['ADHD coach Lagos Nigeria', 'adhd coach', 'lagos', 'NG'], ['tutor New Delhi India', 'tutor', 'new delhi', 'IN'],
-    ['autismo São Paulo Brasil', 'autismo', 'sao paulo', 'BR'], ['New York, NY, US', '', 'new york ny', 'US']]) {
+    ['autismo São Paulo Brasil', 'autismo', 'sao paulo', 'BR'], ['New York, NY, US', '', 'new york', 'US']]) {
     const scope = support.placeScope(query)
     assert.deepEqual([scope?.terms, scope?.city, scope?.country], [terms, city, country], query)
   }
   for (const q of ['Autism Canada', 'disability support Canada', 'Community Living Toronto', 'Kids Help Phone']) assert.equal(support.placeScope(q), undefined, q)
+})
+
+test('what follows “in” isn’t always a place', () => {
+  for (const q of ['walk-in clinic', 'walk in clinic', 'drop-in centre', 'drop‑in programs', 'live-in caregiver', 'in home support', 'in-home care', 'day program in the community',
+    'ADHD in women', 'ADHD in adults', 'autism in girls', 'anxiety in teens', 'trauma in childhood', 'women in crisis', 'people in distress', 'jobs in retail', 'jobs in IT', 'jobs in HR', 'jobs in healthcare', 'work in tech',
+    'help in school', 'help in English', 'clinic in Mandarin', 'classes in the evening', 'help in finding work', 'interested in art', 'doctor near work', 'help near campus', 'training in first aid', 'moving in together', 'support in my area']) {
+    assert.equal(support.placeScope(q), undefined, q)
+  }
+  // The first one that is a place still counts.
+  for (const [q, city, terms] of [['walk-in clinic in Toronto', 'toronto', 'walk in clinic'], ['drop-in child care in Hamilton', 'hamilton', 'drop in child care'], ['ADHD in women near Ottawa', 'ottawa', 'adhd in women'], ['jobs in IT in Halifax', 'halifax', 'jobs in it']]) {
+    const scope = support.placeScope(q)
+    assert.deepEqual([scope?.city, scope?.terms], [city, terms], q)
+  }
+})
+
+test('a province or a state is read as people write it, and its code isn’t another country’s', () => {
+  for (const [q, city, region, country] of [
+    ['help in Vancouver, B.C.', 'vancouver', 'bc', 'CA'], ['help in Toronto, Ont.', 'toronto', 'on', 'CA'], ['jobs in PEI', '', 'pe', 'CA'], ['help in Newfoundland', '', 'nl', 'CA'], ['help in Quebec City', 'quebec', 'qc', 'CA'],
+    ['help in Boston, MA', 'boston', 'ma', 'US'], ['help in Chicago, IL', 'chicago', 'il', 'US'], ['help in Austin TX', 'austin', 'tx', 'US'], ['help in Portland, Oregon', 'portland', 'or', 'US'], ['help in Atlanta, Georgia', 'atlanta', 'ga', 'US'], ['help in NYC', 'new york', undefined, 'US'],
+    ['help in Tbilisi, Georgia', 'tbilisi', undefined, 'GE'], ['help in Mumbai, IN', 'mumbai', undefined, 'IN'], ['help in Casablanca, MA', 'casablanca', undefined, 'MA'], ['help in Port of Spain', 'port of spain', undefined, 'TT'],
+    ['help in downtown Chicago', 'chicago', undefined, 'US'], ['help in Victoria Island, Lagos', 'lagos', undefined, 'NG'], ['help in Fort Saskatchewan', 'fort saskatchewan', undefined, undefined], ['help in Vancouver Island', 'vancouver island', undefined, undefined],
+  ]) {
+    const scope = support.placeScope(q)
+    assert.deepEqual([scope?.city, scope?.region, scope?.country], [city, region, country], q)
+  }
+})
+
+test('a part of a town is that town, and the areas people name are known', () => {
+  const towns = townsJs.townIndex(everyPlace.places)
+  const called = q => { const scope = support.placeScope(`help ${q}`), place = scope && towns.place(scope); return place && [towns.called(place), place.beside] }
+  for (const [q, name, beside] of [
+    ['in downtown Toronto', 'Toronto, ON'], ['in the west end of Ottawa', 'Ottawa, ON'], ['in east Vancouver', 'Vancouver, BC'], ['in the Toronto area', 'Greater Toronto Area, ON'], ['in the GTA', 'Greater Toronto Area, ON'],
+    ['in Peel', 'Peel Region, ON'], ['in the Region of Peel', 'Peel Region, ON'], ['in Durham Region', 'Durham Region, ON'], ['in Muskoka', 'Muskoka, ON'], ['in Kitchener-Waterloo', 'Waterloo Region, ON'], ['in KW', 'Waterloo Region, ON'],
+    ['in Northern Ontario', 'Northern Ontario'], ['in the Maritimes', 'The Maritimes'], ['in Western Canada', 'Western Canada'], ['in the Lower Mainland', 'Lower Mainland, BC'], ['in Vancouver Island', 'Vancouver Island, BC'],
+    ['in Caledon', 'Caledon, ON'], ['in Scarborough, Toronto', 'Scarborough, ON'], ['in Regent Park, Toronto', 'Regent Park, ON'], ['in Brampton, Peel Region', 'Brampton, ON'], ['near Jane and Finch', 'Jane and Finch, ON'],
+    ['near McMaster University', 'McMaster University, ON'], ['near Humber College in Toronto', 'Humber College, ON'], ['near U of T', 'U of T, ON'], ['near McGill', 'McGill, QC'], ['near UBC', 'UBC, BC'],
+    ['near the University of Alberta', 'University of Alberta, AB'], ['near the University of British Columbia, Vancouver', 'University of British Columbia, BC'], ['near the Glebe', 'The Glebe, ON'],
+    ['in Saint Catharines', 'St. Catharines, ON'], ["in St John's", "St. John's, NL"], ['in the Pas', 'The Pas, MB'], ['in Athens, Ontario', 'Athens, ON'], ['in Union Station, Toronto', 'Toronto, ON', 'union station'], ['in Kingston and Belleville', 'Kingston, ON', 'belleville'],
+    // Streets, stations and schools named after a town.
+    ['near Dundas Street'], ['near Queen and Dundas'], ['near Victoria Park'], ['near Union Station'], ['in Atlantic City'], ['in welding'], ['in Smallville'],
+  ]) assert.deepEqual(called(q), name && [name, beside], q)
+  // Every place in the list is itself when typed with its province.
+  const lost = everyPlace.places.filter(([name, province]) => { const scope = support.placeScope(`help in ${name}, ${province}`); return !scope || !towns.place(scope) })
+  assert.ok(lost.length < 8, lost.map(row => row[0]).join(', '))
+  // The label is read again as the same place: the chats send it to the search.
+  for (const { key } of towns.areaNames) {
+    const label = towns.called(towns.place({ city: key, terms: '', label: '' })), again = support.placeScope(`in ${label}`)
+    assert.equal(again && towns.called(towns.place(again)), label, key)
+  }
+  // Abroad, a town of ours is meant only when there is no other well-known one.
+  for (const [q, home, country] of [['in Toronto', 'NG', undefined], ['in downtown Toronto', 'GB', undefined], ['in the GTA', 'IN', undefined], ['in Hamilton', 'NZ', 'NZ'], ['in Durham', 'GB', 'GB'], ['in London', 'GB', 'GB']]) {
+    assert.equal(towns.meant(support.placeScope(`help ${q}`), { city: 'elsewhere', country: home }).country, country, `${q} from ${home}`)
+  }
 })
 
 test('a need is read from what was typed, and a listing for somebody else is never a match', () => {
@@ -184,6 +238,8 @@ test('a need is read from what was typed, and a listing for somebody else is nev
     ['Black woman with ADHD who cannot pay full price', ['cost', 'black', 'adhd', 'support']], ['ADHD group for women', ['women', 'adhd', 'group']], ['support group in Vancouver', ['group', 'support']], ['group home for autistic adults in Ottawa', ['autism', 'support']],
     ['speech therapist in Hamilton', ['speech']], ['massage therapist', []], ['therapy dog', []],
     ['library in Ottawa, Ontario', []], ['Jewish community centre', ['jewish']],
+    // Where it is isn't who it is for.
+    ['therapist near York University', ['therapy']], ['therapist in Blind River', ['therapy']], ['student therapist near York University', ['therapy', 'student']], ['therapist for blind students', ['therapy', 'student', 'blind']],
   ]) assert.deepEqual([...support.supportNeeds(typed)].sort(), [...needs].sort(), typed)
   const missing = (row, needs) => support.missingNeeds(row, needs)
   const clinic = { name: 'Oak Street Psychology', category: 'Therapist', description: 'ADHD assessments and counselling' }
@@ -242,12 +298,13 @@ function split(filter) {
 const km = (a, b) => 6371 * 2 * Math.asin(Math.sqrt(Math.sin((b.lat - a.lat) * Math.PI / 360) ** 2 +
   Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin((b.lng - a.lng) * Math.PI / 360) ** 2))
 
-const places = { places: [['Toronto', 'ON', 43.65, -79.38, 2794356, 'town'], ['Ottawa', 'ON', 45.42, -75.69, 1017449, 'town'],
+const fewPlaces = { places: [['Toronto', 'ON', 43.65, -79.38, 2794356, 'town'], ['Ottawa', 'ON', 45.42, -75.69, 1017449, 'town'],
   ['Kitchener', 'ON', 43.45, -80.49, 256885, 'town'], ['Markham', 'ON', 43.86, -79.34, 338503, 'town'], ['Vancouver', 'BC', 49.26, -123.11, 662248, 'town'],
   ['London', 'ON', 42.98, -81.25, 422324, 'town'], ['Sydney', 'NS', 46.14, -60.19, 29904, 'town']] }
-const at = Object.fromEntries(places.places.map(([name, province, lat, lng]) => [name, { lat, lng, province }]))
+const at = Object.fromEntries(fewPlaces.places.map(([name, province, lat, lng]) => [name, { lat, lng, province }]))
 
-function directory() {
+const everyPlace = JSON.parse(readFileSync(new URL('./places.json', import.meta.url), 'utf8'))
+function directory(places = fewPlaces) {
   const state = { rows: [], user: null, profile: false, details: {}, noDetails: false, counted: undefined, short: false, noFunction: false, local: false, busy: 0, calls: [], forbidden: [] }
   const unexpected = label => () => { state.forbidden.push(label); throw Error(label) }
   const approved = () => state.rows.map(r => ({ status: 'approved', ...r }))
@@ -307,7 +364,7 @@ function directory() {
   const server = { createClient: () => client }
   const kinds = load('./kinds.ts', {})
   const townsHere = load('./townsHere.ts', { './places.json': { default: places }, './towns.js': townsJs })
-  const otherWordsHere = load('./otherWordsHere.ts', { './otherWords.json': { default: otherWordsJson }, './places.json': { default: places }, './otherWords.js': otherWordsJs })
+  const otherWordsHere = load('./otherWordsHere.ts', { './otherWords.json': { default: otherWordsJson }, './places.json': { default: places }, './areas.js': areasJs, './otherWords.js': otherWordsJs })
   const noCache = { sharedCache: () => (_, get) => get(), cacheKey: JSON.stringify }
   const deps = {
     './server': server, './admin': { createAdminClient: () => client }, '@/lib/supabase/server': server,
@@ -581,7 +638,9 @@ test('a town typed without “in” is one we know, or one a listing names, or n
   assert.deepEqual((await read('Elora Ontario', true)).slice(0, 3), ['Elora, Ontario', '', true])
   assert.deepEqual((await read('Skate Ontario')).slice(0, 3), ['Ontario', 'skate', true])
   assert.deepEqual(await read('March of Dimes Canada'), [undefined, 'March of Dimes Canada', false, ['March of Dimes Canada']])
-  assert.deepEqual((await read('a doctor in Elora, Ontario')).slice(0, 3), ['Elora, Ontario', 'a doctor', true], '“in” is no guess')
+  assert.deepEqual((await read('a doctor in Elora, Ontario', true)).slice(0, 3), ['Elora, Ontario', 'a doctor', true])
+  assert.deepEqual((await read('a doctor in Elora, Ontario')).slice(0, 3), ['Ontario', 'a doctor', true], 'nobody has heard of it, so it is somewhere in Ontario')
+  assert.deepEqual((await plan('a doctor in Elora, Ontario', { listed: async () => false })).unused, ['Elora'], 'and the page says that wasn’t checked')
 
   const inOntario = { location: { province: 'ON' } }
   state.rows = [{ id: 'elora', name: 'Elora Library', category: 'Library', location: { city: 'Elora', province: 'ON' } }, { id: 'food', name: 'Good Neighbour Food Bank', category: 'Food Support', ...inOntario },
@@ -592,6 +651,38 @@ test('a town typed without “in” is one we know, or one a listing names, or n
     const page = await run({ q })
     assert.deepEqual([page.results.map(r => r.id), page.you.place, page.you.placeTyped], [ids, place, true], q)
   }
+})
+
+test('listings in an area, all of a city, and around a campus; and a name we don’t know has to be in the listing', async () => {
+  const { state, run, ids } = directory(everyPlace)
+  const point = name => { const [, province, lat, lng] = everyPlace.places.find(p => p[0] === name); return { lat, lng, province } }
+  const clinic = { name: 'Clinic', category: 'Therapist', description: 'ADHD therapy' }
+  const pool = { name: 'Pool', category: 'Swimming', description: 'Swimming lessons' }
+  const where = { tor: 'Toronto', scar: 'Scarborough', miss: 'Mississauga', bram: 'Brampton', bolton: 'Bolton', ham: 'Hamilton', ott: 'Ottawa', kan: 'Kanata', gat: 'Gatineau', van: 'Vancouver', sur: 'Surrey', hal: 'Halifax' }
+  const inThese = { gta: ['bolton', 'bram', 'miss', 'scar', 'tor'], peel: ['bolton', 'bram', 'miss'] }
+  for (const row of [clinic, pool]) {
+    state.rows = Object.entries(where).map(([id, name]) => ({ ...row, id, location: point(name) }))
+    const what = row === clinic ? 'ADHD therapy' : 'swimming'
+    for (const [q, expected, place] of [['in the GTA', inThese.gta, 'Greater Toronto Area, ON'], ['in Peel', inThese.peel, 'Peel Region, ON'], ['in the Lower Mainland', ['sur', 'van'], 'Lower Mainland, BC'], ['in the Maritimes', ['hal'], 'The Maritimes'], ['in Caledon', ['bolton'], 'Caledon, ON']]) {
+      const page = await run({ q: `${what} ${q}` })
+      const found = page.checked ? page.results : page.results.filter(r => r.distance <= 20)
+      assert.deepEqual([found.map(r => r.id).sort(), page.you.place, page.you.placeTyped], [expected, place, true], `${what} ${q}`)
+    }
+  }
+  // Kanata is in Ottawa, and what is near McMaster is in Hamilton.
+  state.rows = Object.entries(where).map(([id, name]) => ({ ...clinic, id, location: point(name) }))
+  assert.deepEqual((await ids({ q: 'ADHD therapy in Ottawa' })).sort(), ['kan', 'ott'])
+  assert.deepEqual((await ids({ q: 'ADHD therapy in downtown Toronto' })).sort(), ['scar', 'tor'])
+  const campus = await run({ q: 'ADHD therapy near McMaster University' })
+  assert.deepEqual([campus.results.map(r => r.id), campus.scope.around], [['ham'], true])
+  // “Jobs in welding” has to mention welding. So does a town abroad that we don't know, so Canada's services are never shown as if they were there.
+  state.rows = [{ id: 'weld', name: 'Trades Hub', category: 'Employment', description: 'Jobs in welding and carpentry', location: point('Toronto') }, { id: 'jobs', name: 'Job Centre', category: 'Employment', description: 'Jobs', location: point('Toronto') },
+    { ...clinic, id: 'tor', location: point('Toronto') }, { ...clinic, id: 'national' }]
+  for (const [q, expected, lost] of [['jobs in welding', ['weld'], 'welding'], ['ADHD therapy in Nkoranza', [], 'Nkoranza'], ['swimming near Nkoranza', [], 'Nkoranza'], ['ADHD therapy in Nkoranza, Ghana', [], undefined], ['jobs in Smallville, Canada', [], 'Smallville']]) {
+    const page = await run({ q })
+    assert.deepEqual([page.results.map(r => r.id), page.closest, page.you.lost, page.you.placeTyped], [expected, undefined, lost, !lost], q)
+  }
+  assert.deepEqual(state.forbidden, [])
 })
 
 test('a town typed with no country is the person’s own, then one in their province, then the famous one', async () => {

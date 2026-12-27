@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DirectoryResult, SourceCard } from './chatLookup'
 import { KINDS, kindsAsked } from './search/kinds'
 import { nextMove } from './search/nextSteps'
-import { coversPlace, matchesSupport, placeScope, supportNeeds, venueCategories, type Need, type Scope } from './search/support'
+import { matchesSupport, placeScope, supportNeeds, venueCategories, type Need, type Scope } from './search/support'
 import { countryCode } from './search/worldPlace.js'
 import { readTyped } from './search/otherWordsHere'
 import { towns } from './search/townsHere'
@@ -36,22 +36,29 @@ const kindOf = (id: string) => KINDS.find((k) => k.id === id)
 /** A place someone named: with its country or province, or a Canadian town we know. “In a hurry” is neither. */
 function placeIn(text: string, home?: string): string | undefined {
   const said = placeScope(text)
-  const named = said?.guess && said.country === 'CA' ? towns.settle(said) ?? towns.noTown(said) : said
-  if (!named) return
+  if (!said) return
   const lives = home ? placeScope(`in ${home}`) : undefined
   // Only for a famous name (“Sydney”): “a hurry” is no town where they live either.
-  const scope = named.assumed ? towns.meant(named, lives) : named
+  let scope: NonNullable<Scope> = said.assumed ? towns.meant(said, lives) : said
   // “I just moved to Lagos, Nigeria”: the city is what follows the last “to” or “in”.
   const city = scope.city.split(/(?:^| )(?:to|in|from|at|near|around|about) /).pop()!
-  for (const part of [scope.city, city]) {
-    const words = part.split(' ').filter(Boolean)
-    for (let n = Math.min(4, words.length); n > 0; n--) {
-      const town = towns.named(towns.meant({ ...scope, city: words.slice(0, n).join(' ') }, lives))
-      if (town) return `${town.name}, ${town.region.toUpperCase()}`
+  if (scope.city && (scope.country ?? 'CA') === 'CA') {
+    for (const part of [scope.city, city]) {
+      // “Downtown Toronto” and “the GTA”. With more words beside it than that, only when it comes first.
+      const known = towns.place(towns.meant({ ...scope, city: part }, lives))
+      if (known && (known.beside ?? '').split(' ').length < 3) return towns.called(known)
+      const words = part.split(' ')
+      for (let n = Math.min(4, words.length); n > 0; n--) {
+        const town = towns.called(towns.meant({ ...scope, city: words.slice(0, n).join(' ') }, lives))
+        if (town) return town
+      }
     }
+    if (scope.guess) scope = towns.noTown(scope) ?? { ...scope, city: '', country: undefined }
   }
   if (!scope.country && !scope.region) return
-  return city.split(' ').length > 4 ? scope.region?.toUpperCase() || scope.country : scope.label.replace(scope.city, city)
+  // The country by its name: “Pune, IN” would be read as Indiana's.
+  const wide = [scope.region?.toUpperCase(), scope.country && new Intl.DisplayNames('en', { type: 'region' }).of(scope.country)]
+  return [scope.city && city.split(' ').length < 5 ? city : '', ...wide].filter(Boolean).join(', ')
 }
 
 /** `home` is the person's own town: it decides which “Sydney” they mean. */
@@ -123,7 +130,8 @@ export async function directoryAnswer({ db, search, words: typed, earlier: wrote
   if (picks?.saved.size) {
     const scope: Scope = said ? placeScope(`in ${said}`) : undefined
     const all = own && !asksFor(asked) && !scope
-    const fits = (row: Resource) => coversPlace(row.location, scope) && matchesSupport(row, topic.needs) &&
+    const there = scope && towns.reach((scope.city && scope.country === 'CA' && towns.place(scope)) || scope)
+    const fits = (row: Resource) => (!there || there(row)?.how === 'in') && matchesSupport(row, topic.needs) &&
       topic.kinds.every((id) => kindOf(id)?.terms.some((t) => `${row.name} ${row.category} ${row.description}`.toLowerCase().includes(t)))
     try {
       const ids = [...picks.saved.keys()].filter((id) => uuid.test(id))

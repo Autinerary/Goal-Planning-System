@@ -24,6 +24,7 @@ import { completeJSON, isLLMEnabled, userText, USER_TEXT_RULE } from '@/lib/llm'
 import { cleanTerm } from './words'
 import { KINDS as INTENTS, phrasesIn, type Intent } from './kinds'
 import placesData from './places.json'
+import { towns } from './townsHere'
 
 export interface UnderstoodPlace {
   name: string
@@ -88,24 +89,32 @@ function placeKey(s: string): string {
     .trim()
 }
 
-// [name, province, lat, lng, population, 'town' | 'area'] (scripts/places/build-gazetteer.mjs)
+// [name, province, lat, lng, population, kind] (scripts/places/build-gazetteer.mjs). Not its villages, neighbourhoods
+// and everyday words: those are only a place when they are all that follows “in” (towns.place).
 type PlaceRow = [string, string, number, number, number, string]
-const PLACES: (UnderstoodPlace & { key: string; pop: number; town: boolean })[] = (
-  (placesData as unknown as { places: PlaceRow[] }).places || []
-).map(([name, province, lat, lng, pop, kind]) => ({ name, province, lat, lng, pop, town: kind === 'town', key: placeKey(name) }))
+type Known = UnderstoodPlace & { town: boolean }
+const PLACES = new Map<string, Known[]>()
+const know = (key: string, place: Known) => PLACES.set(key, [...(PLACES.get(key) || []), place])
+for (const [name, province, lat, lng, , kind] of (placesData as unknown as { places: PlaceRow[] }).places || []) {
+  if (kind === 'town' || kind === 'area') know(placeKey(name), { name, province, lat, lng, town: kind === 'town' })
+}
+// “Therapist GTA” and “Simcoe County respite”: from the area's largest town.
+for (const { key, ...area } of towns.areaNames) if (!PLACES.has(key)) know(key, { ...area, town: true })
+const quebec = PLACES.get('quebec')?.find((p) => p.province === 'QC')
+if (quebec) know('quebec city', quebec)
 const PLACE_WORDS = 4
 const CUES = ['near', 'in', 'around', 'by', 'close', 'at', 'from', 'outside', 'of']
 
 /** A place named in the text: the longest name, after "near", "in" or "around", or a city on its own. */
 function findPlace(text: string): { place: UnderstoodPlace; phrase: string } | null {
   const words = placeKey(text).split(' ').filter(Boolean)
-  let best: { place: (typeof PLACES)[number]; start: number; len: number; cue: boolean } | null = null
+  let best: { place: Known; start: number; len: number; cue: boolean } | null = null
   for (let start = 0; start < words.length; start++) {
     for (let len = Math.min(PLACE_WORDS, words.length - start); len >= 1; len--) {
       const phrase = words.slice(start, start + len).join(' ')
       // Several places share a name (Kingston, Richmond): Ontario first, then the biggest.
-      const matches = PLACES.filter((p) => p.key === phrase)
-      if (matches.length === 0) continue
+      const matches = PLACES.get(phrase)
+      if (!matches) continue
       const place = matches.find((p) => p.province === 'ON') || matches[0]
       // "near Kitchener", "in the Annex".
       const before = words[start - 1] === 'the' ? words[start - 2] : words[start - 1]

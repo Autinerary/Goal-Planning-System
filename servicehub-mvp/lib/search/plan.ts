@@ -1,6 +1,6 @@
 import { isSentence, searchFor, understandByWords, understandWithAI, withoutParts, type Understood } from './understand'
 import { needWords, placeScope, supportNeeds, type Need, type Scope } from './support'
-import { listingPlace, provinceName } from './worldPlace.js'
+import { listingPlace, placeKey, provinceName } from './worldPlace.js'
 import { towns } from './townsHere'
 import { readTyped } from './otherWordsHere'
 import { searchWords } from './words'
@@ -28,6 +28,8 @@ export interface SearchPlan {
   placeOnly: boolean
   /** A place was typed, and it is one. */
   hasPlace: boolean
+  /** What followed “in” or “near” and is no place we know (“jobs in welding”, a small town abroad): each listing has to mention it. */
+  lost?: string
   /** Words the search didn't use, so the page can say so. */
   unused: string[]
   understood: Understood | null
@@ -46,6 +48,16 @@ function placeName(scope: NonNullable<Scope>) {
 export async function readSearch(typed: string, page: string | undefined, named: (name: string) => Promise<boolean>) {
   const reading = readTyped(typed, page)
   return reading.lang && !reading.sure && (await named(typed)) ? { text: typed, sure: true, said: {}, lang: undefined } : reading
+}
+
+/** A place as it was typed, from the plain letters it is compared by: “Trois-Pistoles”, not “trois pistoles”. */
+function asTyped(raw: string, key: string) {
+  const words = raw.trim().split(/\s+/)
+  for (let i = 0; i < words.length; i++) for (let j = i + 1; j <= words.length; j++) {
+    const said = words.slice(i, j).join(' ')
+    if (placeKey(said) === key) return said.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+  }
+  return key
 }
 
 /** A town typed with neither a country nor a province. */
@@ -71,12 +83,21 @@ export async function planSearch(raw = '', options: {
 } = {}): Promise<SearchPlan> {
   const { conditions, exact = false, drop = [] } = options
   let scope = placeScope(raw)
-  if (scope?.guess && scope.country === 'CA') scope = towns.settle(scope) ?? ((await options.listed?.(scope)) ? scope : towns.noTown(scope))
+  let lost: Scope
   if (scope && couldBeOthers(scope) && options.home) scope = towns.meant(scope, listingPlace(await options.home()))
+  // In Canada it has to be a place we know, or one a listing gives. Anything else is a word to look for, so somebody
+  // in a town abroad that we don't know is never shown Canada's services as if they were there.
+  if (scope?.city && (!scope.country || scope.country === 'CA')) {
+    const said = scope
+    scope = towns.place(said) ?? ((await options.listed?.(said)) ? said : undefined) ?? towns.noTown(said)
+    if (!scope && !said.guess) lost = said
+  }
   const town = scope && towns.named(scope)
+  const area = scope?.area ? towns.start(scope) : undefined
+  const unknown = lost && asTyped(raw, lost.city)
   const support = Array.from(new Set([...supportNeeds(raw, conditions), ...(options.needs || [])]))
   // “in Toronto” is an answer to where, so what is left is what to look for.
-  const typed = (scope ? scope.terms : raw).trim()
+  const typed = (scope ?? lost ? (scope ?? lost)!.terms : raw).trim()
 
   let understood: Understood | null = null
   if (typed && !exact) {
@@ -102,25 +123,29 @@ export async function planSearch(raw = '', options: {
       })) : []
 
   const named = needWords(raw, support).concat(kinds.map((k) => k.said)).join(' ').toLowerCase()
-  const unused = support.length && understood
-    ? understood.words.filter((w) => !named.includes(w) && !ASKING.test(w)).slice(0, 4) : []
+  const unused = [...(support.length && understood
+    ? understood.words.filter((w) => !named.includes(w) && !ASKING.test(w)).slice(0, 4) : []), ...(scope?.beside ? [asTyped(raw, scope.beside)] : [])]
 
   // Words beside a filter's needs, with no kind of place in them, all have to be there.
   const everyWord = exact || (!supportNeeds(raw).length && !kinds.length)
   const near = understood?.place
+  const each = (text?: string) => searchWords(text).map((w) => [w])
+  const required = support.length ? (everyWord ? each(query) : undefined) : asked?.groups.length ? asked.groups : undefined
+  const softWords = [...(asked?.softWords ?? []), ...searchWords(scope?.beside)]
   // All of Canada is no limit for an ordinary search, and a town is where to start from.
-  const checkedPlace = scope && (support.length > 0 || !(town || (scope.country === 'CA' && !scope.region && !scope.city)))
+  const checkedPlace = scope && (support.length > 0 || Boolean(area) || !(town || (scope.country === 'CA' && !scope.region && !scope.city)))
   return {
     raw, typed, support, kinds, understood, unused,
-    names: Array.from(new Set([typed, ...(scope?.bare ? [raw.trim()] : []), (options.written ?? '').trim()])).filter(Boolean),
+    names: Array.from(new Set([typed, ...(scope?.bare || lost ? [raw.trim()] : []), (options.written ?? '').trim()])).filter(Boolean),
     query: support.length ? undefined : query,
-    groups: support.length ? (everyWord ? searchWords(query).map((w) => [w]) : undefined) : asked?.groups.length ? asked.groups : undefined,
-    softWords: asked?.softWords.length ? asked.softWords : undefined,
-    scope: scope && checkedPlace ? { ...scope, country: town ? 'CA' : scope.country, region: town ? town.region : scope.region } : undefined,
-    place: town ? `${town.name}, ${town.region.toUpperCase()}` : near ? `${near.name}, ${near.province}` : scope && placeName(scope),
+    groups: unknown ? [...(required ?? (support.length ? [] : each(query))), ...each(unknown)] : required,
+    softWords: softWords.length ? softWords : undefined,
+    scope: scope && checkedPlace ? { ...scope, country: town ? 'CA' : scope.country, region: town ? town.region : scope.region, ...(town?.kind === 'hood' && !town.holds && { around: true as const }) } : undefined,
+    place: town || area ? towns.called(scope) : near ? [near.name, near.province].filter(Boolean).join(', ') : scope && placeName(scope),
     country: town || near ? 'CA' : scope?.country,
-    start: town ? { lat: town.lat, lng: town.lng, province: town.region.toUpperCase() } : near ?? undefined,
+    start: town || area ? { lat: (town ?? area)!.lat, lng: (town ?? area)!.lng, province: (town ?? area)!.region.toUpperCase() } : near ?? undefined,
     placeOnly: Boolean(town || near) && !query && !asked?.groups.length && !support.length,
     hasPlace: Boolean(scope),
+    lost: unknown,
   }
 }

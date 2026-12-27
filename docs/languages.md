@@ -59,6 +59,7 @@ exact words instead. This works in both chats, in “Search ResourceHub” and i
   is sent to a translator, so it works for everybody, also with AI turned off or under 18.
 - **English stays as it was typed.** So does a listing's own name (“La Casa”), when a listing has it.
 - **What a listing doesn't mention** is said back in the person's own words.
+- **Places are read in each language**, also a part of one: “el centro de Toronto”, “le nord de l’Ontario”, “多伦多市中心”.
 
 The list has about 590 English words and how people type each one, plus provinces and cities. `scripts/search-words/`
 makes it:
@@ -66,8 +67,8 @@ makes it:
 | File | What is in it |
 |---|---|
 | `english.mjs` | The English words. Add one here |
-| `little.mjs` | Little words (“near me”, “for”, “who speaks”), written by hand |
-| `fixed.mjs` | Corrections. They win over what AI wrote |
+| `little.mjs` | Little words (“near me”, “for”, “who speaks”) and parts of places (“downtown”, “north of”), written by hand |
+| `fixed.mjs` | Corrections, which win over what AI wrote, and places with a name of their own in a language (“Nordontario”) |
 | `build.mjs` | Asks Google's Gemini for the words that have no answer yet, and writes the file in both apps |
 
 ```sh

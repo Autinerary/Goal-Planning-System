@@ -84,7 +84,7 @@ test('a lookup sends fixed terms and a place, never a word of the message', asyn
     ['I feel awful today, my ex Dana left. Find a Black therapist in Toronto', 'in Toronto, ON', 'therapy,black'],
     ['Any quiet library near Ottawa where I can hide from my boss?', 'library in Ottawa, ON', ''],
     ['family doctor in Ottawa who speaks Arabic', 'in Ottawa, ON', 'doctor,speaks:arabic'],
-    ['ADHD support in Lagos, Nigeria', 'in lagos, NG', 'adhd,support'],
+    ['ADHD support in Lagos, Nigeria', 'in lagos, Nigeria', 'adhd,support'],
     ['I need ADHD support', '', 'adhd,support', { online: '1' }],
   ]) {
     const { search, asked } = hub()
@@ -108,7 +108,7 @@ test('“Who can help me there?” is about what was said before, then the step 
   }
   const lagos = await follow('Who can help me there?', ['ADHD support in Lagos, Nigeria'])
   assert.equal(lagos.sources.length, 6)
-  assert.deepEqual(lagos.asked.map((a) => [a.q, a.needs]), [['in lagos, NG', 'adhd,support']])
+  assert.deepEqual(lagos.asked.map((a) => [a.q, a.needs]), [['in lagos, Nigeria', 'adhd,support']])
   const toronto = await follow('Who can help me there?', ['Is there a Black therapist in Toronto?'])
   assert.deepEqual(toronto.sources, [])
   assert.match(toronto.reply, /6 across this goal\. None of them fit this request\. I couldn’t find this in ResourceHub for Toronto, ON\./)
@@ -130,19 +130,19 @@ test('“Who can help me there?” is about what was said before, then the step 
   assert.deepEqual(lookups.lookupContext(turns), { earlier: ['I have ADHD'], afterLookup: true })
   assert.deepEqual(directory.readEarlier(['a', 1, null, 'b'.repeat(900), ...'cdefg']).map(t => t.length), [500, 1, 1, 1, 1, 1])
   assert.deepEqual(directory.readEarlier('not a list'), [])
-  assert.equal(directory.homePlace({ city: 'Lagos', country: 'Nigeria' }), 'lagos, NG')
+  assert.equal(directory.homePlace({ city: 'Lagos', country: 'Nigeria' }), 'lagos, Nigeria')
   assert.equal(directory.homePlace({ city: 'Ottawa', province: 'Ontario', country: 'Canada' }), 'Ottawa, ON')
   assert.equal(directory.homePlace(null), undefined)
   // There is a Sydney in Nova Scotia, and it isn't where these people live.
-  assert.equal(directory.homePlace({ city: 'Sydney', province: 'New South Wales', country: 'Australia' }), 'sydney, AU')
+  assert.equal(directory.homePlace({ city: 'Sydney', province: 'New South Wales', country: 'Australia' }), 'sydney, Australia')
   assert.equal(directory.homePlace({ city: 'Sydney', province: 'NS', country: 'Canada' }), 'Sydney, NS')
   const meant = (text, home) => directory.topicOf(text, home).place
   assert.equal(meant('a library in Sydney', 'Sydney, NS'), 'Sydney, NS')
   assert.equal(meant('a library in Sydney', 'Halifax, NS'), 'Sydney, NS')
-  assert.equal(meant('a library in Sydney', 'Toronto, ON'), 'sydney, AU')
-  assert.equal(meant('a library in Sydney'), 'sydney, AU')
-  assert.equal(meant('a library in Sydney, Australia', 'Sydney, NS'), 'sydney, AU')
-  assert.equal(meant('Can you help? I am in a hurry', 'lagos, NG'), undefined)
+  assert.equal(meant('a library in Sydney', 'Toronto, ON'), 'sydney, Australia')
+  assert.equal(meant('a library in Sydney'), 'sydney, Australia')
+  assert.equal(meant('a library in Sydney, Australia', 'Sydney, NS'), 'sydney, Australia')
+  assert.equal(meant('Can you help? I am in a hurry', 'lagos, Nigeria'), undefined)
 })
 
 test('only a place counts as an answer to “which city?”', () => {
@@ -210,7 +210,7 @@ test('both signed-in handlers use the directory, not the model’s words, and ke
     assert.deepEqual(reply.sources.filter(s => s.from === 'Directory').map(r=>r.id), app === 'frontend' ? [] : [id(1)], 'on the goal already in Hurtle')
     assert.doesNotMatch(JSON.stringify(reply),/made up|Ignore this|Untrusted|invalid/)
     assert.doesNotMatch(sent[0],/owner|focus|pathId|private note|Untrusted/)
-    assert.deepEqual(asked, [{ q: 'in lagos, NG', needs: 'cost,free,adhd,support', pageSize: '10' }])
+    assert.deepEqual(asked, [{ q: 'in lagos, Nigeria', needs: 'cost,free,adhd,support', pageSize: '10' }])
     if (app==='frontend') assert.ok(!reply.sources.some(r=>r.id===id(3)), 'one they removed')
     assert.equal((await post({ messages:[{role:'user',content:words}] }, 'other')).status,401)
     assert.equal(sent.length,1)
@@ -221,7 +221,7 @@ test('both signed-in handlers use the directory, not the model’s words, and ke
     assert.deepEqual(JSON.parse(sent[1]).messages, [{role:'user',content:'Lagos, Nigeria'}])
     assert.equal(JSON.parse(sent[1]).directory_only, true)
     assert.doesNotMatch(sent[1], /old question|old answer|private|adhd|free|owner|earlier/)
-    assert.deepEqual(asked[1], { q: 'in lagos, NG', needs: 'cost,free,adhd,support', pageSize: '10' })
+    assert.deepEqual(asked[1], { q: 'in lagos, Nigeria', needs: 'cost,free,adhd,support', pageSize: '10' })
     // Anything else is a chat, and what was said for the lookup still stays here.
     await post({ ...place, messages:[{role:'user',content:'Next question'}], afterLookup: true })
     assert.equal(JSON.parse(sent[2]).directory_only, undefined)

@@ -553,7 +553,8 @@ export async function GET(request: NextRequest) {
         nearCount: nearFirst
           ? Math.max(keywordResult.nearCount || 0, merged.filter((r) => nearGroup(r, radiusKm, userLocation?.province) === 0).length)
           : undefined,
-        you: { signedIn, place, country },
+        you: { signedIn, place, country, placeTyped: plan.hasPlace, lost: plan.lost },
+        unused: inTheirWords(plan.unused),
         read,
         checked,
         understood,
@@ -573,7 +574,7 @@ export async function GET(request: NextRequest) {
       results: [...keywordResult.results, ...products],
       total: (keywordResult.total || 0) + products.length,
       productCount: products.length,
-      you: { signedIn, place: keywordResult.around ?? place, country, savedCountry, placeTyped: plan.hasPlace },
+      you: { signedIn, place: keywordResult.around ?? place, country, savedCountry, placeTyped: plan.hasPlace, lost: plan.lost },
       // So the page can check each row against the same place and needs.
       checked,
       scope: listingScope,

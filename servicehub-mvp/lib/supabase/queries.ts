@@ -1724,9 +1724,9 @@ export async function searchResources(
       matched = support.length ? await matchResources(shared) : await matchCache(cacheKey(shared), () => matchResources(shared))
     }
   } catch (error) {
-    // Thousands of cafés “in Ontario” are too many to check: the ones around its
-    // largest town, and none from the next province.
-    const town = error instanceof TooManyMatches && !support.length && scope?.region && !scope.city ? towns.largest(scope.region) : undefined
+    // Thousands of cafés “in Ontario” or “in the GTA” are too many to check: the
+    // ones around its largest town, and none from the next province.
+    const town = error instanceof TooManyMatches && !support.length && scope && !scope.city ? towns.start(scope) : undefined
     const around = town && (await searchPage({ ...rest, scope, maxDistance: AROUND_KM,
       userLocation: { lat: town.lat, lng: town.lng, province: town.region.toUpperCase() } }, sort, page, pageSize))
     if (around) return { ...around, around: `${town!.name}, ${town!.region.toUpperCase()}` }
@@ -1744,7 +1744,7 @@ export async function searchResources(
   // Montreal, 3,675 km away, among the ones in Vancouver. A distance filter
   // still removes everything beyond it; without one, farther places follow.
   const byDefault = !Array.isArray(sort) && sort === 'relevance'
-  const inPlace = byDefault && Boolean(scope?.city)
+  const inPlace = byDefault && Boolean(scope?.city || scope?.area)
   const nearFirst = Boolean(userLocation) && byDefault && !inPlace
   const byRules = compareByRules(sort, Array.from(new Set([...anySupport(support), ...textGroups(shared, words).flat(), ...softWords(filters)])))
   results.sort((a, b) =>
@@ -1945,6 +1945,8 @@ function areaFilter({ scope, within, support }: SharedSearchFilters): string | u
   if (within) return box(within.lat, within.lng, within.km)
   if (!scope) return undefined
   const elsewhere = 'geo_lat.is.null,delivery.in.(online,both)'
+  const edges = towns.box(scope)
+  if (edges) return `and(geo_lat.gte.${edges[0].toFixed(4)},geo_lat.lte.${edges[2].toFixed(4)},geo_lng.gte.${edges[1].toFixed(4)},geo_lng.lte.${edges[3].toFixed(4)}),${elsewhere}`
   const town = towns.named(scope)
   if (town) return `${box(town.lat, town.lng, support ? 100 : 60)},${elsewhere}`
   if (scope.country && scope.country !== 'CA') {

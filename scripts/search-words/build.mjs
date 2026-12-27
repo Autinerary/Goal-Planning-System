@@ -8,8 +8,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PLACES, TONGUES, WORDS } from './english.mjs'
-import { ENGLISH_TOO, FIXED } from './fixed.mjs'
-import { LITTLE } from './little.mjs'
+import { ENGLISH_TOO, FIXED, NAMED } from './fixed.mjs'
+import { LITTLE, PARTS } from './little.mjs'
 import { plainKey } from '../../servicehub-mvp/lib/search/otherWords.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -117,11 +117,13 @@ if (texts) {
 
 const out = {
   about: 'How people type what they look for in other languages. In order: es, fr, zh, de, it, pt. Written by scripts/search-words/build.mjs (translated by AI). To correct a word, change it here and run build.mjs --tidy.',
-  ...Object.fromEntries(Object.keys(wanted).map((kind) => [kind, Object.fromEntries(wanted[kind].map(([en]) => [en, LANGS.map((l) => got[kind][en][l].join('|'))]))])),
+  words: Object.fromEntries(wanted.words.map(([en]) => [en, LANGS.map((l) => got.words[en][l].join('|'))])),
+  places: { ...Object.fromEntries(wanted.places.map(([en]) => [en, LANGS.map((l) => got.places[en][l].join('|'))])), ...NAMED },
   little: Object.fromEntries(Object.entries(LITTLE).map(([en, row]) => [en, row.map((t) => t.replace(/’/g, "'"))])),
+  parts: Object.fromEntries(Object.entries(PARTS).map(([en, row]) => [en, row.map((t) => t.replace(/’/g, "'"))])),
   tongues: TONGUES,
   also: [...also].sort(),
 }
-const text = JSON.stringify(out, null, 0).replace(/\],"/g, '],\n"').replace(/\},"(words|little|places|tongues|also)"/g, '},\n"$1"')
+const text = JSON.stringify(out, null, 0).replace(/\],"/g, '],\n"').replace(/\},"(words|little|parts|places|tongues|also)"/g, '},\n"$1"')
 for (const file of OUT) writeFileSync(file, `${text}\n`)
 console.log(`${Object.keys(out.words).length} words, ${LANGS.map((l) => `${l} ${Object.values(got.words).reduce((n, w) => n + w[l].length, 0)}`).join(', ')} | ${also.size} of them are English too${spent ? ` | US$${spent.toFixed(2)}` : ''}`)

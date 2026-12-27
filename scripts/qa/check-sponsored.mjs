@@ -46,8 +46,8 @@ for (const [hub, app] of [
   } else console.log(`${app}: ok`)
 }
 for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts', 'familyPrivacy.ts', 'assistantResult.ts', 'cloudAi.ts', 'childAccount.ts', 'aiChange.ts', 'listingCost.js', 'search/worldPlace.js', 'search/support.ts', 'stepFit.js', 'directoryAnswer.ts', 'chatLookup.ts',
-  'search/kinds.ts', 'search/nextSteps.ts', 'search/directories.ts', 'search/towns.js', 'search/townsHere.ts', 'search/places.json',
-  'phrases.js', 'pageWords.ts']) {
+  'search/kinds.ts', 'search/nextSteps.ts', 'search/directories.ts', 'search/towns.js', 'search/areas.js', 'search/townsHere.ts', 'search/places.json',
+  'search/otherWords.js', 'search/otherWords.json', 'search/otherWordsHere.ts', 'usStates.js', 'phrases.js', 'pageWords.ts']) {
   const a = body(read(`servicehub-mvp/lib/${file}`))
   const b = body(read(`frontend/lib/${file}`))
   if (a !== b) {

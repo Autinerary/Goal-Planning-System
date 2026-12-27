@@ -128,9 +128,13 @@ export const combinedFilter = (id: string) => Object.prototype.hasOwnProperty.ca
 const social = words('communit(?:y|ies)(?: cent(?:re|er)s?)?|organi[sz]ations?|associations?|clubs?|camps?|schools?|shelters?|housing|jobs?|employment|legal|lawyers?|day ?care|child ?care|food banks?')
 const accommodations = words('accommodations?|accessibility|disability services|accessible learning')
 
+// “Near York University” and “in Blind River” say where, not who it is for.
+const nameOnly = /^(?:black (?:river|lake|tickle)|blind river|indian (?:bay|head))\b|^(?!toronto metropolitan).*\b(?:universit|college\b)/
+
 /** Match whole concepts in either order. Ordinary venue/colour searches stay ordinary. */
 export function supportNeeds(raw = '', selected: readonly string[] = []): Need[] {
-  const text = plain(raw)
+  const at = placeScope(raw)
+  const text = at && !at.bare && nameOnly.test(at.city) ? plain(raw).replace(at.city, ' ') : plain(raw)
   const parts = new Set<Need>(selected.filter(combinedFilter).flatMap(id => combinations[id]))
   const asks = (id: keyof typeof needs) => ((needs[id] as Rule).asked ?? needs[id].evidence).test(text)
   const who = identities.filter(id => id !== 'asian' || !/\bsouth asian\b/.test(text) ? asks(id) : false)
@@ -159,7 +163,7 @@ export function supportNeeds(raw = '', selected: readonly string[] = []): Need[]
     return !cost ? [] : free ? ['cost', 'free'] : ['cost']
   }
   const mixed = (who.length && (student || neuro || has.length || helping || social.test(text))) ||
-    ((neuro || has.length) && (student || helping || cost || placeScope(raw))) || (spoken && helping) || (student && helping) || (cost && helping)
+    ((neuro || has.length) && (student || helping || cost || at)) || (spoken && helping) || (student && helping) || (cost && helping)
   if (!parts.size && !mixed) return []
   if (cost) parts.add('cost')
   if (free) parts.add('free')

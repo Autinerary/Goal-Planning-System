@@ -58,10 +58,13 @@ const isNear = (r: { distance?: number; townKm?: number }, radiusKm: number) => 
 }
 
 /** How the server ran the search: checked listing by listing against the needs
- *  and place, the words it didn't use, and the closest matches when few fit. */
+ *  and place, the words it didn't use, and the closest matches when few fit.
+ *  `lost`: what looked like a place and is none we know. */
 interface Checked {
   on: boolean
   scope?: Scope
+  notPlace?: boolean
+  lost?: string
   unused: string[]
   closest: SearchResult[]
 }
@@ -160,7 +163,7 @@ function SearchResults() {
   const inEnglish = read?.of === query ? read.as : undefined
   const asked = inEnglish ?? query
   const needs = useMemo(() => supportNeeds(asked, conditions), [asked, conditions])
-  const typedPlace = useMemo(() => placeScope(asked), [asked])
+  const typedPlace = useMemo(() => (checked.notPlace ? undefined : placeScope(asked)), [asked, checked.notPlace])
   const minRating = searchParams.get('minRating') ? Number(searchParams.get('minRating')) : undefined
   const minPrice = searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : undefined
   const maxPrice = searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : undefined
@@ -318,7 +321,8 @@ function SearchResults() {
           throw new Error('Incomplete search')
         }
         setChecked({
-          on: Boolean(data.checked), scope,
+          on: Boolean(data.checked), scope, notPlace: !placeTyped,
+          lost: typeof data.you?.lost === 'string' ? data.you.lost : undefined,
           unused: Array.isArray(data.unused) ? data.unused.filter((w: unknown) => typeof w === 'string') : [],
           closest: Array.isArray(data.closest) ? data.closest.filter((r: any) => typeof r?.id === 'string' && r.name && Array.isArray(r.missing)) : [],
         })
@@ -689,9 +693,9 @@ function SearchResults() {
   const radiusKm = nearInfo?.nearFirst ? nearInfo.radiusKm : undefined
   const place = nearInfo?.place || ''
   // Only for a town or province: from all of a country, what is “in” it isn't in the person's town.
-  const reached = checked.on && (checked.scope?.city || checked.scope?.region) && results.some((r) => r.reach && r.reach !== 'in')
+  const reached = checked.on && (checked.scope?.city || checked.scope?.region || checked.scope?.area) && results.some((r) => r.reach && r.reach !== 'in')
   const sections = reached ? [
-    { key: 'in', heading: fill(t('In {place}'), { place }), items: results.filter((r) => r.reach === 'in' || r.reach === 'near') },
+    { key: 'in', heading: fill(checked.scope?.around ? t('Near {place}') : t('In {place}'), { place }), items: results.filter((r) => r.reach === 'in' || r.reach === 'near') },
     { key: 'online', heading: t('Online'), items: results.filter((r) => r.reach === 'online') },
     { key: 'wide', heading: t('Across the province or Canada'), items: results.filter((r) => r.reach === 'wide') },
   ] : radiusKm !== undefined ? [
@@ -733,6 +737,8 @@ function SearchResults() {
   )
   const serviceCount = total - productCount
   const [beforeWords, afterWords] = t('Listings are in English, so we searched for “{words}”.').split('{words}')
+  const [beforeLost, afterLost] = t(total > 0 ? 'These listings mention “{place}”. If it is a place, add its province or country to search there.'
+    : 'We don’t know a place called “{place}”. If it is one, add its province or country.').split('{place}')
   const [beforePlace, afterPlace] = t('Checking listings in {place}, not your saved location. Edit the place in your search to change it.').split('{place}')
 
   // Filters that depend on what people have rated or saved find little until
@@ -847,6 +853,7 @@ function SearchResults() {
                 {(checked.on || !understood) && <button type="button" onClick={searchExactly} className="font-semibold text-indigo-800 underline">{t('Search the exact words instead')}</button>}
               </p>}
               {!error && !loading && typedPlace && place && <p className="mb-2 text-sm text-slate-700">{beforePlace}<strong data-no-i18n="true">{place}</strong>{afterPlace}</p>}
+              {!error && !loading && checked.lost && <p className="mb-2 text-sm text-slate-700">{beforeLost}<strong data-no-i18n="true">{checked.lost}</strong>{afterLost}</p>}
               {!error && !loading && nearInfo?.savedCountry && <p className="mb-2 text-sm text-slate-700">
                 {fill(t('Checking listings in your saved country ({country}). Type a different place to change it.'), { country: new Intl.DisplayNames(lang, { type: 'region' }).of(nearInfo.savedCountry) || nearInfo.savedCountry })}
               </p>}
@@ -1013,7 +1020,7 @@ function SearchResults() {
                     title={t('No resources found')}
                     message={
                       cannotBeFree ? t('We can’t tell which of these are free. Remove “Free” to see them all.') :
-                      typedPlace || nearInfo?.savedCountry ? t('No approved listing matched here. Our coverage varies by country. This does not mean no service exists.') :
+                      typedPlace || checked.lost || nearInfo?.savedCountry ? t('No approved listing matched here. Our coverage varies by country. This does not mean no service exists.') :
                       checked.on ? t('No listing matched all of these needs and filters. Try another term or remove a filter.') +
                         (needs.includes('student') ? ' ' + t('For school support, ask accessibility services what you can start before paying for documentation.') : '') : shortWait
                         ? t('Only services with a short wait on record match this filter. Try removing “Short wait”.')
@@ -1035,14 +1042,14 @@ function SearchResults() {
                   {cards(checked.closest)}
                 </section>
               )}
-              {!error && !loading && page === 1 && total < SPARSE && !cannotBeFree && (needs.length > 0 || typedPlace) && (
+              {!error && !loading && page === 1 && total < SPARSE && !cannotBeFree && (needs.length > 0 || typedPlace || checked.lost) && (
                 <NextSteps needs={needs} country={checked.scope?.country ?? (country === 'Canada' ? 'CA' : country)} region={checked.scope?.region} kind={understood?.intents[0]?.id} />
               )}
-              {!error && !loading && page === 1 && total === 0 && nearInfo?.signedIn && (typedPlace || needs.length > 0) && (
-                <OutsideSearch key={searchKey} city={typedPlace?.city} country={checked.scope?.country ?? typedPlace?.country} />
+              {!error && !loading && page === 1 && total === 0 && nearInfo?.signedIn && (typedPlace || checked.lost || needs.length > 0) && (
+                <OutsideSearch key={searchKey} city={checked.lost ?? typedPlace?.city} country={checked.scope?.country ?? typedPlace?.country} />
               )}
               {!error && !loading && page === 1 && total === 0 && (!nearInfo?.savedCountry || nearInfo.savedCountry === 'CA') &&
-                (!typedPlace || (typedPlace.city === 'toronto' && (!typedPlace.country || typedPlace.country === 'CA'))) && (needs.includes('tmu') ||
+                (!typedPlace || (/^(?:(?:downtown )?toronto|tmu|toronto metropolitan university)$/.test(typedPlace.city) && (!typedPlace.country || typedPlace.country === 'CA'))) && (needs.includes('tmu') ||
                 (needs.includes('student') && (needs.includes('neuro') || needs.includes('adhd')))) && (
                 <p className="mt-3 text-sm text-slate-800">
                   {t('At Toronto Metropolitan University in Ontario?')}{' '}
