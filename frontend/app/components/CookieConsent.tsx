@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { OPEN_COOKIE_SETTINGS, browserSaysNo, countingConsent, type Consent } from '@/lib/consent'
 import { gaEnabled, loadGa, setGaConsent } from '@/lib/analytics'
@@ -16,6 +16,7 @@ export default function CookieConsent() {
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState<Consent | null>(null)
   const [browserNo, setBrowserNo] = useState(false)
+  const box = useRef<HTMLElement>(null)
 
   useEffect(() => {
     const no = browserSaysNo()
@@ -33,6 +34,16 @@ export default function CookieConsent() {
     return () => window.removeEventListener(OPEN_COOKIE_SETTINGS, reopen)
   }, [])
 
+  // Room for it at the end of the page, so nothing has to stay under it: the chat's message box, or what the Tab key reaches.
+  useEffect(() => {
+    const notice = box.current
+    if (!open || !notice) return
+    const page = document.documentElement.style, body = document.body.style
+    const watch = new ResizeObserver(() => { page.scrollPaddingBottom = body.paddingBottom = `${notice.offsetHeight}px` })
+    watch.observe(notice)
+    return () => { watch.disconnect(); page.scrollPaddingBottom = body.paddingBottom = '' }
+  }, [open])
+
   if (!open) return null
   const choose = (value: Consent) => {
     setGaConsent(value)
@@ -41,7 +52,7 @@ export default function CookieConsent() {
   }
   const button = 'min-w-[9.5rem] rounded-lg border-2 border-slate-800 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2'
   return (
-    <aside aria-labelledby="cookie-consent-heading" data-cookie-consent className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-300 bg-white p-4 shadow-lg">
+    <aside ref={box} aria-labelledby="cookie-consent-heading" data-cookie-consent className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-300 bg-white p-4 shadow-lg">
       <div className="mx-auto flex max-w-4xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="text-sm text-slate-800">
           <h2 id="cookie-consent-heading" className="font-semibold text-slate-900">Cookies, and counting visits</h2>
