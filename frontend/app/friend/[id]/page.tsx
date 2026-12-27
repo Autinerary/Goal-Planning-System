@@ -202,14 +202,14 @@ export default function FriendProfilePage() {
               <div className="flex items-start gap-4">
                 <div className="text-6xl">{bundle.profile?.avatar_emoji || '👤'}</div>
                 <div className="flex-1 min-w-0">
-                  <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 truncate">
+                  <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 truncate" data-no-i18n="true">
                     {bundle.profile?.display_name || 'Unnamed friend'}
                   </h1>
                   <p className="text-sm text-slate-500 mb-2">
                     {bundle.category === 'rolemodels' ? 'Role Model' : bundle.category === 'mentors' ? 'Mentor' : 'Friend'}
                   </p>
                   {bundle.profile?.dream ? (
-                    <p className="text-slate-700 italic mb-3">“{bundle.profile.dream}”</p>
+                    <p data-no-i18n="true" className="text-slate-700 italic mb-3">“{bundle.profile.dream}”</p>
                   ) : (
                     <p className="text-slate-400 italic mb-3">No dream shared yet.</p>
                   )}
@@ -244,10 +244,10 @@ export default function FriendProfilePage() {
                     return (
                       <div key={r.id || idx} className="border border-slate-200 rounded-xl p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <h3 className="font-semibold text-slate-900">{r.name || `Race ${idx + 1}`}</h3>
+                          <h3 className="font-semibold text-slate-900" data-no-i18n={r.name ? 'true' : undefined}>{r.name || `Race ${idx + 1}`}</h3>
                           <span className="text-xs text-slate-500">{completedCount}/{totalCount} milestones</span>
                         </div>
-                        {r.goal && <p className="text-sm text-slate-600 mb-3">{r.goal}</p>}
+                        {r.goal && <p className="text-sm text-slate-600 mb-3" data-no-i18n="true">{r.goal}</p>}
                         <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3">
                           <div className="h-full bg-orange-400" style={{ width: `${pct}%` }} />
                         </div>
@@ -263,7 +263,7 @@ export default function FriendProfilePage() {
                                   ) : (
                                     <span className="w-4 h-4 border border-slate-300 rounded-full flex-shrink-0" />
                                   )}
-                                  <span className={done ? 'text-slate-500 line-through' : 'text-slate-800'}>
+                                  <span className={done ? 'text-slate-500 line-through' : 'text-slate-800'} data-no-i18n="true">
                                     {m.name || m.title || 'Milestone'}
                                   </span>
                                 </li>
@@ -296,7 +296,7 @@ export default function FriendProfilePage() {
                           <li key={t.id} className={`flex items-center justify-between gap-3 p-2 rounded-lg border ${PRIORITY_COLOR[t.priority] || 'bg-slate-50 border-slate-200'}`}>
                             <div className="flex items-center gap-3 min-w-0">
                               <span className="text-xs font-mono text-slate-700 w-12 flex-shrink-0">{t.time}</span>
-                              <span className="text-sm font-medium truncate">{t.name}</span>
+                              <span className="text-sm font-medium truncate" data-no-i18n="true">{t.name}</span>
                             </div>
                             <span className="text-xs text-slate-600 flex-shrink-0">{t.duration}</span>
                           </li>

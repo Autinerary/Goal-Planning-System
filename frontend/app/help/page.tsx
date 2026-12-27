@@ -346,8 +346,8 @@ export default function HelpPage() {
             {/* No-AI mode (lib/noAi.ts): the switch that turns all of the above off. */}
             <h3 id="no-ai" className="scroll-mt-20 pt-2 text-lg font-bold text-slate-900">No-AI mode</h3>
             <p>
-              If you would rather nothing you type went to an AI model at all, turn on <strong>No-AI mode</strong> in{' '}
-              <Link href="/profile/settings#no-ai" className={linkClass}>Settings</Link>. It covers our cloud model, other
+              If you would rather nothing you type went to an AI model at all, turn on{' '}
+              <Link href="/profile/settings#no-ai" className={linkClass}>No-AI mode in Settings</Link>. It covers our cloud model, other
               companies’ models and a model on your own device, in the app and in ResourceHub.
             </p>
             <ul className="list-disc space-y-1 pl-6">

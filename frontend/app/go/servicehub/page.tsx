@@ -29,8 +29,11 @@ function Redirector() {
     const raw = params.get('next') || '/'
     // A path on ResourceHub, resolved the way the browser will (lib/safeNext.ts): tab, newline and backslash tricks
     // fall back to its home page. A bare "resources/1" is read as "/resources/1", as before.
-    const next = safeNextPath(raw.startsWith('/') ? raw : `/${raw}`) || '/'
+    const page = new URL(safeNextPath(raw.startsWith('/') ? raw : `/${raw}`) || '/', SH)
     const prefs = loadPreferences()
+    // The language somebody chose here goes along (lib/pageWords.ts).
+    if (prefs.language && prefs.language !== 'en') page.searchParams.set('lang', prefs.language)
+    const next = `${page.pathname}${page.search}${page.hash}`
     const a11y = a11yParam(prefs.accessibility, prefs.layout)
     // Text size, contrast, dark mode, the colours and the rest go along,
     // signed in or not.

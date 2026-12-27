@@ -92,7 +92,7 @@ function ParallelRoads({ lanes, ...markers }: MarkerProps & { lanes: RaceLane<St
           return (
             <section key={id} className="route-lane" aria-label={name} data-race-lane={id} data-area={area || steps[0]?.area}>
               <header>
-                <h3 className="race-area" data-land={area}><AreaIcon area={area} />{name}</h3>
+                <h3 data-no-i18n="true" className="race-area" data-land={area}><AreaIcon area={area} />{name}</h3>
                 <span className="lane-score">{done}/{steps.length + later} <span className="sr-only">steps done</span></span>
               </header>
               <div>

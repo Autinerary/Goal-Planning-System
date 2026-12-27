@@ -244,7 +244,7 @@ function AccountAssistant({ owner }: { owner: string }) {
                       <ChefHat className="h-3.5 w-3.5" />
                     </span>
                   )}
-                  <p
+                  <p data-no-i18n={m.role === 'user' || m.ai ? 'true' : undefined}
                     className={`rounded-2xl px-3 py-2 text-sm max-w-[85%] whitespace-pre-wrap break-words ${
                       m.role === 'user'
                         ? 'rounded-tr-sm bg-violet-600 text-white'
@@ -256,7 +256,7 @@ function AccountAssistant({ owner }: { owner: string }) {
                 </div>}
                 {m.ai && <p className="mt-1 pl-8 text-xs text-slate-600">Written by AI · {m.ai.model}. It can be wrong: check anything important.</p>}
                 {m.sources?.map(card => <Link key={card.id} href={`/resources/${encodeURIComponent(card.id)}`} className="mt-1 max-w-full break-words rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-sm text-slate-900">
-                  <strong className="underline">{card.name}</strong><span className="block">ResourceHub · {card.cost}</span>
+                  <strong className="underline" data-no-i18n="true">{card.name}</strong><span className="block">ResourceHub · {card.cost}</span>
                   {card.note && <span className="block font-medium text-amber-900">{card.note}</span>}
                 </Link>)}
                 {m.next && <ChatNext next={m.next} t={t} />}

@@ -31,7 +31,7 @@ export default function AnyOrderPond({ milestones, completedIds, onToggle, chara
     <div className="w-full space-y-5 py-5">
       {Array.from(groups, ([goal, list]) => (
         <section key={goal} aria-label={goal ? `Milestones for ${goal}` : 'Milestones'}>
-          {goal && <h3 className="mb-3 text-lg font-bold">{goal}</h3>}
+          {goal && <h3 data-no-i18n="true" className="mb-3 text-lg font-bold">{goal}</h3>}
           <ul className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {list.map(m => {
               const done = completedIds.has(m.id)
@@ -42,7 +42,7 @@ export default function AnyOrderPond({ milestones, completedIds, onToggle, chara
                     {done ? <Check className="shrink-0" size={20} aria-hidden="true" /> : open && character && <span className="pref-gamify shrink-0" aria-hidden="true">{character}</span>}
                     <span className="min-w-0 flex-1">
                       <span className="race-muted block text-sm">{m.dimensionLabel || 'Milestone'}{done && ' · Done'}</span>
-                      <strong>{m.name}</strong>
+                      <strong data-no-i18n="true">{m.name}</strong>
                     </span>
                     <ChevronDown className={`shrink-0 ${open ? 'rotate-180' : ''}`} size={17} aria-hidden="true" />
                   </button>

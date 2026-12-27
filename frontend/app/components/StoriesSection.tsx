@@ -56,7 +56,7 @@ function StoryCard({ story }: { story: Story }) {
   return (
     <li className="rounded-xl border border-slate-200 bg-slate-50 p-5">
       <Quote className="h-5 w-5 text-indigo-700" aria-hidden="true" />
-      <blockquote className="mt-2 whitespace-pre-line text-slate-800">{story.text}</blockquote>
+      <blockquote className="mt-2 whitespace-pre-line text-slate-800" data-no-i18n="true">{story.text}</blockquote>
       <p className="mt-3 text-sm font-semibold text-slate-900">{story.byline}</p>
       {recording && (
         <>

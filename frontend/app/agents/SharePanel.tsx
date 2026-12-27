@@ -146,7 +146,7 @@ export default function SharePanel({ agent, onShared, onTakenDown }: Props) {
               <label key={p.id} className="flex items-center gap-2">
                 <input type="checkbox" checked={picked.includes(p.id)}
                   onChange={(e) => { setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id)); setChecks(null) }} />
-                {p.name}
+                <span data-no-i18n="true">{p.name}</span>
               </label>
             ))}
           </fieldset>

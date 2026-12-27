@@ -320,7 +320,7 @@ function WishlistCard({ row, onChange }: { row: BuildTeamRow; onChange: (state: 
       <div className="p-4 flex-1 flex flex-col">
         <Link
           href={resource ? `/resources/${resource.id}` : '#'}
-          className="text-sm font-semibold text-gray-900 hover:text-blue-600 line-clamp-2"
+          className="text-sm font-semibold text-gray-900 hover:text-blue-600 line-clamp-2" data-no-i18n="true"
         >
           {resource?.name ?? 'Unknown service'}
         </Link>
@@ -350,7 +350,7 @@ function TeamCard({ row, onChange }: { row: BuildTeamRow; onChange: (state: Team
         <div>
           <Link
             href={resource ? `/resources/${resource.id}` : '#'}
-            className="text-base font-semibold text-gray-900 hover:text-blue-600 line-clamp-2"
+            className="text-base font-semibold text-gray-900 hover:text-blue-600 line-clamp-2" data-no-i18n="true"
           >
             {resource?.name ?? 'Unknown service'}
           </Link>
@@ -367,9 +367,10 @@ function TeamCard({ row, onChange }: { row: BuildTeamRow; onChange: (state: Team
         <div className="mt-auto pt-2">
           <Link
             href={resource ? `/resources/${resource.id}` : '#'}
+            aria-label={resource?.name ? `See details about ${resource.name}` : 'See details about this service'}
             className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md bg-blue-600 text-white hover:bg-blue-700"
           >
-            See details<span className="sr-only"> about {resource?.name ?? 'this service'}</span>
+            See details
           </Link>
         </div>
         {resource && (
@@ -384,6 +385,7 @@ function TeamCard({ row, onChange }: { row: BuildTeamRow; onChange: (state: Team
           <img
             src={resource.image_url}
             alt={resource.name}
+            data-no-i18n="true"
             className="w-full h-full object-cover"
           />
         ) : (

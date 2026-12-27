@@ -188,7 +188,7 @@ export default function TodayFocus({ nextStep, stepsDone, stepsTotal, chosenInSe
             <h2 id="today-next-heading" className="text-xs font-bold uppercase tracking-wide text-indigo-900">
               Next step{area ? <span> <span aria-hidden="true">•</span> {area}</span> : null}
             </h2>
-            <p className="path-step-name mt-2 text-slate-900" data-today-task>{task.name}</p>
+            <p data-no-i18n="true" className="path-step-name mt-2 text-slate-900" data-today-task>{task.name}</p>
             {meta && <p className="mt-1 text-sm text-slate-700">{meta}</p>}
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               <Link href={`/tasks/${encodeURIComponent(task.id)}?name=${encodeURIComponent(task.name)}`} className={primary}>

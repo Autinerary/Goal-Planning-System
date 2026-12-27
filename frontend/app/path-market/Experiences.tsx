@@ -1,13 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { fetchWithTimeout } from '@/lib/backendTimeout'
 import { calendarTaskSaved } from '@/lib/calendarHistory'
 import { calendarRow, saveDraft, type CalendarDraft } from '@/lib/crewActions'
 import { contact, isStory, isTags, MOST_PICKS, questions, record, revision, type Story, type Tag } from '@/lib/experiences'
 import { privateChoices, privateLabel, privateMatches, type NormChoice } from '@/lib/norms/private'
 import { countryCodes } from '@/lib/search/worldPlace.js'
+import { useTranslation } from '../context/LanguageContext'
 
 type Submission = { revision: string; story: Story; tags: Tag[] }
 type QueueItem = Submission
@@ -25,9 +26,10 @@ type View = { kind: 'read' | 'edit' | 'withdraw' }
   | { kind: 'task'; firstStep: string }
 
 const blank: Story = { goal: '', tried: '', helped: '', didntHelp: '', outcome: '', firstStep: '', country: '' }
-const regions = new Intl.DisplayNames('en', { type: 'region' })
-const countries = countryCodes.map(code => ({ code, label: regions.of(code) ?? code }))
-  .sort((a, b) => a.label.localeCompare(b.label, 'en'))
+/** Country names in the language somebody chose. */
+const countryName = (code: string, lang: string) => new Intl.DisplayNames([lang, 'en'], { type: 'region' }).of(code) ?? code
+const countriesIn = (lang: string) => countryCodes.map(code => ({ code, label: countryName(code, lang) }))
+  .sort((a, b) => a.label.localeCompare(b.label, lang))
 const connections = { lived: 'lived experience', family: 'family', professional: 'professional', ally: 'ally' }
 const statuses = { pending: 'Pending human review', approved: 'Approved', rejected: 'Rejected · not listed' }
 const field = 'mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-lg border border-slate-400 bg-white px-2 py-2 text-base font-normal text-slate-900'
@@ -49,16 +51,17 @@ function isMine(value: unknown): value is Mine {
 }
 
 function StoryText({ story }: { story: Story }) {
+  const { lang } = useTranslation()
   return <>
     <div>
-      <h3 dir="auto" className="text-base font-bold text-slate-900">{story.goal}</h3>
-      {story.country && <p className="text-slate-600">{regions.of(story.country)}</p>}
+      <h3 dir="auto" translate="no" className="text-base font-bold text-slate-900">{story.goal}</h3>
+      {story.country && <p translate="no" className="text-slate-600">{countryName(story.country, lang)}</p>}
     </div>
     <dl className="space-y-2">
       {questions.map(([key, label]) => key !== 'goal' && story[key] && (
         <div key={key} className={key === 'firstStep' ? 'rounded-lg bg-indigo-50 p-2' : undefined}>
           <dt className="font-semibold text-slate-900">{label}</dt>
-          <dd dir="auto" className="whitespace-pre-wrap">{story[key]}</dd>
+          <dd dir="auto" translate="no" className="whitespace-pre-wrap">{story[key]}</dd>
         </div>
       ))}
     </dl>
@@ -76,6 +79,8 @@ function Editor({ mine, busy, cancel, submit }: Controls & {
   const [search, setSearch] = useState('')
   const [publish, setPublish] = useState(false)
   const [matching, setMatching] = useState(false)
+  const { lang } = useTranslation()
+  const countries = useMemo(() => countriesIn(lang), [lang])
   const options = search.trim() ? privateMatches(search).filter(n => !tags.some(t => t.id === n.id)) : []
   const clean = { ...story }
   for (const [key] of questions) clean[key] = story[key].trim()
@@ -122,7 +127,7 @@ function Editor({ mine, busy, cancel, submit }: Controls & {
           setStory({ ...story, country: e.target.value })
         }}>
           <option value="">Leave out country</option>
-          {countries.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+          {countries.map(({ code, label }) => <option key={code} value={code} translate="no">{label}</option>)}
         </select>
       </label>
     </div>
@@ -379,7 +384,7 @@ function Panel({ owner }: { owner: string }) {
   }
 
   const matched = page?.needsChoices !== undefined
-  return <details data-private-panel data-no-i18n="true" translate="no" className="mb-5 min-w-0 rounded-xl border border-indigo-200 bg-white px-3 text-sm leading-6 text-slate-800 [overflow-wrap:anywhere] sm:px-4"
+  return <details data-private-panel data-no-i18n="true" translate="no" data-phrases className="mb-5 min-w-0 rounded-xl border border-indigo-200 bg-white px-3 text-sm leading-6 text-slate-800 [overflow-wrap:anywhere] sm:px-4"
     onToggle={e => {
       if (e.currentTarget.open) load()
       else {

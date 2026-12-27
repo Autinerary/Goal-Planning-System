@@ -343,7 +343,8 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
             {(sending ? [...messages, sending] : messages).map((m, i) => <div key={firstTurn + i} className="crew-turn">
               <p className={`crew-bubble ${m.role === 'user' ? 'crew-mine' : m.receipt ? 'crew-receipt' : ''}`} data-no-i18n="true">
                 <span className="sr-only">{m.role === 'user' ? 'You' : m.receipt ? 'Hurtle' : bot.name}: </span>
-                {m.receipt && <CheckCircle2 size={18} aria-hidden="true" />}<span translate="no">{m.content}</span>
+                {m.receipt && <CheckCircle2 size={18} aria-hidden="true" />}{/* The person's words and an AI's stay as written. The app's own replies are translated on the device. */}
+                <span translate="no" data-phrases={m.role === 'assistant' && !m.generated ? true : undefined}>{m.content}</span>
               </p>
               {m.role === 'assistant' && m.generated && <AiNote source={{ onDevice: m.safety?.by === 'device' }} safety={m.safety ?? null} />}
               {m.sources && <SourceCards cards={m.sources} />}

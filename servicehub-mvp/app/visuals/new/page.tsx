@@ -99,9 +99,8 @@ export default function ShareVisualPage() {
         {profile && !profile.signedIn ? (
           <p className="mt-6 rounded-lg border border-gray-200 bg-white p-4 text-gray-900">
             <Link href="/login?next=/visuals/new" className="font-medium text-blue-800 underline">
-              Sign in
-            </Link>{' '}
-            to share your art.
+              Sign in to share your art
+            </Link>
           </p>
         ) : (
           <form onSubmit={submit} className="mt-6 space-y-5">

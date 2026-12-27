@@ -2,6 +2,11 @@
 //
 // Stable keys and hardcoded UI labels share one local phrase book. Language
 // is persisted in preferences and applied app-wide via the LanguageProvider.
+// This file holds the app's first phrases, there from the start and offline. The rest
+// are in lib/phrases/<language>.json, loaded when a language is chosen: loadPhrases.
+
+import { phraseBook, sameCase } from './phrases.js'
+import type { Find } from './phrases.js'
 
 export type LanguageCode =
   | 'en' | 'es' | 'fr' | 'zh'
@@ -11,10 +16,10 @@ export type LanguageCode =
 /**
  * Selectable languages, alphabetical by English name (Odosa).
  *
- * Seven languages have core-navigation dictionaries. This does not imply
- * full-page translation. Other languages remain listed but disabled in Settings.
+ * Seven languages have the app's words. Other languages remain listed but
+ * disabled in Settings.
  *
- * To enable another language, add a column to the phrase book and flip the flag.
+ * To enable another language: docs/languages.md.
  */
 export const LANGUAGES: {
   code: LanguageCode
@@ -124,7 +129,7 @@ const phrases: Record<EnglishLabel | CrewJob, Row> & Record<string, Row> = {
   'How it works': ['Cómo funciona', 'Comment ça marche', '使用指南', 'So funktioniert es', 'Come funziona', 'Como funciona'],
   'Find Resources': ['Buscar recursos', 'Trouver des ressources', '查找资源', 'Angebote finden', 'Trova risorse', 'Encontrar recursos'],
   'Sign out': ['Cerrar sesión', 'Déconnexion', '退出登录', 'Abmelden', 'Esci', 'Sair'],
-  'Path': ['Ruta', 'Parcours', '路径', 'Weg', 'Percorso', 'Caminho'],
+  'Path': ['Camino', 'Parcours', '路径', 'Weg', 'Percorso', 'Caminho'],
   'Races': ['Carreras', 'Courses', '赛程', 'Etappen', 'Tappe', 'Etapas'],
   'Milestones': ['Hitos', 'Étapes', '里程碑', 'Meilensteine', 'Traguardi', 'Marcos'],
   'Tasks': ['Tareas', 'Tâches', '任务', 'Aufgaben', 'Attività', 'Tarefas'],
@@ -166,7 +171,7 @@ const phrases: Record<EnglishLabel | CrewJob, Row> & Record<string, Row> = {
   'Dyslexia-friendly font': ['Fuente apta para dislexia', 'Police adaptée à la dyslexie', '阅读友好字体', 'Schriftart für Menschen mit Legasthenie', 'Carattere adatto alla dislessia', 'Fonte para pessoas com dislexia'],
   'Underline links': ['Subrayar enlaces', 'Souligner les liens', '链接加下划线', 'Links unterstreichen', 'Sottolinea i link', 'Sublinhar links'],
   'Logout': ['Cerrar sesión', 'Déconnexion', '退出登录', 'Abmelden', 'Esci', 'Sair'],
-  'Path Market': ['Mercado de rutas', 'Marché des parcours', '路径市场', 'Wegmarktplatz', 'Mercato dei percorsi', 'Mercado de caminhos'],
+  'Path Market': ['Mercado de caminos', 'Marché des parcours', '路径市场', 'Wegmarktplatz', 'Mercato dei percorsi', 'Mercado de caminhos'],
   'Today': ['Hoy', "Aujourd'hui", '今天', 'Heute', 'Oggi', 'Hoje'],
   'Calendar': ['Calendario', 'Calendrier', '日历', 'Kalender', 'Calendario', 'Calendário'],
   'Compare': ['Comparar', 'Comparer', '比较', 'Vergleichen', 'Confronta', 'Comparar'],
@@ -530,7 +535,7 @@ const phrases: Record<EnglishLabel | CrewJob, Row> & Record<string, Row> = {
   'Selected Ontario holidays': ['Festivos seleccionados de Ontario', 'Certains jours fériés en Ontario', '安大略省的部分节假日', 'Ausgewählte Feiertage in Ontario', 'Alcune festività dell’Ontario', 'Alguns feriados de Ontário'],
   'No automatic days off': ['Sin días libres automáticos', 'Aucun jour de repos automatique', '不自动安排休息日', 'Keine automatischen freien Tage', 'Nessun giorno libero automatico', 'Sem folgas automáticas'],
   'Days off for nonessential suggestions': ['Días de descanso para sugerencias no esenciales', 'Jours sans suggestions non essentielles', '不推荐非必要任务的日期', 'Freie Tage für nicht notwendige Vorschläge', 'Giorni senza suggerimenti non essenziali', 'Dias sem sugestões não essenciais'],
-  'Some pages are still in English. Choose your language separately in ResourceHub.': ['Algunas páginas siguen en inglés. Elige tu idioma por separado en ResourceHub.', 'Certaines pages sont encore en anglais. Choisissez votre langue séparément dans ResourceHub.', '部分页面仍为英语。请在 ResourceHub 中单独选择语言。', 'Einige Seiten sind noch auf Englisch. Wähle die Sprache in ResourceHub separat aus.', 'Alcune pagine sono ancora in inglese. Scegli la lingua separatamente in ResourceHub.', 'Algumas páginas ainda estão em inglês. Escolha seu idioma separadamente no ResourceHub.'],
+  'Languages other than English were translated by AI. Tell us if something reads wrong. Legal pages, listings and what people write stay as they are. ResourceHub opens in the language you choose here.': ['Los idiomas distintos del inglés los tradujo una IA. Avísanos si algo no suena bien. Las páginas legales, las fichas y lo que escribe la gente se quedan como están. ResourceHub se abre en el idioma que elijas aquí.', 'Les langues autres que l’anglais ont été traduites par une IA. Dites-nous si quelque chose sonne faux. Les pages juridiques, les fiches et ce que les gens écrivent restent tels quels. ResourceHub s’ouvre dans la langue choisie ici.', '英语以外的语言由人工智能翻译。如有不妥，请告诉我们。法律页面、服务条目和大家写的内容保持原样。ResourceHub 会以你在这里选择的语言打开。', 'Andere Sprachen als Englisch hat eine KI übersetzt. Sag uns, wenn etwas falsch klingt. Rechtliche Seiten, Einträge und was andere schreiben, bleiben, wie sie sind. ResourceHub öffnet sich in der Sprache, die du hier wählst.', 'Le lingue diverse dall’inglese sono state tradotte da un’IA. Facci sapere se qualcosa non suona bene. Le pagine legali, le schede e ciò che scrivono le persone restano come sono. ResourceHub si apre nella lingua che scegli qui.', 'Os idiomas além do inglês foram traduzidos por IA. Avise-nos se algo soar errado. As páginas jurídicas, as fichas e o que as pessoas escrevem ficam como estão. O ResourceHub abre no idioma que você escolher aqui.'],
   'Timing preview': ['Vista previa del horario', 'Aperçu des horaires', '时间安排预览', 'Zeitvorschau', 'Anteprima degli orari', 'Prévia dos horários'],
   'No open flexible tasks in the next seven days. You can still set a preference for later.': ['No hay tareas flexibles pendientes en los próximos siete días. Puedes elegir tu preferencia para más adelante.', 'Aucune tâche flexible en attente dans les sept prochains jours. Vous pouvez tout de même choisir une préférence pour la suite.', '未来七天没有待办的灵活任务。你仍可以为以后设置偏好。', 'In den nächsten sieben Tagen gibt es keine offenen flexiblen Aufgaben. Du kannst trotzdem eine Einstellung für später wählen.', 'Non ci sono attività flessibili da completare nei prossimi sette giorni. Puoi comunque impostare una preferenza per il futuro.', 'Não há tarefas flexíveis pendentes nos próximos sete dias. Você ainda pode definir uma preferência para depois.'],
   'Timing saved. Choose Automatic to go back to suggestions.': ['Horario guardado. Elige Automático para volver a las sugerencias.', 'Horaires enregistrés. Choisissez Automatique pour revenir aux suggestions.', '时间安排已保存。选择“自动”即可恢复建议。', 'Zeiten gespeichert. Wähle „Automatisch“, um wieder Vorschläge zu erhalten.', 'Orari salvati. Scegli Automatico per tornare ai suggerimenti.', 'Horários salvos. Escolha Automático para voltar às sugestões.'],
@@ -581,7 +586,7 @@ const phrases: Record<EnglishLabel | CrewJob, Row> & Record<string, Row> = {
   'Your About me is shared with this assistant.': ['Compartes la sección Sobre mí con este asistente.', 'Votre rubrique À propos de moi est partagée avec cet assistant.', '你的“关于我”信息已分享给此助手。', 'Du teilst „Über mich“ mit diesem Assistenten.', 'La sezione Su di me è condivisa con questo assistente.', 'A seção Sobre mim é compartilhada com este assistente.'],
   'Your About me isn’t shared.': ['No compartes la sección Sobre mí.', 'Votre rubrique À propos de moi n’est pas partagée.', '你的“关于我”信息未被分享。', 'Du teilst „Über mich“ nicht.', 'La sezione Su di me non è condivisa.', 'A seção Sobre mim não é compartilhada.'],
   'AI chat is off. You can still use these controls.': ['El chat con IA está desactivado. Puedes seguir usando estos controles.', 'La discussion avec l’IA est désactivée. Vous pouvez toujours utiliser ces commandes.', 'AI 聊天已关闭。你仍可使用这些控件。', 'Der KI-Chat ist ausgeschaltet. Du kannst diese Funktionen weiterhin nutzen.', 'La chat con IA è disattivata. Puoi comunque usare questi comandi.', 'O chat com IA está desativado. Você ainda pode usar estes controles.'],
-  'Browse Path Market': ['Explorar el Mercado de rutas', 'Parcourir le Marché des parcours', '浏览路径市场', 'Wegmarktplatz durchstöbern', 'Esplora il Mercato dei percorsi', 'Explorar o Mercado de caminhos'],
+  'Browse Path Market': ['Explorar el Mercado de caminos', 'Parcourir le Marché des parcours', '浏览路径市场', 'Wegmarktplatz durchstöbern', 'Esplora il Mercato dei percorsi', 'Explorar o Mercado de caminhos'],
   'Use a local suggestion instead': ['Usar una sugerencia local en su lugar', 'Utiliser plutôt une suggestion locale', '改用本地建议', 'Stattdessen einen lokalen Vorschlag nutzen', 'Usa invece un suggerimento locale', 'Usar uma sugestão local em vez disso'],
   'Send': ['Enviar', 'Envoyer', '发送', 'Senden', 'Invia', 'Enviar'],
   'Send this to one place': ['Envía esto a un solo lugar', 'Envoyez ceci à un seul endroit', '把这段话发给其中一个机构', 'Schick das an eine Stelle', 'Invia questo a un solo posto', 'Envie isto a um lugar'],
@@ -751,10 +756,11 @@ const phrases: Record<EnglishLabel | CrewJob, Row> & Record<string, Row> = {
   'Relationships': ['Relaciones', 'Relations', '人际关系', 'Beziehungen', 'Relazioni', 'Relacionamentos'],
   'Healthcare & Wellness': ['Salud y bienestar', 'Santé et bien-être', '医疗与健康', 'Gesundheit und Wohlbefinden', 'Salute e benessere', 'Saúde e bem-estar'],
   'Health & Lifestyle': ['Salud y estilo de vida', 'Santé et mode de vie', '健康与生活方式', 'Gesundheit und Lebensstil', 'Salute e stile di vita', 'Saúde e estilo de vida'],
-  'Norms': ['Normas', 'Normes', '个人常态', 'Normen', 'Norme', 'Normas'],
-  'Add norm…': ['Añadir norma…', 'Ajouter une norme…', '添加个人常态…', 'Norm hinzufügen…', 'Aggiungi norma…', 'Adicionar norma…'],
-  'New norm': ['Nueva norma', 'Nouvelle norme', '新的个人常态', 'Neue Norm', 'Nuova norma', 'Nova norma'],
-  'Add a norm or condition to consider here': ['Añade una norma o condición que debamos tener en cuenta', 'Ajouter une norme ou une condition à prendre en compte ici', '添加在此需考虑的个人常态或状况', 'Hier eine zu berücksichtigende Norm oder Bedingung hinzufügen', 'Aggiungi una norma o una condizione da considerare qui', 'Adicionar uma norma ou condição a considerar aqui'],
+  // What the app calls a norm is who somebody is and what their life is like. “Normas” would be rules.
+  'Norms': ['Circunstancias', 'Situations', '个人情况', 'Lebensumstände', 'Circostanze', 'Circunstâncias'],
+  'Add norm…': ['Añadir circunstancia…', 'Ajouter une situation…', '添加个人情况…', 'Lebensumstand hinzufügen…', 'Aggiungi circostanza…', 'Adicionar circunstância…'],
+  'New norm': ['Nueva circunstancia', 'Nouvelle situation', '新的个人情况', 'Neuer Lebensumstand', 'Nuova circostanza', 'Nova circunstância'],
+  'Add a norm or condition to consider here': ['Añade una circunstancia o condición que debamos tener en cuenta', 'Ajouter une situation ou une condition à prendre en compte ici', '添加在此需考虑的个人情况或健康状况', 'Hier einen Lebensumstand oder eine Diagnose hinzufügen', 'Aggiungi una circostanza o una condizione da considerare qui', 'Adicionar uma circunstância ou condição a considerar aqui'],
   'Other': ['Otro', 'Autre', '其他', 'Sonstiges', 'Altro', 'Outro'],
 
   // Island, camera and keyboard controls — es, fr, zh, de, it, pt
@@ -1088,7 +1094,7 @@ const phrases: Record<EnglishLabel | CrewJob, Row> & Record<string, Row> = {
   'A daily reminder email': ['Un recordatorio diario por correo', 'Un rappel quotidien par courriel', '每日提醒邮件', 'Eine tägliche Erinnerungs-E-Mail', 'Un promemoria giornaliero via email', 'Um lembrete diário por e-mail'],
   'How the app looks': ['Aspecto de la aplicación', 'Apparence de l’application', '应用外观', 'Aussehen der App', 'Aspetto dell’app', 'Aparência do aplicativo'],
   'What motivates you': ['Qué te motiva', 'Ce qui vous motive', '你的动力来源', 'Was dich motiviert', 'Cosa ti motiva', 'O que motiva você'],
-  'Your norms and support needs': ['Tus normas y necesidades de apoyo', 'Vos normes et besoins de soutien', '你的个人常态和支持需求', 'Deine Normen und dein Unterstützungsbedarf', 'Le tue norme e le tue esigenze di sostegno', 'Suas normas e necessidades de apoio'],
+  'Your norms and support needs': ['Tus circunstancias y necesidades de apoyo', 'Votre situation et vos besoins de soutien', '你的个人情况和支持需求', 'Deine Lebensumstände und dein Unterstützungsbedarf', 'Le tue circostanze e le tue esigenze di sostegno', 'Suas circunstâncias e necessidades de apoio'],
   'Your personality (optional)': ['Tu personalidad (opcional)', 'Votre personnalité (facultatif)', '你的性格（可选）', 'Deine Persönlichkeit (freiwillig)', 'La tua personalità (facoltativo)', 'Sua personalidade (opcional)'],
   'Your character and Dream Self': ['Tu personaje y tu yo ideal', 'Votre personnage et votre moi idéal', '你的角色和理想的自己', 'Deine Figur und dein Wunsch-Ich', 'Il tuo personaggio e il tuo io ideale', 'Seu personagem e seu eu ideal'],
   'Your spirit animals': ['Tus animales guía', 'Vos animaux guides', '你的守护动物', 'Deine Krafttiere', 'I tuoi animali guida', 'Seus animais-guia'],
@@ -1125,7 +1131,7 @@ const phrases: Record<EnglishLabel | CrewJob, Row> & Record<string, Row> = {
 
   // Urgent help and the drafts sent only through a person's own app.
   'Racial background': ['Origen racial', 'Origine raciale', '种族背景', 'Herkunft und Rassifizierung', 'Origine razziale', 'Origem racial'],
-  'Some pages are still in English.': ['Algunas páginas siguen en inglés.', 'Certaines pages sont encore en anglais.', '部分页面仍为英语。', 'Einige Seiten sind noch auf Englisch.', 'Alcune pagine sono ancora in inglese.', 'Algumas páginas ainda estão em inglês.'],
+  'These words were translated by AI. Tell us if something reads wrong.': ['Estas palabras las tradujo una IA. Avísanos si algo no suena bien.', 'Ces textes ont été traduits par une IA. Dites-nous si quelque chose sonne faux.', '这些文字由人工智能翻译。如有不妥，请告诉我们。', 'Diese Texte hat eine KI übersetzt. Sag uns, wenn etwas falsch klingt.', 'Questi testi sono stati tradotti da un’IA. Facci sapere se qualcosa non suona bene.', 'Estes textos foram traduzidos por IA. Avise-nos se algo soar errado.'],
   'Talk to someone now': ['Habla con alguien ahora', 'Parler à quelqu’un maintenant', '现在就找人聊聊', 'Jetzt mit jemandem sprechen', 'Parla con qualcuno ora', 'Fale com alguém agora'],
   'Get help right now': ['Busca ayuda ahora', 'Obtenir de l’aide immédiatement', '立即求助', 'Jetzt Hilfe finden', 'Ottieni subito aiuto', 'Obtenha ajuda agora'],
   'Help right now': ['Ayuda inmediata', 'Aide immédiate', '立即求助', 'Soforthilfe', 'Aiuto immediato', 'Ajuda imediata'],
@@ -1316,14 +1322,13 @@ function normalizeText(value: string): string {
 // Only map entries are labels. Never resolve a locale, key or phrase through Object.prototype.
 const englishByKey = new Map<string, string>(Object.entries(en))
 const columnByLanguage = new Map<LanguageCode, number>(columns.map((code, i) => [code, i]))
-const byText = new Map<string, readonly string[]>()
-for (const [text, row] of Object.entries(phrases)) byText.set(normalizeText(text), row)
+const byText = new Map<string, { english: string; row: readonly string[] }>()
+const label = (english: string, row: readonly string[]) => byText.set(normalizeText(english), { english, row })
+for (const [text, row] of Object.entries(phrases)) label(text, row)
 for (const [name, job] of Object.entries(crewJobs)) {
   const withName = (text: string) => text.replace('{name}', name)
-  for (const [label, row] of Object.entries(crewLabels)) {
-    byText.set(normalizeText(withName(label)), row.map(withName))
-  }
-  byText.set(normalizeText(`${name} · ${job}`), phrases[job].map(translated => `${name} · ${translated}`))
+  for (const [text, row] of Object.entries(crewLabels)) label(withName(text), row.map(withName))
+  label(`${name} · ${job}`, phrases[job].map(translated => `${name} · ${translated}`))
 }
 
 /** Translate a key for the given language, falling back to English then the key. */
@@ -1332,11 +1337,37 @@ export function translate(lang: LanguageCode, key: string): string {
   return english === undefined ? key : translatePhrase(lang, english)
 }
 
-/** Match complete UI labels only. Keep whitespace separating adjacent React text nodes. */
-export function translatePhrase(lang: LanguageCode, rawText: string): string {
+let more: { lang: LanguageCode; find: Find } | null = null
+
+/** The rest of a language's words. True once they are here; without them (offline) the phrases above still work. */
+export async function loadPhrases(lang: LanguageCode): Promise<boolean> {
   const column = columnByLanguage.get(lang)
-  if (column === undefined || typeof rawText !== 'string' || !rawText) return rawText
-  const text = normalizeText(rawText)
-  const localized = byText.get(text)?.[column] ?? numberedLabel(text, column)
+  if (column === undefined) return false
+  if (more?.lang === lang) return true
+  try {
+    const { default: words } = await import(`./phrases/${lang}.json`)
+    // With the phrases above, which can be a value in one of these (“Workplace: opens later”).
+    more = { lang, find: phraseBook(lang, { ...Object.fromEntries([...byText.values()].map(({ english, row }) => [english, row[column]])), ...words }) }
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** What the page shows, from either place: for changeWords (lib/pageWords.ts). Complete UI labels only. */
+export function findWords(lang: LanguageCode): Find {
+  const column = columnByLanguage.get(lang)
+  return (pieces, attribute) => {
+    if (column === undefined) return undefined
+    const shown = typeof pieces === 'string' ? pieces : pieces.join(''), text = normalizeText(shown), first = byText.get(text)
+    if (first) return sameCase(lang, shown.trim(), first.english, first.row[column])
+    return numberedLabel(text, column) ?? (more?.lang === lang ? more.find(pieces, attribute) : undefined)
+  }
+}
+
+/** One label, or the same text when we don't have it. Keep whitespace separating adjacent React text nodes. */
+export function translatePhrase(lang: LanguageCode, rawText: string, attribute = false): string {
+  if (typeof rawText !== 'string' || !rawText) return rawText
+  const localized = findWords(lang)(rawText, attribute)
   return localized === undefined ? rawText : rawText.replace(rawText.trim(), () => localized)
 }

@@ -86,7 +86,7 @@ function Card({ agent, signedIn, linkKey, onChanged }: {
           {agent.builtOn && (agent.builtOn.name
             ? <>Built on <a translate="no" href={`#agent-${agent.builtOn.id}`} className="underline">{agent.builtOn.name}</a>. </>
             : <>Built on an agent that isn&apos;t shared with you. </>)}
-          {agent.builtOnCount > 0 && <>{agent.builtOnCount} agent{agent.builtOnCount === 1 ? '' : 's'} here {agent.builtOnCount === 1 ? 'was' : 'were'} built on this one.</>}
+          {agent.builtOnCount > 0 && (agent.builtOnCount === 1 ? '1 agent here was built on this one.' : `${agent.builtOnCount} agents here were built on this one.`)}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-4">
@@ -94,7 +94,7 @@ function Card({ agent, signedIn, linkKey, onChanged }: {
           {agent.rating.count ? (
             <>
               <StarRating value={agent.rating.average || 0} onChange={() => {}} interactive={false} size="sm" />
-              <span>({agent.rating.count} rating{agent.rating.count === 1 ? '' : 's'})</span>
+              <span>{`(${agent.rating.count} rating${agent.rating.count === 1 ? '' : 's'})`}</span>
             </>
           ) : <span>No ratings yet</span>}
         </div>
@@ -120,8 +120,8 @@ function Card({ agent, signedIn, linkKey, onChanged }: {
         </div>
       ) : (
         <p className="text-sm text-slate-700">
-          <a href={`/login?returnTo=${encodeURIComponent(typeof window === 'undefined' ? '/agents/community' : window.location.pathname + window.location.search)}`} className="font-medium underline">Sign in</a>{' '}
-          to try it on your plan or keep it. <a href="/signup" className="underline">New here?</a>
+          <a href={`/login?returnTo=${encodeURIComponent(typeof window === 'undefined' ? '/agents/community' : window.location.pathname + window.location.search)}`} className="font-medium underline">Sign in to try it on your plan or keep it</a>{' '}
+          · <a href="/signup" className="underline">New here?</a>
         </p>
       )}
       {added && <p className="text-sm text-slate-600">It’s in <Link href="/agents" className="underline">My agents</Link>, to use and change as you like.</p>}

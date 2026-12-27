@@ -377,7 +377,7 @@ export default function RatingsBreakdown({
                         aria-expanded={isOpen}
                       >
                         <div className="min-w-0">
-                          <div className="text-sm font-medium text-gray-900">{o.name}</div>
+                          <div className="text-sm font-medium text-gray-900" data-no-i18n="true">{o.name}</div>
                           <div className="text-xs text-gray-500">
                             {o.count} {o.count === 1 ? 'rating' : 'ratings'} from members
                           </div>

@@ -135,8 +135,8 @@ export default function AccountControls({ onDiscoverable }: {
         <p className="mt-2 text-sm text-slate-800">
           This deletes your account and everything linked to it, straight away: your plan, calendar, journal, people and
           photos, and what you posted in Tidbits and ResourceHub. Resources you suggested stay in ResourceHub without your
-          name. It can’t be undone. If you might want your plan later,{' '}
-          <Link href="/profile/settings" className="font-medium text-indigo-800 underline underline-offset-2">back up your data in Settings</Link> first.
+          name. It can’t be undone.{' '}
+          <Link href="/profile/settings" className="font-medium text-indigo-800 underline underline-offset-2">Back up your data in Settings first</Link> if you might want your plan later.
         </p>
 
         {status === null && (

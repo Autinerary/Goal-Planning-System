@@ -131,7 +131,7 @@ function MilestoneView() {
               {(race || currentMilestone?.goal) && (
                 <p className="mt-2 flex items-start gap-2 text-slate-700">
                   <Flag className="mt-1 h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
-                  <span>{race ? `Race ${raceIndex + 1} · ${race.name}` : currentMilestone.goal}</span>
+                  <span>{race ? <>Race {raceIndex + 1} · <span data-no-i18n="true">{race.name}</span></> : <span data-no-i18n="true">{currentMilestone.goal}</span>}</span>
                 </p>
               )}
             </div>

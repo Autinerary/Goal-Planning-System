@@ -104,7 +104,7 @@ export default function VisualsPage() {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={v.image_url} alt="" className="h-12 w-12 rounded object-cover" />
                       <span className="text-sm">
-                        <span className="block font-medium text-gray-900">{v.title}</span>
+                        <span className="block font-medium text-gray-900" data-no-i18n="true">{v.title}</span>
                         <span className="text-gray-700">{STATUS[v.status]}</span>
                       </span>
                     </li>
@@ -145,16 +145,16 @@ export default function VisualsPage() {
                   <li key={v.id} className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                     <a href={safeHref(v.image_url) ?? undefined} target="_blank" rel="noopener noreferrer" className="block bg-gray-100 focus:outline-none focus:ring-2 focus:ring-rose-500">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={v.image_url} alt={v.alt_text} loading="lazy" className="aspect-[4/3] w-full object-contain" />
+                      <img src={v.image_url} alt={v.alt_text} data-no-i18n="true" loading="lazy" className="aspect-[4/3] w-full object-contain" />
                       <span className="sr-only">(opens the full image in a new tab)</span>
                     </a>
                     <div className="p-4">
-                      <h3 className="font-semibold text-gray-900">{v.title}</h3>
+                      <h3 className="font-semibold text-gray-900" data-no-i18n="true">{v.title}</h3>
                       <p className="text-sm text-gray-700">
                         by {v.credit || 'a community artist'}
                         {v.medium ? ` · ${v.medium}` : ''}
                       </p>
-                      {v.description && <p className="mt-2 text-sm text-gray-800">{v.description}</p>}
+                      {v.description && <p className="mt-2 text-sm text-gray-800" data-no-i18n="true">{v.description}</p>}
                       {v.norms.length > 0 && (
                         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Norms">
                           {v.norms.map((n) => (

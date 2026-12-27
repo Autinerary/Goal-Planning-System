@@ -1304,7 +1304,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="text-2xl">{p.requester.avatar_emoji || '👤'}</span>
                         <div className="min-w-0">
-                          <div className="font-medium text-sm truncate">{p.requester.display_name || '(no name)'}</div>
+                          <div className="font-medium text-sm truncate" data-no-i18n={p.requester.display_name ? 'true' : undefined}>{p.requester.display_name || '(no name)'}</div>
                           <div className="text-xs text-slate-500 truncate">
                             wants to add you as a <strong>{p.category === 'rolemodels' ? 'role model' : p.category === 'mentors' ? 'mentor' : 'friend'}</strong>
                             {p.requester.dream ? ` · "${p.requester.dream}"` : ''}
@@ -1374,11 +1374,11 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                           <span className="text-2xl flex-shrink-0">{s.from?.avatar_emoji || '👤'}</span>
                           <div className="min-w-0 flex-1">
                             <div className="text-xs text-slate-500 mb-0.5">
-                              <strong>{s.from?.display_name || 'A friend'}</strong> suggested
+                              {s.from?.display_name ? <>Suggested by <strong data-no-i18n="true">{s.from.display_name}</strong></> : 'Suggested by a friend'}
                             </div>
-                            <div className="font-medium text-sm text-slate-900 truncate">{s.name}</div>
+                            <div data-no-i18n="true" className="font-medium text-sm text-slate-900 truncate">{s.name}</div>
                             {s.note && (
-                              <div className="text-xs text-slate-600 italic mt-1">“{s.note}”</div>
+                              <div data-no-i18n="true" className="text-xs text-slate-600 italic mt-1">“{s.note}”</div>
                             )}
                             {/* A link only when it is a web address (http or https):
                                 a friend's suggestion could hold "javascript:". */}
@@ -1524,7 +1524,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-2">
-                              <h4 className="font-bold text-lg">{group.name}</h4>
+                              <h4 className="font-bold text-lg" data-no-i18n="true">{group.name}</h4>
                               {group.isLeader && (
                                 <Crown className="w-5 h-5 text-amber-500" />
                               )}
@@ -1646,7 +1646,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                             {rm.icon}
                           </div>
                           <div>
-                            <div className="font-bold">{rm.name}</div>
+                            <div className="font-bold" data-no-i18n="true">{rm.name}</div>
                             <div className="text-sm text-slate-600">{displayRole(rm.role, rm.target_user_id ? rm.status : 'connected')}</div>
                             {rm.status === 'pending' && rm.target_user_id && <div className="text-xs text-amber-700 mt-0.5">Request pending</div>}
                           </div>
@@ -1749,7 +1749,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                         .filter(({ p }: any) => p.target_user_id && p.status !== 'pending')
                         .map(({ p, kind }: any) => (
                           <li key={p.id} className="flex flex-wrap items-center gap-2 py-2">
-                            <span className="min-w-0 flex-1 font-medium text-slate-900">{p.icon} {p.name}</span>
+                            <span data-no-i18n="true" className="min-w-0 flex-1 font-medium text-slate-900">{p.icon} {p.name}</span>
                             <Link href={`/friend/${p.target_user_id}?suggest=1`} className="rounded-lg border border-emerald-300 px-3 py-1.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-50">
                               A resource
                             </Link>
@@ -1800,7 +1800,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                       <li key={b.id} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 p-3">
                         <span className="flex min-w-0 items-center gap-2">
                           <span aria-hidden="true">{b.avatar_emoji || '👤'}</span>
-                          <span className="truncate text-sm font-medium text-slate-900">{b.display_name || 'Someone on Autinerary'}</span>
+                          <span className="truncate text-sm font-medium text-slate-900" data-no-i18n={b.display_name ? 'true' : undefined}>{b.display_name || 'Someone on Autinerary'}</span>
                         </span>
                         <button
                           onClick={() => unblockPerson(b)}
@@ -1894,7 +1894,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                     className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-purple-500 disabled:bg-slate-100 disabled:text-slate-400"
                   />
                   <p className="text-xs text-slate-500">
-                    Only users who turned on <strong>Discoverable</strong> in <a href="/profile#discovery" className="text-purple-800 underline">Profile &amp; Discovery</a> appear here.
+                    People appear here only when they have turned on Discoverable, in <a href="/profile#discovery" className="text-purple-800 underline">Profile &amp; Discovery</a>.
                   </p>
                   <div className="flex-1 overflow-y-auto -mx-1 px-1 space-y-2">
                     {isUserSearching && <p className="text-xs text-slate-500 italic">Searching…</p>}
@@ -1909,8 +1909,8 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                           <div className="flex items-center gap-3 min-w-0">
                             <span className="text-2xl">{r.avatar_emoji || '👤'}</span>
                             <div className="min-w-0">
-                              <div className="font-medium text-sm truncate">{r.display_name || '(no name)'}</div>
-                              {r.dream && <div className="text-xs text-slate-500 truncate">"{r.dream}"</div>}
+                              <div className="font-medium text-sm truncate" data-no-i18n={r.display_name ? 'true' : undefined}>{r.display_name || '(no name)'}</div>
+                              {r.dream && <div data-no-i18n="true" className="text-xs text-slate-500 truncate">"{r.dream}"</div>}
                             </div>
                           </div>
                           <button
@@ -2149,7 +2149,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
             <div className="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-xl">
               <h3 className="text-xl font-bold mb-2">Remove connection?</h3>
               <p className="text-slate-600 mb-6">
-                Are you sure you want to remove <span className="font-semibold text-slate-900">{pendingRemoval.name}</span> from your connections? This ends the connection for both of you, and they aren&apos;t told.
+                Are you sure you want to remove <span className="font-semibold text-slate-900" data-no-i18n="true">{pendingRemoval.name}</span> from your connections? This ends the connection for both of you, and they aren&apos;t told.
               </p>
               <div className="flex gap-3">
                 <button
@@ -2191,7 +2191,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                   {roleModels.map((rm) => (
                     <div key={rm.id} className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
                       <div>
-                        <div className="font-medium text-orange-900">{rm.name}</div>
+                        <div className="font-medium text-orange-900" data-no-i18n="true">{rm.name}</div>
                         <div className="text-sm text-orange-700">{displayRole(rm.role, rm.target_user_id ? rm.status : 'connected')}</div>
                       </div>
                       <button
@@ -2209,7 +2209,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                   {mentors.map((m) => (
                     <div key={m.id} className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
                       <div>
-                        <div className="font-medium text-blue-900">{m.name}</div>
+                        <div data-no-i18n="true" className="font-medium text-blue-900">{m.name}</div>
                         <div className="text-sm text-blue-700">{displayRole(m.role, m.target_user_id ? m.status : 'connected')}</div>
                       </div>
                       <button
@@ -2227,7 +2227,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                   {friends.map((f) => (
                     <div key={f.id} className="flex items-center justify-between p-3 bg-pink-50 rounded-lg">
                       <div>
-                        <div className="font-medium text-pink-900">{f.name}</div>
+                        <div className="font-medium text-pink-900" data-no-i18n="true">{f.name}</div>
                         <div className="text-sm text-pink-700">{displayRole(f.role, f.target_user_id ? f.status : 'connected')}</div>
                       </div>
                       <button
@@ -2302,7 +2302,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
               <div className="space-y-4">
                 <div>
                   <p className="text-sm text-slate-600 mb-2">
-                    Enter the group code to join <span className="font-semibold">{selectedGroupForJoin.name}</span>:
+                    Enter the group code to join <span className="font-semibold" data-no-i18n="true">{selectedGroupForJoin.name}</span>:
                   </p>
                   <input
                     type="text"
@@ -2381,12 +2381,12 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                   <div className="w-20 h-20 rounded-full bg-gradient-to-br from-pink-400 to-rose-500 mx-auto mb-3 flex items-center justify-center text-white text-2xl font-bold">
                     {matchProfiles[currentMatchIndex].name.charAt(0)}
                   </div>
-                  <h4 className="text-xl font-bold">{matchProfiles[currentMatchIndex].name}</h4>
+                  <h4 className="text-xl font-bold" data-no-i18n="true">{matchProfiles[currentMatchIndex].name}</h4>
                 </div>
 
                 <div className="bg-pink-50 rounded-lg p-4">
                   <div className="text-sm font-medium mb-2">Dream:</div>
-                  <div className="text-slate-700">"{matchProfiles[currentMatchIndex].dream}"</div>
+                  <div data-no-i18n="true" className="text-slate-700">"{matchProfiles[currentMatchIndex].dream}"</div>
                 </div>
 
                 <div>
@@ -2394,7 +2394,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                   <div className="space-y-2">
                     {matchProfiles[currentMatchIndex].interests.map((interest, idx) => (
                       <div key={idx} className="flex items-center justify-between">
-                        <span className="text-sm">{interest.name}</span>
+                        <span data-no-i18n="true" className="text-sm">{interest.name}</span>
                         <div className="flex gap-1">
                           {[1, 2, 3, 4, 5].map((star) => (
                             <Star
@@ -2544,7 +2544,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                   rivalNotifications.map((notif) => (
                     <div key={notif.id} className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
                       <div className="font-medium text-amber-900">{notif.rival}</div>
-                      <div className="text-sm text-slate-700">{notif.task}</div>
+                      <div data-no-i18n="true" className="text-sm text-slate-700">{notif.task}</div>
                       <div className="text-xs text-slate-500 mt-1">{notif.time}</div>
                     </div>
                   ))
@@ -2576,7 +2576,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                   <div key={task.id} className={`p-3 border rounded-lg ${task.completed ? 'bg-slate-50 border-slate-200' : 'bg-blue-50 border-blue-200'}`}>
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
-                        <div className="font-medium text-slate-900">{task.task}</div>
+                        <div data-no-i18n="true" className="font-medium text-slate-900">{task.task}</div>
                         <div className="text-sm text-slate-600">From: {task.mentor}</div>
                         <div className="text-xs text-slate-500 mt-1">Due: {task.due}</div>
                       </div>
@@ -2621,7 +2621,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                 {supportMessages.map((msg) => (
                   <div key={msg.id} className="p-3 bg-pink-50 border border-pink-200 rounded-lg">
                     <div className="font-medium text-pink-900">{msg.from}</div>
-                    <div className="text-sm text-slate-700 mt-1">{msg.message}</div>
+                    <div className="text-sm text-slate-700 mt-1" data-no-i18n="true">{msg.message}</div>
                     <div className="text-xs text-slate-500 mt-1">{msg.time}</div>
                   </div>
                 ))}
@@ -2710,7 +2710,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                         }}
                         className="w-full p-3 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 text-left"
                       >
-                        <div className="font-medium">{person.name}</div>
+                        <div className="font-medium" data-no-i18n="true">{person.name}</div>
                         <div className="text-xs text-slate-600">Click to start conversation</div>
                       </button>
                     ))}
@@ -2736,7 +2736,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                                 : 'bg-white border border-slate-200 max-w-[80%]'
                             } ${isNew ? 'animate-pulse' : ''}`}
                           >
-                            <div className="text-sm">{msg.content}</div>
+                            <div className="text-sm" data-no-i18n="true">{msg.content}</div>
                             <div className={`text-xs mt-1 ${isMine ? 'text-green-100' : 'text-slate-500'}`}>
                               {new Date(msg.created_at).toLocaleTimeString()}
                             </div>
@@ -2819,10 +2819,10 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                           <div className="flex items-start justify-between mb-2">
                             <div className="flex-1">
                               {meme.content_type === 'emoji' && (
-                                <div className="text-4xl mb-2">{meme.content}</div>
+                                <div className="text-4xl mb-2" data-no-i18n="true">{meme.content}</div>
                               )}
                               {meme.caption && (
-                                <div className="text-sm text-slate-700 mb-2">{meme.caption}</div>
+                                <div className="text-sm text-slate-700 mb-2" data-no-i18n="true">{meme.caption}</div>
                               )}
                               <div className="text-xs text-slate-500">
                                 {new Date(meme.created_at).toLocaleString()}
@@ -2994,7 +2994,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                             </div>
                           </div>
                           {call.notes && (
-                            <div className="text-xs text-slate-600 mt-2 italic">{call.notes}</div>
+                            <div className="text-xs text-slate-600 mt-2 italic" data-no-i18n="true">{call.notes}</div>
                           )}
                         </div>
                       ))
@@ -3014,7 +3014,7 @@ export default function PitStopContent({ page }: { page: 'tools' | 'people' }) {
                       <div key={mentor.id} className="p-3 bg-rose-50 border border-rose-200 rounded-lg">
                         <div className="flex items-center justify-between">
                           <div>
-                            <div className="font-medium">{mentor.name}</div>
+                            <div className="font-medium" data-no-i18n="true">{mentor.name}</div>
                             <div className="text-xs text-slate-600">{mentor.role}</div>
                           </div>
                           <button

@@ -1,4 +1,11 @@
-/** ResourceHub UI copy only. A language is a choice, not a location. */
+import { phraseBook } from './phrases.js'
+import type { Find } from './phrases.js'
+
+/**
+ * ResourceHub UI copy only. A language is a choice, not a location. This file holds the first phrases, there from
+ * the start and offline, and the ones with named slots. The rest are in lib/phrases/<language>.json, loaded when that
+ * language is chosen.
+ */
 export const LANGUAGES = {
   en: 'English', es: 'Español', fr: 'Français', zh: '简体中文',
   de: 'Deutsch', it: 'Italiano', pt: 'Português',
@@ -19,9 +26,9 @@ export function storedLanguage(value: unknown): Language {
 export const catalog = {
   'Language': { es: 'Idioma', fr: 'Langue', zh: '语言', de: 'Sprache', it: 'Lingua', pt: 'Idioma' },
   'Language and help': { es: 'Idioma y ayuda', fr: 'Langue et aide', zh: '语言和帮助', de: 'Sprache und Hilfe', it: 'Lingua e aiuto', pt: 'Idioma e ajuda' },
-  'Partial translation: some pages are in English.': {
-    es: 'Traducción parcial: algunas páginas están en inglés.', fr: 'Traduction partielle : certaines pages restent en anglais.', zh: '仅部分内容已翻译，部分页面仍为英语。',
-    de: 'Teilweise übersetzt: Einige Seiten sind auf Englisch.', it: 'Traduzione parziale: alcune pagine sono in inglese.', pt: 'Tradução parcial: algumas páginas estão em inglês.',
+  'Translated by AI. Listings and posts stay as written.': {
+    es: 'Traducido por IA. Las fichas y publicaciones se quedan como se escribieron.', fr: 'Traduit par une IA. Les fiches et les publications restent telles qu’écrites.', zh: '由人工智能翻译。条目和帖子保持原文。',
+    de: 'Von einer KI übersetzt. Einträge und Beiträge bleiben im Original.', it: 'Tradotto da un’IA. Schede e post restano come sono stati scritti.', pt: 'Traduzido por IA. As fichas e publicações ficam como foram escritas.',
   },
   'Skip to main content': { es: 'Ir al contenido principal', fr: 'Aller au contenu principal', zh: '跳到主要内容', de: 'Zum Hauptinhalt springen', it: 'Vai al contenuto principale', pt: 'Ir para o conteúdo principal' },
   'Main navigation': { es: 'Navegación principal', fr: 'Navigation principale', zh: '主导航', de: 'Hauptnavigation', it: 'Navigazione principale', pt: 'Navegação principal' },
@@ -344,7 +351,7 @@ export const catalog = {
   'Browse by filter': { es: 'Explorar por filtro', fr: 'Parcourir par filtre', zh: '按筛选条件浏览', de: 'Nach Filtern durchsuchen', it: 'Esplora per filtro', pt: 'Explorar por filtro' },
   'Browse filters': { es: 'Explorar filtros', fr: 'Parcourir les filtres', zh: '浏览筛选条件', de: 'Filter durchsuchen', it: 'Esplora filtri', pt: 'Explorar filtros' },
   'Category': { es: 'Categoría', fr: 'Catégorie', zh: '类别', de: 'Kategorie', it: 'Categoria', pt: 'Categoria' },
-  'Norms': { es: 'Circunstancias', fr: 'Situations', zh: '个人情况', de: 'Umstände', it: 'Circostanze', pt: 'Circunstâncias' },
+  'Norms': { es: 'Circunstancias', fr: 'Situations', zh: '个人情况', de: 'Lebensumstände', it: 'Circostanze', pt: 'Circunstâncias' },
   'Life area': { es: 'Área de vida', fr: 'Domaine de vie', zh: '生活领域', de: 'Lebensbereich', it: 'Ambito di vita', pt: 'Área da vida' },
   'Therapists': { es: 'Terapeutas', fr: 'Thérapeutes', zh: '治疗师', de: 'Therapiefachkräfte', it: 'Terapeuti', pt: 'Terapeutas' },
   'Schools': { es: 'Escuelas', fr: 'Écoles', zh: '学校', de: 'Schulen', it: 'Scuole', pt: 'Escolas' },
@@ -471,9 +478,35 @@ export const catalog = {
 
 export type Phrase = keyof typeof catalog
 
+let more: { lang: Language; find: Find } | null = null
+
+/** The rest of a language's words. True once they are here; without them (offline) the catalog above still works. */
+export async function loadPhrases(lang: Language): Promise<boolean> {
+  if (!isLanguage(lang) || lang === 'en') return false
+  if (more?.lang === lang) return true
+  try {
+    const { default: words } = await import(`./phrases/${lang}.json`)
+    // With the catalog above, whose words can be a value in one of these (“Paid · Online”).
+    more = { lang, find: phraseBook(lang, { ...Object.fromEntries(Object.entries(catalog).map(([text, row]) => [text, row[lang]])), ...words }) }
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function translate(lang: Language, english: string): string {
-  if (!isLanguage(lang) || lang === 'en' || !Object.hasOwn(catalog, english)) return english
-  return catalog[english as Phrase][lang] ?? english
+  if (!isLanguage(lang) || lang === 'en') return english
+  if (Object.hasOwn(catalog, english)) return catalog[english as Phrase][lang] ?? english
+  return (more?.lang === lang ? more.find(english) : undefined) ?? english
+}
+
+/** What the page shows, from either place: for changeWords (lib/pageWords.ts). */
+export function findWords(lang: Language): Find {
+  return (pieces, attribute) => {
+    const key = (typeof pieces === 'string' ? pieces : pieces.join('')).trim().replace(/\s+/g, ' ')
+    if (lang !== 'en' && Object.hasOwn(catalog, key)) return catalog[key as Phrase][lang]
+    return more?.lang === lang ? more.find(pieces, attribute) : undefined
+  }
 }
 
 /** Insert values after translation, once. Values are never keys or replacement patterns. */

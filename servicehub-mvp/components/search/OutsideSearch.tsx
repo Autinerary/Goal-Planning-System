@@ -126,7 +126,7 @@ export default function OutsideSearch(props: { city?: string; country?: string }
           <p>External results, not approved ResourceHub listings. Check the topic, eligibility, fees and availability with each provider.</p>
           <ul>{hits.map(hit => (
             <li key={hit.mapsUrl} className="mt-2">
-              <a className="underline" href={hit.mapsUrl} target="_blank" rel="noopener noreferrer">{hit.name}</a> · Unchecked · Google Maps
+              <a className="underline" href={hit.mapsUrl} target="_blank" rel="noopener noreferrer" data-no-i18n="true">{hit.name}</a> · Unchecked · Google Maps
             </li>
           ))}</ul>
         </>}

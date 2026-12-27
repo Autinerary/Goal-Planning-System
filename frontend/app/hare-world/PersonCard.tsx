@@ -98,7 +98,7 @@ function Sharing({ person }: { person: CardPerson }) {
           className="mt-0.5 h-4 w-4"
         />
         <span>
-          <span className="font-semibold">Watch {person.name}’s progress</span>
+          <span className="font-semibold">{`Watch ${person.name}’s progress`}</span>
           <span className="block text-slate-800">A notification when they finish a milestone (if they share it with you, and you turned notifications on).</span>
         </span>
       </label>
@@ -188,7 +188,7 @@ export default function PersonCard({ person, kind, note, onNoteChange, onClose, 
         <div className="flex items-start gap-4">
           <PersonAvatar person={person} size={64} />
           <div className="min-w-0 flex-1">
-            <h2 id="person-card-name" ref={headingRef} tabIndex={-1} className="break-words text-xl font-bold text-slate-900 focus:outline-none">
+            <h2 id="person-card-name" ref={headingRef} tabIndex={-1} className="break-words text-xl font-bold text-slate-900 focus:outline-none" data-no-i18n="true">
               {person.name}
             </h2>
             {(person.username || person.pronouns) && (
@@ -203,7 +203,7 @@ export default function PersonCard({ person, kind, note, onNoteChange, onClose, 
         </div>
 
         <p className="mt-4 text-sm text-slate-800">{relationLine(person, kind)}</p>
-        {person.bio && <p className="mt-3 whitespace-pre-line text-sm text-slate-800">{person.bio}</p>}
+        {person.bio && <p className="mt-3 whitespace-pre-line text-sm text-slate-800" data-no-i18n="true">{person.bio}</p>}
         {person.friend_dream && <p className="mt-3 text-sm text-slate-700"><span className="font-semibold">Their dream:</span> {person.friend_dream}</p>}
 
         {connected && (

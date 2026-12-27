@@ -892,7 +892,7 @@ function RacesContent() {
                                       <span className="race-muted">Step {i + 1}</span>
                                       {isHere && <strong>Next step</strong>}
                                     </div>
-                                    <Link href={`/milestones/${encodeURIComponent(step.id)}`} prefetch={false} className={`block font-bold leading-snug underline-offset-2 hover:underline ${isCompleted ? 'race-muted line-through' : ''}`}>{step.name}</Link>
+                                    <Link data-no-i18n="true" href={`/milestones/${encodeURIComponent(step.id)}`} prefetch={false} className={`block font-bold leading-snug underline-offset-2 hover:underline ${isCompleted ? 'race-muted line-through' : ''}`}>{step.name}</Link>
                                     {note && (
                                       <ul className="mt-1 space-y-0.5 text-sm" data-step-notes={note.tone}>
                                         {note.items.slice(0, 3).map((item) => <li key={item}>{note.tone === 'avoid' ? '✕' : '✓'} {item}</li>)}
@@ -1010,7 +1010,7 @@ function RacesContent() {
                           {sr.name}
                           {sharedGoal(sr.name) && <span className="mt-0.5 block"><SharedBadge collab={sharedGoal(sr.name)!} small /></span>}
                           <span className="race-muted ml-1 font-normal">{sr.steps.length} {sr.steps.length === 1 ? 'step' : 'steps'}</span>
-                          {sr.steps.length > 0 && <progress className="race-progress mt-2" aria-label={sr.name} value={sr.steps.filter(st => completedMilestoneIds.has(st.id)).length} max={sr.steps.length} />}
+                          {sr.steps.length > 0 && <progress className="race-progress mt-2" data-no-i18n="true" aria-label={sr.name} value={sr.steps.filter(st => completedMilestoneIds.has(st.id)).length} max={sr.steps.length} />}
                         </button>
                       ))}
                     </div>
@@ -1126,7 +1126,7 @@ function RacesContent() {
                                       Norms Support lists suggested resources, not steps of the
                                       plan, so those don't open a step. */}
                                   {activeDim.key === 'barrier' ? step.name : (
-                                    <Link
+                                    <Link data-no-i18n="true"
                                         href={`/milestones/${encodeURIComponent(step.id)}`}
                                       prefetch={false}
                                       className="underline-offset-2 hover:underline focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-sky-500"
@@ -1235,7 +1235,7 @@ function RacesContent() {
                       <h3 className="mb-2 text-lg font-bold">Suggested tools</h3>
                       {shopItems.length === 0 && <p className="race-muted">No suggested tools yet.</p>}
                       <ul className="space-y-2">
-                        {shopItems.slice(0, expandShop ? shopItems.length : 3).map((name, i) => <li key={i}>{name}</li>)}
+                        {shopItems.slice(0, expandShop ? shopItems.length : 3).map((name, i) => <li data-no-i18n="true" key={i}>{name}</li>)}
                       </ul>
                       {shopItems.length > 3 && <button type="button" className="race-link mr-3" aria-expanded={expandShop} onClick={() => setExpandShop(!expandShop)}>Show {expandShop ? 'fewer' : 'more'}</button>}
                       <a href={goHubHref('/')} target="_blank" rel="noopener noreferrer" className="race-link">Browse ResourceHub</a>
@@ -1259,8 +1259,8 @@ function RacesContent() {
                         <span className="flex flex-wrap items-center gap-1.5">{r.name}{sharedGoal(r.name) && <SharedBadge collab={sharedGoal(r.name)!} small />}{isSignedIn && <PeopleOnGoal goal={r.name} />}</span>
                         {progress !== null && <span>{progress}%</span>}
                       </div>
-                      {progress !== null && <progress className="race-progress mt-1" aria-label={r.name} value={progress} max={100} />}
-                      {r.milestone && <p className="race-muted mt-2">{r.milestone}</p>}
+                      {progress !== null && <progress className="race-progress mt-1" data-no-i18n="true" aria-label={r.name} value={progress} max={100} />}
+                      {r.milestone && <p data-no-i18n="true" className="race-muted mt-2">{r.milestone}</p>}
                     </li>
                   )
                 })}
@@ -1281,7 +1281,7 @@ function RacesContent() {
               {previousSteps.map(s => (
                 <div key={s.id} className="flex items-center gap-2 text-sm">
                   <Check className="shrink-0" size={16} aria-hidden="true" />
-                  <span className={sub}>{s.name}</span>
+                  <span data-no-i18n="true" className={sub}>{s.name}</span>
                 </div>
               ))}
             </div>

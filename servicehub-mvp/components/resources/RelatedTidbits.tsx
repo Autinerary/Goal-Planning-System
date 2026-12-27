@@ -53,7 +53,7 @@ export default function RelatedTidbits({ resourceName }: { resourceName: string 
             <div className="flex items-start gap-2">
               {p.solved && <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />}
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-gray-900 truncate">{p.title}</p>
+                <p className="text-sm font-semibold text-gray-900 truncate" data-no-i18n="true">{p.title}</p>
                 {p.solved && p.solvedSummary && (
                   <p className="text-xs text-gray-600 mt-0.5 line-clamp-2">{p.solvedSummary}</p>
                 )}

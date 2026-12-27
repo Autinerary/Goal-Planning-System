@@ -79,6 +79,7 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
           <img
             src={profile.avatar_url}
             alt={profile.pseudonym}
+            data-no-i18n="true"
             className="w-16 h-16 rounded-full object-cover border border-gray-200"
           />
         ) : (
@@ -87,12 +88,12 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
           </div>
         )}
         <div className="flex-1 min-w-0">
-          <h1 className="text-2xl font-bold text-gray-900">{profile.pseudonym}</h1>
+          <h1 className="text-2xl font-bold text-gray-900" data-no-i18n="true">{profile.pseudonym}</h1>
           <p className="text-sm text-gray-600">
             <HelpfulPoints karma={profile.karma} /> · {profile.follower_count} followers ·{' '}
             {profile.following_count} following
           </p>
-          {profile.bio && <p className="text-sm text-gray-700 mt-2">{profile.bio}</p>}
+          {profile.bio && <p className="text-sm text-gray-700 mt-2" data-no-i18n="true">{profile.bio}</p>}
           <div className="mt-2">
             <BadgeList badges={profile.badges} max={6} />
           </div>
@@ -133,9 +134,9 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
                           Solved
                         </span>
                       )}
-                      <h3 className="font-medium text-gray-900 truncate">{p.title}</h3>
+                      <h3 className="font-medium text-gray-900 truncate" data-no-i18n="true">{p.title}</h3>
                     </div>
-                    <p className="text-sm text-gray-600 line-clamp-2">{p.excerpt}</p>
+                    <p className="text-sm text-gray-600 line-clamp-2" data-no-i18n="true">{p.excerpt}</p>
                   </Link>
                 </li>
               ))}

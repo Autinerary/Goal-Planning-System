@@ -39,8 +39,8 @@ export default function KitsPage() {
         <KitList scope="local" />
       </details>
       <p className="mt-6 text-sm text-slate-800">
-        Looking for something else? <Link href="/start" className={linkClass}>Find starter resources</Link> for what you need today.{' '}
-        <Link href="/help#talk-now" className={linkClass}>Get help right now</Link>.
+        Looking for something else? <Link href="/start" className={linkClass}>Find starter resources for what you need today</Link>, or{' '}
+        <Link href="/help#talk-now" className={linkClass}>get help right now</Link>.
       </p>
     </main>
   )

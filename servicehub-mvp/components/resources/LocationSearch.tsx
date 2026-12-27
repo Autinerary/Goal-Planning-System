@@ -220,7 +220,7 @@ export default function LocationSearch({ value, onChange, error }: LocationSearc
                   >
                     <div className="flex items-start gap-2">
                       <MapPin className="w-4 h-4 mt-0.5 text-gray-400 flex-shrink-0" aria-hidden="true" />
-                      <span className="line-clamp-2">{result.display_name}</span>
+                      <span className="line-clamp-2" data-no-i18n="true">{result.display_name}</span>
                     </div>
                   </button>
                 ))}

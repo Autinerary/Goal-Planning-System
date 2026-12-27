@@ -41,7 +41,7 @@ test('every catalog entry resolves in each language and retains all named slots'
 
 test('home controls, navigation, search states and footer use real catalog keys', () => {
   const keys = [
-    'Language', 'Partial translation: some pages are in English.', 'Skip to main content', 'Main navigation', 'Open menu', 'Close menu',
+    'Language', 'Translated by AI. Listings and posts stay as written.', 'Skip to main content', 'Main navigation', 'Open menu', 'Close menu',
     'Search for places and services', 'Find help for your family', 'Job coaching near me', 'Quiet pool nearby',
     'Starter kits', 'Prepare questions anywhere or choose a local guide.', 'Welcome,', 'Browse by filter', 'Browse filters',
     'Previous section', 'Next section', 'Browse resource lists', 'More resource lists', 'Resource list', 'More lists',

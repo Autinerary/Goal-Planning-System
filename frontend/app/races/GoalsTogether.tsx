@@ -69,7 +69,7 @@ export default function GoalsTogether({ day, collabs }: { day: boolean; collabs:
         {collabs.map((c) => (
           <li key={c.id} className={`flex flex-wrap items-center gap-2 text-sm ${day ? 'text-teal-950' : 'text-teal-50'}`}>
             <SharedBadge collab={c} small />
-            <span className="font-semibold">{c.goal}</span>
+            <span className="font-semibold" data-no-i18n="true">{c.goal}</span>
             <span>with {c.with.name}{c.mine ? '' : ' (their goal)'}.</span>
             <Link href={`/friend/${c.with.id}`} className={`font-medium underline underline-offset-2 ${day ? 'text-teal-900' : 'text-teal-100'}`}>See their progress</Link>
           </li>

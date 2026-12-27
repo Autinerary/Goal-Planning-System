@@ -86,7 +86,7 @@ export default function KeptItems({ kind, status }: { kind: Kind; status: Status
     return (
       <div className="rounded-lg border border-gray-200 bg-white p-8 text-center">
         <Bookmark className="mx-auto h-8 w-8 text-gray-400" aria-hidden="true" />
-        <p className="mt-2 text-gray-900">No {WHAT[kind].many} here yet.</p>
+        <p className="mt-2 text-gray-900">{`No ${WHAT[kind].many} here yet.`}</p>
         <p className="mt-1 text-sm text-gray-700">Use &ldquo;Save to My Resources&rdquo; on any of them to keep it here.</p>
         <Link href={WHAT[kind].href} className="mt-4 inline-block rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
           {WHAT[kind].browse}
@@ -129,9 +129,9 @@ export default function KeptItems({ kind, status }: { kind: Kind; status: Status
                   {item.detail ? ` · ${item.detail}` : ''}
                 </p>
                 {item.gone ? (
-                  <p className="font-semibold text-gray-700">{item.name}</p>
+                  <p className="font-semibold text-gray-700" data-no-i18n="true">{item.name}</p>
                 ) : (
-                  <Link href={item.href} className="font-semibold text-gray-900 underline-offset-2 hover:underline">
+                  <Link href={item.href} className="font-semibold text-gray-900 underline-offset-2 hover:underline" data-no-i18n="true">
                     {item.name}
                   </Link>
                 )}

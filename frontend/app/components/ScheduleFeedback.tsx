@@ -52,7 +52,7 @@ export default function ScheduleFeedback({ pathId }: { pathId?: string }) {
   if (answer) {
     return (
       <p role="status" className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
-        {state === 'saved' ? 'Thank you. ' : ''}You said this schedule {answer === 'yes' ? 'worked' : 'didn’t work'} for you.
+        {state === 'saved' ? 'Thank you. ' : ''}{answer === 'yes' ? 'You said this schedule worked for you.' : 'You said this schedule didn’t work for you.'}
       </p>
     )
   }

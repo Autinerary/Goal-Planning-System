@@ -77,7 +77,7 @@ function ResultRow({ r }: { r: UniversalResult }) {
         className="hub-sheet group block p-4 hover:border-indigo-500"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h3 className="text-lg font-bold leading-snug text-slate-900 group-hover:underline">{r.title}</h3>
+          <h3 className="text-lg font-bold leading-snug text-slate-900 group-hover:underline" data-no-i18n="true">{r.title}</h3>
           {r.kind === 'post' && r.isSolved && (
             <span className="inline-flex items-center gap-1 shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-600 text-white">
               <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Solved
@@ -88,14 +88,14 @@ function ResultRow({ r }: { r: UniversalResult }) {
           )}
         </div>
         {r.description && (
-          <p className="text-sm text-gray-600 mt-1 line-clamp-2">{r.description}</p>
+          <p className="text-sm text-gray-600 mt-1 line-clamp-2" data-no-i18n="true">{r.description}</p>
         )}
         {r.missing && r.missing.length > 0 && <p className="mt-1 text-sm font-bold text-slate-800">Doesn’t mention: {r.missing.join(', ')}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-600">
           {r.category && <span className="capitalize">{r.category.replace(/[-_]/g, ' ')}</span>}
           {r.location && (
             <span className="inline-flex items-center gap-1">
-              <MapPin className="w-3 h-3" aria-hidden="true" /> {r.location}
+              <MapPin className="w-3 h-3" aria-hidden="true" /> <span data-no-i18n="true">{r.location}</span>
             </span>
           )}
           {/* Only claim a rating when one actually exists — an unrated thing

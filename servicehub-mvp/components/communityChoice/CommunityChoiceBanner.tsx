@@ -44,7 +44,7 @@ export default function CommunityChoiceBanner() {
       <div className="flex flex-wrap items-center gap-3">
         <Trophy className="h-6 w-6 flex-shrink-0 text-amber-800" aria-hidden="true" />
         <p className="flex-1 font-semibold text-gray-900">
-          Vote for {monthName(month)}&apos;s Community&apos;s Choice service, through our newsletter!
+          {`Vote for ${monthName(month)}’s Community’s Choice service, through our newsletter!`}
         </p>
         <a
           href={APP_NEWSLETTER}

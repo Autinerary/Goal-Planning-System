@@ -106,7 +106,7 @@ export default function RatingAccessPanel({
           2. You recommended it
         </h4>
         <p className="mt-1 text-sm text-gray-800">
-          If you added {name} to ResourceHub with <span className="font-medium">Recommend</span>, you can rate it.
+          If you added {name} to ResourceHub yourself (with “Recommend”), you can rate it.
         </p>
       </section>
 
@@ -118,9 +118,8 @@ export default function RatingAccessPanel({
           {claim?.status === 'pending' ? (
             <div className="mt-1 space-y-2 text-sm text-gray-800">
               <p>
-                Your code is <span className="font-mono font-semibold">{claim.code}</span>. Email your proof to{' '}
-                <span className="font-medium">{PROOF_EMAIL}</span> with the code: for example a receipt, an invoice, an
-                appointment confirmation, or a letter or report from them. Cover anything you do not want to share; we only
+                Your code is <span className="font-mono font-semibold">{claim.code}</span>. Email it with your proof to{' '}
+                <span className="font-medium">{PROOF_EMAIL}</span>. Proof can be a receipt, an invoice, an appointment confirmation, or a letter or report from them. Cover anything you do not want to share; we only
                 need to see that it was you and {name}.
               </p>
               <a
@@ -130,7 +129,7 @@ export default function RatingAccessPanel({
                 <Mail className="h-4 w-4" aria-hidden="true" /> Email the proof
               </a>
               <p className="text-xs text-gray-700">
-                Once we have checked it, you can rate {name}. We use your proof only to check, and delete the email once we have.
+                {`Once we have checked it, you can rate ${name}. We use your proof only to check, and delete the email once we have.`}
               </p>
             </div>
           ) : claim?.status === 'rejected' ? (
@@ -139,7 +138,7 @@ export default function RatingAccessPanel({
             </p>
           ) : claim?.status === 'approved' ? (
             <p className="mt-1 flex items-center gap-1.5 text-sm text-emerald-900">
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Confirmed: you can rate {name}.
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> {`Confirmed: you can rate ${name}.`}
             </p>
           ) : (
             <div className="mt-1 space-y-2 text-sm text-gray-800">

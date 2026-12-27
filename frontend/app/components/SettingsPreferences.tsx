@@ -73,7 +73,7 @@ export default function SettingsPreferences() {
         <label className="flex items-center gap-2 font-semibold text-slate-800 mb-2">
           <Languages className="w-4 h-4 text-cyan-600" /> Language
         </label>
-        <p className="mb-3 text-sm text-slate-700">Some pages are still in English. Choose your language separately in ResourceHub.</p>
+        <p className="mb-3 text-sm text-slate-700">Languages other than English were translated by AI. Tell us if something reads wrong. Legal pages, listings and what people write stay as they are. ResourceHub opens in the language you choose here.</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" translate="no">
           {visible.map((l) => (
             <button
@@ -113,8 +113,7 @@ export default function SettingsPreferences() {
         )}
 
         <p className="text-xs text-slate-600 mt-2">
-          Core navigation is available in {translated.length} languages. Some pages still use English.
-          Languages marked "not translated yet" are not available to select.
+          Languages marked “not translated yet” can’t be chosen.
         </p>
       </section>
 

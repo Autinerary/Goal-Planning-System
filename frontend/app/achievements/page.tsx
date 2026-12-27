@@ -98,7 +98,7 @@ export default function AchievementsPage() {
                     </div>
                     <div
                       role="progressbar"
-                      aria-label={`${achievement.title} progress`}
+                      aria-label={`Progress: ${achievement.title}`}
                       aria-valuemin={0}
                       aria-valuemax={progressMax}
                       aria-valuenow={progress}

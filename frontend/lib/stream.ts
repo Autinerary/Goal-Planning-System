@@ -221,18 +221,33 @@ export type ConversationMap = {
   topic_topic: (MapLink & { from_topic_id: string; to_topic_id: string; relationship: string })[]
 }
 
-/** How someone seems to feel about a topic, or towards someone: said of them ("Maya seems…"); "You seem…" for the
- *  phone's owner. Anything else, or "unclear", is said as hard to tell. */
-export const TOPIC_FEELINGS: Record<string, string> = {
-  positive: 'seems to like', negative: 'seems not to like', neutral: 'seems neutral about', mixed: 'seems to have mixed feelings about',
+// How someone seems to feel about a topic, or towards someone: said of them ("Maya seems…"); "You seem…" for the phone's
+// owner. Anything else, or "unclear", is said as hard to tell. Whole sentences, so that each language can say them its
+// own way (docs/languages.md): of you, about you, and of two other people.
+type Feeling = (who: string, name: string) => string
+const TOPIC_FEELINGS: Record<string, Feeling> = {
+  positive: (who, name) => (who === 'You' ? `You seem to like ${name}` : `${who} seems to like ${name}`),
+  negative: (who, name) => (who === 'You' ? `You seem not to like ${name}` : `${who} seems not to like ${name}`),
+  neutral: (who, name) => (who === 'You' ? `You seem neutral about ${name}` : `${who} seems neutral about ${name}`),
+  mixed: (who, name) => (who === 'You' ? `You seem to have mixed feelings about ${name}` : `${who} seems to have mixed feelings about ${name}`),
 }
-export const PERSON_FEELINGS: Record<string, string> = {
-  friendly: 'seems friendly towards', supportive: 'seems supportive of', playful: 'seems playful with', neutral: 'seems neutral towards',
-  distant: 'seems distant towards', annoyed: 'seems annoyed with', tense: 'seems tense with',
+const TOPIC_UNCLEAR: Feeling = (who, name) => (who === 'You' ? `Hard to tell how you feel about ${name}` : `Hard to tell how ${who} feels about ${name}`)
+const PERSON_FEELINGS: Record<string, Feeling> = {
+  friendly: (who, name) => (who === 'You' ? `You seem friendly towards ${name}` : name === 'you' ? `${who} seems friendly towards you` : `${who} seems friendly towards ${name}`),
+  supportive: (who, name) => (who === 'You' ? `You seem supportive of ${name}` : name === 'you' ? `${who} seems supportive of you` : `${who} seems supportive of ${name}`),
+  playful: (who, name) => (who === 'You' ? `You seem playful with ${name}` : name === 'you' ? `${who} seems playful with you` : `${who} seems playful with ${name}`),
+  neutral: (who, name) => (who === 'You' ? `You seem neutral towards ${name}` : name === 'you' ? `${who} seems neutral towards you` : `${who} seems neutral towards ${name}`),
+  distant: (who, name) => (who === 'You' ? `You seem distant towards ${name}` : name === 'you' ? `${who} seems distant towards you` : `${who} seems distant towards ${name}`),
+  annoyed: (who, name) => (who === 'You' ? `You seem annoyed with ${name}` : name === 'you' ? `${who} seems annoyed with you` : `${who} seems annoyed with ${name}`),
+  tense: (who, name) => (who === 'You' ? `You seem tense with ${name}` : name === 'you' ? `${who} seems tense with you` : `${who} seems tense with ${name}`),
 }
-export const TOPIC_LINKS: Record<string, string> = {
-  causes: 'leads to', 'contrasts with': 'is different from', supports: 'helps with', 'follows from': 'comes after',
-  unclear: 'is linked to',
+const PERSON_UNCLEAR: Feeling = (who, name) => (who === 'You' ? `Hard to tell how you feel towards ${name}` : name === 'you' ? `Hard to tell how ${who} feels towards you` : `Hard to tell how ${who} feels towards ${name}`)
+const TOPIC_LINKS: Record<string, (name: string, other: string) => string> = {
+  causes: (name, other) => `“${name}” leads to “${other}”`,
+  'contrasts with': (name, other) => `“${name}” is different from “${other}”`,
+  supports: (name, other) => `“${name}” helps with “${other}”`,
+  'follows from': (name, other) => `“${name}” comes after “${other}”`,
+  unclear: (name, other) => `“${name}” is linked to “${other}”`,
 }
 
 export type ChatReading = {
@@ -273,14 +288,10 @@ export function mapSentences(map: ConversationMap): { about: 'topic' | 'person' 
   const person = (id: string) => map.participants.find((p) => p.id === id)?.label || 'Someone'
   const topic = (id: string) => map.topics.find((t) => t.id === id)?.label || 'something'
   const object = (id: string) => (person(id) === 'You' ? 'you' : person(id))
-  // "Maya seems…", "You seem…"; and when the reading is unclear, "Hard to tell how Maya feels…".
-  const said = (who: string, verb: string | undefined, rest: string, unclear: string) =>
-    verb ? `${who} ${who === 'You' ? verb.replace(/^seems/, 'seem') : verb} ${rest}`
-      : `Hard to tell how ${who === 'You' ? 'you feel' : `${who} feels`} ${unclear} ${rest}`
   return [
-    ...map.person_topic.map((r) => ({ about: 'topic' as const, text: said(person(r.person_id), TOPIC_FEELINGS[r.attitude], topic(r.topic_id), 'about'), evidence: r.evidence, sure: sureWords(r.confidence) })),
-    ...map.person_person.map((r) => ({ about: 'person' as const, text: said(person(r.from), PERSON_FEELINGS[r.attitude], object(r.to), 'towards'), evidence: r.evidence, sure: sureWords(r.confidence) })),
-    ...map.topic_topic.map((r) => ({ about: 'link' as const, text: `${topic(r.from_topic_id)} ${TOPIC_LINKS[r.relationship] || TOPIC_LINKS.unclear} ${topic(r.to_topic_id)}`, evidence: r.evidence, sure: sureWords(r.confidence) })),
+    ...map.person_topic.map((r) => ({ about: 'topic' as const, text: (TOPIC_FEELINGS[r.attitude] ?? TOPIC_UNCLEAR)(person(r.person_id), topic(r.topic_id)), evidence: r.evidence, sure: sureWords(r.confidence) })),
+    ...map.person_person.map((r) => ({ about: 'person' as const, text: (PERSON_FEELINGS[r.attitude] ?? PERSON_UNCLEAR)(person(r.from), object(r.to)), evidence: r.evidence, sure: sureWords(r.confidence) })),
+    ...map.topic_topic.map((r) => ({ about: 'link' as const, text: (TOPIC_LINKS[r.relationship] ?? TOPIC_LINKS.unclear)(topic(r.from_topic_id), topic(r.to_topic_id)), evidence: r.evidence, sure: sureWords(r.confidence) })),
   ]
 }
 

@@ -95,7 +95,7 @@ export default function MemoriesPage() {
                   {noteKindLabel(n.kind)}
                   {n.task_title ? ` · ${n.task_title}` : ''} · {new Date(n.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
                 </p>
-                <p className="mt-1 whitespace-pre-line text-slate-900">{n.body}</p>
+                <p className="mt-1 whitespace-pre-line text-slate-900" data-no-i18n="true">{n.body}</p>
               </li>
             ))}
           </ul>

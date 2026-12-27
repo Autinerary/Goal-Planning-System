@@ -142,13 +142,12 @@ export default function FreeAccessForms() {
         <p className="mt-2 text-slate-800">
           Not yet?{' '}
           <Link href="/petition?ask=workplace" className="font-medium text-indigo-800 underline underline-offset-2">
-            Ask your workplace
+            Ask your workplace to fund Autinerary
           </Link>{' '}
-          or{' '}
+          ·{' '}
           <Link href="/petition?ask=city" className="font-medium text-indigo-800 underline underline-offset-2">
-            your city
-          </Link>{' '}
-          to fund Autinerary.
+            Ask your city to fund Autinerary
+          </Link>
         </p>
       </section>
 

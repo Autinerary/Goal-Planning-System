@@ -37,7 +37,7 @@ export default function CampusPage({ params }: { params: { slug: string } }) {
                 <h2 id={`c-${c.lat}`} className="flex flex-wrap items-center gap-2 text-xl font-bold text-slate-900">
                   <MapPin className="h-5 w-5 text-indigo-700" aria-hidden="true" />
                   {c.name}
-                  {campusTown(c) && <span className="text-sm font-normal text-gray-600">{campusTown(c)}</span>}
+                  {campusTown(c) && <span data-phrases className="text-sm font-normal text-gray-600">{campusTown(c)}</span>}
                 </h2>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {NEAR_CAMPUS.map((k) => (

@@ -44,7 +44,7 @@ function AskMyAgentsInner({ step, data, onUsed }: Props) {
   if (agents.length === 0) {
     return (
       <p className="mt-3 text-sm text-slate-600">
-        <Link href="/agents" className="text-cyan-700 underline underline-offset-2">Build an agent</Link> to look at your steps your way.
+        <Link href="/agents" className="text-cyan-700 underline underline-offset-2">Build an agent that looks at your steps your way</Link>
       </p>
     )
   }
@@ -90,7 +90,7 @@ function AskMyAgentsInner({ step, data, onUsed }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="ask-agent" className="font-medium text-slate-800">Ask my agent</label>
         <select id="ask-agent" value={agentId} onChange={(e) => setAgentId(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1">
-          {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          {agents.map((a) => <option key={a.id} value={a.id} data-no-i18n="true">{a.name}</option>)}
         </select>
         <button type="button" onClick={ask} disabled={!agent || !!busy || !where?.ready}
           className="rounded-lg bg-slate-900 px-3 py-1.5 font-medium text-white disabled:opacity-50">
@@ -102,12 +102,12 @@ function AskMyAgentsInner({ step, data, onUsed }: Props) {
       {review && (
         <div className="rounded-lg bg-indigo-50 p-3 space-y-2" aria-live="polite">
           <p className="text-xs text-slate-500">{agent?.name} (AI) says:</p>
-          {review.note && <p className="text-slate-900 whitespace-pre-wrap">{review.note}</p>}
+          {review.note && <p className="text-slate-900 whitespace-pre-wrap" data-no-i18n="true">{review.note}</p>}
           {review.rewrite ? (
             <div className="space-y-2">
               <p className="text-slate-700">In other words:</p>
-              <p className="font-medium text-slate-900">{review.rewrite.name}</p>
-              {review.rewrite.description && <p className="text-slate-700">{review.rewrite.description}</p>}
+              <p className="font-medium text-slate-900" data-no-i18n="true">{review.rewrite.name}</p>
+              {review.rewrite.description && <p className="text-slate-700" data-no-i18n="true">{review.rewrite.description}</p>}
               <button type="button" onClick={use} disabled={!!busy} className="rounded-lg bg-slate-900 px-3 py-1.5 font-medium text-white disabled:opacity-50">
                 {busy === 'saving' ? 'Saving…' : 'Use these words'}
               </button>

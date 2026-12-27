@@ -36,7 +36,7 @@ export default function UnderstoodBanner({
         className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-sm text-blue-900 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
       >
         <span className="sr-only">{kind}: </span>
-        {label}
+        <span data-phrases>{label}</span>
         <X className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="sr-only"> (take away)</span>
       </button>

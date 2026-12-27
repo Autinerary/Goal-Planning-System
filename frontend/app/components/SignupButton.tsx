@@ -130,7 +130,7 @@ function CopyDetails({ items }: { items: { label: string; value: string }[] }) {
         {items.filter((i) => i.value).map((i) => (
           <li key={i.label} className="flex items-start gap-2">
             <span className="w-16 shrink-0 font-semibold text-slate-800">{i.label}</span>
-            <span className="min-w-0 flex-1 whitespace-pre-line break-words text-slate-900">{i.value}</span>
+            <span data-no-i18n="true" className="min-w-0 flex-1 whitespace-pre-line break-words text-slate-900">{i.value}</span>
             <button
               type="button"
               onClick={() => copy(i.label, i.value)}

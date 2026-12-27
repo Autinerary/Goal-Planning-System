@@ -35,7 +35,7 @@ export default function SupportNotesCard() {
       <ul className="mt-2 space-y-2">
         {notes.map((n) => (
           <li key={n.id} className="text-sm text-slate-900">
-            “{n.content}” <span className="text-slate-700">from {n.from.name}.</span>{' '}
+            <span data-no-i18n="true">“{n.content}”</span> <span className="text-slate-700">from {n.from.name}.</span>{' '}
             <Link href={`/hare-world/messages?with=${n.from.id}`} className="font-medium text-purple-800 underline underline-offset-2">Reply</Link>
           </li>
         ))}

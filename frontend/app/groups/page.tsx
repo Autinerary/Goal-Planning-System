@@ -200,7 +200,7 @@ export default function GroupsPage() {
           <li key={g.id} className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-semibold text-slate-900">{g.name}</p>
+                <p className="font-semibold text-slate-900" data-no-i18n="true">{g.name}</p>
                 <p className="text-sm text-slate-700">{g.role === 'leader' ? 'You lead this group.' : 'Member'}{g.lines.length ? ` · ${g.lines.length} crisis ${g.lines.length === 1 ? 'line' : 'lines'} of its own` : ''}</p>
               </div>
               <button type="button" onClick={() => leave(g)} className={buttonClass}>Leave</button>

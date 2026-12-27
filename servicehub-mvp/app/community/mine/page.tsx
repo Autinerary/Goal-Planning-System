@@ -90,11 +90,11 @@ function MineInner() {
                     <FileText className="h-3 w-3" aria-hidden="true" /> {p.kind === 'tidbit' ? lengthOf(p.length_type).label : 'Question'}
                   </span>
                   {p.is_anonymous && <span className="rounded-full bg-gray-200 px-2 py-0.5 font-semibold text-gray-800">Anonymous</span>}
-                  {p.group && <span>{p.group.name}</span>}
+                  {p.group && <span data-no-i18n="true">{p.group.name}</span>}
                   <span className="ml-auto">{new Date(p.updated_at || p.created_at).toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                 </div>
-                <h2 className="mt-1 text-lg font-semibold text-gray-900">{p.title || 'Untitled draft'}</h2>
-                {p.excerpt && <p className="mt-1 line-clamp-2 text-sm text-gray-800">{p.excerpt}</p>}
+                <h2 className="mt-1 text-lg font-semibold text-gray-900" data-no-i18n={p.title ? 'true' : undefined}>{p.title || 'Untitled draft'}</h2>
+                {p.excerpt && <p className="mt-1 line-clamp-2 text-sm text-gray-800" data-no-i18n="true">{p.excerpt}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-4 text-sm">
                   {tab === 'well-dones' && p.viewer_well_done && <span className="text-gray-800">You gave it {p.viewer_well_done} of 5</span>}
                   {tab !== 'drafts' && <span className="text-gray-700">{p.bite_count ?? 0} Bites · {p.well_done_count ?? 0} Well-Dones</span>}

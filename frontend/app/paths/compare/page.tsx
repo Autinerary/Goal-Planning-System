@@ -177,7 +177,7 @@ function PathSelect({ label, value, onChange, snapshots }: {
       >
         <option value="">Choose a path</option>
         {snapshots.map((s) => (
-          <option key={s.id} value={s.id}>{s.name}</option>
+          <option data-no-i18n="true" key={s.id} value={s.id}>{s.name}</option>
         ))}
       </select>
     </label>
@@ -205,7 +205,7 @@ function SnapshotColumn({ snapshot, onDelete, overall }: {
     <section className="surface min-w-0 rounded-2xl p-5 sm:p-6">
       <div className="mb-4 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold leading-tight">{snapshot.name}</h2>
+          <h2 data-no-i18n="true" className="text-lg font-bold leading-tight">{snapshot.name}</h2>
           <p className="mt-1 text-sm text-slate-600">
             {server ? 'Saved path' : 'Snapshot on this device'}
             {Number.isFinite(created) && ` · ${new Date(created).toLocaleDateString()}`}
@@ -237,10 +237,10 @@ function SnapshotColumn({ snapshot, onDelete, overall }: {
         {snapshot.data.races.map((r, i) => (
           <li key={r.id || i} className="py-3">
             <div className="flex items-baseline justify-between gap-3 text-slate-800">
-              <span>{r.name}</span>
+              <span data-no-i18n="true">{r.name}</span>
               {recorded(r.progress) && <strong className="shrink-0 text-sm tabular-nums">{r.progress}%</strong>}
             </div>
-            {recorded(r.progress) && <progress className="mt-2 block h-2 w-full" value={r.progress} max={100} aria-label={r.name} />}
+            {recorded(r.progress) && <progress className="mt-2 block h-2 w-full" value={r.progress} max={100} data-no-i18n="true" aria-label={r.name} />}
           </li>
         ))}
       </ul>

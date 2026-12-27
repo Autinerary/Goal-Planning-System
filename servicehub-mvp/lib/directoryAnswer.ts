@@ -162,10 +162,19 @@ export async function directoryAnswer({ db, search, words, earlier = [], picks, 
         const fresh = (row: Resource) => usable(row) && (eating || !venueCategories.includes(row.category || '')) && !picks?.removed.has(row.id) && !picks?.saved.has(row.id) && accepts(row)
         const matches = found.results.filter(fresh).slice(0, 5)
         const close = matches.length < FEW ? found.closest.filter(fresh).slice(0, FEW) : []
-        const where = place ? ` for ${found.name || place}` : ' online'
-        if (matches.length) notes.push(`ResourceHub has ${found.total === 1 ? '1 match' : `${found.total} matches`}${where}.${close.length ? ' The others below come close.' : ''}`)
-        else if (close.length) notes.push(`Nothing in ResourceHub mentions all of this${where}. These come closest.`)
-        else notes.push(`I couldn’t find this in ResourceHub${where}. That doesn’t mean there’s no help.`)
+        // Whole sentences: each one is looked up as it is to be translated (lib/phrases.js).
+        const where = place ? found.name || place : ''
+        if (matches.length) {
+          if (found.total === 1) notes.push(where ? `ResourceHub has 1 match for ${where}.` : 'ResourceHub has 1 match online.')
+          else notes.push(where ? `ResourceHub has ${found.total} matches for ${where}.` : `ResourceHub has ${found.total} matches online.`)
+          if (close.length) notes.push('The others below come close.')
+        } else if (close.length) {
+          notes.push(where ? `Nothing in ResourceHub mentions all of this for ${where}.` : 'Nothing in ResourceHub mentions all of this online.')
+          notes.push('These come closest.')
+        } else {
+          notes.push(where ? `I couldn’t find this in ResourceHub for ${where}.` : 'I couldn’t find this in ResourceHub online.')
+          notes.push('That doesn’t mean there’s no help.')
+        }
         if (!place) notes.push('Name a city and country to check nearby options.')
         add([...matches, ...close], 'Directory')
         if (matches.length < FEW) next = nextMove(topic.needs, found.scope ?? scope, topic.kinds[0])

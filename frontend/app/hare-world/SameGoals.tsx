@@ -71,7 +71,7 @@ export default function SameGoals() {
       <ul className="mt-3 space-y-2">
         {goals.map((g) => (
           <li key={g.goal} className="flex flex-wrap items-center gap-2 rounded-xl bg-purple-50 px-3 py-2">
-            <span className="min-w-0 flex-1 font-medium text-slate-900">{g.goal}</span>
+            <span className="min-w-0 flex-1 font-medium text-slate-900" data-no-i18n="true">{g.goal}</span>
             <span className="flex flex-wrap gap-1">
               {g.people.map((p) => (
                 <Link key={p.id} href={`/friend/${p.id}`} className="inline-flex items-center gap-1 rounded-full border border-purple-300 bg-white px-2 py-0.5 text-sm text-purple-950 hover:bg-purple-100">

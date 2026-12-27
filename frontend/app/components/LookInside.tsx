@@ -91,8 +91,8 @@ export default function LookInside({ shots }: { shots: InsideShot[] }) {
             </button>
           ) : (
             <p className="mt-2 text-slate-800">
-              That is all four.{' '}
-              <a href="#start" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">Find starter resources</a>
+              That is all four. Next,{' '}
+              <a href="#start" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">find starter resources</a>
               {' '}or{' '}
               <Link href="/signup" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">create your free account</Link>.
             </p>

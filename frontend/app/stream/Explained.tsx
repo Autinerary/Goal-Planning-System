@@ -60,7 +60,7 @@ export default function Explained({ text, words }: { text: string; words: Word[]
 
       <div className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-white p-4 text-base leading-8 text-slate-900" data-stream-passage>
         {parts.map((p) => {
-          if (!p.words.length) return <span key={p.start}>{p.text}</span>
+          if (!p.words.length) return <span data-no-i18n="true" key={p.start}>{p.text}</span>
           // Where marks overlap, the shortest one is this piece's: the most specific.
           const n = [...p.words].sort((a, b) => (words[a].end - words[a].start) - (words[b].end - words[b].start))[0]
           const w = words[n]

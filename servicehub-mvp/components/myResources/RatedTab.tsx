@@ -154,7 +154,7 @@ export default function RatedTab({ userId }: RatedTabProps) {
                   </div>
 
                   {ratedResource.comment && (
-                    <div className="mt-2 p-2 bg-gray-50 rounded text-xs text-gray-700 line-clamp-2">
+                    <div className="mt-2 p-2 bg-gray-50 rounded text-xs text-gray-700 line-clamp-2" data-no-i18n="true">
                       {ratedResource.comment}
                     </div>
                   )}

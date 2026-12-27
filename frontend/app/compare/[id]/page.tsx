@@ -74,7 +74,7 @@ function PathwayColumn({ data, accent }: { data: SidePayload | null; accent: str
         return (
           <div key={r.id || idx} className="border border-slate-200 rounded-xl p-3">
             <div className="flex items-center justify-between mb-1">
-              <h4 className="font-semibold text-sm text-slate-900 truncate">{r.name || `Race ${idx + 1}`}</h4>
+              <h4 className="font-semibold text-sm text-slate-900 truncate" data-no-i18n={r.name ? 'true' : undefined}>{r.name || `Race ${idx + 1}`}</h4>
               <span className="text-xs text-slate-500 flex-shrink-0 ml-2">{completedCount}/{totalCount}</span>
             </div>
             <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -102,7 +102,7 @@ function CalendarColumn({ data }: { data: SidePayload | null }) {
               <li key={t.id} className={`flex items-center justify-between gap-2 px-2 py-1 rounded border text-xs ${PRIORITY_COLOR[t.priority] || 'bg-slate-50 border-slate-200'}`}>
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="font-mono text-slate-700 w-10 flex-shrink-0">{t.time}</span>
-                  <span className="font-medium truncate">{t.name}</span>
+                  <span className="font-medium truncate" data-no-i18n="true">{t.name}</span>
                 </div>
                 <span className="text-slate-600 flex-shrink-0">{t.duration}</span>
               </li>
@@ -205,7 +205,7 @@ export default function ComparePage() {
           </button>
           {friend && (
             <Link href={`/friend/${friendId}`} className="text-sm text-indigo-600 hover:text-indigo-700 underline">
-              View {friend.profile?.display_name || 'friend'}'s full profile →
+              {friend.profile?.display_name ? `View ${friend.profile.display_name}’s full profile →` : 'View their full profile →'}
             </Link>
           )}
         </div>
@@ -234,11 +234,11 @@ export default function ComparePage() {
               <div className="flex items-center gap-3">
                 <div className="text-4xl">{me.profile?.avatar_emoji || '👤'}</div>
                 <div className="min-w-0">
-                  <div className="font-bold text-slate-900 truncate">{me.profile?.display_name || 'You'}</div>
+                  <div className="font-bold text-slate-900 truncate" data-no-i18n={me.profile?.display_name ? 'true' : undefined}>{me.profile?.display_name || 'You'}</div>
                   <div className="text-xs text-slate-500">You</div>
                 </div>
               </div>
-              {me.profile?.dream && <p className="text-sm text-slate-600 italic mt-2">“{me.profile.dream}”</p>}
+              {me.profile?.dream && <p data-no-i18n="true" className="text-sm text-slate-600 italic mt-2">“{me.profile.dream}”</p>}
               <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-200">
                 <Stat label="races" value={meRaces} />
                 <Stat label="done" value={meCompleted} />
@@ -249,11 +249,11 @@ export default function ComparePage() {
               <div className="flex items-center gap-3">
                 <div className="text-4xl">{friend.profile?.avatar_emoji || '👤'}</div>
                 <div className="min-w-0">
-                  <div className="font-bold text-slate-900 truncate">{friend.profile?.display_name || 'Friend'}</div>
+                  <div className="font-bold text-slate-900 truncate" data-no-i18n={friend.profile?.display_name ? 'true' : undefined}>{friend.profile?.display_name || 'Friend'}</div>
                   <div className="text-xs text-slate-500">Friend</div>
                 </div>
               </div>
-              {friend.profile?.dream && <p className="text-sm text-slate-600 italic mt-2">“{friend.profile.dream}”</p>}
+              {friend.profile?.dream && <p data-no-i18n="true" className="text-sm text-slate-600 italic mt-2">“{friend.profile.dream}”</p>}
               <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-200">
                 <Stat label="races" value={friendRaces} />
                 <Stat label="done" value={friendCompleted} />

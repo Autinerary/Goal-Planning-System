@@ -127,7 +127,7 @@ export default function ServiceComments({ resourceId, resourceName, signedIn }: 
         <ul className="mt-4 divide-y divide-gray-100">
           {comments.map((c) => (
             <li key={c.id} className="py-3">
-              <p className="text-sm text-gray-900 whitespace-pre-line">{c.body}</p>
+              <p className="text-sm text-gray-900 whitespace-pre-line" data-no-i18n="true">{c.body}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-gray-700">
                 <span>
                   {c.mine ? 'You' : c.author}

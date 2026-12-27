@@ -180,7 +180,7 @@ export default function BusinessDashboard() {
         {account && !editing ? (
           <div className="mt-2 text-slate-800">
             <p>
-              <strong>{account.organization}</strong>, {account.kind === 'product_vendor' ? 'a product vendor' : 'a service provider'}
+              <strong data-no-i18n="true">{account.organization}</strong>, {account.kind === 'product_vendor' ? 'a product vendor' : 'a service provider'}
               {account.role_title ? ` (${account.role_title})` : ''}.
             </p>
             <button type="button" onClick={() => setEditing(true)} className="mt-2 text-sm font-medium text-indigo-800 underline underline-offset-2">
@@ -254,7 +254,7 @@ export default function BusinessDashboard() {
               {found.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
                   <span className="text-slate-900">
-                    <strong>{f.name}</strong>
+                    <strong data-no-i18n="true">{f.name}</strong>
                     {f.where ? ` · ${f.where}` : ''}
                   </span>
                   {f.claimed ? (
@@ -270,7 +270,7 @@ export default function BusinessDashboard() {
           )}
           {picked && (
             <div className="mt-4 rounded-lg bg-slate-50 p-4">
-              <p className="font-semibold text-slate-900">{picked.name}</p>
+              <p className="font-semibold text-slate-900" data-no-i18n="true">{picked.name}</p>
               {picked.claimed ? (
                 <p className="mt-1 text-slate-800">Someone already manages this listing. If that&apos;s wrong, email heydevs@autinerary.ca.</p>
               ) : (
@@ -314,7 +314,7 @@ export default function BusinessDashboard() {
             {claims.map((c) => (
               <li key={c.id} className="rounded-lg border border-slate-200 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <a href={`${HUB}/${c.item_kind === 'product' ? 'shop' : 'resources'}/${c.item_id}`} className="font-semibold text-indigo-800 underline underline-offset-2">
+                  <a href={`${HUB}/${c.item_kind === 'product' ? 'shop' : 'resources'}/${c.item_id}`} className="font-semibold text-indigo-800 underline underline-offset-2" data-no-i18n="true">
                     {c.name}
                   </a>
                   <span className="text-sm text-slate-700">

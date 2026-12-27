@@ -144,11 +144,11 @@ export default function Messages() {
                       <PersonAvatar person={c.person as any} size={40} />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-2">
-                          <span className="truncate font-semibold text-slate-900">{c.person.name}</span>
+                          <span className="truncate font-semibold text-slate-900" data-no-i18n="true">{c.person.name}</span>
                           {c.unread > 0 && <span className="shrink-0 rounded-full bg-purple-700 px-2 py-0.5 text-xs font-semibold text-white">{c.unread}<span className="sr-only"> new</span></span>}
                         </span>
                         <span className="block truncate text-xs text-slate-700">
-                          {c.last.from_me ? 'You: ' : ''}{c.last.kind === 'support' ? 'Note of support: ' : ''}{c.last.content}
+                          {c.last.from_me ? 'You: ' : ''}{c.last.kind === 'support' ? 'Note of support: ' : ''}<span data-no-i18n="true">{c.last.content}</span>
                         </span>
                       </span>
                     </Link>
@@ -163,7 +163,7 @@ export default function Messages() {
                       <li key={p.id}>
                         <Link href={`/hare-world/messages?with=${p.id}`} aria-current={p.id === withId ? 'page' : undefined} className={`flex items-center gap-3 rounded-xl p-2 ${p.id === withId ? 'bg-purple-50' : 'hover:bg-slate-50'}`}>
                           <PersonAvatar person={p as any} size={32} />
-                          <span className="truncate text-sm font-medium text-slate-900">{p.name}</span>
+                          <span className="truncate text-sm font-medium text-slate-900" data-no-i18n="true">{p.name}</span>
                         </Link>
                       </li>
                     ))}
@@ -183,7 +183,7 @@ export default function Messages() {
                       <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                     </button>
                     {person && <PersonAvatar person={person as any} size={36} />}
-                    <h2 className="min-w-0 flex-1 truncate font-semibold text-slate-900">{person?.name || 'Messages'}</h2>
+                    <h2 className="min-w-0 flex-1 truncate font-semibold text-slate-900" data-no-i18n={person?.name ? 'true' : undefined}>{person?.name || 'Messages'}</h2>
                     {person && <Link href={`/friend/${person.id}`} className="text-xs font-semibold text-purple-800 underline underline-offset-2">Their path</Link>}
                   </header>
 
@@ -194,7 +194,7 @@ export default function Messages() {
                       <div key={m.id} className={`flex ${m.from_me ? 'justify-end' : 'justify-start'}`}>
                         <div className={`max-w-[80%] rounded-2xl px-4 py-2 ${m.kind === 'support' ? 'border border-pink-300 bg-pink-50 text-slate-900' : m.from_me ? 'bg-purple-700 text-white' : 'bg-slate-100 text-slate-900'}`}>
                           {m.kind === 'support' && <p className="text-xs font-semibold text-pink-900">Note of support</p>}
-                          <p className="whitespace-pre-wrap break-words text-sm">{m.content}</p>
+                          <p className="whitespace-pre-wrap break-words text-sm" data-no-i18n="true">{m.content}</p>
                           <p className={`mt-1 flex flex-wrap items-center gap-2 text-[0.6875rem] ${m.from_me && m.kind !== 'support' ? 'text-purple-100' : 'text-slate-600'}`}>
                             <span>{time(m.created_at)}{m.from_me && m.read_at ? ' · seen' : ''}</span>
                             {m.from_me ? (

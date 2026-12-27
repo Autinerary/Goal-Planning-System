@@ -28,7 +28,7 @@ export default function PickUpWhereYouLeftOff({ milestones, skipId }: { mileston
   return (
     <p className="mt-2 text-sm text-slate-800">
       Pick up where you left off:{' '}
-      <Link href={place.path} className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">{name}</Link>
+      <Link data-no-i18n="true" href={place.path} className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">{name}</Link>
     </p>
   )
 }

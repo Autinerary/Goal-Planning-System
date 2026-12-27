@@ -41,7 +41,7 @@ function Item({ item }: { item: FoundItem }) {
       <p className="text-xs font-semibold uppercase tracking-wide text-gray-700">
         {KIND[item.kind]}
       </p>
-      <p className="mt-1 font-semibold text-gray-900">{item.title}</p>
+      <p className="mt-1 font-semibold text-gray-900" data-no-i18n="true">{item.title}</p>
       {item.kind === 'tidbit' && item.about && <p className="text-xs text-gray-700">About {item.about}</p>}
       {typeof item.stars === 'number' && (
         <p className="mt-1 flex items-center gap-1 text-sm text-gray-800" aria-label={`${item.stars} out of 5 stars`}>
@@ -50,7 +50,7 @@ function Item({ item }: { item: FoundItem }) {
           ))}
         </p>
       )}
-      <p className="mt-2 text-sm text-gray-800">{item.excerpt}</p>
+      <p className="mt-2 text-sm text-gray-800" data-no-i18n="true">{item.excerpt}</p>
       <p className="mt-2 text-xs text-gray-700">
         {item.by ? `${item.by}` : ''}
         {item.helpful ? `${item.by ? ' · ' : ''}${item.helpful} found this helpful` : ''}

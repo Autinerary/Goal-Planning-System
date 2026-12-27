@@ -108,7 +108,7 @@ export default function SteppingStones({
                 <strong className="text-[#ffe1a1]">{selected.state === 'locked' ? 'Preview' : stopLabels[selected.state]}</strong>
                 <span className="tabular-nums">Step {selected.n} of {count}</span>
               </div>
-              <h2 id="selected-step" className="mt-2 text-2xl font-bold leading-tight sm:text-[1.75rem]">{selected.name}</h2>
+              <h2 data-no-i18n="true" id="selected-step" className="mt-2 text-2xl font-bold leading-tight sm:text-[1.75rem]">{selected.name}</h2>
               <p className="mt-1 leading-snug text-white/90">{selected.goal || selected.label}</p>
               {note && note.items.length > 0 && <p className="mt-3 rounded-lg bg-[var(--race-paper)] p-2 text-sm" data-step-notes={note.tone}>
                 <strong>{note.tone === 'avoid' ? 'Avoid' : 'Try'}: </strong>{note.items.join(' · ')}
@@ -208,10 +208,10 @@ export default function SteppingStones({
           {races.map((r, i) => (
             <li key={`${r.name}-${i}`}>
               <div className="flex items-baseline justify-between gap-3">
-                <span>{r.name}</span>
+                <span data-no-i18n="true">{r.name}</span>
                 {r.progress !== null && <span className="race-muted text-sm tabular-nums">{r.progress}%</span>}
               </div>
-              {r.progress !== null && <progress className="race-progress mt-1.5" max={100} value={r.progress} aria-label={r.name} />}
+              {r.progress !== null && <progress className="race-progress mt-1.5" max={100} value={r.progress} data-no-i18n="true" aria-label={r.name} />}
             </li>
           ))}
         </ul>

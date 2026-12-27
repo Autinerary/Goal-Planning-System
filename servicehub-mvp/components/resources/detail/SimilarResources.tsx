@@ -46,7 +46,7 @@ export default async function SimilarResources({ resources }: SimilarResourcesPr
               className="flex items-center justify-between gap-3 py-3 hover:bg-gray-50 -mx-2 px-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <div className="min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">{resource.name}</p>
+                <p className="text-sm font-medium text-gray-900 truncate" data-no-i18n="true">{resource.name}</p>
                 <p className="text-xs text-gray-500 capitalize mt-0.5">{resource.category}</p>
               </div>
               {resource.averageRating > 0 && (

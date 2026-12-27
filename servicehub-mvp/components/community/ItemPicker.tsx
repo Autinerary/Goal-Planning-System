@@ -74,7 +74,7 @@ export default function ItemPicker({ items, onChange }: { items: PickedItem[]; o
               {results.map((r) => (
                 <li key={`${r.kind}:${r.id}`} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                   <span className="min-w-0 truncate text-gray-900">
-                    <span className="text-gray-700">{r.kind === 'product' ? 'Product' : 'Service'}:</span> {r.name}
+                    <span className="text-gray-700">{r.kind === 'product' ? 'Product' : 'Service'}:</span> <span data-no-i18n="true">{r.name}</span>
                   </span>
                   <button
                     type="button"

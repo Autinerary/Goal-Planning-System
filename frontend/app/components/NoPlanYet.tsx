@@ -73,10 +73,10 @@ export default function NoPlanYet({ what, variant = 'page' }: { what?: string; v
       </Link>
       <p className="mt-5 border-t border-slate-200 pt-4 text-sm leading-relaxed text-slate-700">
         These work without a plan:{' '}
-        <a href={goHubHref('/search')} className="font-medium text-indigo-800 underline underline-offset-2">find services</a>,{' '}
-        <a href={goHubHref('/community')} className="font-medium text-indigo-800 underline underline-offset-2">questions and answers in Tidbits</a>,{' '}
-        <Link href="/hare-world" className="font-medium text-indigo-800 underline underline-offset-2">your people in Hare World</Link>, and{' '}
-        <Link href="/help" className="font-medium text-indigo-800 underline underline-offset-2">what things are called</Link>.
+        <a href={goHubHref('/search')} className="font-medium text-indigo-800 underline underline-offset-2">Find services</a> ·{' '}
+        <a href={goHubHref('/community')} className="font-medium text-indigo-800 underline underline-offset-2">Questions and answers in Tidbits</a> ·{' '}
+        <Link href="/hare-world" className="font-medium text-indigo-800 underline underline-offset-2">Your people in Hare World</Link> ·{' '}
+        <Link href="/help" className="font-medium text-indigo-800 underline underline-offset-2">What things are called</Link>
       </p>
     </>
   )

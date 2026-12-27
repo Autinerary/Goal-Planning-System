@@ -61,6 +61,7 @@ export default function ResourcePreviewModal({
               <img
                 src={imagePreview}
                 alt={data.name}
+                data-no-i18n="true"
                 className="w-full h-64 object-cover rounded-lg border border-gray-200"
               />
             </div>
@@ -72,7 +73,7 @@ export default function ResourcePreviewModal({
             <div className="space-y-3">
               <div>
                 <div className="text-sm font-medium text-gray-500">Name</div>
-                <div className="text-base text-gray-900">{data.name}</div>
+                <div className="text-base text-gray-900" data-no-i18n="true">{data.name}</div>
               </div>
               <div>
                 <div className="text-sm font-medium text-gray-500">Category</div>
@@ -82,7 +83,7 @@ export default function ResourcePreviewModal({
               </div>
               <div>
                 <div className="text-sm font-medium text-gray-500">Description</div>
-                <div className="text-base text-gray-900 whitespace-pre-wrap">{data.description}</div>
+                <div className="text-base text-gray-900 whitespace-pre-wrap" data-no-i18n="true">{data.description}</div>
               </div>
             </div>
           </section>
@@ -96,7 +97,7 @@ export default function ResourcePreviewModal({
                   <div className="flex items-start">
                     <MapPin className="w-5 h-5 mr-2 mt-0.5 text-gray-500 flex-shrink-0" aria-hidden="true" />
                     <div>
-                      <div className="font-medium">{location.address}</div>
+                      <div className="font-medium" data-no-i18n="true">{location.address}</div>
                       {location.city && (
                         <div className="text-sm text-gray-600">
                           {location.city}

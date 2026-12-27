@@ -52,7 +52,7 @@ export default function SignedUpTab() {
           <li key={r.service} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4">
             <span className="font-semibold text-gray-900">
               {r.resource_id ? (
-                <Link href={`/resources/${r.resource_id}`} className="underline-offset-2 hover:underline">
+                <Link data-no-i18n="true" href={`/resources/${r.resource_id}`} className="underline-offset-2 hover:underline">
                   {name}
                 </Link>
               ) : (

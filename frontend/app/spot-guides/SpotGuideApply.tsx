@@ -31,18 +31,18 @@ export default function SpotGuideApply() {
   if (!user) {
     return (
       <p className="text-slate-800">
+        To apply:{' '}
         <Link href="/signup" className="font-medium text-indigo-800 underline underline-offset-2">
           Make a free account
         </Link>{' '}
-        or{' '}
+        ·{' '}
         <Link href="/login?returnTo=/spot-guides" className="font-medium text-indigo-800 underline underline-offset-2">
-          sign in
+          Sign in
         </Link>{' '}
-        to apply, or{' '}
+        ·{' '}
         <a href={mailto} className="font-medium text-indigo-800 underline underline-offset-2">
-          email us
+          Email us
         </a>
-        .
       </p>
     )
   }

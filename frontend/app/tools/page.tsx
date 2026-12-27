@@ -133,12 +133,12 @@ function ToolsContent() {
           >
             {/* Tool Header */}
             <div className="flex flex-wrap justify-between items-start gap-1 mb-2">
-              <h3 className="font-bold text-lg">{tool.name}</h3>
+              <h3 className="font-bold text-lg" data-no-i18n="true">{tool.name}</h3>
               <span className="text-sm text-slate-700">{reviewLabel(tool)}</span>
             </div>
 
             {/* Description */}
-            <p className="text-gray-600 text-sm mb-3">{tool.description}</p>
+            <p className="text-gray-600 text-sm mb-3" data-no-i18n="true">{tool.description}</p>
 
             <p className="mb-3 text-sm font-semibold text-slate-800">{tool.priceText}</p>
 

@@ -78,7 +78,7 @@ export default function ShorthandView({ resources }: { resources: ScoredResource
                     className="block rounded-lg px-2 py-1.5 -mx-2 hover:bg-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
                   >
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-sm font-semibold text-gray-900 underline-offset-2 hover:underline">{r.name}</span>
+                      <span className="text-sm font-semibold text-gray-900 underline-offset-2 hover:underline" data-no-i18n="true">{r.name}</span>
                       {own && (
                         <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs ${OWN.className}`}>
                           {OWN.label}

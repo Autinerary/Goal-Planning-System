@@ -71,7 +71,7 @@ function Chooser({ owner, query }: { owner: string; query: string }) {
   }
 
   return (
-    <details data-private-panel data-no-i18n="true" className="mt-3 min-w-0 rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-800 [overflow-wrap:anywhere]"
+    <details data-private-panel data-no-i18n="true" data-phrases className="mt-3 min-w-0 rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-800 [overflow-wrap:anywhere]"
       onToggle={e => { if (e.currentTarget.open && status === 'idle') void sync('GET') }}>
       <summary className="cursor-pointer rounded font-semibold text-blue-800 focus:ring-2 focus:ring-blue-500">
         Private norms for Path Market (optional)
@@ -151,7 +151,7 @@ function Chooser({ owner, query }: { owner: string; query: string }) {
                     </label>
                   )}
                 </div>
-                <button type="button" className={action} aria-label={`Remove ${label}`} onClick={() => edit(choices.filter(c => c.id !== id))}>Remove</button>
+                <button type="button" className={action} aria-label={`Remove this choice: ${label}`} onClick={() => edit(choices.filter(c => c.id !== id))}>Remove</button>
               </fieldset>
             )
           })}

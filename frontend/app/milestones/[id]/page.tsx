@@ -107,13 +107,13 @@ export default function MilestoneDetailView() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-3 mb-2">
                 {milestone.race && (
-                  <span className="text-sm font-bold text-indigo-800">
+                  <span data-no-i18n="true" className="text-sm font-bold text-indigo-800">
                     {milestone.race}
                   </span>
                 )}
               </div>
-              <h1 className="plan-title mb-3">{milestone.name}</h1>
-              {milestone.description && <p className="max-w-prose leading-relaxed text-slate-700">{milestone.description}</p>}
+              <h1 data-no-i18n="true" className="plan-title mb-3">{milestone.name}</h1>
+              {milestone.description && <p data-no-i18n="true" className="max-w-prose leading-relaxed text-slate-700">{milestone.description}</p>}
               <div className="crew-choices mt-3">
                 <CrewButton id="tool_recommendation" stepId={milestone.id} />
                 <CrewButton id="calendar_optimization" action="schedule" stepId={milestone.id}>Set a time</CrewButton>

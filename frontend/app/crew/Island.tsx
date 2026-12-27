@@ -124,7 +124,7 @@ export default function Island({ crew }: { crew: Crew }) {
     {progress && <div className="island-earned">
       <p aria-live="polite">
         <TrailStamp place={!progress.buildings.start ? 'library' : !progress.buildings.route ? 'bridge' : 'lighthouse'} />
-        <strong>{progress.count} of {progress.total} steps</strong> {progress.milestone}
+        <strong>{progress.count} of {progress.total} steps</strong> <span data-no-i18n="true">{progress.milestone}</span>
       </p>
       <progress aria-label="Steps on this island" value={progress.count} max={progress.total} />
       <Garden steps={stepsDone(crew)} garden={crew.garden} plain={crew.plain} />

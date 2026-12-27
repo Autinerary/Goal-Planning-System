@@ -117,7 +117,7 @@ function PersonChip({ person, describe, onOpen }: { person: BoardPerson; describ
     >
       <PersonAvatar person={person} />
       <span className="min-w-0">
-        <span className="block truncate font-medium text-slate-900">{person.name}</span>
+        <span className="block truncate font-medium text-slate-900" data-no-i18n="true">{person.name}</span>
         {line && <span className="block truncate text-xs text-slate-700">{line}</span>}
       </span>
     </button>
@@ -178,7 +178,7 @@ function TopRoleModels({ people, describe, onOpen, className = '' }: {
                   className="flex h-full w-full flex-col items-center gap-2 rounded-xl border border-slate-200 bg-white p-4 text-center hover:border-purple-300 hover:bg-purple-50"
                 >
                   <PersonAvatar person={p} size={56} />
-                  <span className="font-medium text-slate-900">{p.name}</span>
+                  <span className="font-medium text-slate-900" data-no-i18n="true">{p.name}</span>
                   {statusLine(p, describe) && <span className="text-xs text-slate-700">{statusLine(p, describe)}</span>}
                 </button>
               </li>

@@ -324,7 +324,7 @@ export default function SavedTab({ userId }: SavedTabProps) {
                   className="flex flex-col items-start justify-center gap-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-6 text-sm text-gray-800"
                 >
                   <p>
-                    <span className="font-medium text-gray-900">{resource.name}</span> was removed from your wishlist.
+                    <span className="font-medium text-gray-900" data-no-i18n="true">{resource.name}</span> was removed from your wishlist.
                   </p>
                   <button
                     type="button"

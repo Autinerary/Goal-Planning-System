@@ -436,11 +436,11 @@ function AccountSetup({ owner, link }: { owner: string; link?: ReturnType<typeof
                 </p>
               )}
               <p className="text-sm text-gray-600">
-                You can add more about yourself anytime from{' '}
+                Nothing else is needed right now.{' '}
                 <Link href="/profile" className="underline">
-                  your profile
-                </Link>
-                . Nothing else is needed right now.
+                  Add more about yourself in your profile
+                </Link>{' '}
+                at any time.
               </p>
             </div>
           )}

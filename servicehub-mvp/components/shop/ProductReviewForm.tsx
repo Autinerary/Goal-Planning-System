@@ -59,8 +59,7 @@ export default function ProductReviewForm({
     return (
       <p className="text-sm text-gray-500">
         {/* Back to this product after signing in, not the home page. */}
-        <a href={`/login?next=${encodeURIComponent(`/shop/${productId}`)}`} className="text-purple-700 font-medium underline underline-offset-2">Sign in</a>{' '}
-        to rate this product.
+        <a href={`/login?next=${encodeURIComponent(`/shop/${productId}`)}`} className="text-purple-700 font-medium underline underline-offset-2">Sign in to rate this product</a>
       </p>
     )
   }

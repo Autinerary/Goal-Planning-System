@@ -300,7 +300,7 @@ export default function OwnModel() {
       {test.state === 'done' && (
         <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-800">
           <span className="block text-xs text-slate-500 mb-1">Your model answered in {test.seconds} s:</span>
-          {test.text}
+          <span data-no-i18n="true">{test.text}</span>
         </p>
       )}
       {test.state === 'failed' && <p className="text-sm text-red-700">{test.text}</p>}

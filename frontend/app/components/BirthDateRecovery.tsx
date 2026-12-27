@@ -78,7 +78,7 @@ function AddBirthDate({ owner, onSaved }: { owner: string; onSaved?: () => void 
       </label>
       {minor && <p role="alert">Under 18? Ask a parent or legal guardian to use Family on their account.</p>}
       {error && <p className="text-red-800" role="alert">{error}</p>}
-      <p className="my-2">By saving you agree to the <Link href="/terms" target="_blank" className="underline">terms</Link>. See <Link href="/privacy" target="_blank" className="underline">privacy</Link>.</p>
+      <p className="my-2">By saving you agree to the terms. <Link href="/terms" target="_blank" className="underline">Read the terms</Link> · <Link href="/privacy" target="_blank" className="underline">Read the Privacy Policy</Link></p>
       <button type="submit" disabled={saving || minor || age === null} className="min-h-[44px] rounded-lg bg-indigo-700 px-4 font-semibold text-white disabled:bg-slate-500">{saving ? 'Saving…' : 'Save date of birth'}</button>
     </form>
   )

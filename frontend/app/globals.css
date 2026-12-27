@@ -562,3 +562,7 @@ html:not([data-theme]) body, html[data-theme="earthy"] body {
   .app-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
   .app-tools-toggle { display: none; }
 }
+
+/* English gives every word of a label a capital; the other languages only the first (docs/languages.md). */
+:root:not(:lang(en)) .capitalize { text-transform: none; }
+:root:not(:lang(en)) .capitalize::first-letter { text-transform: uppercase; }

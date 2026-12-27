@@ -6,9 +6,6 @@ import BackButton from '../../components/BackButton'
 import { usePreferences } from '../../context/usePreferences'
 import { ITEMS, SCALE, TRAITS, isTypeLabel, profileOf, type PersonalityChoice } from '@/lib/personality'
 
-// "Am the life of the party." reads as "I am the life of the party."
-const asI = (text: string) => `I ${text.charAt(0).toLowerCase()}${text.slice(1)}`
-
 const TYPES = ['INTJ', 'INTP', 'ENTJ', 'ENTP', 'INFJ', 'INFP', 'ENFJ', 'ENFP', 'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ', 'ISTP', 'ISFP', 'ESTP', 'ESFP']
 
 /**
@@ -82,7 +79,7 @@ export default function PersonalityPage() {
           {ITEMS.map((item, n) => (
             <fieldset key={item.id} className="rounded-xl border border-slate-200 bg-white p-4">
               <legend className="px-1 text-sm font-semibold text-slate-900">
-                {n + 1}. {asI(item.text)}
+                {n + 1}. {item.text}
               </legend>
               <div className="mt-2 grid gap-1.5 sm:grid-cols-5">
                 {SCALE.map((label, i) => (

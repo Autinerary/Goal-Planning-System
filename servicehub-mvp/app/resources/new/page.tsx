@@ -258,9 +258,7 @@ export default function NewResourcePage() {
                   <ShieldCheck className="w-4 h-4 mt-0.5 text-blue-500 shrink-0" aria-hidden="true" />
                   <p className="text-sm text-gray-700">
                     <span className="font-medium text-gray-900">Manual approval.</span> A reviewer
-                    confirms the resource is accurate and helpful. You&apos;ll see it move from
-                    <span className="font-medium"> Pending</span> to
-                    <span className="font-medium"> Approved</span>.
+                    confirms the resource is accurate and helpful. You&apos;ll see it move from Pending to Approved.
                   </p>
                 </li>
                 <li className="flex gap-3">

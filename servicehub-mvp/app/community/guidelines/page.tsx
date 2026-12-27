@@ -73,7 +73,7 @@ export default function CommunityGuidelinesPage() {
           <section className="mt-8" aria-labelledby="report">
             <h2 id="report" className={h2}>Reporting something</h2>
             <ul className={list}>
-              <li>Every post and answer has a <strong>Report</strong> button. Choose it, say what is wrong in a few words, and send.</li>
+              <li>Every post and answer has a button called “Report”. Choose it, say what is wrong in a few words, and send.</li>
               <li>A moderator reviews each report. The person you report is not told who reported them.</li>
               <li>In the app, a message in Hare World can be reported from the message itself, and anyone can be blocked from their card.</li>
             </ul>

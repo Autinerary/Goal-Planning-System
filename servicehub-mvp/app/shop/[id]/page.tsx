@@ -128,7 +128,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
               </Link>
               {product.brand ? ` · ${product.brand}` : product.seller ? ` · ${product.seller}` : ''}
             </div>
-            <h1 className="hub-title mt-2">{product.name}</h1>
+            <h1 className="hub-title mt-2" data-no-i18n="true">{product.name}</h1>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {tags.includes('community_choice_year') && <CommunityChoiceBadge size="md" month="of the year" />}
               {choice.map((c) => (
@@ -222,7 +222,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
             {product.description && (
               <div className="mt-6">
                 <h2 className="text-sm font-semibold text-gray-900 mb-1">About it</h2>
-                <p className="text-sm text-gray-800 whitespace-pre-wrap">{product.description}</p>
+                <p className="text-sm text-gray-800 whitespace-pre-wrap" data-no-i18n="true">{product.description}</p>
               </div>
             )}
 
@@ -278,13 +278,12 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
             note={
               profileMatch ? undefined : !signedIn ? (
                 <>
-                  <Link href={`/login?next=/shop/${product.id}`} className="font-medium underline">Sign in</Link> and add your Diagnostics
-                  profile to see how people like you rated it.
+                  To see how people like you rated it,{' '}
+                  <Link href={`/login?next=/shop/${product.id}`} className="font-medium underline">sign in and add your Diagnostics profile</Link>.
                 </>
               ) : viewerNorms.length === 0 ? (
                 <>
-                  Add your Diagnostics profile in <Link href="/profile" className="font-medium underline">your profile</Link> to see how
-                  people like you rated it.
+                  To see how people like you rated it, <Link href="/profile" className="font-medium underline">add your Diagnostics profile</Link>.
                 </>
               ) : (
                 <>Once two or more people with a profile like yours review it, how they rated it shows here.</>
@@ -357,7 +356,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                       />
                     ))}
                   </div>
-                  {r.comment && <p className="text-sm text-gray-700">{r.comment}</p>}
+                  {r.comment && <p className="text-sm text-gray-700" data-no-i18n="true">{r.comment}</p>}
                 </div>
               ))}
             </div>

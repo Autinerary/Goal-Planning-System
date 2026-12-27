@@ -37,7 +37,7 @@ function ProductCard({ product, choice }: { product: Product; choice: UsersChoic
       <ListingImage category={product.category} product image_urls={product.image_urls} />
       <div className="flex flex-1 flex-col p-4">
         <div className="mb-2 flex items-center gap-2 text-sm font-bold text-indigo-800"><Category size={18} aria-hidden="true" />{label}</div>
-        <h3 className="text-xl font-bold leading-tight text-slate-900 group-hover:underline">{product.name}</h3>
+        <h3 className="text-xl font-bold leading-tight text-slate-900 group-hover:underline" data-no-i18n="true">{product.name}</h3>
         {product.brand && <div className="mt-1 text-sm text-slate-600">{product.brand}</div>}
         <div className="mt-1 flex flex-wrap gap-1">
           {tags.includes('community_choice_year') && <CommunityChoiceBadge month="of the year" />}
@@ -247,9 +247,8 @@ export default async function ShopPage({
               <p className="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
                 {user ? (
                   <>
-                    Tell us what you like and avoid on{' '}
                     <Link href="/profile" className="font-medium underline underline-offset-2">
-                      your profile
+                      Tell us what you like and avoid on your profile
                     </Link>
                     , and this puts what matches you first.
                   </>
@@ -274,7 +273,7 @@ export default async function ShopPage({
             ) : (
               <div className="space-y-8">
                 <p className="text-sm text-gray-700" aria-live="polite">
-                  {products.length} product{products.length === 1 ? '' : 's'}
+                  {`${products.length} product${products.length === 1 ? '' : 's'}`}
                 </p>
                 {sections.map((s) => (
                   <section key={s.id} aria-labelledby={s.label ? `cat-${s.id}` : undefined}>

@@ -11,7 +11,7 @@ import AddRatingButton from './AddRatingButton'
 export default function HiddenService({ resource }: { resource: { id: string; name: string; category?: string | null; description?: string | null } }) {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <h1 className="text-3xl font-bold text-gray-900">{resource.name}</h1>
+      <h1 className="text-3xl font-bold text-gray-900" data-no-i18n="true">{resource.name}</h1>
       {resource.category && <p className="mt-1 text-gray-700">{resource.category}</p>}
       <div className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-5 text-gray-900">
         <p className="flex items-start gap-2 font-semibold">
@@ -26,7 +26,7 @@ export default function HiddenService({ resource }: { resource: { id: string; na
           <AddRatingButton resourceId={resource.id} resourceName={resource.name} />
         </div>
       </div>
-      {resource.description && <p className="mt-6 text-gray-800">{resource.description}</p>}
+      {resource.description && <p className="mt-6 text-gray-800" data-no-i18n="true">{resource.description}</p>}
       <p className="mt-6 text-sm">
         <Link href="/my-resources" className="font-medium text-blue-800 underline">
           Back to my resources

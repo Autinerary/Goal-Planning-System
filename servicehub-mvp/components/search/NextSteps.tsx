@@ -20,7 +20,7 @@ export default function NextSteps({ needs, country, region, kind }: { needs: rea
           <a className="font-bold text-indigo-800 underline underline-offset-2" href={d.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
             {d.name}<span className="sr-only"> {t('(opens in a new tab)')}</span>
           </a>
-          <span className="block text-slate-700" lang="en">{d.note}</span>
+          <span className="block text-slate-700">{t(d.note)}</span>
         </li>
       ))}
     </ul>

@@ -94,7 +94,7 @@ export default function MatchedPlaceCard({
       <div className="flex items-start gap-3">
         <div className="min-w-0">
           <h3 className="font-semibold text-gray-900">
-            <Link href={href} onClick={markFromSetup} className="underline underline-offset-2 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded">
+            <Link href={href} onClick={markFromSetup} className="underline underline-offset-2 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded" data-no-i18n="true">
               {place.name}
             </Link>
           </h3>
@@ -115,14 +115,15 @@ export default function MatchedPlaceCard({
           </p>
         </div>
       </div>
-      {place.description && <p className="mt-3 line-clamp-2 text-sm text-gray-600">{place.description}</p>}
+      {place.description && <p className="mt-3 line-clamp-2 text-sm text-gray-600" data-no-i18n="true">{place.description}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Link
           href={href}
           onClick={markFromSetup}
+          aria-label={`See details about ${place.name}`}
           className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
-          See details<span className="sr-only"> about {place.name}</span>
+          See details
         </Link>
         {place.kind === 'place' &&
           (saved ? (

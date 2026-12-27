@@ -100,7 +100,7 @@ export default function VerifyPage({ params }: { params: { token: string } }) {
           <form onSubmit={submit} className="space-y-5">
             <div className="rounded-xl bg-gray-50 border border-gray-200 p-4">
               <p className="text-sm text-gray-700">
-                <strong>{info.name}</strong> has asked you to confirm that they identify with:
+                <strong data-no-i18n="true">{info.name}</strong> has asked you to confirm that they identify with:
               </p>
               <p className="mt-2 text-lg font-bold text-gray-900">{normLabel(info.barrierType)}</p>
             </div>
@@ -109,8 +109,8 @@ export default function VerifyPage({ params }: { params: { token: string } }) {
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-900">
               <p className="font-semibold mb-1">We are not collecting medical records.</p>
               <p>
-                Do <strong>not</strong> upload or send any documents, diagnoses, or clinical notes —
-                there is no way to attach them here, by design. We store only that a professional
+                <strong>Do not upload or send any documents, diagnoses, or clinical notes.</strong> There is no way to
+                attach them here, by design. We store only that a professional
                 confirmed this, the date, and your role. We do not store your name or credentials.
               </p>
             </div>

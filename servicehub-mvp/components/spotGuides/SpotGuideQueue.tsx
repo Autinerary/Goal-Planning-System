@@ -122,7 +122,7 @@ export default function SpotGuideQueue() {
                   {places.map((p) => (
                     <tr key={p.id} className="border-t border-gray-100 align-top">
                       <td className="py-2 pr-2 text-gray-900">
-                        {p.name}
+                        <span data-no-i18n="true">{p.name}</span>
                         <span className="block text-xs">
                           {/* Only real web addresses become links ("example.ca" gets https://). */}
                           {safeHref(p.contact_info?.website) && (
@@ -142,10 +142,10 @@ export default function SpotGuideQueue() {
                       <td className="py-2 pr-2 text-gray-700">{[p.location?.address, p.location?.city].filter(Boolean).join(', ') || 'Ontario'}</td>
                       <td className="py-2 whitespace-nowrap">
                         <button type="button" disabled={busy} onClick={() => act('approve', b.batch, [p.id])} className="mr-2 font-medium text-blue-700 underline">
-                          Approve<span className="sr-only"> {p.name}</span>
+                          Approve<span className="sr-only" data-no-i18n="true"> {p.name}</span>
                         </button>
                         <button type="button" disabled={busy} onClick={() => act('hide', b.batch, [p.id])} className="font-medium text-gray-700 underline">
-                          Hide<span className="sr-only"> {p.name}</span>
+                          Hide<span className="sr-only" data-no-i18n="true"> {p.name}</span>
                         </button>
                       </td>
                     </tr>

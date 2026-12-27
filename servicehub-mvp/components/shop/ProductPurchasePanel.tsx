@@ -35,7 +35,7 @@ export default function ProductPurchasePanel({ product }: { product: Product }) 
     <div className="space-y-4">
       {product.variations.map((v) => (
         <div key={v.name}>
-          <div className="text-sm font-medium text-gray-900 mb-1.5">{v.name}</div>
+          <div className="text-sm font-medium text-gray-900 mb-1.5" data-no-i18n="true">{v.name}</div>
           <div className="flex flex-wrap gap-2">
             {v.options.map((opt) => {
               const active = selected[v.name] === opt

@@ -143,9 +143,8 @@ export default function VoteButton({
               {notice === 'sign-in' ? (
                 <>
                   <Link href="/login" className="font-medium text-blue-700 underline">
-                    Sign in
-                  </Link>{' '}
-                  to vote
+                    Sign in to vote
+                  </Link>
                 </>
               ) : (
                 'Your vote was not saved. Please try again.'

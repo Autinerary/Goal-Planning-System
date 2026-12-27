@@ -75,7 +75,7 @@ export default function NearbyServices({ app, nearby, place }: { app: Signups; n
           <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2" data-nearby-service={s.id}>
             <span className="min-w-0">
               <a href={goHubHref(`/resources/${s.id}`)} target="_blank" rel="noopener noreferrer" className="block font-semibold text-slate-900 underline-offset-2 hover:underline">
-                {s.name}
+                <span data-no-i18n="true">{s.name}</span>
                 <span className="sr-only"> (opens ResourceHub in a new tab)</span>
               </a>
               <span className="block text-xs text-slate-700">

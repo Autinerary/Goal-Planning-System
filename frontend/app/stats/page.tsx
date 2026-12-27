@@ -19,7 +19,7 @@ export default function StatsBreakdownPage() {
       </header>
       <main className="max-w-3xl mx-auto px-4 py-6">
         {supabaseUser ? <LifeStatsCard key={supabaseUser.id} owner={supabaseUser.id} calendar /> : (
-          <p className="rounded-xl bg-white p-4"><Link href="/login" className="font-semibold underline">Sign in</Link> to see your activity and mood calendar.</p>
+          <p className="rounded-xl bg-white p-4"><Link href="/login" className="font-semibold underline">Sign in to see your activity and mood calendar</Link></p>
         )}
       </main>
     </div>

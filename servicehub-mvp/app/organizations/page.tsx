@@ -97,7 +97,7 @@ export default function OrganizationsPage() {
             Join
           </button>
         </form>
-        {msg && <p className="text-sm text-emerald-700 mb-4">{msg}</p>}
+        {msg && <p data-phrases className="text-sm text-emerald-700 mb-4">{msg}</p>}
         {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
 
         {loading ? (
@@ -111,7 +111,7 @@ export default function OrganizationsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-gray-900">{o.name}</span>
+                      <span className="font-semibold text-gray-900" data-no-i18n="true">{o.name}</span>
                       {o.is_verified && (
                         <span className="inline-flex items-center gap-1 text-[0.625rem] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                           <ShieldCheck className="w-3 h-3" /> Verified
@@ -119,7 +119,7 @@ export default function OrganizationsPage() {
                       )}
                       <span className="text-[0.625rem] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 capitalize">{o.role}</span>
                     </div>
-                    {o.description && <p className="text-sm text-gray-600 mt-1">{o.description}</p>}
+                    {o.description && <p className="text-sm text-gray-600 mt-1" data-no-i18n="true">{o.description}</p>}
                   </div>
                   {o.role === 'leader' && (
                     <button
@@ -145,7 +145,7 @@ export default function OrganizationsPage() {
                       <ul className="space-y-2">
                         {members.map((m) => (
                           <li key={m.userId} className="rounded-lg border border-gray-200 p-3">
-                            <div className="text-sm font-medium text-gray-900 mb-2">{m.name}</div>
+                            <div className="text-sm font-medium text-gray-900 mb-2" data-no-i18n="true">{m.name}</div>
                             {m.norms.length === 0 ? (
                               <p className="text-xs text-gray-500">No norms on their profile.</p>
                             ) : (

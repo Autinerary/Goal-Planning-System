@@ -23,7 +23,7 @@ export default function Conversation({ summary, transcript, map }: { summary: st
               <span className="block text-xs font-semibold text-slate-700">
                 {line.speaker}{line.time ? <span className="font-normal">, {line.time}</span> : null}
               </span>
-              <span className="whitespace-pre-wrap text-slate-900">{line.text}</span>
+              <span className="whitespace-pre-wrap text-slate-900" data-no-i18n="true">{line.text}</span>
             </li>
           ))}
         </ol>

@@ -64,7 +64,7 @@ export default function ModelCard({
     <article className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm" data-model={model.key}>
       <p className="mb-1 text-xs font-semibold text-indigo-800">{model.community ? 'Submitted template' : 'Team starter plan'}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-bold text-slate-900">{model.name}</h3>
+        <h3 data-no-i18n="true" className="font-bold text-slate-900">{model.name}</h3>
         <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${status.cls}`}>
           {model.status === 'coming' && <Clock className="mr-0.5 inline h-3 w-3" aria-hidden="true" />}
           {status.label}
@@ -74,7 +74,7 @@ export default function ModelCard({
       {model.contributors.length > 0 && (
         <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-700"><User className="h-3 w-3" aria-hidden="true" /> by {model.contributors.join(', ')}</p>
       )}
-      <p className="mt-2 text-sm text-slate-800">{model.description}</p>
+      <p data-no-i18n="true" className="mt-2 text-sm text-slate-800">{model.description}</p>
       <ModelLabels model={model} categories={categories} className="mt-2" />
       <p className="mt-2 text-xs text-slate-700">
         {model.races.length} {model.races.length === 1 ? 'race' : 'races'}

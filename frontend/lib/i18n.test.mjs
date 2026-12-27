@@ -49,7 +49,7 @@ const controls = [
   'Or message someone you trust', 'A message to someone you trust', 'Use these words or change them.',
   'Text it', 'Email it', 'Copy it', 'Copied.', 'Can we talk?', 'Racial background', 'Get help right now',
   'No automatic days off', 'Days off for nonessential suggestions', 'Dec 25 and Jan 1', 'Selected Ontario holidays',
-  'For immediate danger, contact local emergency services.', 'Some pages are still in English.',
+  'For immediate danger, contact local emergency services.', 'These words were translated by AI. Tell us if something reads wrong.',
   'Your goals and next steps', 'Visit your island', 'Edit setup answers', 'Your next step', 'Make my plan',
   'How’s your energy?', 'Not today', 'Start task', 'This week’s tasks', 'Today’s tasks', 'Reopen task', 'I’ve done it',
   'Move your companion. Drag, or use the arrow keys', 'Tasks completed', 'Island garden', 'You did it!',

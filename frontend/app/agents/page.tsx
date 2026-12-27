@@ -180,7 +180,7 @@ function Directory() {
       <p className="crew-fine">Make your own helpers here. You decide what they can see and where they answer. Their settings stay in this browser.</p>
       {crew?.available && !crew.manual && <AgentSetup key={crew.scope} onResult={setUp} />}
 
-      {notice && <p role="status" className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{notice}</p>}
+      {notice && <p role="status" data-phrases className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{notice}</p>}
       {setup?.goal && (
         <p className="text-sm text-slate-700">
           Your goal: “{setup.goal.text}”. <Link href={planLink(setup.goal)} className="font-medium underline">Make a plan for it</Link>
@@ -256,7 +256,7 @@ function Directory() {
             {shared.map((item) => (
               <li key={item.id} className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{item.name}</span>
+                  <span data-no-i18n="true" className="font-medium">{item.name}</span>
                   <span className="text-xs text-slate-500">{item.status === 'approved' ? VISIBILITY_WORDS[item.visibility] : item.status === 'removed' ? 'taken down by a moderator' : item.status}</span>
                   <button type="button" onClick={() => takeDown(item)} className="text-xs text-red-700 underline">Take it down</button>
                 </div>
@@ -282,7 +282,7 @@ function Directory() {
           <ul className="grid gap-3 sm:grid-cols-2">
             {STARTERS.map((s) => (
               <li key={s.id} className="rounded-xl border border-slate-200 p-3 space-y-2">
-                <p className="font-medium text-slate-900">{s.name}</p>
+                <p data-no-i18n="true" className="font-medium text-slate-900">{s.name}</p>
                 <p className="text-sm text-slate-700">{s.purpose}</p>
                 <button type="button" onClick={() => setEditing(agentFromStarter(s))} className="text-sm text-cyan-700 underline">Start from this</button>
               </li>

@@ -36,8 +36,8 @@ export default function QuickLinks({ audience, startPath, simple }: { audience?:
         {who && (
           <p className="text-sm text-slate-700">
             Planning for: {who.label} ·{' '}
-            <Link href="/profile/settings#here-for" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
-              Change<span className="sr-only"> who you’re here for</span>
+            <Link href="/profile/settings#here-for" aria-label="Change who you’re here for" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">
+              Change
             </Link>
           </p>
         )}

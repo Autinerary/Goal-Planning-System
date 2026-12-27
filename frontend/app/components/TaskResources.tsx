@@ -90,7 +90,7 @@ export default function TaskResources({
             <li key={toolKey(t)} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
               <span className="min-w-0">
                 <a href={goHubHref(hubPath(t))} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-800 underline underline-offset-2">
-                  {t.name}<span className="sr-only"> (opens ResourceHub in a new tab)</span>
+                  <span data-no-i18n="true">{t.name}</span><span className="sr-only"> (opens ResourceHub in a new tab)</span>
                 </a>
                 <span className="block text-xs text-slate-700">
                   {[t.category, whereLabel(label?.place || label?.online ? label : t), cost, reviewLabel(t)].filter(Boolean).join(' · ')}

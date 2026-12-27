@@ -709,7 +709,7 @@ function SearchResults() {
           mine={mine[resource.id] || []}
           locationShared={Boolean(nearInfo?.place)}
           trendingTier={tiers[resource.id]}
-          note={resource.missing?.length ? fill(t('Doesn’t mention: {needs}'), { needs: resource.missing.join(', ') }) : undefined}
+          note={resource.missing?.length ? fill(t('Doesn’t mention: {needs}'), { needs: resource.missing.map(t).join(', ') }) : undefined}
           footer={
             (resource as any).kind === 'product' ? undefined : (
               <TeamAction
@@ -835,7 +835,7 @@ function SearchResults() {
                   {filters.length > 1 && <button type="button" onClick={clearFilters} className="px-2 text-sm font-bold text-indigo-800 hover:underline">{t('Clear all filters')}</button>}
                 </div>
               )}
-              {!error && !loading && typedPlace && place && <p className="mb-2 text-sm text-slate-700">{beforePlace}<strong>{place}</strong>{afterPlace}</p>}
+              {!error && !loading && typedPlace && place && <p className="mb-2 text-sm text-slate-700">{beforePlace}<strong data-no-i18n="true">{place}</strong>{afterPlace}</p>}
               {!error && !loading && nearInfo?.savedCountry && <p className="mb-2 text-sm text-slate-700">
                 {fill(t('Checking listings in your saved country ({country}). Type a different place to change it.'), { country: new Intl.DisplayNames(lang, { type: 'region' }).of(nearInfo.savedCountry) || nearInfo.savedCountry })}
               </p>}

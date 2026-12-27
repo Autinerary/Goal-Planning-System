@@ -124,9 +124,8 @@ export default function BulkImportPage() {
           <div className="mb-6 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">
             <p className="font-bold">Sent for review</p>
             <p className="mt-1">
-              {saved.milestones} milestone{saved.milestones === 1 ? '' : 's'} and{' '}
-              {saved.resources} resource{saved.resources === 1 ? '' : 's'}. They&apos;ll appear
-              once an admin approves them.
+              {`Milestones: ${saved.milestones}. Resources: ${saved.resources}.`}{' '}
+              They&apos;ll appear once an admin approves them.
             </p>
           </div>
         )}

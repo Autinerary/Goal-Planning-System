@@ -91,7 +91,7 @@ const map = {
 assert.deepEqual(S.mapSentences(map).map((s) => [s.text, s.sure]), [
   ['Maya seems not to like The bus', 'fairly sure'],
   ['Maya seems distant towards you', 'a guess'],
-  ['The bus leads to Walking', 'not sure'],
+  ['“The bus” leads to “Walking”', 'not sure'],
 ])
 const yours = { ...map, person_topic: [{ person_id: 'p1', topic_id: 't2', attitude: 'positive', evidence: '', confidence: 0.8 }, { person_id: 'p2', topic_id: 't2', attitude: 'unclear', evidence: '', confidence: 0.2 }, { person_id: 'p1', topic_id: 't1', attitude: 'made up', evidence: '', confidence: 0.2 }],
   person_person: [{ from: 'p1', to: 'p2', attitude: 'annoyed', evidence: 'k', confidence: 0.4 }], topic_topic: [] }

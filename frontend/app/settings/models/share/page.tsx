@@ -390,7 +390,7 @@ export default function ShareModelPage() {
       )}
       {enabled && signedOut && (
         <p className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
-          <Link href="/login" className="underline">Sign in</Link> to share a model.
+          <Link href="/login" className="underline">Sign in to share a model</Link>
         </p>
       )}
       {error && <p role="alert" className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">{error}</p>}
@@ -401,8 +401,8 @@ export default function ShareModelPage() {
             <h2 id="set-heading" className="text-lg font-semibold text-slate-900">1. The training set it came from</h2>
             {consents.length === 0 ? (
               <p>
-                You haven&apos;t approved a training set yet. Make one in{' '}
-                <Link href="/settings/models/training-set" className="underline">Build my training set</Link> and train on it first.
+                You haven&apos;t approved a training set yet. First make one, and train on it:{' '}
+                <Link href="/settings/models/training-set" className="underline">Build my training set</Link>
               </p>
             ) : (
               <fieldset className="space-y-1">
@@ -605,7 +605,7 @@ export default function ShareModelPage() {
                     <label key={p.id} className="flex items-center gap-2">
                       <input type="checkbox" checked={picked.includes(p.id)}
                         onChange={(e) => { setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id)); setChecks(null) }} />
-                      {p.name}
+                      <span data-no-i18n="true">{p.name}</span>
                     </label>
                   ))}
                 </fieldset>
@@ -651,7 +651,7 @@ export default function ShareModelPage() {
                 {mine.map((m) => (
                   <li key={m.id} className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{m.title}</span>
+                      <span className="font-medium" data-no-i18n="true">{m.title}</span>
                       <span className="text-xs text-slate-500">
                         {m.status === 'approved' ? `shared with ${VISIBILITY_TEXT[m.visibility].toLowerCase()}` : m.status === 'pending' ? 'not shared yet (a check didn’t pass, or the upload didn’t finish)' : m.status}
                       </span>

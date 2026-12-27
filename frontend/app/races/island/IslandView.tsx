@@ -401,7 +401,7 @@ export default function IslandView(props: IslandViewProps) {
         <button type="button" className="isl-entry" data-state={state} aria-current={state === 'current' ? 'step' : undefined}
           onClick={() => visit(i)}>
           <span className="isl-stamp" aria-hidden="true">{state === 'done' ? <Check size={18} /> : s.n}</span>
-          <span className="isl-copy">{s.name}<span className="isl-hint">Step {s.n} · {STATE_WORDS[state]}</span></span>
+          <span className="isl-copy"><span data-no-i18n="true">{s.name}</span><span className="isl-hint">Step {s.n} · {STATE_WORDS[state]}</span></span>
           <ArrowRight size={18} aria-hidden="true" />
         </button>
       </li>
@@ -483,7 +483,7 @@ export default function IslandView(props: IslandViewProps) {
     card = (
       <>
         <p className="isl-eyebrow">Step {s.n} of {total} <span className="isl-where">{isleName(where)}</span></p>
-        <h2 ref={titleRef} tabIndex={-1} id="isl-title">{s.name}</h2>
+        <h2 data-no-i18n="true" ref={titleRef} tabIndex={-1} id="isl-title">{s.name}</h2>
         {stone?.goal && <p className="isl-lead">For: {stone.goal}</p>}
         {state === 'locked' && <p className="isl-callout">This step opens when you finish the island before it. You can still look at it.</p>}
         {note && note.items.length > 0 && (

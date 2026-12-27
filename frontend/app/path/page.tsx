@@ -286,13 +286,13 @@ useEffect(() => {
               </div>
             )}
             <div>
-              <h1 className="plan-title">
+              <h1 className="plan-title" data-phrases>
                 {parentLayout ? 'Your family’s plan' : todayLayout ? 'Today' : firstName ? `${firstName}’s path` : 'Your path'}
               </h1>
               <div className="flex flex-wrap items-center gap-2 mt-0.5">
                 {/* The Today view says its one line in the card below, and keeps no streak. */}
                 {(!isSimple || parentLayout) && (
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-slate-600" data-phrases>
                     {parentLayout
                       ? (firstName ? `Welcome, ${firstName}` : 'One step at a time, together.')
                       : 'Your goals and next steps'}
@@ -531,10 +531,10 @@ useEffect(() => {
                     <li key={race.key}>
                       <Link href="/races" className="block min-h-[44px] py-3 text-slate-800 hover:text-indigo-800">
                         <span className="flex items-baseline justify-between gap-3">
-                          <span>{race.name}</span>
+                          <span data-no-i18n="true">{race.name}</span>
                           {race.progress !== null && <strong className="shrink-0 text-sm tabular-nums">{race.progress}%</strong>}
                         </span>
-                        {race.progress !== null && <progress className="mt-2 block h-2 w-full" aria-label={race.name} max={100} value={race.progress} />}
+                        {race.progress !== null && <progress className="mt-2 block h-2 w-full" data-no-i18n="true" aria-label={race.name} max={100} value={race.progress} />}
                       </Link>
                     </li>
                   ))}

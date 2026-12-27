@@ -18,7 +18,8 @@ const body = (s) =>
 // private" (lib/familyPrivacy.ts) says the same thing to parents in both. And
 // so are the way to a cloud model and whose accounts it isn't for
 // (lib/cloudAi.ts, lib/childAccount.ts), and when the company behind it changed
-// (lib/aiChange.ts).
+// (lib/aiChange.ts). And how both put the page's words into another language
+// (lib/phrases.js, lib/pageWords.ts).
 let failed = false
 // Both deployments recognize urgent messages offline. ResourceHub ships the
 // patterns only; the backend tests verify both generated copies against Python.
@@ -45,7 +46,8 @@ for (const [hub, app] of [
   } else console.log(`${app}: ok`)
 }
 for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts', 'familyPrivacy.ts', 'assistantResult.ts', 'cloudAi.ts', 'childAccount.ts', 'aiChange.ts', 'listingCost.js', 'search/worldPlace.js', 'search/support.ts', 'stepFit.js', 'directoryAnswer.ts', 'chatLookup.ts',
-  'search/kinds.ts', 'search/nextSteps.ts', 'search/directories.ts', 'search/towns.js', 'search/townsHere.ts', 'search/places.json']) {
+  'search/kinds.ts', 'search/nextSteps.ts', 'search/directories.ts', 'search/towns.js', 'search/townsHere.ts', 'search/places.json',
+  'phrases.js', 'pageWords.ts']) {
   const a = body(read(`servicehub-mvp/lib/${file}`))
   const b = body(read(`frontend/lib/${file}`))
   if (a !== b) {

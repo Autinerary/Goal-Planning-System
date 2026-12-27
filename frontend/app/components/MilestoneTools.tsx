@@ -156,7 +156,7 @@ export default function MilestoneTools({
     const before = statusOf(tool)
     const next = nextStatus(before, clicked)
     setStatusOverride((prev) => ({ ...prev, [key]: next }))
-    setNote(next ? `${tool.name}: ${STATUS_OPTIONS.find((o) => o.id === next)?.label}.` : `${tool.name}: cleared.`)
+    setNote(next ? `${tool.name} is now marked as: ${STATUS_OPTIONS.find((o) => o.id === next)?.label}.` : `${tool.name} is no longer marked.`)
     statusSaves.current[key] = fetch('/api/me/resource-status', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -384,7 +384,7 @@ export default function MilestoneTools({
           </button>
         )}
       </div>
-      <p className="mt-2 min-h-[1.25rem] text-sm text-slate-800" role="status" aria-live="polite">{note}</p>
+      <p className="mt-2 min-h-[1.25rem] text-sm text-slate-800" role="status" aria-live="polite" data-phrases>{note}</p>
       <NearbyServices app={signups} nearby={nearby} place={place} />
       {signups.on && (
         <>

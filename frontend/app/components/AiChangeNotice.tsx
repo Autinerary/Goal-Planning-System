@@ -42,8 +42,8 @@ export default function AiChangeNotice() {
             <>
               <span id="ai-change-heading" className="font-semibold">Our AI now comes from Google, not OpenAI.</span>{' '}
               When you use our cloud AI for planning, suggestions or chat, we send relevant text to Gemini through
-              Google Cloud Vertex AI’s US endpoint. You can{' '}
-              <Link href="/profile/settings#no-ai" className={link}>turn AI off</Link> at any time.
+              Google Cloud Vertex AI’s US endpoint. You can turn AI off at any time:{' '}
+              <Link href="/profile/settings#no-ai" className={link}>AI settings</Link>.
             </>
           )}{' '}
           <Link href="/privacy#others" className={link}>More in Privacy</Link>

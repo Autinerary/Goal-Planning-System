@@ -150,7 +150,7 @@ function DateForm() {
               <p className="mb-0.5 font-semibold">Under 18?</p>
               <p>
                 You can’t create your own account yet. A parent or guardian with an account can add you and set things up
-                for you from their <strong>Family</strong> page.
+                for you from their Family page.
               </p>
             </div>
           )}

@@ -202,14 +202,14 @@ export default function Relationships() {
                 <div className="flex items-center gap-3">
                   <PersonAvatar person={{ id: p.user_id, name: p.display_name || 'Someone', role: '', status: '', icon: p.avatar_emoji || '🙂', avatar_url: p.avatar_url }} size={56} />
                   <div className="min-w-0">
-                    <p className="break-words text-lg font-bold text-slate-900">{p.display_name || p.username || 'Someone'}</p>
+                    <p className="break-words text-lg font-bold text-slate-900" data-no-i18n={p.display_name || p.username ? 'true' : undefined}>{p.display_name || p.username || 'Someone'}</p>
                     <p className="text-xs text-slate-700">{[p.username ? `@${p.username}` : null, p.pronouns].filter(Boolean).join(' · ')}</p>
                   </div>
                 </div>
                 <p className="mt-2 text-sm text-slate-900">Looking for: {p.looking_for.map(lookingLabel).join(', ').toLowerCase()}</p>
                 {p.topics.length > 0 && <p className="text-sm text-slate-900">Working on: {p.topics.map(areaLabel).join(', ')}</p>}
                 {p.in_common > 0 && <p className="mt-1 text-xs font-semibold text-purple-900">{p.in_common} {p.in_common === 1 ? 'area' : 'areas'} in common</p>}
-                {p.note && <p className="mt-2 rounded-lg bg-slate-50 p-2 text-sm italic text-slate-900">“{p.note}”</p>}
+                {p.note && <p className="mt-2 rounded-lg bg-slate-50 p-2 text-sm italic text-slate-900" data-no-i18n="true">“{p.note}”</p>}
                 <div className="mt-3 flex gap-2">
                   <button type="button" onClick={() => ask(p)} className="rounded-lg bg-purple-700 px-3 py-2 text-sm font-semibold text-white hover:bg-purple-800">
                     Ask to connect

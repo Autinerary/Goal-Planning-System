@@ -65,7 +65,7 @@ function PersonPicker({ id, people, value, onChange, label = 'Who' }: { id: stri
       {label}
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
         <option value="">Choose someone</option>
-        {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        {people.map((p) => <option key={p.id} value={p.id} data-no-i18n="true">{p.name}</option>)}
       </select>
     </label>
   )
@@ -88,7 +88,7 @@ function Updates() {
         <li key={i} className={`${card} flex items-center gap-3`}>
           <PersonAvatar person={u.person as any} size={36} />
           <p className="min-w-0 flex-1 text-sm text-slate-800">
-            <span className="font-semibold text-slate-900">{u.person.name}</span> finished {u.step ? <>“{u.step}”</> : 'a step on their path'}.
+            <span className="font-semibold text-slate-900" data-no-i18n="true">{u.person.name}</span> finished {u.step ? <>“{u.step}”</> : 'a step on their path'}.
             <span className="block text-xs text-slate-600">{when(u.completed_at)}</span>
           </p>
           <Link href={`/friend/${u.person.id}`} className="shrink-0 text-xs font-semibold text-purple-800 underline underline-offset-2">See their path</Link>
@@ -148,7 +148,7 @@ function Notes({ people }: { people: Person[] }) {
           <ul className="space-y-2">
             {data.notes.map((n) => (
               <li key={n.id} className="rounded-xl border border-pink-200 bg-pink-50 p-3">
-                <p className="text-sm text-slate-900">“{n.content}”</p>
+                <p className="text-sm text-slate-900" data-no-i18n="true">“{n.content}”</p>
                 <p className="mt-1 text-xs text-slate-700">From {n.from.name}, {when(n.created_at)}</p>
               </li>
             ))}
@@ -224,10 +224,10 @@ function Memes() {
             {data.memes.map((m) => (
               <li key={m.id} className={card}>
                 <div className="flex items-center gap-2 text-xs text-slate-700">
-                  <PersonAvatar person={m.by as any} size={24} /> <span className="font-semibold text-slate-900">{m.mine ? 'You' : m.by.name}</span> · {when(m.created_at)}
+                  <PersonAvatar person={m.by as any} size={24} /> <span className="font-semibold text-slate-900" data-no-i18n={m.mine ? undefined : 'true'}>{m.mine ? 'You' : m.by.name}</span> · {when(m.created_at)}
                 </div>
-                <p className={`my-3 text-center ${m.content_type === 'emoji' ? 'keep-colors text-5xl' : 'text-lg font-semibold text-slate-900'}`}>{m.content}</p>
-                {m.caption && <p className="text-center text-sm text-slate-800">{m.caption}</p>}
+                <p className={`my-3 text-center ${m.content_type === 'emoji' ? 'keep-colors text-5xl' : 'text-lg font-semibold text-slate-900'}`} data-no-i18n="true">{m.content}</p>
+                {m.caption && <p className="text-center text-sm text-slate-800" data-no-i18n="true">{m.caption}</p>}
                 <div className="mt-3 flex items-center justify-between">
                   <button type="button" onClick={() => like(m)} aria-pressed={m.liked} className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${m.liked ? 'bg-pink-100 text-pink-900' : 'bg-slate-100 text-slate-800'}`}>
                     <Heart className={`h-3.5 w-3.5 ${m.liked ? 'fill-current' : ''}`} aria-hidden="true" /> {m.likes} <span className="sr-only">{m.liked ? ', you like this' : ', like'}</span>
@@ -310,7 +310,7 @@ function Calls({ people }: { people: Person[] }) {
           <ul className="space-y-2">
             {upcoming.map((c) => (
               <li key={c.id} className={card}>
-                <p className="font-semibold text-slate-900">{c.with.name}</p>
+                <p className="font-semibold text-slate-900" data-no-i18n="true">{c.with.name}</p>
                 <p className="text-sm text-slate-800">{when(c.scheduled_at, true)}{c.notes ? ` · ${c.notes}` : ''}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {c.room_url && <a href={c.room_url} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">Join the call<span className="sr-only"> (opens in a new tab)</span></a>}
@@ -398,8 +398,8 @@ function Tasks({ people }: { people: Person[] }) {
             {data.forMe.map((t) => (
               <li key={t.id} className={card}>
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">{TASK_WORD[t.status]} · from {t.from?.name}</p>
-                <p className={`font-semibold text-slate-900 ${t.status === 'done' ? 'line-through' : ''}`}>{t.title}</p>
-                {t.note && <p className="text-sm text-slate-800">{t.note}</p>}
+                <p data-no-i18n="true" className={`font-semibold text-slate-900 ${t.status === 'done' ? 'line-through' : ''}`}>{t.title}</p>
+                {t.note && <p data-no-i18n="true" className="text-sm text-slate-800">{t.note}</p>}
                 {t.due_on && <p className="text-xs text-slate-700">By {new Date(`${t.due_on}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}</p>}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {t.status === 'suggested' && <button type="button" onClick={() => answer(t, 'accepted')} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">Accept</button>}
@@ -417,7 +417,7 @@ function Tasks({ people }: { people: Person[] }) {
             <ul className="space-y-2">
               {data.fromMe.map((t) => (
                 <li key={t.id} className={`${card} flex items-start justify-between gap-3`}>
-                  <span className="text-sm text-slate-800"><span className="font-semibold text-slate-900">{t.title}</span><span className="block text-xs text-slate-700">For {t.to?.name}: {TASK_WORD[t.status].toLowerCase()}</span></span>
+                  <span className="text-sm text-slate-800"><span data-no-i18n="true" className="font-semibold text-slate-900">{t.title}</span><span className="block text-xs text-slate-700">For {t.to?.name}: {TASK_WORD[t.status].toLowerCase()}</span></span>
                   <button type="button" onClick={() => remove(t)} className={quiet}>Remove</button>
                 </li>
               ))}
@@ -500,8 +500,8 @@ function Together({ people, goals }: { people: Person[]; goals: string[] }) {
             <ul className="space-y-2">
               {invites.map((c) => (
                 <li key={c.id} className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                  <p className="text-sm text-slate-900"><span className="font-semibold">{c.with.name}</span> asked you to work on “{c.goal}” together.</p>
-                  {c.note && <p className="text-sm text-slate-800">“{c.note}”</p>}
+                  <p className="text-sm text-slate-900"><span className="font-semibold" data-no-i18n="true">{c.with.name}</span> asked you to work on “{c.goal}” together.</p>
+                  {c.note && <p className="text-sm text-slate-800" data-no-i18n="true">“{c.note}”</p>}
                   <div className="mt-2 flex gap-2">
                     <button type="button" onClick={() => respond(c, true)} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">Accept</button>
                     <button type="button" onClick={() => respond(c, false)} className={quiet}>Decline</button>
@@ -517,7 +517,7 @@ function Together({ people, goals }: { people: Person[]; goals: string[] }) {
             <ul className="space-y-2">
               {together.map((c) => (
                 <li key={c.id} className={card}>
-                  <p className="font-semibold text-slate-900">{c.goal}</p>
+                  <p className="font-semibold text-slate-900" data-no-i18n="true">{c.goal}</p>
                   <p className="text-sm text-slate-800">With {c.with.name}{c.mine ? '' : ` (their goal)`}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Link href={`/friend/${c.with.id}`} className={quiet}>See their progress</Link>

@@ -193,7 +193,7 @@ export default function CommunityReviews({ resourceId, userId }: CommunityReview
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <div className="font-medium text-gray-900">
+                          <div className="font-medium text-gray-900" data-no-i18n={review.user?.full_name ? 'true' : undefined}>
                             {review.user?.full_name || 'Anonymous'}
                           </div>
                           {review.user?.role && (
@@ -249,7 +249,7 @@ export default function CommunityReviews({ resourceId, userId }: CommunityReview
                   )}
 
                   {review.comment && (
-                    <p className="mb-3 pl-13 text-gray-700 whitespace-pre-wrap">{review.comment}</p>
+                    <p className="mb-3 pl-13 text-gray-700 whitespace-pre-wrap" data-no-i18n="true">{review.comment}</p>
                   )}
 
                   <div className="flex items-center gap-4 pl-13">

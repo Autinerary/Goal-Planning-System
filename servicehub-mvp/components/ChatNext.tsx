@@ -24,9 +24,9 @@ export default function ChatNext({ next, t }: { next: NextMove; t: (text: string
           {next.links.map((l) => (
             <li key={l.url}>
               <a className="inline-block min-h-[32px] py-1 font-semibold underline" href={l.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
-                {l.name}<span className="sr-only"> {t('(opens in a new tab)')}</span>
+                <span data-no-i18n="true">{l.name}</span><span className="sr-only"> {t('(opens in a new tab)')}</span>
               </a>
-              <span className="block" lang="en">{l.note}</span>
+              <span className="block">{t(l.note)}</span>
             </li>
           ))}
         </ul>

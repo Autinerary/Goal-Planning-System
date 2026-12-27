@@ -11,12 +11,13 @@ import { safeSameSitePath } from '@/lib/safeRedirect'
 
 const APP = (process.env.NEXT_PUBLIC_GOAL_PLANNING_URL || 'http://localhost:3000').replace(/\/$/, '')
 
-/** The app's sign-in, coming back to `back` (a ResourceHub path such as /resources/123?then=save). */
+/** The app's sign-in, coming back to `back` (a ResourceHub path such as /resources/123?then=save), in the language chosen here. */
 export function appSignInHref(back: string): string {
   // Kept to this site (lib/safeRedirect.ts): a starts-with check let '/\\evil' through.
   const path = safeSameSitePath(back) ?? '/'
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
-  return `${APP}/login?returnTo=${encodeURIComponent(`${origin}${path}`)}`
+  const lang = typeof document !== 'undefined' ? document.documentElement.lang : 'en'
+  return `${APP}/login?returnTo=${encodeURIComponent(`${origin}${path}`)}${lang === 'en' ? '' : `&lang=${lang}`}`
 }
 
 /** The app's sign-up, for a new account (setup there, then back here from its menu). */

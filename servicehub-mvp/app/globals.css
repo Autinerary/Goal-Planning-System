@@ -527,3 +527,7 @@ html[data-reduce-motion="on"] .animate-treat { animation: none !important; opaci
 html[data-view='parent'] .parent-hide { display: none !important; }
 html:not([data-view='parent']) .parent-only { display: none !important; }
 html:not([data-view='all']) .all-only { display: none !important; }
+
+/* English gives every word of a label a capital; the other languages only the first (docs/languages.md). */
+:root:not(:lang(en)) .capitalize { text-transform: none; }
+:root:not(:lang(en)) .capitalize::first-letter { text-transform: uppercase; }

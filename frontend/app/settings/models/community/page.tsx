@@ -205,7 +205,7 @@ function Card({ adapter, signedIn, linkKey, onRated }: {
   return (
     <li id={`model-${adapter.id}`} className="rounded-xl border border-slate-200 p-4 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="text-lg font-semibold text-slate-900">{adapter.title}</h2>
+        <h2 className="text-lg font-semibold text-slate-900" data-no-i18n="true">{adapter.title}</h2>
         {signedIn && !adapter.mine && (
           <ReportButton what="model" onReport={async (reason) => { await reportShared(API_URL, (await freshToken()) || '', adapter.id, reason, linkKey) }} />
         )}
@@ -222,7 +222,7 @@ function Card({ adapter, signedIn, linkKey, onRated }: {
           ))}
         </ul>
       )}
-      {adapter.description && <p className="text-sm text-slate-700 whitespace-pre-wrap">{adapter.description}</p>}
+      {adapter.description && <p className="text-sm text-slate-700 whitespace-pre-wrap" data-no-i18n="true">{adapter.description}</p>}
       <p className="text-xs text-slate-500">
         Starts from {baseModelLabel(adapter.baseModel)}
         {adapter.checks.trainedOn ? ` · trained on ${adapter.checks.trainedOn} approved items` : ''}
@@ -233,15 +233,15 @@ function Card({ adapter, signedIn, linkKey, onRated }: {
         <p className="text-xs text-slate-600" data-licence>
           {adapter.licence.builtWithLlama && <><strong>Built with Llama.</strong> </>}
           Under the <a href={adapter.licence.url} className="underline" target="_blank" rel="noopener noreferrer">{adapter.licence.name}</a>
-          {adapter.licence.policy && <>, and its <a href={adapter.licence.policy} className="underline" target="_blank" rel="noopener noreferrer">Acceptable Use Policy</a> applies</>}.
+          {adapter.licence.policy && <>. See also: <a href={adapter.licence.policy} className="underline" target="_blank" rel="noopener noreferrer">Acceptable Use Policy</a></>}.
         </p>
       )}
       {(adapter.builtOn || adapter.builtOnCount > 0) && (
         <p className="text-xs text-slate-600">
           {adapter.builtOn && (adapter.builtOn.title
-            ? <>Built on <a href={`#model-${adapter.builtOn.id}`} className="underline">{adapter.builtOn.title}</a>. </>
+            ? <>Built on <a href={`#model-${adapter.builtOn.id}`} className="underline" data-no-i18n="true">{adapter.builtOn.title}</a>. </>
             : <>Built on a model that isn&apos;t shared with you. </>)}
-          {adapter.builtOnCount > 0 && <>{adapter.builtOnCount} model{adapter.builtOnCount === 1 ? '' : 's'} here {adapter.builtOnCount === 1 ? 'was' : 'were'} built on this one.</>}
+          {adapter.builtOnCount > 0 && (adapter.builtOnCount === 1 ? '1 model here was built on this one.' : `${adapter.builtOnCount} models here were built on this one.`)}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-4">
@@ -249,7 +249,7 @@ function Card({ adapter, signedIn, linkKey, onRated }: {
           {adapter.rating.count ? (
             <>
               <StarRating value={adapter.rating.average || 0} onChange={() => {}} interactive={false} size="sm" />
-              <span>({adapter.rating.count} rating{adapter.rating.count === 1 ? '' : 's'})</span>
+              <span>{`(${adapter.rating.count} rating${adapter.rating.count === 1 ? '' : 's'})`}</span>
             </>
           ) : (
             <span>No ratings yet</span>

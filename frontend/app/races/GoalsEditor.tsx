@@ -262,7 +262,7 @@ export default function GoalsEditor({
                   <div key={goal} className={`border-b py-2 ${shared ? 'border-teal-400' : day ? 'border-slate-200' : 'border-indigo-700'}`}>
                     <div className={`flex flex-wrap items-center justify-between gap-2 text-sm ${txt}`}>
                       <span className="break-words">
-                        {goal}
+                        <span data-no-i18n="true">{goal}</span>
                         <span className={`ml-2 text-xs ${sub}`}>{area?.label}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">

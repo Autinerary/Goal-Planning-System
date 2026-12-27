@@ -355,7 +355,7 @@ export default function TrainingSetPage() {
 
       {signedOut && (
         <p className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
-          <Link href="/login" className="underline">Sign in</Link> to build your training set.
+          <Link href="/login" className="underline">Sign in to build your training set</Link>
         </p>
       )}
       {error && <p role="alert" className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">{error}</p>}
@@ -389,7 +389,7 @@ export default function TrainingSetPage() {
                       <span className="space-y-1 min-w-0">
                         <span className="block text-xs text-slate-500">{item.label} · {item.date}</span>
                         <span className="block text-sm font-medium text-slate-800">{item.prompt}</span>
-                        <span className="block text-sm text-slate-700 whitespace-pre-wrap break-words">{item.text}</span>
+                        <span className="block text-sm text-slate-700 whitespace-pre-wrap break-words" data-no-i18n="true">{item.text}</span>
                       </span>
                     </label>
                   </li>
@@ -548,8 +548,7 @@ export default function TrainingSetPage() {
                 <p>
                   <span className="font-semibold">{tunedLabel(tuned)}</span> is ready, kept in this browser.
                   {tuned.lossBefore !== null && tuned.lossAfter !== null && (
-                    <> On the {tuned.heldOut} item{tuned.heldOut === 1 ? '' : 's'} held back to check it, it now fits your
-                      answers {tuned.lossAfter < tuned.lossBefore ? 'better' : 'no better'} (from {tuned.lossBefore} to {tuned.lossAfter}; lower is closer).</>
+                    <> {`On the ${tuned.heldOut} item${tuned.heldOut === 1 ? '' : 's'} held back to check it, it now fits your answers ${tuned.lossAfter < tuned.lossBefore ? 'better' : 'no better'} (from ${tuned.lossBefore} to ${tuned.lossAfter}; lower is closer).`}</>
                   )}
                 </p>
                 {using ? (
@@ -571,8 +570,8 @@ export default function TrainingSetPage() {
             )}
             {done && (
               <p role="status" className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-900">
-                Saved {done.file} with {done.count} example{done.count === 1 ? '' : 's'}. Your approval was recorded
-                {done.at ? ` on ${new Date(done.at).toLocaleString()}` : ''}, with scrubber {version}.
+                {`Saved ${done.file} with ${done.count} example${done.count === 1 ? '' : 's'}.`}{' '}
+                {done.at ? `Your approval was recorded on ${new Date(done.at).toLocaleString()}, with scrubber ${version}.` : `Your approval was recorded, with scrubber ${version}.`}
               </p>
             )}
           </div>
@@ -624,7 +623,7 @@ export default function TrainingSetPage() {
           <ul className="list-disc pl-5">
             {records.map((r) => (
               <li key={r.id}>
-                {r.itemCount} item{r.itemCount === 1 ? '' : 's'} on {new Date(r.createdAt).toLocaleDateString()}, scrubber {r.scrubberVersion}
+                {`${r.itemCount} item${r.itemCount === 1 ? '' : 's'} on ${new Date(r.createdAt).toLocaleDateString()}, scrubber ${r.scrubberVersion}`}
               </li>
             ))}
           </ul>

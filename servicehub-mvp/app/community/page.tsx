@@ -450,7 +450,7 @@ function FeedInner() {
             <select value={group} onChange={(e) => setQuery({ group: e.target.value })} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5">
               <option value="">Every group</option>
               {group && !groups.some(g => g.slug === group) && <option value={group}>Selected group</option>}
-              {groups.map((g) => <option key={g.slug} value={g.slug}>{g.name}</option>)}
+              {groups.map((g) => <option key={g.slug} value={g.slug} data-no-i18n="true">{g.name}</option>)}
             </select>
           </label>}
           <label className="flex items-end gap-2 pb-1.5 text-gray-900">
@@ -539,10 +539,10 @@ function FeedInner() {
             <p className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
               <Award className="h-3.5 w-3.5" aria-hidden="true" /> Chef&apos;s pick this week
             </p>
-            <h2 className="text-lg font-bold text-gray-900 leading-snug">{chefsPick.title}</h2>
-            {chefsPick.excerpt && <p className="mt-1 line-clamp-2 text-sm text-gray-700">{chefsPick.excerpt}</p>}
+            <h2 className="text-lg font-bold text-gray-900 leading-snug" data-no-i18n="true">{chefsPick.title}</h2>
+            {chefsPick.excerpt && <p className="mt-1 line-clamp-2 text-sm text-gray-700" data-no-i18n="true">{chefsPick.excerpt}</p>}
             <p className="mt-2 text-xs font-medium text-amber-800">
-              ⭐ {chefsPick.well_done_avg}/5 · {chefsPick.well_done_count} Well-Done{chefsPick.well_done_count === 1 ? '' : 's'} · by {chefsPick.author.pseudonym}
+              ⭐ {chefsPick.well_done_avg}/5 · {`${chefsPick.well_done_count} Well-Done${chefsPick.well_done_count === 1 ? '' : 's'}`} · by {chefsPick.author.pseudonym}
             </p>
           </div>
         </Link>
@@ -576,7 +576,7 @@ function FeedInner() {
                 </div>
 
                 {/* Title */}
-                <h2 className="mb-1 text-lg font-bold leading-snug text-slate-900">{p.title}</h2>
+                <h2 className="mb-1 text-lg font-bold leading-snug text-slate-900" data-no-i18n="true">{p.title}</h2>
 
                 {/* Content previews */}
                 {/* A content note (lib/community/contentNotes.ts): the note,
@@ -601,7 +601,7 @@ function FeedInner() {
                     <span className="font-bold">What didn’t work:</span> “{p.what_didnt_work}”
                   </p>
                 )}
-                {p.excerpt && <p className="text-sm text-gray-600 line-clamp-2 mb-2">{p.excerpt}</p>}
+                {p.excerpt && <p className="text-sm text-gray-600 line-clamp-2 mb-2" data-no-i18n="true">{p.excerpt}</p>}
 
                 {/* Tags */}
                 {p.barrier_tags.length > 0 && (
@@ -618,8 +618,8 @@ function FeedInner() {
                 {/* Author */}
                 <div className="flex items-center gap-1.5 min-w-0">
                   <ChefAvatar author={p.author} size="sm" />
-                  <span className="font-semibold text-gray-700 truncate">{p.author.pseudonym}</span>
-                  {p.group && <span className="hidden sm:inline">in <span className="font-medium text-gray-600">{p.group.name}</span></span>}
+                  <span className="font-semibold text-gray-700 truncate" data-no-i18n="true">{p.author.pseudonym}</span>
+                  {p.group && <span className="hidden sm:inline">in <span className="font-medium text-gray-600" data-no-i18n="true">{p.group.name}</span></span>}
                   <RelationshipBadge relationship={p.author_relationship} />
                   <BadgeList badges={p.author.top_badges} max={1} />
                   <span aria-hidden="true" className="text-gray-300">·</span>

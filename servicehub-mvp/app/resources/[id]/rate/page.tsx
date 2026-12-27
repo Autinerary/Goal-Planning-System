@@ -420,7 +420,7 @@ function RateResourceContent() {
               <h1 className="text-2xl font-bold text-gray-900 mb-2">
                 {existingRating ? 'Edit Your Rating' : 'Rate This Resource'}
               </h1>
-              <p className="text-gray-600">{resource.name}</p>
+              <p className="text-gray-600" data-no-i18n="true">{resource.name}</p>
             </div>
 
             {savedForReview ? (
@@ -432,7 +432,7 @@ function RateResourceContent() {
               >
                 <p className="font-semibold">Thanks, your rating is saved.</p>
                 <p className="mt-1 text-gray-800">
-                  It isn&apos;t on {resource.name}&apos;s page yet. It shows there once it has had a quick review.
+                  {`It isn’t on ${resource.name}’s page yet. It shows there once it has had a quick review.`}
                 </p>
                 <Link
                   href={`/resources/${resource.id}`}

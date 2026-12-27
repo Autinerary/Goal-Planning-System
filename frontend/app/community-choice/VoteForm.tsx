@@ -68,7 +68,7 @@ export default function VoteForm({
                   className="mt-1 h-4 w-4"
                 />
                 <span>
-                  <span className="font-medium text-slate-900">{i.name}</span>{' '}
+                  <span className="font-medium text-slate-900" data-no-i18n="true">{i.name}</span>{' '}
                   <a href={i.url} target="_blank" rel="noopener noreferrer" className="text-sm text-indigo-800 underline underline-offset-2">
                     See it
                   </a>

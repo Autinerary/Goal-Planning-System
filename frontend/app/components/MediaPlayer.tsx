@@ -66,7 +66,7 @@ export default function MediaPlayer({ item, resume = false }: { item: MediaItem;
         </audio>
       )}
       <figcaption id={`${item.id}-about`} className="mt-2 text-sm text-slate-700">
-        <span className="font-semibold text-slate-900">{item.title}</span> · {lengthLabel(item.seconds)}
+        <span className="font-semibold text-slate-900" data-no-i18n="true">{item.title}</span> · {lengthLabel(item.seconds)}
         {item.note && <> · {item.note}</>}
       </figcaption>
       {item.transcript.length > 0 && (

@@ -107,10 +107,10 @@ export default function ResourceCard({
             <span className="capitalize">{product && 'Shop · '}{listing.category}</span>
             <ChevronRight className="ml-auto shrink-0" size={17} aria-hidden="true" />
           </div>
-          <h3 className="mt-2 text-xl font-bold leading-tight tracking-tight text-slate-900 group-hover:underline">{listing.name}</h3>
+          <h3 className="mt-2 text-xl font-bold leading-tight tracking-tight text-slate-900 group-hover:underline" data-no-i18n="true">{listing.name}</h3>
           {!product && (
             <p className="mt-2 flex items-start gap-1.5 text-sm text-slate-700">
-              <LocationIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{place}
+              <LocationIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span data-no-i18n="true">{place}</span>
             </p>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
@@ -126,7 +126,7 @@ export default function ResourceCard({
             )}
           </div>
           {note && <p className="mt-2 rounded-md bg-amber-50 px-2 py-1 text-sm font-bold text-amber-950">{note}</p>}
-          {listing.description && <p className="mt-2 line-clamp-2 max-w-prose text-slate-600">{listing.description}</p>}
+          {listing.description && <p className="mt-2 line-clamp-2 max-w-prose text-slate-600" data-no-i18n="true">{listing.description}</p>}
           <Details listing={listing} mine={mine} tier={trendingTier} />
           {showBadges && barriers.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2" role="list" aria-label="Norms this resource helps with">

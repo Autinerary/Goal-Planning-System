@@ -113,8 +113,8 @@ export default function StartPathDialog({
                   <span className="text-xs text-slate-600">by {model.contributors.join(', ')}</span>
                 )}
               </div>
-              <h2 id="start-path-title" className="text-2xl font-bold text-slate-900 leading-tight">{model.name}</h2>
-              <p className="mt-1.5 text-sm text-slate-700 leading-relaxed">{model.description}</p>
+              <h2 data-no-i18n="true" id="start-path-title" className="text-2xl font-bold text-slate-900 leading-tight">{model.name}</h2>
+              <p data-no-i18n="true" className="mt-1.5 text-sm text-slate-700 leading-relaxed">{model.description}</p>
               <ModelLabels model={model} categories={categories} className="mt-3" />
             </div>
             <button
@@ -158,7 +158,7 @@ export default function StartPathDialog({
                           <input type="checkbox" checked={on} onChange={() => toggleRace(race.name)} className="sr-only" />
                         </span>
                         <span className="min-w-0">
-                          <span id={`race-${ri}`} className="block font-semibold text-slate-900 leading-snug">{race.name}</span>
+                          <span data-no-i18n="true" id={`race-${ri}`} className="block font-semibold text-slate-900 leading-snug">{race.name}</span>
                           {area && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${s.badge}`}>{area.emoji} {area.label}</span>}
                         </span>
                       </label>
@@ -259,7 +259,7 @@ export default function StartPathDialog({
                   {model.people.map((p) => (
                     <li key={p.role} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                       <span className="block font-semibold text-slate-900">{p.role}</span>
-                      {p.note && <span className="text-sm text-slate-600">{p.note}</span>}
+                      {p.note && <span data-no-i18n="true" className="text-sm text-slate-600">{p.note}</span>}
                     </li>
                   ))}
                 </ul>

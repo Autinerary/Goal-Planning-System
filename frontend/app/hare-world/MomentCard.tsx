@@ -77,8 +77,8 @@ export default function MomentCard({ moment, onChange, onRemove }: { moment: Mom
           )}{' '}
           · {m.kind === 'milestone' ? 'Milestone' : 'Task'} · {when}
         </p>
-        <h3 className="mt-1 font-bold text-slate-900">{m.title}</h3>
-        {m.caption && <p className="mt-2 whitespace-pre-line text-sm text-slate-900">{m.caption}</p>}
+        <h3 className="mt-1 font-bold text-slate-900" data-no-i18n="true">{m.title}</h3>
+        {m.caption && <p className="mt-2 whitespace-pre-line text-sm text-slate-900" data-no-i18n="true">{m.caption}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"

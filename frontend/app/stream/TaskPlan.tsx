@@ -84,7 +84,7 @@ export default function TaskPlan({ plan }: { plan: Plan }) {
       {plan.reply && (
         <section aria-labelledby="stream-reply">
           <h3 id="stream-reply" className="text-lg font-bold text-slate-900">A reply you could send</h3>
-          <p className="mt-2 whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 text-slate-900">{plan.reply}</p>
+          <p data-no-i18n="true" className="mt-2 whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 text-slate-900">{plan.reply}</p>
           <button
             type="button"
             onClick={copy}

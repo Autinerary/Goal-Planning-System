@@ -56,8 +56,8 @@ function TemporaryNotice({ notice }: { notice: KitNotice }) {
     <div role="status" className="mt-4 space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-900">
       <p className="font-semibold">{notice.text}</p>
       <p>
-        From <time dateTime={notice.startsAt}>{time.format(Date.parse(notice.startsAt))}</time> until{' '}
-        <time dateTime={notice.endsAt}>{time.format(Date.parse(notice.endsAt))}</time>, {notice.timeZoneLabel}.
+        Starts: <time dateTime={notice.startsAt}>{time.format(Date.parse(notice.startsAt))}</time>. Ends:{' '}
+        <time dateTime={notice.endsAt}>{time.format(Date.parse(notice.endsAt))}</time> ({notice.timeZoneLabel}).
       </p>
       <p>
         <a href={notice.source.href} target="_blank" rel="noopener noreferrer" className={linkClass}>{notice.source.title} (new tab)</a>,{' '}

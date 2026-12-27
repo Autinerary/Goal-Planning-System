@@ -145,7 +145,7 @@ export default function ResourceHeader({ resource, userId }: ResourceHeaderProps
       {/* Title and Actions */}
       <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
-          <h1 className="hub-title mb-2">{resource.name}</h1>
+          <h1 className="hub-title mb-2" data-no-i18n="true">{resource.name}</h1>
 
           {/* Location */}
           <div className="flex items-center text-gray-600">

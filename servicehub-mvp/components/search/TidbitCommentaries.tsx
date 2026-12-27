@@ -32,7 +32,7 @@ export default function TidbitCommentaries({ tidbits, query }: { tidbits: Tidbit
                 {t.group ? ` · ${t.group}` : ''}
                 {t.byAutinerary ? ' · by Autinerary' : ''}
               </p>
-              <p className="mt-1 font-semibold text-gray-900">{t.title}</p>
+              <p className="mt-1 font-semibold text-gray-900" data-no-i18n="true">{t.title}</p>
               {t.keySentence ? (
                 <p className="mt-2 flex gap-1.5 rounded-md border-l-4 border-amber-400 bg-amber-50 px-2 py-1.5 text-sm italic text-amber-950">
                   <Lightbulb className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 not-italic text-amber-700" aria-hidden="true" />
@@ -41,7 +41,7 @@ export default function TidbitCommentaries({ tidbits, query }: { tidbits: Tidbit
                   </span>
                 </p>
               ) : (
-                t.excerpt && <p className="mt-2 line-clamp-3 text-sm text-gray-700">{t.excerpt}</p>
+                t.excerpt && <p className="mt-2 line-clamp-3 text-sm text-gray-700" data-no-i18n="true">{t.excerpt}</p>
               )}
             </Link>
           </li>

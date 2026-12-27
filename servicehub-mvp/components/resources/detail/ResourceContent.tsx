@@ -49,7 +49,7 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
       {resource.description && (
         <section>
           <h2 className="text-xl font-semibold text-gray-900 mb-4">About</h2>
-          <p className="text-gray-700 whitespace-pre-wrap">{resource.description}</p>
+          <p className="text-gray-700 whitespace-pre-wrap" data-no-i18n="true">{resource.description}</p>
         </section>
       )}
 
@@ -62,12 +62,12 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
       {hasLocation && (
         <section>
           <h2 className="text-xl font-semibold text-gray-900 mb-4">Location</h2>
-          <div className="mb-4 space-y-2 text-gray-700">
+          <div className="mb-4 space-y-2 text-gray-700" data-no-i18n="true">
             {location.address && (
               <div className="flex items-start">
                 <MapPin className="w-5 h-5 mr-2 mt-0.5 text-gray-500 flex-shrink-0" aria-hidden="true" />
                 <div>
-                  <div className="font-medium">{location.address}</div>
+                  <div className="font-medium" data-no-i18n="true">{location.address}</div>
                   {location.city && (
                     <div className="text-sm text-gray-600">
                       {location.city}

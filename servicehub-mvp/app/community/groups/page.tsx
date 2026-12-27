@@ -61,13 +61,13 @@ export default function GroupsPage() {
         ) : !visible ? (
           <p className="text-sm text-gray-700">Loading…</p>
         ) : !visible.length ? (
-          <p>No active groups to show yet. <Link className="underline" href="/community/write">Write a Tidbit</Link> to start a conversation.</p>
+          <p>No active groups to show yet. <Link className="underline" href="/community/write">Write a Tidbit to start a conversation</Link>.</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {visible.map((g) => (
               <li key={g.slug} className="flex flex-col rounded-2xl border border-gray-200 bg-white p-4">
-                <h2 className="font-semibold text-gray-900">{g.name}</h2>
-                {g.description && <p className="mt-1 flex-1 text-sm text-gray-800">{g.description}</p>}
+                <h2 className="font-semibold text-gray-900" data-no-i18n="true">{g.name}</h2>
+                {g.description && <p className="mt-1 flex-1 text-sm text-gray-800" data-no-i18n="true">{g.description}</p>}
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <span className="text-xs text-gray-700">
                     {g.member_count} {g.member_count === 1 ? 'member' : 'members'}

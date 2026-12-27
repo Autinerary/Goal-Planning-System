@@ -139,7 +139,7 @@ export default function DreamGoals({ saved, setupGoals, onSave }: {
           )
         })}
       </div>
-      <p role="status" className="mt-3 text-sm text-slate-700">{status}</p>
+      <p role="status" data-phrases className="mt-3 text-sm text-slate-700">{status}</p>
     </section>
   )
 }

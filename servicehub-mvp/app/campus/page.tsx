@@ -42,8 +42,8 @@ export default function CampusesPage() {
                       className="hub-sheet flex h-full items-center justify-between gap-2 px-4 py-3 hover:border-indigo-500"
                     >
                       <span>
-                        <strong className="block leading-snug text-slate-900">{i.name}</strong>
-                        <span className="mt-1 block text-sm text-slate-600">
+                        <strong className="block leading-snug text-slate-900" data-no-i18n="true">{i.name}</strong>
+                        <span data-phrases className="mt-1 block text-sm text-slate-600">
                           {i.campuses.length === 1 ? campusTown(i.campuses[0]) || '1 campus' : `${i.campuses.length} campuses`}
                         </span>
                       </span>

@@ -97,11 +97,11 @@ export default function ResourceNote({
       <div>
       <div className="group relative">
         {/* Room on the right for Edit and Delete, which stay shown on touch screens. */}
-        <div className="text-xs text-gray-600 max-w-xs truncate pr-14" title={initialNote}>
+        <div data-no-i18n="true" className="text-xs text-gray-600 max-w-xs truncate pr-14" title={initialNote}>
           {initialNote}
         </div>
         <div className="absolute top-0 left-0 bg-white border border-gray-200 rounded-lg shadow-lg p-3 z-10 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity max-w-xs">
-          <div className="text-sm text-gray-900 whitespace-pre-wrap break-words">{initialNote}</div>
+          <div data-no-i18n="true" className="text-sm text-gray-900 whitespace-pre-wrap break-words">{initialNote}</div>
         </div>
         {/* Shown on hover, and also when a button has keyboard focus or the
             screen has no hover (touch): invisible buttons could still be tapped. */}

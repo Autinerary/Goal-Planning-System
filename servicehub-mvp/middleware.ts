@@ -165,13 +165,16 @@ export async function middleware(request: NextRequest) {
 
   // If user is not authenticated and trying to access a protected route, redirect to Goal Planning login
   if (!user) {
+    // The language chosen here (components/layout/Language.tsx), so the app's sign-in opens in it.
+    const lang = request.cookies.get('rh_language')?.value
+    const inTheirLanguage = lang && /^(es|fr|zh|de|it|pt)$/.test(lang) ? `&lang=${lang}` : ''
     // Only a page load counts for the one-minute guard below. A prefetch used
     // to start it, so the click that followed went to ResourceHub's own
     // sign-in instead of the app's (found 20 October 2026: the home page
     // prefetches /shop).
     if (!isPageLoad(request)) {
       const goalPlanningUrl = process.env.NEXT_PUBLIC_GOAL_PLANNING_URL || 'http://localhost:3000'
-      return NextResponse.redirect(`${goalPlanningUrl}/login?returnTo=${encodeURIComponent(request.nextUrl.href)}`)
+      return NextResponse.redirect(`${goalPlanningUrl}/login?returnTo=${encodeURIComponent(request.nextUrl.href)}${inTheirLanguage}`)
     }
     // Sent there less than a minute ago and still signed out here: the
     // hand-off isn't working (no session left in the app, say), and going
@@ -186,7 +189,7 @@ export async function middleware(request: NextRequest) {
     }
     const goalPlanningUrl = process.env.NEXT_PUBLIC_GOAL_PLANNING_URL || 'http://localhost:3000'
     const returnUrl = encodeURIComponent(request.nextUrl.href)
-    const redirectUrl = `${goalPlanningUrl}/login?returnTo=${returnUrl}`
+    const redirectUrl = `${goalPlanningUrl}/login?returnTo=${returnUrl}${inTheirLanguage}`
     const toApp = NextResponse.redirect(redirectUrl)
     toApp.cookies.set({ name: SENT_TO_APP, value: '1', path: '/', maxAge: 60, sameSite: 'lax' })
     return toApp

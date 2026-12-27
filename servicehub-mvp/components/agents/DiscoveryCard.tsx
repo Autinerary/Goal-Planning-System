@@ -92,8 +92,7 @@ export default function DiscoveryCard({
         <div className="flex items-center gap-2 mt-3 text-xs text-gray-600">
           <TrendingUp className="w-3 h-3" aria-hidden="true" />
           <span>
-            Based on {pattern.frequency} {pattern.frequency === 1 ? 'user' : 'users'} data point
-            {pattern.frequency === 1 ? '' : 's'}
+            {pattern.frequency === 1 ? 'Based on 1 person’s answers' : `Based on ${pattern.frequency} people’s answers`}
           </span>
         </div>
       )}

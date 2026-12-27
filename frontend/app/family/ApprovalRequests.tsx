@@ -70,7 +70,7 @@ export default function ApprovalRequests({ onApproved }: { onApproved: () => voi
         {requests.map((r) => (
           <li key={r.id} className="rounded-xl border border-amber-200 bg-white p-3">
             <p className="text-sm text-slate-900">
-              <strong>{r.name || 'Someone'}</strong>
+              <strong data-no-i18n={r.name ? 'true' : undefined}>{r.name || 'Someone'}</strong>
               {r.age !== null ? `, ${r.age}` : ''} ({r.email}) asked you, as their parent or legal guardian, to approve their account.
             </p>
             {open !== r.id ? (

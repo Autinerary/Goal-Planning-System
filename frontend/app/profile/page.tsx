@@ -209,12 +209,12 @@ export default function ProfilePage() {
                 <span className="keep-colors grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-purple-50 text-4xl" aria-hidden="true">{shown?.avatar_emoji || '👤'}</span>
               )}
               <div className="min-w-0">
-                <p className="truncate text-xl font-bold text-slate-900">{shown?.display_name || user?.name || 'No display name yet'}</p>
+                <p className="truncate text-xl font-bold text-slate-900" data-no-i18n={shown?.display_name || user?.name ? 'true' : undefined}>{shown?.display_name || user?.name || 'No display name yet'}</p>
                 {(shown?.username || shown?.pronouns) && (
                   <p className="text-sm text-slate-700">{[shown.username ? `@${shown.username}` : null, shown.pronouns].filter(Boolean).join(' · ')}</p>
                 )}
-                {shown?.bio && <p className="mt-1 whitespace-pre-line text-sm text-slate-800">{shown.bio}</p>}
-                <p className="text-sm text-slate-700">{shown?.dream || 'No dream added yet'}</p>
+                {shown?.bio && <p className="mt-1 whitespace-pre-line text-sm text-slate-800" data-no-i18n="true">{shown.bio}</p>}
+                <p className="text-sm text-slate-700" data-no-i18n={shown?.dream ? 'true' : undefined}>{shown?.dream || 'No dream added yet'}</p>
                 {shown && (
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600">
                     {shown.discoverable ? <Eye className="h-3.5 w-3.5" aria-hidden="true" /> : <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -285,9 +285,9 @@ export default function ProfilePage() {
                 <p className="mt-1 text-xs text-slate-600">
                   Used only for reminders by text.{' '}
                   <Link href="/profile/settings#emails" className="font-medium text-indigo-800 underline underline-offset-2">
-                    {sms.phone ? 'Change or remove it in Settings' : 'Add one in Settings'}
+                    {sms.phone ? 'Change or remove it in Settings, under Emails' : 'Add one in Settings, under Emails'}
                   </Link>
-                  , under Emails.
+                  .
                 </p>
               </>
             ) : (

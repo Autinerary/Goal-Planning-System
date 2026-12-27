@@ -59,7 +59,7 @@ export default async function CommunityChoicePage({ searchParams }: { searchPara
         {open && groups.length > 0 ? (
           <section aria-labelledby="vote-heading" className="mt-8">
             <h2 id="vote-heading" className="text-xl font-bold text-slate-900">
-              Vote for {monthName(month)}&apos;s Community&apos;s Choice
+              {`Vote for ${monthName(month)}’s Community’s Choice`}
             </h2>
             <p className="mt-2 text-slate-800">The most nominated this month. One vote of each kind; you can change it until the month ends.</p>
             {voter ? (
@@ -75,11 +75,11 @@ export default async function CommunityChoicePage({ searchParams }: { searchPara
               <p className="mt-4 rounded-lg bg-amber-50 p-4 text-slate-900">
                 Vote from the link in this week&apos;s newsletter, or{' '}
                 <Link href="/login?returnTo=/community-choice" className="font-medium text-indigo-800 underline underline-offset-2">
-                  sign in
-                </Link>{' '}
-                to vote. No newsletter yet?{' '}
+                  sign in to vote
+                </Link>
+                . No newsletter yet?{' '}
                 <Link href="/newsletter" className="font-medium text-indigo-800 underline underline-offset-2">
-                  Sign up
+                  Sign up for the newsletter
                 </Link>
                 .
               </p>
@@ -127,13 +127,13 @@ export default async function CommunityChoicePage({ searchParams }: { searchPara
         {winners.length > 0 && (
           <section aria-labelledby="winners-heading" className="mt-10">
             <h2 id="winners-heading" className="text-xl font-bold text-slate-900">
-              {monthName(last, true)}&apos;s Community&apos;s Choice
+              {`${monthName(last, true)}’s Community’s Choice`}
             </h2>
             <ul className="mt-3 space-y-2">
               {winners.map((w) => (
                 <li key={w.kind} className="text-slate-800">
                   <span className="font-semibold">{CHOICE_KINDS.find((k) => k.id === w.kind)?.label}:</span>{' '}
-                  <a href={w.url} className="font-medium text-indigo-800 underline underline-offset-2">
+                  <a href={w.url} className="font-medium text-indigo-800 underline underline-offset-2" data-no-i18n="true">
                     {w.name}
                   </a>
                 </li>

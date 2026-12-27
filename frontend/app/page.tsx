@@ -323,7 +323,7 @@ export default function HomePage() {
                   <p className="font-semibold text-slate-900">Supporting someone</p>
                 </div>
                 <p className="mt-2 text-sm text-slate-600">
-                  Parents, caregivers, educators and allies can sign up too. <Link href="/kits" className="font-medium text-indigo-700 underline underline-offset-2">Starter kits</Link> help you prepare questions anywhere, with separate guides for specific places.
+                  Parents, caregivers, educators and allies can sign up too. <Link href="/kits" className="font-medium text-indigo-700 underline underline-offset-2">Our starter kits</Link> help you prepare questions anywhere, with separate guides for specific places.
                 </p>
                 <p className="mt-2 text-sm">
                   <Link href="/parents" className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">What Autinerary does for parents</Link>
@@ -369,9 +369,9 @@ export default function HomePage() {
               </li>
               <li className="flex gap-2 text-sm text-slate-600">
                 <span className="mt-0.5 text-indigo-500" aria-hidden="true">&#8226;</span>
-                Email{' '}
+                Email us:{' '}
                 <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-indigo-800 underline underline-offset-2 hover:text-indigo-950">{CONTACT_EMAIL}</a>
-                {' '}— a person replies.
+                . A person replies.
               </li>
             </ul>
           </div>

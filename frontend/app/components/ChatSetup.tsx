@@ -190,7 +190,7 @@ export default function ChatSetup({
             <p className={`max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2 text-sm ${l.from === 'you' ? 'bg-indigo-700 text-white' : 'border border-slate-200 bg-white text-slate-800'}`}>
               <span className="sr-only">{l.from === 'you' ? 'You: ' : 'Autinerary: '}</span>
               {l.ai && <span className="mr-1 rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-900">AI suggestions</span>}
-              <span translate="no">{l.text}</span>
+              <span translate="no" data-phrases={l.from === 'bot' ? true : undefined}>{l.text}</span>
             </p>
           </div>
         ))}

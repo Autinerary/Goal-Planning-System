@@ -200,7 +200,7 @@ export default function VoiceNavigation() {
       </button>
       {message && (
         <div className="fixed left-4 right-4 top-24 z-[90] rounded-lg border bg-white p-3 text-sm shadow-lg sm:left-auto sm:w-80">
-          <p role="status">{message}</p>
+          <p role="status" data-phrases>{message}</p>
           <button type="button" className="mt-2 underline" onClick={() => { setMessage(''); window.speechSynthesis?.cancel() }}>
             Close
           </button>

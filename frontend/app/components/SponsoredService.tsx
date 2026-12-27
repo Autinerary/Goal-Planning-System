@@ -82,7 +82,7 @@ export default function SponsoredService({ text }: { text: string }) {
         {item.resource.name}
         {item.resource.city ? ` · ${item.resource.city}` : ''}
       </p>
-      {item.body && <p className="mt-1 text-sm text-slate-900">{item.body}</p>}
+      {item.body && <p className="mt-1 text-sm text-slate-900" data-no-i18n="true">{item.body}</p>}
       <p className="mt-2 text-xs text-slate-700">
         Why you see this: it is about this step of your plan. Nothing about you is used or shared with them, and your plan&apos;s own suggestions are all still here.
         {offer && (

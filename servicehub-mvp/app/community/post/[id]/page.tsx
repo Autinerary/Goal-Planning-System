@@ -249,7 +249,7 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
               <ChefHat className="w-3 h-3" aria-hidden="true" /> {lengthOf(post.length_type).label} · {post.word_count} words
             </span>
           )}
-          {post.group && <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-800">{post.group.name}</span>}
+          {post.group && <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-800" data-no-i18n="true">{post.group.name}</span>}
           {post.source === 'external' && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold bg-sky-100 text-sky-950">
               <ExternalLink className="w-3 h-3" aria-hidden="true" /> A review of an article
@@ -278,7 +278,7 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
             </span>
           ))}
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{post.title}</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900" data-no-i18n="true">{post.title}</h1>
         <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
           <ChefAvatar author={post.author} />
           {post.author.team || (post.author.anonymous && !post.viewer_can_edit) ? (
@@ -289,7 +289,7 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
           ) : (
             <Link
               href={`/community/profile/${post.author.user_id}${contextQuery}`}
-              className="font-medium text-violet-700 underline underline-offset-2"
+              className="font-medium text-violet-700 underline underline-offset-2" data-no-i18n="true"
             >
               {post.author.pseudonym}
             </Link>
@@ -404,7 +404,7 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
                     <li key={`${i.kind}:${i.id}`}>
                       <Link href={i.href} className="block rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm hover:border-emerald-400">
                         <span className="text-xs text-gray-700">{i.kind === 'product' ? 'Product' : 'Service'}</span>
-                        <span className="block font-medium text-gray-900">{i.name}</span>
+                        <span className="block font-medium text-gray-900" data-no-i18n="true">{i.name}</span>
                       </Link>
                     </li>
                   ))}
@@ -500,7 +500,7 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
               {post.well_done_count ? `${post.well_done_avg} / 5 from ${post.well_done_count} Well-Done${post.well_done_count === 1 ? '' : 's'}` : 'No Well-Dones yet'}
             </span>
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-amber-900">
-              <Cookie className="h-5 w-5 text-amber-600" aria-hidden="true" /> {post.bite_count ?? 0} Bite{post.bite_count === 1 ? '' : 's'}
+              <Cookie className="h-5 w-5 text-amber-600" aria-hidden="true" /> {`${post.bite_count ?? 0} Bite${post.bite_count === 1 ? '' : 's'}`}
             </span>
           </div>
           {post.viewer_can_rate && (

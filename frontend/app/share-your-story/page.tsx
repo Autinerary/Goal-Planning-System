@@ -95,7 +95,7 @@ export default function ShareYourStoryPage() {
 
         {isLoading ? null : !user ? (
           <p className="mt-6 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-slate-800">
-            Please <Link href="/login" className="font-medium text-indigo-800 underline underline-offset-2">sign in</Link> to share your story, so you can approve it and take it back later.
+            <Link href="/login" className="font-medium text-indigo-800 underline underline-offset-2">Sign in to share your story</Link>. Then you can approve the final version before it is shared, and take it back later.
           </p>
         ) : (
           <form onSubmit={send} className="mt-6 space-y-5">
@@ -178,7 +178,7 @@ export default function ShareYourStoryPage() {
               {mine.map((s) => (
                 <li key={s.id} className="rounded-xl border border-slate-200 p-4">
                   <p className="text-sm font-semibold text-slate-900">{STATUS_LABEL[s.status]}</p>
-                  <blockquote className="mt-2 whitespace-pre-line border-l-4 border-indigo-200 pl-3 text-slate-800">
+                  <blockquote className="mt-2 whitespace-pre-line border-l-4 border-indigo-200 pl-3 text-slate-800" data-no-i18n="true">
                     {s.status === 'awaiting_approval' || s.status === 'approved' || s.status === 'published' ? s.final_text || s.story : s.story}
                   </blockquote>
                   <div className="mt-3 flex flex-wrap gap-3">
