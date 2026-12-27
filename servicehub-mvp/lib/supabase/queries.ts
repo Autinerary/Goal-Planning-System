@@ -10,7 +10,7 @@ import { searchWords, cleanTerm, inNameDescriptionOrCategory, orIlikeValue } fro
 import {
   anySupport, combinedFilter, isNamed, matchesListing, missingNeeds, needScore, needWords, placeScope, supportGroups, supportNeeds, venueCategories, type Need, type Scope,
 } from '@/lib/search/support'
-import { borderStates } from '@/lib/search/worldPlace.js'
+import { borderStates, listingPlace } from '@/lib/search/worldPlace.js'
 import { towns } from '@/lib/search/townsHere'
 import { knownPrice } from '@/lib/listingCost.js'
 import { weightFor, RELATIONSHIP_ORDER, type Relationship } from '@/lib/trust/relationship'
@@ -1060,10 +1060,15 @@ export interface SortRule {
   direction: 'asc' | 'desc'
 }
 
+/** One key on its own: cheapest and closest first, everything else highest first. */
+const rulesOf = (sort: SortOption | SortRule[]): SortRule[] =>
+  Array.isArray(sort) ? [...sort] : [{ key: sort, direction: sort === 'cost' || sort === 'distance' ? 'asc' : 'desc' }]
+
 export interface SearchResult extends Resource {
   averageRating: number
   ratingCount: number
   distance?: number // Distance in km from user
+  townKm?: number // With no map point: to the town it names, when that is near (townKm)
   /** How it serves the place typed: in it, online, across the province or country, or near it. */
   reach?: 'in' | 'online' | 'wide' | 'near'
   /** Closest matches only: what was asked for that it doesn't mention, in the person's words. */
@@ -1092,8 +1097,24 @@ export interface SearchOutcome {
  * you" in search, and for the fallback message when nothing is that close.
  */
 export const NEAR_KM = 50
+/** How far a search for only a place (“Toronto, Ontario”) looks around it. */
+export const AROUND_KM = 25
 
-type Placed = { distance?: number; location?: unknown }
+type Placed = { distance?: number; townKm?: number; location?: unknown }
+
+/**
+ * How far the town a listing names is, for one with no map point: half of the
+ * listings the team checked name a town and have none, and one in Toronto is
+ * near Toronto. Only when it is near, and only to order by: it is the centre
+ * of the town, not the place.
+ */
+export function townKm(from: { lat: number; lng: number }, location: unknown, radiusKm = NEAR_KM): number | undefined {
+  const at = listingPlace(location)
+  if (!at?.city || at.lat !== undefined || at.country !== 'CA') return undefined
+  const town = towns.named({ city: at.city, region: at.region || undefined })
+  const km = town && calculateDistance(from.lat, from.lng, town.lat, town.lng)
+  return km !== undefined && km <= radiusKm ? km : undefined
+}
 
 const provinceOf = (r: Placed) => provinceKey((r.location as { province?: unknown } | null)?.province)
 
@@ -1103,7 +1124,8 @@ const provinceOf = (r: Placed) => provinceKey((r.location as { province?: unknow
  * none, but no point). 2: everything else, farther away.
  */
 export function nearGroup(r: Placed, radiusKm: number, province?: string | null): 0 | 1 | 2 {
-  if (r.distance !== undefined) return r.distance <= radiusKm ? 0 : 2
+  const km = r.distance ?? r.townKm
+  if (km !== undefined) return km <= radiusKm ? 0 : 2
   const theirs = provinceOf(r)
   if (!theirs) return 1
   return province && theirs === provinceKey(province) ? 1 : 2
@@ -1119,10 +1141,9 @@ export function compareNearFirst(a: Placed, b: Placed, radiusKm: number, provinc
   const gb = nearGroup(b, radiusKm, province)
   if (ga !== gb) return ga - gb
   if (ga === 1) return (provinceOf(a) ? 0 : 1) - (provinceOf(b) ? 0 : 1)
-  if (a.distance === undefined || b.distance === undefined) {
-    return (a.distance === undefined ? 1 : 0) - (b.distance === undefined ? 1 : 0)
-  }
-  return a.distance - b.distance
+  const [kmA, kmB] = [a.distance ?? a.townKm, b.distance ?? b.townKm]
+  if (kmA === undefined || kmB === undefined) return (kmA === undefined ? 1 : 0) - (kmB === undefined ? 1 : 0)
+  return kmA - kmB
 }
 
 /**
@@ -1181,7 +1202,8 @@ type Page = PromiseLike<{ data: any[] | null; error: unknown; count?: number | n
 // seconds, and a dozen large ones at the same time all run out of it.
 const PAGES_AT_ONCE = 4
 
-class TooManyMatches extends Error {}
+/** More listings match than can be checked. Never the same as nothing found. */
+export class TooManyMatches extends Error {}
 
 /** A busy database stops a slow read (57014). Ask once more before giving up. */
 async function again<T extends { error: unknown }>(ask: () => PromiseLike<T>): Promise<T> {
@@ -1408,8 +1430,16 @@ function softWords(filters: Pick<SearchFilters, 'softWords'>): string[] {
 // and asks again after a few minutes. Badge filters ("Rare", "Highly
 // requested") still use the path below.
 let pageFunctionMissingUntil = 0
-type DatabasePage = { rows: SearchResult[]; total: number; near: number }
-const pageCache = sharedCache<DatabasePage>({ ttlMs: 60_000, maxEntries: 200 })
+class PageFunctionMissing extends Error {}
+/** A listing's place in the order, before its full row is read. */
+type Ranked = { id: string; distance: number | null; avg: number; n: number }
+type Part<T> = { rows: T[]; total: number; near: number }
+const pageCache = sharedCache<Part<Ranked>>({ ttlMs: 60_000, maxEntries: 200 })
+// The most rows the function gives at once.
+const DATABASE_ROWS = 100
+// A list this short is read whole and put in order here. So are the few
+// listings that give a price (15 in December 2026).
+const SHORT_LIST = 300
 
 /** One search the database can run. A price limit can take two. */
 type Leg = { categories?: string[]; cost_type?: 'free' | 'paid'; min_price?: number; max_price?: number }
@@ -1449,11 +1479,11 @@ async function searchPage(
 
   const { userLocation, maxDistance } = filters
   const words = searchWords(filters.query)
-  const sortRules: SortRule[] = Array.isArray(sort) ? sort : [{ key: sort, direction: sort === 'cost' ? 'asc' : 'desc' }]
   const nearFirst = Boolean(userLocation) && !Array.isArray(sort) && sort === 'relevance'
-  // Near first, near_count is exactly the places measured within the radius,
-  // and they are the first rows. In another order a limit can't be kept.
-  if (maxDistance != null && !nearFirst) return null
+  const sortRules = rulesOf(sort)
+  // In another order, equal places come nearest first and ones with no map point last.
+  if (userLocation && !nearFirst) sortRules.push({ key: 'distance', direction: 'asc' })
+  const measuredFirst = nearFirst || (sortRules[0].key === 'distance' && sortRules[0].direction === 'asc')
   const radiusKm = maxDistance ?? NEAR_KM
 
   try {
@@ -1486,7 +1516,7 @@ async function searchPage(
     const allowedIds: string[] | null = allowed ? Array.from(allowed as Set<string>) : null
     if (allowedIds && allowedIds.length === 0) return { results: [], total: 0, page, pageSize }
 
-    const read = async (groups: string[][], leg: Leg, offset: number, limit: number): Promise<DatabasePage | 'missing' | null> => {
+    const ask = (groups: string[][], leg: Leg, offset: number, limit: number): Promise<Part<Ranked>> => {
       const p = {
         groups,
         soft: softWords(filters),
@@ -1515,71 +1545,115 @@ async function searchPage(
       }
       // Places a few hundred metres apart share a cached page, except under a limit.
       const about = (n?: number) => (maxDistance == null ? n?.toFixed(3) : n)
-      let missing = false
       return pageCache(cacheKey({ ...p, lat: about(p.lat), lng: about(p.lng) }), async () => {
         const supabase = createClient()
-        const { data, error } = await supabase.rpc('search_resource_page', { p })
-        if (error) {
-          if (error.code === 'PGRST202' || /search_resource_page/.test(error.message || '')) missing = true
-          throw error
-        }
-        const result = data as { total: number; near_count: number; rows: { id: string; distance: number | null; avg: number; n: number }[] }
-        // Past the limit come the places with no map point: not within it.
-        const kept = maxDistance == null ? result.rows : result.rows.filter((r) => r.distance != null && r.distance <= maxDistance)
-        const full = await fullRows(kept.map((r) => r.id))
-        const rows = kept
-          .filter((r) => full[r.id])
-          .map((r) => ({
-            ...full[r.id],
-            averageRating: r.avg || 0,
-            ratingCount: r.n || 0,
-            distance: r.distance ?? undefined,
-          }) as SearchResult)
-        return { rows, total: maxDistance == null ? result.total : result.near_count, near: result.near_count }
-      }).catch((error) => {
-        if (missing) return 'missing' as const
-        console.error('search_resource_page failed; searching the old way:', error?.message || error)
-        return null
+        const { data, error } = await again(() => supabase.rpc('search_resource_page', { p }))
+        if (error) throw error.code === 'PGRST202' || /search_resource_page/.test(error.message || '') ? new PageFunctionMissing() : error
+        const { rows, total, near_count: near } = data as { total: number; near_count: number; rows: Ranked[] }
+        return { rows, total, near }
       })
     }
 
-    // One leg after another, as one list: page 2 may start inside the second.
-    const run = async (groups: string[][]): Promise<DatabasePage | 'missing' | null> => {
-      const found: DatabasePage = { rows: [], total: 0, near: 0 }
-      for (const leg of legs) {
-        const room = pageSize - found.rows.length
-        const part = await read(groups, leg, Math.max(0, (page - 1) * pageSize - found.total), Math.max(1, room))
-        if (!part || part === 'missing') return part
-        found.rows.push(...part.rows.slice(0, room))
-        found.total += part.total
-        found.near += part.near
+    /**
+     * `size` rows of one leg, from the one numbered `start`. Under a distance
+     * limit only measured places count. The function drops the far ones but
+     * keeps those with no map point, so where these aren't last already, the
+     * rows before the page are read too, to know how many to pass over.
+     */
+    const read = async (groups: string[][], leg: Leg, start: number, size: number): Promise<Part<Ranked>> => {
+      const direct = maxDistance == null || measuredFirst
+      const rows: Ranked[] = []
+      let offset = direct ? start : 0
+      let counted = offset
+      for (;;) {
+        const limit = direct ? Math.min(DATABASE_ROWS, size - rows.length) : DATABASE_ROWS
+        const part = await ask(groups, leg, offset, limit)
+        const total = maxDistance == null ? part.total : part.near
+        for (const row of part.rows) {
+          if (maxDistance != null && !(row.distance != null && row.distance <= maxDistance)) continue
+          if (counted++ >= start && rows.length < size) rows.push(row)
+        }
+        offset += limit
+        if (rows.length >= size || counted >= total || part.rows.length < limit) return { rows, total, near: part.near }
+        // For a page far in, stop reading everything before it once the places
+        // with no map point still to come are all at the end.
+        if (!direct && offset === 1000 && start > counted) {
+          const left = part.total - part.near - (offset - counted)
+          const edge = left ? (await ask(groups, leg, part.total - left - 1, 2)).rows : []
+          if (!left || (edge[0]?.distance != null && edge[1]?.distance == null)) {
+            offset += start - counted
+            counted = start
+          }
+        }
       }
-      return found
+    }
+    const load = async (rows: Ranked[]): Promise<SearchResult[]> => {
+      const full = await fullRows(rows.map((r) => r.id))
+      // New objects: the cached ones are shared between requests.
+      return rows.filter((r) => full[r.id]).map((r) => ({
+        ...full[r.id], averageRating: r.avg || 0, ratingCount: r.n || 0, distance: r.distance ?? undefined,
+      }) as SearchResult)
     }
 
-    let found = await run(textGroups(filters, words))
-    // Nothing has every word: places with any of them, as below.
-    if (found && found !== 'missing' && found.total === 0 && !filters.groups?.length && words.length > 1) {
-      found = await run([words, ...extraGroups(filters)])
+    const run = async (groups: string[][], start: number, size: number): Promise<Part<SearchResult>> => {
+      const [first, second] = legs
+      if (!first) return { rows: [], total: 0, near: 0 }
+      if (!second) {
+        const found = await read(groups, first, start, size)
+        return { ...found, rows: await load(found.rows) }
+      }
+      // “Up to $20” is the few with a price among the many that are usually
+      // free, in the one order asked for. All the priced ones are read, and
+      // the free ones as far around this page as those could move it.
+      const priced = await read(groups, first, 0, SHORT_LIST)
+      if (priced.total > SHORT_LIST) throw new Error('Too many prices to put in order')
+      const from = Math.max(0, start - priced.total)
+      const free = await read(groups, second, from, size + priced.total)
+      const byRules = compareByRules(sortRules, Array.from(new Set([...groups.flat(), ...softWords(filters)])))
+      const rows = inOneOrder(await load(priced.rows), await load(free.rows), (a, b) =>
+        (nearFirst && compareNearFirst(a, b, radiusKm, userLocation?.province)) || byRules(a, b) || (a.id < b.id ? -1 : 1))
+      return { rows: rows.slice(start - from, start - from + size), total: priced.total + free.total, near: priced.near + free.near }
     }
-    if (found === 'missing') {
-      pageFunctionMissingUntil = Date.now() + 5 * 60_000
-      return null
+
+    const start = (page - 1) * pageSize
+    let groups = textGroups(filters, words)
+    let found = await run(groups, start, pageSize)
+    // Nothing has every word: places with any of them, as below.
+    if (found.total === 0 && !filters.groups?.length && words.length > 1) {
+      groups = [words, ...extraGroups(filters)]
+      found = await run(groups, start, pageSize)
+    }
+    // The function measures map points only.
+    if (nearFirst && userLocation && maxDistance == null && found.near < found.total && found.total <= SHORT_LIST) {
+      const rows = (await run(groups, 0, found.total)).rows.map((r) => ({ ...r, townKm: r.distance === undefined ? townKm(userLocation, r.location) : undefined }))
+      rows.sort((a, b) => compareNearFirst(a, b, radiusKm, userLocation.province))
+      found = { rows: rows.slice(start, start + pageSize), total: found.total, near: rows.filter((r) => nearGroup(r, radiusKm, userLocation.province) === 0).length }
     }
     // The price labels and the filter must agree on every row shown.
-    if (!found || found.rows.some((r) => !matchesListing(r, [], filters))) return null
-    // New objects: the cached ones are shared between requests.
+    if (found.rows.some((r) => !matchesListing(r, [], filters))) return null
     return {
-      results: found.rows.map((r) => ({ ...r })),
+      results: found.rows,
       total: found.total,
       page,
       pageSize,
       ...(nearFirst ? { nearFirst, radiusKm, nearCount: found.near } : {}),
     }
   } catch (error) {
-    console.error('Database search failed; searching the old way:', error)
+    if (error instanceof PageFunctionMissing) pageFunctionMissingUntil = Date.now() + 5 * 60_000
+    else console.error('Database search failed; searching the old way:', (error as Error)?.message || error)
     return null
   }
+}
+
+/** Two lists, each already in order, as one. */
+function inOneOrder<T>(a: T[], b: T[], order: (x: T, y: T) => number): T[] {
+  const rows: T[] = []
+  let next = 0
+  for (const row of b) {
+    while (next < a.length && order(a[next], row) < 0) rows.push(a[next++])
+    rows.push(row)
+  }
+  return [...rows, ...a.slice(next)]
 }
 
 const REACH_ORDER = { in: 0, online: 1, wide: 2, near: 3 } as const
@@ -1629,9 +1703,11 @@ export async function searchResources(
 
   // Where each listing is, for this place or this person. Only this depends
   // on the person, so it is worked out after the shared (cached) matching.
+  const radiusKm = maxDistance ?? NEAR_KM
   const placed = (rows: SearchResult[]) => rows.map((resource) => ({
     ...resource,
     distance: userLocation ? distanceFrom(userLocation, resource.location) : undefined,
+    townKm: userLocation ? townKm(userLocation, resource.location) : undefined,
     ...(reach && { reach: reach(resource)?.how }),
   })).filter((r) => maxDistance == null || (r.distance != null && r.distance <= maxDistance))
 
@@ -1647,13 +1723,14 @@ export async function searchResources(
       matched = support.length ? await matchResources(shared) : await matchCache(cacheKey(shared), () => matchResources(shared))
     }
   } catch (error) {
-    // Thousands of cafés “in Ontario” are too many to check: start from its largest town.
+    // Thousands of cafés “in Ontario” are too many to check: the ones around its
+    // largest town, and none from the next province.
     const town = error instanceof TooManyMatches && !support.length && scope?.region && !scope.city ? towns.largest(scope.region) : undefined
-    const around = town && (await searchPage({ ...rest, userLocation: { lat: town.lat, lng: town.lng, province: town.region.toUpperCase() } }, sort, page, pageSize))
+    const around = town && (await searchPage({ ...rest, scope, maxDistance: AROUND_KM,
+      userLocation: { lat: town.lat, lng: town.lng, province: town.region.toUpperCase() } }, sort, page, pageSize))
     if (around) return { ...around, around: `${town!.name}, ${town!.region.toUpperCase()}` }
-    if (checked) throw new Error('Support search unavailable')
-    console.error('Error searching resources:', error)
-    return { results: [], total: 0, page, pageSize }
+    // A failed search is never “nothing found”, and its error can hold what was typed.
+    throw error instanceof TooManyMatches ? error : new Error('Search unavailable')
   }
   // Near the town but not in it: offered as a close match, never counted as
   // one. An online or national service can meet a need, but isn't a library.
@@ -1668,7 +1745,6 @@ export async function searchResources(
   const byDefault = !Array.isArray(sort) && sort === 'relevance'
   const inPlace = byDefault && Boolean(scope?.city)
   const nearFirst = Boolean(userLocation) && byDefault && !inPlace
-  const radiusKm = maxDistance ?? NEAR_KM
   const byRules = compareByRules(sort, Array.from(new Set([...anySupport(support), ...textGroups(shared, words).flat(), ...softWords(filters)])))
   results.sort((a, b) =>
     (support.length && Number(isNamed(b, typed)) - Number(isNamed(a, typed))) ||
@@ -1756,7 +1832,7 @@ async function closestMatches(
 
 /** The chosen sort. Rules are applied in order: the first that differs wins. */
 function compareByRules(sort: SortOption | SortRule[], scoringWords: string[]) {
-  const sortRules: SortRule[] = Array.isArray(sort) ? sort : [{ key: sort, direction: sort === 'cost' ? 'asc' : 'desc' }]
+  const sortRules = rulesOf(sort)
   const compareByRule = (a: SearchResult, b: SearchResult, rule: SortRule): number => {
     const factor = rule.direction === 'asc' ? 1 : -1
     switch (rule.key) {

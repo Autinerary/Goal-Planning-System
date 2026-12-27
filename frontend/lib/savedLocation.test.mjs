@@ -42,18 +42,21 @@ test('nobody is asked for a town they gave, or when it could not be read', async
   let lib = await load()
   asked = []
   answer = { body: { location: null } }
-  assert.equal(await lib.savedLocation(), null)
-  assert.equal(await lib.savedLocation(), null)
+  assert.equal(await lib.savedLocation('ada'), null)
+  assert.equal(await lib.savedLocation('ada'), null)
   assert.equal(asked.length, 1, 'one read, however many lists ask')
   answer = { body: { saved: true, location: place } }
   assert.deepEqual(await lib.saveLocation({ city: 'toronto' }), { place, error: '' })
-  assert.deepEqual(await lib.savedLocation(), place)
+  assert.deepEqual(await lib.savedLocation('ada'), place, 'read again once it changed')
+  answer = { body: { location: { ...place, city: 'Ottawa' } } }
+  assert.equal((await lib.savedLocation('ada')).city, 'Toronto')
+  assert.equal((await lib.savedLocation('bo')).city, 'Ottawa', 'the next person on this computer has their own')
   assert.equal(lib.placeText({ ...place, province: '' }), 'Toronto, Canada')
   assert.equal(lib.placeText({ city: 'Lagos', province: 'Lagos', country: 'Nigeria' }), 'Lagos, Nigeria')
   lib = await load()
-  for (const a of [{ status: 500, body: {} }, new Error('offline')]) { answer = a; assert.equal(await lib.savedLocation(), undefined) }
+  for (const a of [{ status: 500, body: {} }, new Error('offline')]) { answer = a; assert.equal(await lib.savedLocation('ada'), undefined) }
   answer = { body: { location: place } }
-  assert.deepEqual(await lib.savedLocation(), place, 'a failed read is asked again')
+  assert.deepEqual(await lib.savedLocation('ada'), place, 'a failed read is asked again')
   answer = { status: 422, body: { error: 'x' } }
   assert.match((await lib.saveLocation({ city: 'Xyz' })).error, /couldn’t find that place/)
   answer = new Error('offline')

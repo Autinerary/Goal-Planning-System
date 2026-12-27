@@ -11,7 +11,7 @@ import ResourceCard from '@/components/resources/ResourceCard'
 import { ResourceCardSkeleton } from '@/components/ui/Skeleton'
 import FilterSidebar from '@/components/search/FilterSidebar'
 import SearchBar from '@/components/search/SearchBar'
-import SortMultiSelect, { type SortRule as UiSortRule, type SortKey } from '@/components/search/SortMultiSelect'
+import SortMultiSelect, { startsAt, type SortRule as UiSortRule, type SortKey } from '@/components/search/SortMultiSelect'
 import ViewToggle from '@/components/search/ViewToggle'
 import Pagination from '@/components/search/Pagination'
 import EmptyState from '@/components/feedback/EmptyState'
@@ -19,6 +19,7 @@ import ErrorState from '@/components/feedback/ErrorState'
 import { useDialogFocus } from '@/components/ui/useDialogFocus'
 import { findCondition, decodeCondition } from '@/lib/search/conditions'
 import { combinedFilter, completeSearchPage, placeScope, savedCountryScope, supportNeeds, type Scope } from '@/lib/search/support'
+import { countryCode } from '@/lib/search/worldPlace.js'
 import OutsideSearch from '@/components/search/OutsideSearch'
 import NextSteps from '@/components/search/NextSteps'
 import { SlidersHorizontal, X, MapPin } from 'lucide-react'
@@ -51,8 +52,10 @@ interface NearInfo {
   signedIn: boolean
 }
 
-const isNear = (r: { distance?: number }, radiusKm: number) =>
-  typeof r.distance === 'number' && r.distance >= 0 && r.distance <= radiusKm
+const isNear = (r: { distance?: number; townKm?: number }, radiusKm: number) => {
+  const km = r.distance ?? r.townKm
+  return typeof km === 'number' && km >= 0 && km <= radiusKm
+}
 
 /** How the server ran the search: checked listing by listing against the needs
  *  and place, the words it didn't use, and the closest matches when few fit. */
@@ -88,7 +91,7 @@ function decodeSortRules(raw: string | null): UiSortRule[] {
   // Single-key legacy form: ?sort=rating
   if (!raw.includes(',') && !raw.includes(':')) {
     return VALID_SORT_KEYS.has(raw as SortKey)
-      ? [{ key: raw as SortKey, direction: raw === 'cost' ? 'asc' : 'desc' }]
+      ? [{ key: raw as SortKey, direction: startsAt(raw) }]
       : []
   }
   const out: UiSortRule[] = []
@@ -105,7 +108,7 @@ function decodeSortRules(raw: string | null): UiSortRule[] {
 }
 
 function SearchResults() {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -285,6 +288,10 @@ function SearchResults() {
             setError({ message: 'Include a city and country in your search to check local listings.', type: 'validation' })
             return
           }
+          if (response.status === 422 && data?.code === 'too_many') {
+            setError({ message: 'Too many listings match to check them all. Name a town, or choose a kind of place.', type: 'validation' })
+            return
+          }
           if (response.status === 422 && data?.code === 'location_required') {
             setError({ message: typedPlace ? 'We cannot measure distance for this place. Remove the distance filter to check listings there.' : 'Remove the distance filter or set a starting location to check distances.', type: 'validation' })
             return
@@ -293,8 +300,10 @@ function SearchResults() {
         }
         const saved = !typedPlace ? savedCountryScope(data.you?.savedCountry) : undefined
         const scope: Scope = data.checked ? data.scope ?? undefined : undefined
-        // Another country's search must never come back as an ordinary one.
-        const abroad = typedPlace?.country && typedPlace.country !== 'CA' && scope?.country !== typedPlace.country
+        // Another country's search must never come back as an ordinary one. “Sydney”
+        // may be the one in Nova Scotia, for a person who lives there.
+        const meant = (typedPlace?.assumed && countryCode(data.you?.country)) || typedPlace?.country
+        const abroad = meant && meant !== 'CA' && scope?.country !== meant
         if (abroad || (needs.length && !data.checked) || (data.you?.savedCountry && !saved) || !completeSearchPage(data, needs, page, RESULT_COUNT_PER_PAGE, {
           costType, minPrice, maxPrice, maxDistance, scope, typed: typedPlace ? typedPlace.terms : query,
         })) {
@@ -671,7 +680,8 @@ function SearchResults() {
   // needs in a town: what is there, what is online, and what serves everyone.
   const radiusKm = nearInfo?.nearFirst ? nearInfo.radiusKm : undefined
   const place = nearInfo?.place || ''
-  const reached = checked.on && results.some((r) => r.reach && r.reach !== 'in')
+  // Only for a town or province: from all of a country, what is “in” it isn't in the person's town.
+  const reached = checked.on && (checked.scope?.city || checked.scope?.region) && results.some((r) => r.reach && r.reach !== 'in')
   const sections = reached ? [
     { key: 'in', heading: fill(t('In {place}'), { place }), items: results.filter((r) => r.reach === 'in' || r.reach === 'near') },
     { key: 'online', heading: t('Online'), items: results.filter((r) => r.reach === 'online') },
@@ -825,7 +835,7 @@ function SearchResults() {
               )}
               {!error && !loading && typedPlace && place && <p className="mb-2 text-sm text-slate-700">{beforePlace}<strong>{place}</strong>{afterPlace}</p>}
               {!error && !loading && nearInfo?.savedCountry && <p className="mb-2 text-sm text-slate-700">
-                {fill(t('Checking listings in your saved country ({country}). Type a different place to change it.'), { country: nearInfo.savedCountry })}
+                {fill(t('Checking listings in your saved country ({country}). Type a different place to change it.'), { country: new Intl.DisplayNames(lang, { type: 'region' }).of(nearInfo.savedCountry) || nearInfo.savedCountry })}
               </p>}
               {!error && !loading && needs.length > 0 && total > 0 && <p className="mb-2 text-sm text-slate-700">{t('Each of these mentions what you asked for. Check fit and eligibility with the service.')}</p>}
               {!error && !loading && checked.unused.length > 0 && <p className="mb-2 text-sm text-slate-700">{fill(t('We didn’t check: {words}'), { words: checked.unused.join(', ') })}</p>}
@@ -1016,7 +1026,7 @@ function SearchResults() {
                 <NextSteps needs={needs} country={checked.scope?.country ?? (country === 'Canada' ? 'CA' : country)} region={checked.scope?.region} kind={understood?.intents[0]?.id} />
               )}
               {!error && !loading && page === 1 && total === 0 && nearInfo?.signedIn && (typedPlace || needs.length > 0) && (
-                <OutsideSearch key={searchKey} city={typedPlace?.city} country={typedPlace?.country} />
+                <OutsideSearch key={searchKey} city={typedPlace?.city} country={checked.scope?.country ?? typedPlace?.country} />
               )}
               {!error && !loading && page === 1 && total === 0 && (!nearInfo?.savedCountry || nearInfo.savedCountry === 'CA') &&
                 (!typedPlace || (typedPlace.city === 'toronto' && (!typedPlace.country || typedPlace.country === 'CA'))) && (needs.includes('tmu') ||

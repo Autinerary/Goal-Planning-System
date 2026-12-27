@@ -267,6 +267,10 @@ export const catalog = {
     es: 'No se pudieron comprobar las coincidencias. Inténtalo de nuevo.', fr: 'Impossible de vérifier les résultats correspondants. Veuillez réessayer.', zh: '无法检查匹配的条目，请重试。',
     de: 'Passende Einträge konnten nicht geprüft werden. Bitte versuche es erneut.', it: 'Impossibile verificare le voci corrispondenti. Riprova.', pt: 'Não foi possível verificar os resultados correspondentes. Tente novamente.',
   },
+  'Too many listings match to check them all. Name a town, or choose a kind of place.': {
+    es: 'Hay demasiados resultados para revisarlos todos. Indica una ciudad o elige un tipo de lugar.', fr: 'Trop de résultats correspondent pour tous les vérifier. Indiquez une ville ou choisissez un type de lieu.', zh: '匹配的条目太多，无法逐一核对。请输入城市名，或选择一种场所类型。',
+    de: 'Zu viele Einträge passen, um alle zu prüfen. Nenne eine Stadt oder wähle eine Art von Ort.', it: 'Ci sono troppi risultati per controllarli tutti. Indica una città o scegli un tipo di luogo.', pt: 'Há resultados demais para verificar todos. Indique uma cidade ou escolha um tipo de lugar.',
+  },
   'We cannot measure distance for this place. Remove the distance filter to check listings there.': {
     es: 'No podemos calcular la distancia para este lugar. Quita el filtro de distancia para ver los resultados allí.', fr: 'Impossible de mesurer la distance pour ce lieu. Retirez le filtre de distance pour y chercher des résultats.', zh: '无法计算这个地点的距离。请移除距离筛选条件，查看当地的条目。',
     de: 'Für diesen Ort ist keine Entfernungsmessung möglich. Entferne den Entfernungsfilter, um Einträge dort zu prüfen.', it: 'Non possiamo misurare la distanza per questo luogo. Rimuovi il filtro della distanza per vedere i risultati della zona.', pt: 'Não podemos medir a distância para esse lugar. Remova o filtro de distância para verificar os resultados de lá.',

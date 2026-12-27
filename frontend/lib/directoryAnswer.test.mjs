@@ -133,6 +133,16 @@ test('“Who can help me there?” is about what was said before, then the step 
   assert.equal(directory.homePlace({ city: 'Lagos', country: 'Nigeria' }), 'lagos, NG')
   assert.equal(directory.homePlace({ city: 'Ottawa', province: 'Ontario', country: 'Canada' }), 'Ottawa, ON')
   assert.equal(directory.homePlace(null), undefined)
+  // There is a Sydney in Nova Scotia, and it isn't where these people live.
+  assert.equal(directory.homePlace({ city: 'Sydney', province: 'New South Wales', country: 'Australia' }), 'sydney, AU')
+  assert.equal(directory.homePlace({ city: 'Sydney', province: 'NS', country: 'Canada' }), 'Sydney, NS')
+  const meant = (text, home) => directory.topicOf(text, home).place
+  assert.equal(meant('a library in Sydney', 'Sydney, NS'), 'Sydney, NS')
+  assert.equal(meant('a library in Sydney', 'Halifax, NS'), 'Sydney, NS')
+  assert.equal(meant('a library in Sydney', 'Toronto, ON'), 'sydney, AU')
+  assert.equal(meant('a library in Sydney'), 'sydney, AU')
+  assert.equal(meant('a library in Sydney, Australia', 'Sydney, NS'), 'sydney, AU')
+  assert.equal(meant('Can you help? I am in a hurry', 'lagos, NG'), undefined)
 })
 
 test('only a place counts as an answer to “which city?”', () => {

@@ -1,4 +1,4 @@
-import { placeKey, listingPlace, sameArea } from './worldPlace.js'
+import { placeKey, listingPlace, placeLabel, sameArea } from './worldPlace.js'
 
 /** Canadian towns by their map point (places.json, from OpenStreetMap). Most
  * listings here have a point and no town, so “in Ottawa” has to be worked out.
@@ -73,6 +73,20 @@ export function townIndex(rows) {
     return found.find(t => t.region === 'on') || found.sort((a, b) => b.pull - a.pull)[0]
   }
 
+  /** The place somebody means by a town typed with no country or province: the
+   * one they live in, one of that name in their own province, or else the famous
+   * one. “Sydney” from Cape Breton is not in Australia.
+   * @param {import('./worldPlace.js').PlaceScope} scope
+   * @param {{ city: string, region?: string, country?: string } | null} [home] @returns {import('./worldPlace.js').PlaceScope} */
+  function meant(scope, home) {
+    if (!home?.country || !scope.city || scope.region || (scope.country && !scope.assumed)) return scope
+    const canada = home.country === 'CA'
+    const local = canada && home.region ? named({ city: scope.city, region: home.region })?.region : undefined
+    if (home.city !== scope.city && !local && (canada || scope.country)) return scope
+    const region = local || (canada ? home.region : undefined) || undefined
+    return { terms: scope.terms, city: scope.city, country: home.country, region, label: placeLabel(scope.city, region, home.country) }
+  }
+
   /** How a listing serves a place: in it, online, across the province or
    * country, or near it. Null when nothing says it does.
    * @param {import('./worldPlace.js').PlaceScope} scope */
@@ -101,5 +115,5 @@ export function townIndex(rows) {
   }
   /** @param {string} region */
   const largest = region => known.filter(t => t.region === region && !t.area).sort((a, b) => b.pull - a.pull)[0]
-  return { at, named, reach, largest }
+  return { at, named, meant, reach, largest }
 }

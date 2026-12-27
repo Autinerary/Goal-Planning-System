@@ -1,6 +1,6 @@
 import { isSentence, searchFor, understandByWords, understandWithAI, withoutParts, type Understood } from './understand'
 import { needWords, placeScope, supportNeeds, type Need, type Scope } from './support'
-import { countryCode, provinceName } from './worldPlace.js'
+import { listingPlace, provinceName } from './worldPlace.js'
 import { towns } from './townsHere'
 import { searchWords } from './words'
 
@@ -36,6 +36,9 @@ function placeName(scope: NonNullable<Scope>) {
   return [title(scope.city), region ? title(region) : country].filter(Boolean).join(', ')
 }
 
+/** A town typed with neither a country nor a province. */
+export const couldBeOthers = (scope: NonNullable<Scope>) => !scope.region && (!scope.country || Boolean(scope.assumed))
+
 const ASKING = /^(?:friendly|coach|coaching|speaks?|speaking|spoken|pays?|paying|full|price|prices|cost|costs|afford|affordable|free|low|cant|cannot|help|support|services?|resources?|someone|person|people|live|living|need|also|family)$/
 
 export async function planSearch(raw = '', options: {
@@ -45,15 +48,14 @@ export async function planSearch(raw = '', options: {
   /** “Search the exact words instead”, and parts taken away from what was understood. */
   exact?: boolean
   drop?: string[]
-  /** From the person's own settings: what a town typed without a country means to them. */
-  savedCountry?: string | null
+  /** The location on the person's own profile, asked for only when the town typed could be more than one. */
+  home?: () => Promise<unknown>
   /** May AI read this text? Asked only for a search it can help with. */
   mayAsk?: (text: string) => Promise<boolean>
 } = {}): Promise<SearchPlan> {
   const { conditions, exact = false, drop = [] } = options
   let scope = placeScope(raw)
-  const home = countryCode(options.savedCountry)
-  if (scope && !scope.country && home && home !== 'CA') scope = { ...scope, country: home }
+  if (scope && couldBeOthers(scope) && options.home) scope = towns.meant(scope, listingPlace(await options.home()))
   const town = scope && towns.named(scope)
   const support = Array.from(new Set([...supportNeeds(raw, conditions), ...(options.needs || [])]))
   // “in Toronto” is an answer to where, so what is left is what to look for.

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 import { MapPin } from 'lucide-react'
 import LocationField from './LocationField'
 import { placeText, savedLocation, type SavedPlace } from '@/lib/savedLocation'
@@ -10,14 +11,16 @@ import { placeText, savedLocation, type SavedPlace } from '@/lib/savedLocation'
  * country. Shown only then, and it says what changes once there is one.
  */
 export default function AddCity({ then, onAdded }: { then: string; onAdded?: (town: string) => void }) {
+  const who = useAuth().supabaseUser?.id
   const [place, setPlace] = useState<SavedPlace | null>()
   const [added, setAdded] = useState(false)
   const [open, setOpen] = useState(false)
   useEffect(() => {
+    if (!who) return
     let live = true
-    savedLocation().then(p => { if (live) setPlace(p) })
+    savedLocation(who).then(p => { if (live) setPlace(p) })
     return () => { live = false }
-  }, [])
+  }, [who])
   if (added && place) return <p role="status" className="mt-3 text-sm font-semibold text-emerald-800">Saved as {placeText(place)}. {then}</p>
   if (place !== null) return null
   return (

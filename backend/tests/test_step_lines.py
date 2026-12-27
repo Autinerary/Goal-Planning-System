@@ -115,6 +115,18 @@ class RewriteTests(unittest.TestCase):
         self.assertEqual(out["races"][0]["milestones"][1:], before["races"][0]["milestones"][1:])
         self.assertEqual(self.ids(out, ai_on=False), {"m2": 5})
 
+    def test_a_step_partly_ticked_gets_the_lines_that_come_after(self):
+        p = plan()
+        answer = {"milestones": {"0": {"tasks": [{"name": f"Group line {i}", "description": "One sentence.", "minutes": 45} for i in range(4)]}}}
+        with mock.patch.object(llm, "is_enabled", return_value=True), \
+             mock.patch.object(llm, "complete_json", new=mock.AsyncMock(return_value=answer)):
+            steps = [s for s in step_lines.unwritten(p, done={"task_m1_0", "task_m1_1"}) if s["id"] == "m1"]
+            out, changed = step_lines.apply(p, run(step_lines.write(p, steps)))
+        names = [t["name"] for t in out["races"][0]["milestones"][0]["tasks"]]
+        self.assertEqual((changed, names[2:4]), (3, ["Group line 2", "Group line 3"]))
+        self.assertEqual(names[4], step_lines.starter_lines({"name": "Join an ADHD support group"})[4][0])
+        self.assertEqual(names[:2], [t["name"] for t in p["races"][0]["milestones"][0]["tasks"][:2]], "what they ticked stays as it was")
+
     def test_without_the_ai_the_repeated_lines_still_go(self):
         p = plan()
         with mock.patch.object(llm, "is_enabled", return_value=False):

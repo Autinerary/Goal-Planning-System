@@ -47,8 +47,9 @@ const provinceCodes = new Set(provinces.values())
 /** @param {string} code */
 export const provinceName = code => [...provinces].find(([, value]) => value === code)?.[0]
 // Far better known than the Ontario village or Cape Breton town of that name.
-// Typed with no country, they mean the big one. London stays open: London, ON
-// has 420,000 people, and the page says which one it searched.
+// Typed with no country, they mean the big one, unless the person lives by the
+// other (towns.meant). London stays open: London, ON has 420,000 people, and
+// the page says which one it searched.
 /** @type {Record<string, string>} */
 const bigCities = { 'new york': 'US', 'new york city': 'US', lagos: 'NG', abuja: 'NG', mumbai: 'IN', delhi: 'IN', 'sao paulo': 'BR', 'rio de janeiro': 'BR',
   sydney: 'AU', melbourne: 'AU', perth: 'AU', paris: 'FR', tokyo: 'JP', nairobi: 'KE', berlin: 'DE', 'cape town': 'ZA', johannesburg: 'ZA', accra: 'GH' }
@@ -84,7 +85,8 @@ function namedPlace(query) {
   }
 }
 
-/** @typedef {{ city: string, country?: string, region?: string, terms: string, label: string }} PlaceScope */
+/** `assumed`: no country was typed, and the famous city of that name was taken.
+ * @typedef {{ city: string, country?: string, region?: string, terms: string, label: string, assumed?: true }} PlaceScope */
 /** @param {string} [query] @returns {PlaceScope | undefined} */
 export function placeScope(query = '') {
   const cue = namedPlace(query)
@@ -120,10 +122,12 @@ export function placeScope(query = '') {
     }
   }
   if (!city && !country && !regionCode) return
-  const nation = country?.code || (regionCode ? 'CA' : Object.hasOwn(bigCities, city) ? bigCities[city] : undefined)
-  return { terms, city, country: nation, region: regionCode,
-    label: [city, regionCode?.toUpperCase(), nation].filter(Boolean).join(', ') }
+  const assumed = !country && !regionCode && Object.hasOwn(bigCities, city)
+  const nation = country?.code || (regionCode ? 'CA' : assumed ? bigCities[city] : undefined)
+  return { terms, city, country: nation, region: regionCode, label: placeLabel(city, regionCode, nation), ...(assumed && { assumed }) }
 }
+/** @param {string} city @param {string} [region] @param {string} [country] */
+export const placeLabel = (city, region, country) => [city, region?.toUpperCase(), country].filter(Boolean).join(', ')
 
 /** @typedef {{ city: string, region: string, country?: string, lat?: number, lng?: number }} ListingPlace */
 

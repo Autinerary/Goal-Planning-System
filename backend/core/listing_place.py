@@ -110,6 +110,11 @@ def province_code(value: Any) -> Optional[str]:
     return PROVINCES.get(text) if text else ''
 
 
+# “New York” on a profile and “NY” on a listing. The same list as frontend/lib/usStates.js.
+_STATES: dict[str, str] = json.loads((Path(__file__).parent / 'data' / 'us_states.json').read_text('utf-8'))
+# Imports near the border name the state and no country (borderStates in search/worldPlace.js).
+_BORDER = {'mi', 'ny', 'oh', 'pa', 'mn', 'wi', 'vt', 'nh', 'me', 'nd', 'mt', 'id'}
+
 NEAR_KM = 50  # past this, another town's service isn't suggested (as in frontend/lib/moreTools.ts)
 
 # Canadian towns and their centres, largest first: most listings name a town and have no map point. The same file
@@ -149,12 +154,18 @@ class Place:
         or country). None when nothing says it does: another country or province, a town too far away, no address."""
         if self.unclear or not listing or not listing.country or (self.country and self.country != listing.country):
             return None
-        if self.region and listing.region and self.region != listing.region:
-            return None
-        if self.country and self.city and self.city == listing.city:
-            return 'in'
+        here = bool(self.country and self.city and self.city == listing.city)
         away = self.km(listing)
-        if away is not None and away <= NEAR_KM:
+        near = away is not None and away <= NEAR_KM
+        if self.region and listing.region and self.region != listing.region:
+            # Canada and the US have codes. Elsewhere “NSW” and “New South Wales” are one state, and only the town
+            # can say (as regions() in frontend/lib/moreTools.ts).
+            codes = listing.country in ('CA', 'US') or max(len(self.region), len(listing.region)) < 4
+            if codes or not (here or near):
+                return None
+        if here:
+            return 'in'
+        if near:
             return 'near'
         if listing.online:
             return 'online'
@@ -210,6 +221,10 @@ def place_of(row: dict[str, Any]) -> Optional[Place]:
         return Place(unclear=True)
     elif country == 'CA':
         region = _REGIONS.get(city, '')
+    elif not country and region in _BORDER:
+        country = 'US'
+    if country == 'US':
+        region = _STATES.get(region, region)
     # A town and its province are enough for a rough point. A town alone isn't: there are several Londons.
     where = (float(lat), float(lng)) if point else _TOWNS.get((city, region), (None, None))
     return Place(country, region, city, *where,

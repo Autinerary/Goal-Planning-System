@@ -1,7 +1,8 @@
 import type { PlanTool } from './milestoneTools'
 import { costRank, planCost, type CostEvidence } from './listingCost.js'
-import { countryCode, placeKey } from './search/worldPlace.js'
+import { borderStates, countryCode, placeKey } from './search/worldPlace.js'
 import { ageLimit, audienceMatcher, ownStudentsOnly, stepMatcher, type Step } from './stepFit.js'
+import { US_STATES } from './usStates.js'
 
 /**
  * "Recommend more" on a milestone (the team's notes on the Milestone view,
@@ -248,11 +249,19 @@ function address(p?: PersonPlace | null) {
   const countries = countriesOf(p).map(countryCode)
   if (countries.some(code => !code || code !== countries[0])) return null
   const uk = countryCode(region) === 'GB'
-  const country = countries[0] || (province ? 'CA' : uk ? 'GB' : undefined)
+  // Imports near the border name the state and no country.
+  const country = countries[0] || (province ? 'CA' : uk ? 'GB' : borderStates.includes(region) ? 'US' : undefined)
   // Short region codes can overlap (e.g. NT in Australia and Canada). Only
   // expand them in Canada; reject a conflicting full province name.
   if ((province && region.length > 2 && country !== 'CA') || (uk && country !== 'GB') || (country === 'CA' && province === null)) return null
-  return { city, region: country === 'CA' ? province || '' : region, country, explicit: countries.length > 0 || uk }
+  return { city, region: country === 'CA' ? province || '' : (country === 'US' && US_STATES[region]) || region, country, explicit: countries.length > 0 || uk }
+}
+
+/** One country's regions compared: `apart` when they aren't written the same, `certain` when they can't be the same
+ * one. Canada and the US have codes. Elsewhere “NSW” and “New South Wales” are one state, and only the town can say. */
+const regions = (a: Address, b: Address) => {
+  const apart = Boolean(a.region && b.region && a.region !== b.region)
+  return { apart, certain: apart && (b.country === 'CA' || b.country === 'US' || (a.region.length < 4 && b.region.length < 4)) }
 }
 
 type Address = NonNullable<ReturnType<typeof address>>
@@ -315,13 +324,15 @@ function regionMatcher(place: PersonPlace | null, townOf?: TownOf) {
       return remote ? 'online' : row.delivery ? null : 'broader'
     }
     if (home.country && site.country !== home.country) return null
-    if (site.region !== home.region && ((site.region && home.region) || (site.country !== 'CA' && provinceCode(site.region)))) return null
-    if (row.delivery === 'online') return 'online'
+    const { apart, certain } = regions(home, site)
+    if (certain || (site.region !== home.region && site.country !== 'CA' && provinceCode(site.region))) return null
 
     const mapped = point(row.geo_lat, row.geo_lng) ?? point(row.location?.lat, row.location?.lng)
     const venue = site.city || site.region ? mapped ?? (site.city ? townOf?.(site) : null) : null
     const away = origin && venue ? km(origin, venue) : null
-    if (away !== null ? away <= NEARBY_KM : home.country && home.city && site.city === home.city) return 'nearby'
+    const near = away !== null ? away <= NEARBY_KM : Boolean(home.country && home.city && site.city === home.city)
+    if (apart && !near) return null
+    if (near && row.delivery !== 'online') return 'nearby'
     if (remote) return 'online'
     const everywhere = !site.city && !mapped
     if (!home.country) return everywhere && !site.region ? 'broader' : null

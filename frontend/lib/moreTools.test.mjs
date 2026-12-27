@@ -5,6 +5,7 @@ import ts from 'typescript'
 import { hubPool } from './hubPool.ts'
 import * as milestoneTools from './milestoneTools.ts'
 import * as moreTools from './moreTools.ts'
+import { US_STATES } from './usStates.js'
 
 const { costRank, priceLabel } = milestoneTools
 const { localServices, personPlace, rankMore, serviceArea, toPlanTool } = moreTools
@@ -121,6 +122,22 @@ test('country and region checks precede distance, delivery and shortlist limits'
   const same = row('br', { location: { municipality: 'Sao Paulo', state: 'SP', countryCode: 'BR' } })
   expectMatches([same, row('different', { location: { ...brazil, state: 'RJ' } })], brazil, ['br'])
   assert.equal(serviceArea(same, brazil), 'nearby')
+})
+
+test('a state written two ways is one state, and a town decides where nothing else can', () => {
+  // As the planner has it (backend/tests/test_tool_place.py).
+  const at = (city, province, country, extra) => row(`${city}-${province}`, { delivery: 'in_person', location: { city, province, country }, ...extra })
+  const area = (listing, place) => rankMore([listing], step, options(place)).length ? serviceArea(listing, place) : null
+  const newYork = { city: 'New York', province: 'New York', country: 'United States', lat: 40.71, lng: -74.01 }
+  assert.equal(area(at('New York', 'NY', 'US'), newYork), 'nearby')
+  assert.equal(area(at('Newark', 'NJ', 'US', { geo_lat: 40.74, geo_lng: -74.17 }), newYork), null, 'another state')
+  assert.equal(area(at('Detroit', 'MI'), { city: 'Detroit', province: 'Michigan', country: 'United States' }), 'nearby', 'the state and no country')
+  assert.equal(area(at('Detroit', 'MI'), { city: 'Windsor', province: 'ON' }), null)
+  assert.equal(area(at('Sydney', 'NSW', 'Australia'), { city: 'Sydney', province: 'New South Wales', country: 'Australia' }), 'nearby')
+  assert.equal(area(at('Parramatta', 'NSW', 'Australia', { geo_lat: -33.81, geo_lng: 151 }), { city: 'Sydney', province: 'New South Wales', country: 'Australia', lat: -33.87, lng: 151.21 }), 'nearby')
+  assert.equal(area(at('Dubbo', 'NSW', 'Australia', { geo_lat: -32.24, geo_lng: 148.6 }), { city: 'Sydney', province: 'New South Wales', country: 'Australia', lat: -33.87, lng: 151.21 }), null)
+  const planner = JSON.parse(readFileSync(new URL('../../backend/core/data/us_states.json', import.meta.url), 'utf8'))
+  assert.deepEqual(US_STATES, planner)
 })
 
 test('unknown or contradictory addresses do not establish local or national eligibility', () => {

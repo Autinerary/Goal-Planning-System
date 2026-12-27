@@ -7,7 +7,9 @@ import {
   distanceFrom,
   compareNearFirst,
   nearGroup,
+  AROUND_KM,
   NEAR_KM,
+  TooManyMatches,
   type SearchFilters,
   type SortOption,
   type SortRule,
@@ -18,7 +20,7 @@ import { lifeAreaKeywords } from '@/lib/search/lifeAreas'
 import { searchProducts } from '@/lib/search/products'
 import { conditionStems } from '@/lib/search/conditions'
 import { isNeed, nearbyRequest, placeScope, savedCountryScope } from '@/lib/search/support'
-import { planSearch } from '@/lib/search/plan'
+import { couldBeOthers, planSearch } from '@/lib/search/plan'
 import { towns } from '@/lib/search/townsHere'
 import { isShopFilterId } from '@/lib/shop/categories'
 import { clientIp, rateLimited } from '@/lib/rateLimit'
@@ -36,8 +38,8 @@ const AI_READS_SIGNED_OUT = 15
 const AI_READS_SIGNED_IN = 60
 const AI_WINDOW_MS = 10 * 60_000
 
-// How far a search for only a place (“Toronto, Ontario”) looks around it.
-const AROUND_KM = 25
+// How far “local” is where we know no town to be in: most of the world.
+const LOCAL_KM = 30
 
 /** Only a sentence is asked about at all (lib/search/plan.ts). */
 async function mayReadWithAI(request: NextRequest): Promise<boolean> {
@@ -84,7 +86,7 @@ function parseSortParam(raw: string | null): SortOption | SortRule[] {
     if (VALID_SORT_KEYS.includes(key)) {
       rules.push({
         key,
-        direction: key === 'cost' && !dirRaw ? 'asc' : dir,
+        direction: !dirRaw && (key === 'cost' || key === 'distance') ? 'asc' : dir,
       })
     }
   }
@@ -176,6 +178,7 @@ export async function GET(request: NextRequest) {
     let place: string | null = null
     let userId: string | null = null
     let country: string | null = null
+    let home: unknown = null
     const pin = searchParams.get('near')?.trim()
 
     try {
@@ -189,8 +192,8 @@ export async function GET(request: NextRequest) {
         userId = user.id
       }
       // A place typed in full is the place. A town alone (“London”) is read
-      // with the person's own country, and their pin only when none is typed.
-      if (user && !pin && !typedPlace?.country && !typedPlace?.region) {
+      // with where the person lives, and their pin only when none is typed.
+      if (user && !pin && (!typedPlace || couldBeOthers(typedPlace))) {
         const profile = await supabase
           .from('profiles')
           .select('location')
@@ -199,6 +202,7 @@ export async function GET(request: NextRequest) {
 
         if (profile.data?.location) {
           const location = profile.data.location as any
+          home = location
           country = typeof location?.country === 'string' && location.country.trim() ? location.country.trim() : null
           if (Number.isFinite(location?.lat) && Math.abs(location.lat) <= 90 &&
               Number.isFinite(location?.lng) && Math.abs(location.lng) <= 180) {
@@ -219,7 +223,7 @@ export async function GET(request: NextRequest) {
     // place and where. With AI too when someone pressed Enter on a sentence
     // (ai=1), but never for a mix of needs: those are checked by rule.
     const plan = await planSearch(typed, {
-      conditions, exact, drop, savedCountry: country, needs: csv('needs')?.filter(isNeed),
+      conditions, exact, drop, home: async () => home, needs: csv('needs')?.filter(isNeed),
       mayAsk: searchParams.get('ai') === '1' ? () => mayReadWithAI(request) : undefined,
     })
     const { support, understood, query, groups } = plan
@@ -259,14 +263,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ code: 'location_required' }, { status: 422 })
     }
 
-    const maxKm = maxDistance ?? (plan.placeOnly && userLocation ? AROUND_KM : undefined)
+    let maxKm = maxDistance ?? (plan.placeOnly && userLocation ? AROUND_KM : undefined)
     // "Local" community groups: the ones in the person's city; without a
     // place, community groups anywhere. Most name a city and have no map
-    // point, so a distance would leave them out.
+    // point, so a distance would leave them out: it is for the rest of the
+    // world, where we know no town to look in.
     if (wantsLocalGroups(tagIds)) {
       if (!tagGroups.some((g) => g.includes('community_group'))) tagGroups.push(['community_group'])
       const town = userLocation && towns.at(userLocation.lat, userLocation.lng)
       if (town) listingScope ??= { city: town.key, region: town.region || undefined, country: town.country, terms: '', label: town.name }
+      else if (userLocation && !listingScope) maxKm ??= LOCAL_KM
     }
     // Checked listing by listing, so nothing else is mixed in: no semantic
     // matches, shop items or Tidbits, which none of the needs were checked on.
@@ -568,7 +574,8 @@ export async function GET(request: NextRequest) {
         return { team, mine: await mineFor([...shown, ...products], team) }
       })()),
     })
-  } catch {
+  } catch (error) {
+    if (error instanceof TooManyMatches) return NextResponse.json({ code: 'too_many' }, { status: 422 })
     // A database or provider error can contain the search or location.
     console.error('Resource search unavailable')
     return NextResponse.json(

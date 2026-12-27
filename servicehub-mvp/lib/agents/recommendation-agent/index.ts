@@ -1,4 +1,4 @@
-import { getUserBarriers, nearGroup, NEAR_KM } from '@/lib/supabase/queries'
+import { getUserBarriers, nearGroup, NEAR_KM, townKm } from '@/lib/supabase/queries'
 import { isSelfListing } from '@/lib/resources/selfListing'
 import { findSimilarUsersByBarriers } from './similarity'
 import { getCandidateResources, getFallbackCandidateResources } from './matcher'
@@ -39,7 +39,8 @@ const priceOf = (r: ScoredResource): number =>
 
 /**
  * Near first, then by score. With coordinates, places fall into distance
- * bands: within 10 km, within 50 km, then places with no map point that serve
+ * bands: within 10 km, within 50 km (by the town it names, for one with no map
+ * point), then places with no map point that serve
  * the person's province or all of Canada (as search orders them,
  * compareNearFirst in lib/supabase/queries.ts), then farther places, then
  * other provinces' organisations. Within a band the higher score comes first;
@@ -56,6 +57,7 @@ function orderRecommendations(resources: ScoredResource[], location?: Location):
   const band = (r: ScoredResource): number => {
     if (!hasCoords) return 0
     if (typeof r.distance === 'number') return r.distance <= 10 ? 0 : r.distance <= NEAR_KM ? 1 : 3
+    if (townKm({ lat: location!.lat!, lng: location!.lng! }, r.location) !== undefined) return 1
     return nearGroup(r, NEAR_KM, location?.province) === 1 ? 2 : 4
   }
   return [...resources].sort((a, b) => {

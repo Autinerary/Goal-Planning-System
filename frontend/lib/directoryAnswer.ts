@@ -3,6 +3,7 @@ import type { DirectoryResult, SourceCard } from './chatLookup'
 import { KINDS, kindsAsked } from './search/kinds'
 import { nextMove } from './search/nextSteps'
 import { coversPlace, matchesSupport, placeScope, supportNeeds, venueCategories, type Need, type Scope } from './search/support'
+import { countryCode } from './search/worldPlace.js'
 import { towns } from './search/townsHere'
 import { audienceMatcher, type Listing } from './stepFit.js'
 import { priceLabel } from './listingCost.js'
@@ -32,15 +33,18 @@ const note = (row: Resource) => row.missing?.length ? `Doesn’t mention: ${row.
 const kindOf = (id: string) => KINDS.find((k) => k.id === id)
 
 /** A place someone named: with its country or province, or a Canadian town we know. “In a hurry” is neither. */
-function placeIn(text: string): string | undefined {
-  const scope = placeScope(text)
-  if (!scope) return
+function placeIn(text: string, home?: string): string | undefined {
+  const named = placeScope(text)
+  if (!named) return
+  const lives = home ? placeScope(`in ${home}`) : undefined
+  // Only for a famous name (“Sydney”): “a hurry” is no town where they live either.
+  const scope = named.assumed ? towns.meant(named, lives) : named
   // “I just moved to Lagos, Nigeria”: the city is what follows the last “to” or “in”.
   const city = scope.city.split(/(?:^| )(?:to|in|from|at|near|around|about) /).pop()!
   for (const part of [scope.city, city]) {
     const words = part.split(' ').filter(Boolean)
     for (let n = Math.min(4, words.length); n > 0; n--) {
-      const town = towns.named({ ...scope, city: words.slice(0, n).join(' ') })
+      const town = towns.named(towns.meant({ ...scope, city: words.slice(0, n).join(' ') }, lives))
       if (town) return `${town.name}, ${town.region.toUpperCase()}`
     }
   }
@@ -48,19 +52,20 @@ function placeIn(text: string): string | undefined {
   return city.split(' ').length > 4 ? scope.region?.toUpperCase() || scope.country : scope.label.replace(scope.city, city)
 }
 
-export function topicOf(text: string): Topic {
+/** `home` is the person's own town: it decides which “Sydney” they mean. */
+export function topicOf(text: string, home?: string): Topic {
   const needs = supportNeeds(text)
-  return { needs, kinds: kindsAsked(text, needs).slice(0, 2).map((k) => k.id), place: placeIn(text) }
+  return { needs, kinds: kindsAsked(text, needs).slice(0, 2).map((k) => k.id), place: placeIn(text, home) }
 }
 const asksFor = (t?: Topic) => Boolean(t && (t.needs.length || t.kinds.length))
 /** “Show my saved picks” is about the picks themselves, not about what was said before. */
 const aboutPicks = /\b(?:picks?|saved?|lists?|listings?|enregistr|guardad|salv[aoei]|gespeichert)|保存/i
 
 /** What the conversation is about, from what the person wrote before: the latest that says so. */
-export function topicSoFar(earlier: readonly string[]): Topic {
-  const turns = earlier.map(topicOf).reverse()
+export function topicSoFar(earlier: readonly string[], home?: string): Topic {
+  const turns = earlier.map((text) => topicOf(text, home)).reverse()
   // “I have ADHD”, then “I live in Toronto”: together they say something neither does alone.
-  const about = turns.find((t) => t.needs.length) ?? turns.find(asksFor) ?? topicOf(earlier.join('. '))
+  const about = turns.find((t) => t.needs.length) ?? turns.find(asksFor) ?? topicOf(earlier.join('. '), home)
   return { ...about, place: turns.find((t) => t.place)?.place }
 }
 
@@ -76,7 +81,9 @@ export function placeOnly(text: string): boolean {
 /** The town on someone's own profile, in words the search reads. */
 export function homePlace(location: unknown): string | undefined {
   const { city, province, country } = (location ?? {}) as Record<string, unknown>
-  const text = [city, province || country].filter((v): v is string => typeof v === 'string' && Boolean(v.trim())).join(', ')
+  // Outside Canada, the country: “Sydney, New South Wales” isn't in Nova Scotia.
+  const abroad = (countryCode(country) ?? 'CA') !== 'CA'
+  const text = [city, abroad ? country : province || country].filter((v): v is string => typeof v === 'string' && Boolean(v.trim())).join(', ')
   return placeIn(`in ${text}`) ?? placeIn(`in ${[city, country].filter(Boolean).join(', ')}`)
 }
 
@@ -89,11 +96,11 @@ export const readEarlier = (raw: unknown): string[] =>
 export async function directoryAnswer({ db, search, words, earlier = [], picks, home }: {
   db: SupabaseClient; search: Search; words: string; earlier?: readonly string[]; picks?: Picks; home?: string
 }): Promise<DirectoryResult> {
-  const asked = topicOf(words)
+  const asked = topicOf(words, home)
   // A question that names no help or place (“Who can help me there?”) is about
   // what was said before, or the step in view.
   const own = !words || aboutPicks.test(words)
-  const before = topicSoFar(own ? [] : earlier)
+  const before = topicSoFar(own ? [] : earlier, home)
   const topic = asksFor(asked) || own ? asked : asksFor(before) ? before : topicOf(picks?.step ?? '')
   const said = asked.place ?? before.place
   const notes = picks ? [picks.summary] : []

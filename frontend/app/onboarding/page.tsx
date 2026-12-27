@@ -510,20 +510,28 @@ function OnboardingSetup() {
   const [askTown, setAskTown] = useState(false)
   const [town, setTown] = useState('')
   const [townNote, setTownNote] = useState<{ ok: boolean; text: string } | null>(null)
-  const townTried = useRef('')
+  const townSaving = useRef<{ typed: string; done: Promise<void> } | null>(null)
   useEffect(() => {
     if (!user?.id || isManagedAccount) return
     let live = true
-    savedLocation().then(place => { if (live && place === null) setAskTown(true) })
+    savedLocation(user.id).then(place => { if (live && place === null) setAskTown(true) })
     return () => { live = false }
   }, [user?.id, isManagedAccount])
-  const saveTown = async () => {
+  // Leaving the box starts it and creating the plan waits for it: once per town, in the order typed, and again if it failed.
+  const saveTown = () => {
     const typed = town.trim()
-    if (!typed || typed === townTried.current) return
-    townTried.current = typed
-    const { place, error } = await saveLocation({ city: typed }, 8000)
-    if (townTried.current !== typed) return
-    setTownNote(place ? { ok: true, text: `Saved as ${placeText(place)}. Not where you live? Add your province or country.` } : { ok: false, text: error })
+    const last = townSaving.current
+    if (!typed || typed === last?.typed) return last?.done
+    const now = {
+      typed,
+      done: (last?.done ?? Promise.resolve()).then(() => saveLocation({ city: typed }, 8000)).then(({ place, error }) => {
+        if (townSaving.current !== now) return
+        if (!place) townSaving.current = null
+        setTownNote(place ? { ok: true, text: `Saved as ${placeText(place)}. Not where you live? Add your province or country.` } : { ok: false, text: error })
+      }),
+    }
+    townSaving.current = now
+    return now.done
   }
   const [carriedOver, setCarriedOver] = useState<{ norms: boolean; location: boolean } | null>(null)
   // The goal step shows the category picked (and any that already hold a
@@ -1078,8 +1086,10 @@ function OnboardingSetup() {
     try {
       // The town first: the plan's services are chosen by the one on the
       // profile. Bounded and best-effort: it never holds up the plan for long.
-      if (town.trim()) await saveTown()
-      else if (formData.location.city.trim()) await saveLocation(formData.location, 8000)
+      if (town.trim()) {
+        await saveTown()
+        if (!townSaving.current) await saveTown()
+      } else if (formData.location.city.trim()) await saveLocation(formData.location, 8000)
 
       // What the person has set in the app since (Settings, the "Complete
       // your profile" card). Setup no longer asks for any of it, so nothing

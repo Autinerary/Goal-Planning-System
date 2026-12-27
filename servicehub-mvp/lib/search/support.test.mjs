@@ -225,7 +225,7 @@ const places = { places: [['Toronto', 'ON', 43.65, -79.38, 2794356, 'town'], ['O
 const at = Object.fromEntries(places.places.map(([name, province, lat, lng]) => [name, { lat, lng, province }]))
 
 function directory() {
-  const state = { rows: [], user: null, profile: false, details: {}, noDetails: false, counted: undefined, short: false, noFunction: false, busy: 0, calls: [], forbidden: [] }
+  const state = { rows: [], user: null, profile: false, details: {}, noDetails: false, counted: undefined, short: false, noFunction: false, local: false, busy: 0, calls: [], forbidden: [] }
   const unexpected = label => () => { state.forbidden.push(label); throw Error(label) }
   const approved = () => state.rows.map(r => ({ status: 'approved', ...r }))
   const client = {
@@ -235,14 +235,21 @@ function directory() {
       if (name === 'resource_categories') return { data: [...new Set(approved().map(r => r.category).filter(Boolean))] }
       assert.equal(name, 'search_resource_page')
       if (state.noFunction) return { error: { code: 'PGRST202' } }
-      const { groups, categories, cost_type, min_price, max_price, near_first, lat, lng, radius_km, offset, limit } = args.p
+      const { groups, categories, tag_groups = [], cost_type, min_price, max_price, near_first, lat, lng, radius_km, max_km, sort, offset, limit } = args.p
       const text = r => `${r.name || ''} ${r.description || ''} ${r.category || ''}`.toLowerCase()
       const found = approved().filter(r => r.status === 'approved' && groups.every(g => g.some(t => text(r).includes(t))) &&
         (!categories || categories.some(c => c.toLowerCase() === r.category?.toLowerCase())) && (!cost_type || r.cost_type === cost_type) &&
-        (min_price == null || r.price >= min_price) && (max_price == null || r.price == null || r.price <= max_price))
-        .map(r => ({ id: r.id, avg: 0, n: 0, distance: lat != null && r.location?.lat != null ? km({ lat, lng }, r.location) : null }))
-      if (near_first) found.sort((a, b) => (a.distance ?? 1e9) - (b.distance ?? 1e9))
-      return { data: { total: found.length, near_count: found.filter(r => r.distance != null && r.distance <= radius_km).length, rows: found.slice(offset, offset + limit) } }
+        (min_price == null || r.price >= min_price) && (max_price == null || r.price == null || r.price <= max_price) &&
+        tag_groups.every(g => g.some(t => r.tags?.includes(t))))
+        .map(r => ({ id: r.id, price: r.price ?? null, avg: r.stars ?? 0, n: r.votes ?? 0, distance: lat != null && r.location?.lat != null ? km({ lat, lng }, r.location) : null }))
+        // As in STEP 78: a distance limit keeps the places with no map point.
+        .filter(r => max_km == null || r.distance == null || r.distance <= max_km)
+      const last = (a, b, way) => a == null || b == null ? Number(a == null) - Number(b == null) : (a - b) * way
+      const by = { cost: (a, b, way) => last(a.price, b.price, way), distance: (a, b) => last(a.distance, b.distance, 1), reviews: (a, b, way) => (a.n - b.n) * way,
+        rating: (a, b, way) => (a.avg - b.avg) * way || b.n - a.n, relevance: () => 0 }
+      const rules = [...(near_first ? [{ key: 'distance' }] : []), ...sort]
+      found.sort((a, b) => rules.reduce((order, { key, direction }) => order || by[key](a, b, direction === 'asc' ? 1 : -1), 0) || (a.id < b.id ? -1 : 1))
+      return { data: { total: found.length, near_count: found.filter(r => r.distance != null && r.distance <= radius_km).length, rows: found.slice(offset, offset + Math.min(limit, 100)) } }
     },
     from(table) {
       state.calls.push(table)
@@ -291,7 +298,7 @@ function directory() {
     '@/lib/search/tidbitCommentaries': { wantsTidbitCommentaries: () => false }, '@/lib/rateLimit': { rateLimited: async () => false, clientIp: () => '' },
     '@/lib/llm': { isLLMEnabled: unexpected('AI') }, '@/lib/shop/categories': { isShopFilterId: () => false }, '@/lib/filters/taxonomy': {},
     '@/lib/search/keywordFilters': { keywordGroupsFor: () => [], isActivity: () => false },
-    '@/lib/filters/tags': { SERVICE_AGES: [], tagGroupsFor: () => [], wantsLocalGroups: () => false }, 'next/server': { NextResponse: Response },
+    '@/lib/filters/tags': { SERVICE_AGES: [], tagGroupsFor: () => [], wantsLocalGroups: () => state.local }, 'next/server': { NextResponse: Response },
   }
   deps['./understand'] = load('./understand.ts', deps)
   deps['@/lib/search/plan'] = load('./plan.ts', deps)
@@ -335,7 +342,10 @@ test('a mix of needs counts checked listings before paging, and calls no AI, sem
   const log = t.mock.method(console, 'error', () => {})
   state.rows = [...Array.from({ length: 1000 }, (_, i) => ({ id: `brand-${i}`, name: 'Blacksmith student support office' })), near]
   assert.deepEqual(await ids(asked), ['a'], 'a service after the first thousand rows still counts')
-  for (const count of [0, null, 1003, 20_001]) { state.counted = count; assert.equal((await request(asked)).status, 500, String(count)) }
+  for (const count of [0, null, 1003]) { state.counted = count; assert.equal((await request(asked)).status, 500, String(count)) }
+  state.counted = 20_001
+  const tooMany = await request(asked)
+  assert.deepEqual([tooMany.status, await tooMany.json()], [422, { code: 'too_many' }], 'too many to check says so')
   state.counted = undefined
   state.short = true
   assert.equal((await request(asked)).status, 500, 'a cut second page')
@@ -361,7 +371,7 @@ test('a place abroad never gets Canadian listings, or anything from a saved plac
   for (const [q, city, country] of [
     ['ADHD support in Lagos Nigeria', 'Lagos', 'NG'], ['autism support in Lagos Nigeria', 'Lagos', 'Nigeria'],
     ['ADHD support in London England', 'London', 'UK'], ['ADHD support group in Mumbai India', 'Mumbai', 'India'],
-    ['ADHD support in New York', 'New York', 'USA'], ['autism services in Sydney Australia', 'Sydney', 'AU'],
+    ['ADHD support in New York, US', 'New York', 'USA'], ['autism services in Sydney Australia', 'Sydney', 'AU'],
     ['autismo São Paulo Brasil', 'Sao Paulo', 'Brazil'],
   ]) {
     const right = { id: 'right', name: 'ADHD and autism support group', description: 'Services for adults. Autismo.', cost_type: 'free', cost_source: 'usual', location: { city, country } }
@@ -430,5 +440,134 @@ test('an ordinary search near a Canadian town lists the nearest first, and a tow
     assert.equal((await request({ q: 'library', maxDistance: '10' })).status, 422, 'a distance needs a place to start from')
     assert.equal((await request({ q: 'library', near: '180,0', maxDistance: '10' })).status, 422)
   }
+  assert.deepEqual(state.forbidden, [])
+})
+
+/** Every page of a search, joined: complete, with nothing twice. */
+async function everyPage(run, args) {
+  const rows = []
+  for (let page = 1; ; page++) {
+    const data = await run({ ...args, page: String(page) })
+    const { maxPrice, maxDistance } = args
+    assert.ok(support.completeSearchPage(data, [], page, 20, { scope: data.scope, ...(maxPrice && { maxPrice: Number(maxPrice) }), ...(maxDistance && { maxDistance: Number(maxDistance) }) }), `page ${page}`)
+    rows.push(...data.results)
+    if (rows.length >= data.total) { assert.equal(new Set(rows.map(r => r.id)).size, data.total); return rows }
+  }
+}
+// Points a fixed number of km east of Toronto.
+const east = away => ({ lat: 43.65, lng: -79.38 + away / 80.5 })
+const nearToronto = { near: '43.65,-79.38', nearName: 'Toronto' }
+
+test('a distance limit works in every order, however many places have no map point or how many match', async () => {
+  const { state, run } = directory()
+  const cafe = { name: 'Bean Café', category: 'Café', cost_type: 'paid', cost_source: 'usual' }
+  state.rows = [
+    ...Array.from({ length: 1290 }, (_, i) => ({ ...cafe, id: `near-${String(i).padStart(4, '0')}`, location: east(1 + (i * 7919) % 1290 / 1290 * 20), ...(i % 97 === 0 && { stars: 1 + i % 5, votes: 1 }) })),
+    ...Array.from({ length: 30 }, (_, i) => ({ ...cafe, id: `loved-${i}`, stars: 5, votes: 9 })), ...Array.from({ length: 40 }, (_, i) => ({ ...cafe, id: `quiet-${i}` })),
+    { ...cafe, id: 'far', stars: 5, votes: 9, location: at.Ottawa },
+  ]
+  // More than can be read one by one.
+  state.counted = 9400
+  for (const sort of ['rating:desc', 'reviews:desc', 'rating:asc', 'distance:asc', 'distance', 'relevance:desc', '']) {
+    const rows = await everyPage(run, { ...nearToronto, maxDistance: '25', ...(sort && { sort }) })
+    assert.equal(rows.length, 1290, sort)
+    assert.ok(rows.every(r => r.id.startsWith('near-')), sort)
+    const key = { rating: r => r.averageRating, reviews: r => r.ratingCount, distance: r => -r.distance, relevance: () => 0, '': r => -r.distance }[sort.split(':')[0]]
+    const way = sort === 'rating:asc' ? 1 : -1
+    assert.ok(rows.every((r, i) => !i || (key(r) - key(rows[i - 1])) * way >= 0), `${sort} in order`)
+    // Equal places come nearest first.
+    if (sort === 'rating:desc') assert.ok(rows.every((r, i) => !i || r.averageRating !== rows[i - 1].averageRating || r.distance >= rows[i - 1].distance))
+  }
+})
+
+test('“up to $20” puts prices and usually free places in one order', async () => {
+  const { state, run } = directory()
+  state.rows = [
+    ...[['ott', 8, at.Ottawa], ['tor', 10, east(3.5)], ['van', 20, at.Vancouver], ['mid', 18, east(12.5)], ['none', 15, null]].map(([id, price, location]) =>
+      ({ id: `priced-${id}`, name: 'Social club', category: 'Support Group', cost_type: 'paid', cost_source: 'listed', price, location })),
+    ...Array.from({ length: 47 }, (_, i) => ({ id: `park-${i}`, name: 'Green Park', category: 'Park', cost_type: 'free', cost_source: 'usual', location: i < 45 ? east(i + 1) : at.Vancouver })),
+    { id: 'dear', name: 'Social club', category: 'Support Group', cost_type: 'paid', cost_source: 'listed', price: 21, location: east(1) },
+  ]
+  const place = id => ids.indexOf(id)
+  let ids = (await everyPage(run, { ...nearToronto, maxPrice: '20' })).map(r => r.id)
+  assert.equal(ids.length, 52)
+  assert.deepEqual(ids.slice(0, 5), ['park-0', 'park-1', 'park-2', 'priced-tor', 'park-3'], 'nearest first, whatever it costs')
+  assert.ok(place('priced-mid') === 13 && place('priced-ott') > place('park-44') && place('priced-ott') < place('priced-van'))
+  ids = (await everyPage(run, { ...nearToronto, maxPrice: '20', maxDistance: '30' })).map(r => r.id)
+  assert.deepEqual([ids.length, place('priced-ott'), place('priced-none')], [32, -1, -1])
+  ids = (await everyPage(run, { ...nearToronto, maxPrice: '20', sort: 'cost:asc' })).map(r => r.id)
+  assert.deepEqual(ids.slice(-5), ['priced-ott', 'priced-tor', 'priced-none', 'priced-mid', 'priced-van'], 'cheapest first')
+  ids = (await everyPage(run, { ...nearToronto, minPrice: '9', maxPrice: '20', sort: 'cost:desc' })).map(r => r.id)
+  assert.deepEqual(ids, ['priced-van', 'priced-mid', 'priced-none', 'priced-tor'])
+})
+
+test('too many in a province: the ones around its largest town, and never the next province’s', async () => {
+  const { state, run, request } = directory()
+  const cafe = { name: 'Bean Café', category: 'Café', cost_type: 'paid', cost_source: 'usual' }
+  state.rows = [...Array.from({ length: 1100 }, (_, i) => ({ ...cafe, id: `ont-${i}`, location: { ...(i < 45 ? east(i % 20) : at.Ottawa), province: 'ON' } })),
+    { ...cafe, id: 'van', stars: 5, votes: 9, location: at.Vancouver }, { ...cafe, id: 'none', stars: 5, votes: 9 }]
+  state.counted = 7000
+  for (const sort of ['', 'rating:desc']) {
+    const first = await run({ q: 'cafés in Ontario', sort })
+    assert.deepEqual([first.total, first.you.place, first.checked, first.scope.region], [45, 'Toronto, ON', true, 'on'], sort)
+    assert.ok((await everyPage(run, { q: 'cafés in Ontario', sort })).every(r => r.id.startsWith('ont-')), sort)
+  }
+  // With no way to narrow it, it says there are too many. That isn't “nothing found”.
+  state.noFunction = true
+  state.rows = state.rows.map((r, i) => ({ ...r, location: east(i % 20) }))
+  const answer = await request({ q: 'cafés', ...nearToronto, maxDistance: '50' })
+  assert.deepEqual([answer.status, await answer.json()], [422, { code: 'too_many' }])
+})
+
+test('one that names Toronto and has no map point is near Toronto', async () => {
+  const { state, run } = directory()
+  const centre = { name: 'Learning centre', category: 'Support Group', description: 'ADHD support', delivery: 'in_person' }
+  state.rows = [
+    { ...centre, id: 'pin', location: east(30) }, { ...centre, id: 'named', location: { city: 'Toronto', province: 'ON' } }, { ...centre, id: 'national' },
+    { ...centre, id: 'ottawa', location: { city: 'Ottawa', province: 'ON' } }, { ...centre, id: 'province', location: { province: 'ON' } }, { ...centre, id: 'far', location: at.Vancouver },
+  ]
+  state.user = { id: 'synthetic', location: { city: 'Toronto', province: 'ON', country: 'Canada', ...at.Toronto, province: 'ON' } }
+  state.profile = true
+  // Ordered by the database, and checked listing by listing.
+  for (const q of ['learning', 'ADHD support']) {
+    const page = await run({ q })
+    assert.deepEqual([page.results.map(r => r.id), page.nearCount], [['named', 'pin', 'ottawa', 'province', 'national', 'far'], 2], q)
+    assert.equal(page.results[0].distance, undefined, 'never shown as a distance')
+    assert.deepEqual((await run({ q, pageSize: '2', page: '2' })).results.map(r => r.id), ['ottawa', 'province'])
+  }
+  // A limit still needs a measured place.
+  assert.deepEqual((await run({ q: 'learning', ...nearToronto, maxDistance: '50' })).results.map(r => r.id), ['pin'])
+})
+
+test('“local” community groups are the town’s, or near the person where we know no town', async () => {
+  const { state, ids } = directory()
+  const group = { name: 'Neighbours', category: 'Support Group', tags: ['community_group'] }
+  state.local = true
+  state.rows = [{ ...group, id: 'tor', location: { city: 'Toronto', province: 'ON' } }, { ...group, id: 'van', location: at.Vancouver }, { ...group, id: 'uk', location: { city: 'London', country: 'UK', lat: 51.51, lng: -0.1 } }]
+  assert.deepEqual(await ids({ near: '43.66,-79.39' }), ['tor'], 'no map point, but it names the city')
+  assert.deepEqual(await ids({ near: '51.5,-0.12' }), ['uk'], 'London, England has no town of ours: 30 km')
+  assert.deepEqual(await ids({ near: '6.5,3.4' }), [], 'none in Canada for a person in Lagos')
+})
+
+test('a town typed with no country is the person’s own, then one in their province, then the famous one', async () => {
+  const { state, run, ids } = directory()
+  const library = { name: 'Public Library', category: 'Library' }
+  state.rows = [{ ...library, id: 'ns', location: { ...at.Sydney, city: 'Sydney' } }, { ...library, id: 'au', location: { city: 'Sydney', country: 'Australia', lat: -33.87, lng: 151.2 } }]
+  const asked = { q: 'library in Sydney' }
+  state.user = null
+  assert.deepEqual([(await ids(asked)), (await run(asked)).you.country], [['au'], 'AU'], 'nobody signed in')
+  state.profile = true
+  for (const [location, first, country] of [
+    [{ city: 'Sydney', province: 'NS', country: 'Canada' }, 'ns', 'CA'], [{ city: 'Halifax', province: 'Nova Scotia' }, 'ns', 'CA'],
+    [{ city: 'Toronto', province: 'Ontario', country: 'Canada' }, 'au', 'AU'], [{ city: 'Sydney', province: 'New South Wales', country: 'Australia' }, 'au', 'AU'],
+    [{ city: 'Sydney', country: 'United Kingdom' }, undefined, 'GB'],
+  ]) {
+    state.user = { id: 'synthetic', location }
+    const page = await run(asked)
+    assert.deepEqual([page.results[0]?.id, page.you.country], [first, country], JSON.stringify(location))
+  }
+  // Typed in full, where they live doesn't matter, and isn't read.
+  state.profile = false
+  assert.deepEqual(await ids({ q: 'library in Sydney, Australia' }), ['au'])
   assert.deepEqual(state.forbidden, [])
 })

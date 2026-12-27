@@ -20,6 +20,9 @@ export interface SortRule {
   direction: 'asc' | 'desc'
 }
 
+/** Cheapest and closest first; everything else highest first. */
+export const startsAt = (key: string): 'asc' | 'desc' => (key === 'cost' || key === 'distance' ? 'asc' : 'desc')
+
 const SORT_LABELS: Record<SortKey, string> = {
   relevance: 'Relevance',
   rating: 'Highest Rated',
@@ -29,10 +32,11 @@ const SORT_LABELS: Record<SortKey, string> = {
   cost: 'Cost',
 }
 
-const COST_DIRECTION_LABELS: Record<'asc' | 'desc', string> = {
-  asc: 'Low → High',
-  desc: 'High → Low',
+const DIRECTION_LABELS: Partial<Record<SortKey, [asc: string, desc: string]>> = {
+  cost: ['Low → High', 'High → Low'],
+  distance: ['Closest first', 'Farthest first'],
 }
+const directionLabel = ({ key, direction }: SortRule) => (DIRECTION_LABELS[key] || ['Lowest first', 'Highest first'])[direction === 'asc' ? 0 : 1]
 
 interface SortMultiSelectProps {
   value: SortRule[]
@@ -70,10 +74,7 @@ export default function SortMultiSelect({ value, onChange, allowCost = true, all
   )
 
   const addRule = (key: SortKey) => {
-    // Default direction: cost ascending (cheap first), everything else
-    // descending (highest first).
-    const direction: 'asc' | 'desc' = key === 'cost' ? 'asc' : 'desc'
-    changeRules([...value, { key, direction }])
+    changeRules([...value, { key, direction: startsAt(key) }])
   }
 
   const removeRule = (idx: number) => {
@@ -153,13 +154,8 @@ export default function SortMultiSelect({ value, onChange, allowCost = true, all
                           type="button"
                           onClick={() => toggleDirection(i)}
                           className="text-xs px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50"
-                          title={
-                            rule.key === 'cost'
-                              ? COST_DIRECTION_LABELS[rule.direction]
-                              : rule.direction === 'desc'
-                              ? 'Highest first'
-                              : 'Lowest first'
-                          }
+                          title={directionLabel(rule)}
+                          aria-label={`${SORT_LABELS[rule.key]}: ${directionLabel(rule)}`}
                         >
                           {rule.direction === 'asc' ? (
                             <ArrowUp className="w-3 h-3" aria-hidden="true" />

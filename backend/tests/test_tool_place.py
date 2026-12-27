@@ -109,6 +109,25 @@ class TownTests(unittest.TestCase):
         self.assertEqual(place_of({'location': {'city': 'London', 'country': 'UK'}}).region, '')
         self.assertEqual(place_of({'location': {'city': 'Nowhereville', 'country': 'Canada'}}).region, '')
 
+    def test_a_state_written_two_ways_is_one_state_and_a_town_decides_where_nothing_else_can(self):
+        # As the web app has it (frontend/lib/moreTools.test.mjs).
+        def reach(person, listing, **point):
+            keys = ("city", "province", "country")
+            return place_of({"location": dict(zip(keys, person))}).reach(place_of({"location": {**dict(zip(keys, listing)), **point}}))
+
+        new_york = ("New York", "New York", "United States")
+        self.assertEqual(reach(new_york, ("New York", "NY", "US")), "in")
+        self.assertIsNone(reach(new_york, ("Newark", "NJ", "US")))
+        self.assertEqual(reach(("Detroit", "Michigan", "United States"), ("Detroit", "MI", None)), "in", "the state and no country")
+        self.assertIsNone(reach(("Windsor", "ON", None), ("Detroit", "MI", None)))
+        sydney = ("Sydney", "New South Wales", "Australia")
+        self.assertEqual(reach(sydney, ("Sydney", "NSW", "Australia")), "in")
+        self.assertIsNone(reach(sydney, ("Dubbo", "NSW", "Australia")))
+        home = place_of({"location": {**dict(zip(("city", "province", "country"), sydney)), "lat": -33.87, "lng": 151.21}})
+        self.assertEqual(home.reach(place_of({"location": {"city": "Parramatta", "province": "NSW", "country": "Australia", "lat": -33.81, "lng": 151.0}})), "near")
+        # Two codes can be compared: São Paulo isn't in RJ.
+        self.assertIsNone(reach(("São Paulo", "SP", "Brazil"), ("São Paulo", "RJ", "Brazil")))
+
     def test_the_town_list_is_resourcehubs(self):
         ours, theirs = (Path(__file__).parents[n] / path for n, path in
                         ((1, "core/data/places.json"), (2, "servicehub-mvp/lib/search/places.json")))

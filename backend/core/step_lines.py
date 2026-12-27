@@ -148,16 +148,19 @@ def _tasks(milestone: Dict[str, Any], payload: Dict[str, Any]) -> List[Dict[str,
 
 def unwritten(payload: Dict[str, Any], done: Collection[str] = (), ai_on: Optional[bool] = None) -> List[Dict[str, Any]]:
     """The plan's steps whose lines the AI should write: those with an old fixed line, and, while the AI is on, those
-    with starter lines (not sooner than ten minutes after the last try). Each step comes with just those lines."""
+    with starter lines (not sooner than ten minutes after the last try). Each step comes with just those lines, and
+    `places`: which of the step's five each one is."""
     if ai_on is None:
         ai_on = llm.is_enabled()
     retry = ai_on and _retry_due({"writtenAt": (payload.get("stepLines") or {}).get("triedAt")}, datetime.now(timezone.utc))
     out = []
     for milestone in plan_milestones(payload):
-        lines = [t for t in _tasks(milestone, payload) if isinstance(t.get("id"), str) and t["id"] not in done
+        every = _tasks(milestone, payload)
+        places = {t["id"]: i for i, t in enumerate(every) if isinstance(t.get("id"), str)}
+        lines = [t for t in every if t.get("id") in places and t["id"] not in done
                  and (_OLD.match(str(t.get("name") or "")) or (retry and t.get("general") is True))]
         if lines and milestone.get("status") != "completed":
-            out.append({**milestone, "tasks": lines})
+            out.append({**milestone, "tasks": lines, "places": places})
     return out
 
 
@@ -172,7 +175,9 @@ async def write(payload: Dict[str, Any], steps: List[Dict[str, Any]]) -> Dict[st
     out: Dict[str, Dict[str, Any]] = {}
     for step in steps:
         fresh, starters = written.get(str(step.get("id"))) or [], starter_tasks(step)
-        for i, task in enumerate(step["tasks"]):
+        for task in step["tasks"]:
+            # With two of five ticked, the other three are the last three of the new ones, not the first.
+            i = step["places"][task["id"]]
             line = fresh[i] if i < len(fresh) else starters[i % len(starters)]
             words = {"was": task.get("name"), "name": str(line.get("name") or "").strip()[:120],
                      "description": str(line.get("description") or "").strip()[:300], "general": i >= len(fresh)}
