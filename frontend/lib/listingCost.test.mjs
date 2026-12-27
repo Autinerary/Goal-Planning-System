@@ -5,6 +5,7 @@ import ts from 'typescript'
 import { cleanEdits, costLabel, priceLabel, toolsFromRecs, visibleTools } from './milestoneTools.ts'
 import { labelsFor } from './resourceLabels.ts'
 import { whereOf } from './moreTools.ts'
+import { eventEnded } from './search/events.js'
 import { tagLabel } from './filters/tags.ts'
 
 const direct = { cost_source: 'listed', source_type: 'operator', currency: 'CAD' }
@@ -79,6 +80,7 @@ test('public labels select origin evidence, preserve helpful details and never r
   const modules = {
     'next/server': { NextResponse: Response }, '@/lib/supabase/admin': { createAdminClient: () => admin },
     '@/lib/filters/tags': { tagLabel }, '@/lib/resourceLabels': { labelsFor }, '@/lib/moreTools': { whereOf },
+    '@/lib/search/events.js': { eventEnded },
   }
   const route = {}
   new Function('exports', 'require', outputText)(route, key => modules[key])

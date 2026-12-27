@@ -14,6 +14,7 @@ import SignupDialogs from './SignupDialogs'
 import NearbyServices, { useNearbyServices } from './NearbyServices'
 import AddCity from './AddCity'
 import StepNext from './StepNext'
+import { useAuth } from '../context/AuthContext'
 
 const SYMBOL: Record<string, string> = { service: '🔑', product: '👢', commentary: '🏋️', other: '🔨' }
 const STATUS_ICON: Record<ToolStatus, typeof Bookmark> = { wishlist: Bookmark, current: CheckCircle2, past: History }
@@ -96,6 +97,7 @@ export default function MilestoneTools({
   /** The "View these resources & more in ResourceHub" button at the end. */
   hubButton?: boolean
 }) {
+  const owner = useAuth().supabaseUser?.id
   const [edits, setEdits] = useState<ToolEdits>(() => cleanEdits(initialEdits))
   const editsKey = JSON.stringify(initialEdits || null)
   useEffect(() => { setEdits(cleanEdits(initialEdits)) // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -103,8 +105,8 @@ export default function MilestoneTools({
 
   // ResourceHub's labels for the tools, and the plan's tools without listings it has taken down (before the cap,
   // so a removed listing doesn't hold a place).
-  const { labels, listed } = useStillListed(baseTools, edits.added)
-  const tools = useMemo(() => visibleTools(listed, edits), [listed, edits])
+  const { labels, listed, additions } = useStillListed(baseTools, edits.added)
+  const tools = useMemo(() => visibleTools(listed, { ...edits, added: additions }), [listed, edits, additions])
   const full = tools.length >= MAX_TOOLS
   const [town, setTown] = useState('')
 
@@ -200,7 +202,7 @@ export default function MilestoneTools({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ milestoneId, ...body }),
+      body: JSON.stringify({ milestoneId, owner, ...body }),
     }).catch(() => null)
     const j = await res?.json().catch(() => null)
     if (j?.edits) setEdits(cleanEdits(j.edits))
@@ -248,13 +250,8 @@ export default function MilestoneTools({
         <span className="text-sm font-semibold text-slate-700">{tools.length} of {MAX_TOOLS}</span>
       </div>
 
-      {tools.length === 0 && (
-        <p className="mt-3 text-sm text-slate-700">
-          Nothing in ResourceHub fits this step yet. Try Recommend more, or search ResourceHub in your own words.
-        </p>
-      )}
       <AddCity onAdded={setTown} then={full ? 'To look near you, remove a tool, then press Recommend more.' : 'Press Recommend more to look near you.'} />
-      {tools.length === 0 && <StepNext key={town} step={milestoneName} />}
+      {tools.length === 0 && <StepNext key={`${milestoneId}:${town}`} milestoneId={milestoneId} step={milestoneName} />}
 
       <ul className="mt-3 space-y-3">
         {cards.map((tool) => {

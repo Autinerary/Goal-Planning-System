@@ -49,7 +49,7 @@ _TOPIC = re.compile(r"\b(?:autis\w+|adhd|tdah|audhd|dyslexi\w+|neurodiver\w+)\b(
                     r"\b(?:free|low.cost|affordable|local|online|adhd|autis\w+|student|youth|peer|parent|trauma|grief|lgbtq?\+?|black|indigenous|muslim)\b[\w\s-]{0,30}"
                     r"\b(?:therapy|therapists?|counsell?(?:ing|ors?)|support(?: groups?)?|groups?|services?|resources?|clinics?|coach(?:es|ing)?|assessments?)(?: (?:online|nearby|near me|please|today|now))*\W*$|"
                     rf"^\W*(?:[\w’'-]+ ){{0,3}}(?:{_WHAT}|apoio|apoyo|soutien) (?:for|para|pour|per|für)\b|"
-                    r"^\W*(?:support groups?|therapists?|doctors?|clinics?|tutors?|food banks?)\W*$", re.I)
+                    r"^\W*(?:support groups?|therapists?|doctors?|(?:walk[ -]?in )?clinics?|tutors?|food banks?)\W*$", re.I)
 _SAYING = re.compile(r"\b(?:i|i['’]m|im|my|me|we|is|are|was|were|am|do|does|did|have|has|had|should|will|feel|make|start|keep|and|but|because|or|vs|versus)\b", re.I)
 _SAVED = re.compile(
     r"\b(?:(?:your|my|the|these|those|saved) (?:saved )?(?:picks|listings|suggestions|recommendations)|saved (?:\w+ )?(?:picks?|tools?|resources?|services?|listings?|list|items?|stuff|links?|places?|pros?|professionals?)|what (?:i|did i|have i|i have|i['’]ve) saved?|"
@@ -76,9 +76,20 @@ _OTHERS = re.compile(
     r"people with (?:my|your|the same) (?:mix|barriers|norms))\b", re.I)
 
 
+# The object of “find” is time, not the service the person plans to call.
+_TIME_BLOCK = re.compile(
+    r"^\W*(?:(?:please|can you|could you|would you)\s+)*(?:find|show|get|give) (?:me )?(?:a )?"
+    r"(?:free |open |available )?(?:\d+|half an|an|one)[ -]+(?:free |open |available )?(?:min(?:ute)?s?|h(?:ou)?rs?)\b"
+    r"(?:[ -]+(?:slot|block|window|of free time))?(?:\s+(?:today|tomorrow|to|for|on|this|in my calendar)\b|\W*$)", re.I)
+# A separate question beats “what should I do first?”, not “what should I ask my therapist about who can help?”
+_ASK_WHO = re.compile(r"(?:^|[.?!,;:]\s*|\band\s+)(?:and\s+)?who (?:can|could|will|would) (?:help|support|assess|diagnose)\b", re.I)
+
+
 def wants_listing(text: str) -> bool:
     """Someone is asking the app to find a service, a group or a place, or for the picks saved for them."""
-    if _SAVED.search(text) or _ELSEWHERE.search(text):
+    if _TIME_BLOCK.search(text):
+        return False
+    if _SAVED.search(text) or _ELSEWHERE.search(text) or _ASK_WHO.search(text):
         return True
     if _ADVICE.search(text):
         return False
@@ -136,7 +147,8 @@ def _unsupported(sentence: str, said: str) -> bool:
 def without_unsupported(reply: str, said: str = "") -> str:
     """The reply without the sentences it has no source for, or "" when too little is left. `said` is what the person
     wrote: a name they used is theirs, and so are sums with their own amounts."""
-    lines, number, cut = [], 0, False
+    lines: list[str] = []
+    number, cut = 0, False
     for line in reply.split("\n"):
         kept = [s for s in _SENTENCE.split(line) if not _unsupported(s, said)]
         text = "".join(kept).rstrip() if kept else ""

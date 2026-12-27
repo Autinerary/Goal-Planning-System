@@ -2,6 +2,7 @@ import type { PlanTool } from './milestoneTools'
 import { costRank, planCost, type CostEvidence } from './listingCost.js'
 import { borderStates, countryCode, placeKey } from './search/worldPlace.js'
 import { ageLimit, audienceMatcher, ownStudentsOnly, stepMatcher, type Step } from './stepFit.js'
+import { eventEnded } from './search/events.js'
 import { US_STATES } from './usStates.js'
 
 /**
@@ -126,7 +127,7 @@ export function rankMore(
   const eligible = audienceMatcher(milestone)
   const areaFor = regionMatcher(opts.place ?? null, opts.townOf)
   const scored = pool
-    .filter((row) => row.id && !opts.exclude.has(row.id) && !isSelfListing(row))
+    .filter((row) => row.id && !opts.exclude.has(row.id) && !isSelfListing(row) && !eventEnded(row))
     .filter(row => matches([row.name, row.description, row.category, ...(row.tags || [])].join(' ')))
     .filter(eligible)
     // A match can be a short word (bus) or synonym (transit), even when
@@ -365,7 +366,7 @@ export function localServices(
   const areaFor = regionMatcher(opts.place, opts.townOf)
   const scored: { row: LocalRow; score: number; i: number; order: number }[] = []
   pool.forEach((row, i) => {
-    if (!row.id || opts.exclude.has(row.id) || isSelfListing(row) || !opts.reachable(row)) return
+    if (!row.id || opts.exclude.has(row.id) || isSelfListing(row) || eventEnded(row) || !opts.reachable(row)) return
     if (!matches([row.name, row.description, row.category, ...(row.tags || [])].join(' '))) return
     const area = areaFor(row)
     if (!area || farSchool(row, area, opts.place, milestone)) return

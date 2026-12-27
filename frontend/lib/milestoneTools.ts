@@ -13,6 +13,7 @@
 
 import { audienceMatcher, stepMatcher, type Step } from './stepFit.js'
 import { costRank, planCost, type CostEvidence } from './listingCost.js'
+import { eventEnded } from './search/events.js'
 
 // Display requires evidence even on old plans and when current labels are unavailable.
 export { costLabel, costRank, priceLabel } from './listingCost.js'
@@ -97,7 +98,7 @@ export function toolsFromRecs(recs: unknown, step?: Step): PlanTool[] {
         return points.length ? [{ category: String(h.category || ''), points }] : []
       }) : undefined,
     }))
-    .filter((t): t is PlanTool => t !== null && (!matches || matches([t.name, t.category, t.description].join(' '))))
+    .filter((t): t is PlanTool => t !== null && !eventEnded(t) && (!matches || matches([t.name, t.category, t.description].join(' '))))
     .map((t, i) => ({ t, i }))
     .sort((a, b) => {
       const [ga, pa] = costRank(a.t)
@@ -151,7 +152,7 @@ export function cleanEdits(raw: unknown): ToolEdits {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<ToolEdits>
   const removed = Array.isArray(r.removed) ? r.removed.filter((x): x is string => typeof x === 'string').slice(0, 100) : []
   const added = Array.isArray(r.added)
-    ? r.added.filter((t): t is PlanTool => !!t && typeof t === 'object' && typeof t.id === 'string' && typeof t.name === 'string').slice(0, MAX_TOOLS).map(savedTool)
+    ? r.added.filter((t): t is PlanTool => !!t && typeof t === 'object' && typeof t.id === 'string' && typeof t.name === 'string' && !eventEnded(t)).slice(0, MAX_TOOLS).map(savedTool)
     : []
   return { removed, added }
 }

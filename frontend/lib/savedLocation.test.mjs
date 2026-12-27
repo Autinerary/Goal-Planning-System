@@ -32,7 +32,12 @@ test('a typed city comes back with its province and country, as the map names it
 })
 
 test('both apps look places up the same way', () => {
-  const rules = path => readFileSync(new URL(path, import.meta.url), 'utf8').match(/const key = [\s\S]*?\n}\n/)[0]
+  const rules = path => {
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+    const match = source.match(/const key = [\s\S]*?\n}\n/)
+    assert.ok(match, `Missing place rules in ${path}`)
+    return match[0]
+  }
   assert.equal(rules('./geocode.ts'), rules('../../servicehub-mvp/lib/geocode.ts'))
 })
 

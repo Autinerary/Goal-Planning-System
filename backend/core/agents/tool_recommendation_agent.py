@@ -35,6 +35,7 @@ from core.config import Config
 from core import llm, learning
 from core.chat_rules import NOT_AN_END
 from core.listing_place import Place, country_name, place_of, province_code as province_code, PROVINCES as PROVINCES
+from core.event_dates import event_ended
 from core.step_fit import audience_matcher, own_students_only, stem, step_matcher
 
 SERVICE_HUB_URL = os.getenv("SERVICE_HUB_URL", "http://localhost:3001")
@@ -551,6 +552,7 @@ class ToolRecommendationAgent(BaseAgent):
     def _for_place(self, pool: List[Dict[str, Any]], place: Optional[Place] = None) -> List[Dict[str, Any]]:
         """A personal plan always has a resolved scope. With no place saved it is what works from anywhere (online,
         or across the country); with one that can't be read, nothing."""
+        pool = [row for row in pool if not event_ended(row)]
         person = place or self._place or place_of({'province': self._province})
         if person is None:  # Standalone, unscoped ranking (no profile lookup requested).
             return pool

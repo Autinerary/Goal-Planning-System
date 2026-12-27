@@ -99,7 +99,18 @@ export async function engineerStep(step: IslandStep, words: string, owner: strin
   } catch { return local }
 }
 
-export async function replyTo(request: ReturnType<typeof question>, full: boolean, signal: AbortSignal, focus?: Focus, owner?: string) {
+/** Only fixed service categories can become search buttons. A generated
+ * place, provider, URL, private note or command is never the payload. */
+function suggestedSearch(content: string) {
+  const offer = /\b(?:find|search for|look for|look up) (?:me )?(?:(?:an?|some|free|local|online|adhd|autism|peer) )*(support groups?|therapists?|doctors?|walk[- ]in clinics?|assessments?)\b/i.exec(content)?.[1].toLowerCase()
+  if (offer?.startsWith('support')) return 'Find a support group'
+  if (offer?.startsWith('therapist')) return 'Find a therapist'
+  if (offer?.startsWith('doctor')) return 'Find a doctor'
+  if (offer?.startsWith('walk')) return 'Find a walk-in clinic'
+  if (offer?.startsWith('assessment')) return 'Find an assessment'
+}
+
+export async function replyTo(request: ReturnType<typeof question> & { searchAction?: boolean }, full: boolean, signal: AbortSignal, focus?: Focus, owner?: string) {
   const check = () => {
     if (signal.aborted || noAiOn(loadPreferences())) throw new Error('unavailable')
   }
@@ -122,7 +133,8 @@ export async function replyTo(request: ReturnType<typeof question>, full: boolea
     const response = await fetchWithTimeout('/api/assistant/chat', {
       method: 'POST', credentials: 'include', signal,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...(full ? assistant : { ...request, lookup: undefined }), ...request.lookup, focus, owner,
+      body: JSON.stringify({ ...(request.searchAction ? { messages: request.messages.slice(-1), searchAction: true }
+        : full ? assistant : { ...request, lookup: undefined }), ...request.lookup, focus, owner,
         llm_config: { model, effort: choice?.effort ?? prefs.effort } }),
     }, 150_000)
     if (response.status === 401) throw new PlanSessionError('Sign in again to chat with your agents.')
@@ -135,9 +147,12 @@ export async function replyTo(request: ReturnType<typeof question>, full: boolea
   if (data?.rateLimited) throw new Error('limit')
   if (data?.noAi || data?.failed || data?.configured === false || typeof data?.reply !== 'string' || !data.reply.trim()) throw new Error('unavailable')
   const safety = readSafety(data.safety)
-  if (web && data.local === true) return { content: data.reply.trim() as string, safety, conversational: false, generated: false,
-    sources: Array.isArray(data.sources) ? data.sources as SourceCard[] : undefined, next: data.next as NextMove | undefined, paths: data.paths === true }
   const words = request.messages.at(-1)?.content ?? ''
+  const architect = web && request.agent.name === 'Architect' && !crisisIn(words) &&
+    (data.safety == null || (safety && !safety.dropped && !safety.care))
+  if (web && data.local === true) return { content: data.reply.trim() as string, safety, conversational: false, generated: false,
+    search: architect && data.next?.groupSearch ? 'Find a support group' : undefined,
+    sources: Array.isArray(data.sources) ? data.sources as SourceCard[] : undefined, next: data.next as NextMove | undefined, paths: data.paths === true }
   let content = data.reply.trim() as string
   if (!safety?.dropped) {
     // What the person wrote, or has on their plan, is theirs. A device can't look a listing up, so say where to.
@@ -151,5 +166,5 @@ export async function replyTo(request: ReturnType<typeof question>, full: boolea
   // server may not echo the care flag already shown for the user's question.
   const care = safety?.care || crisisIn(words)
   const generated = !safety?.dropped && (!care || !!data.model || !!data.modelLabel)
-  return { content, safety, generated, conversational: generated && !care }
+  return { content, safety, generated, conversational: generated && !care, search: architect ? suggestedSearch(content) : undefined }
 }

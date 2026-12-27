@@ -86,7 +86,7 @@ function fixture() {
     },
   })
   const endpoint = 'https://resourcehub.invalid/api/search/outside'
-  s.get = () => handlers.GET(new Request(endpoint))
+  s.get = headers => handlers.GET(new Request(endpoint, { headers }))
   s.post = (data = input, options = {}) => handlers.POST(new Request(endpoint, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data), ...options,
   }))
@@ -99,7 +99,7 @@ async function read(response, status = 200) {
   return response.json()
 }
 
-test('GET is boolean-only; POST rechecks all guards, including a change since preview', async () => {
+test('default GET is boolean-only; POST rechecks all guards, including a change since preview', async () => {
   for (const block of [
     s => delete s.env.RESOURCEHUB_OUTSIDE_SEARCH, s => { s.env.RESOURCEHUB_OUTSIDE_SEARCH = 'true' },
     s => { s.vertex = false }, s => { s.env.GOOGLE_OUTSIDE_SEARCH_KEY = ' ' },
@@ -121,6 +121,29 @@ test('GET is boolean-only; POST rechecks all guards, including a change since pr
     assert.deepEqual(await read(await s.get()), { available: false })
     assert.deepEqual(await read(await s.post(), 403), { error: 'unavailable' })
     assert.deepEqual(s.calls, [])
+  }
+})
+
+test('only an explicit same-origin guidance check returns one safe next step, never account or location data', async () => {
+  const headers = { 'x-outside-guidance':'1', 'sec-fetch-site':'same-origin' }
+  for (const [reason, block] of [
+    ['sign-in', s => { s.user = null }], ['sign-in', s => { s.user.is_anonymous = true }],
+    ['birth-date', s => { s.user.app_metadata = {} }],
+    ['review', s => { s.user.app_metadata.date_of_birth = '1980-02-30' }],
+    ['review', s => { s.user.app_metadata = {}; s.user.user_metadata.date_of_birth = '1980-01-01' }],
+    ['restricted', s => { s.child = true; s.user.app_metadata = {} }],
+    ['restricted', s => { s.user.app_metadata.is_child = true }],
+    ['settings', s => { s.user.user_metadata.own_model = true }],
+    ['settings', s => { s.noAi = true; s.user.app_metadata = {} }],
+    ['off', s => { delete s.env.GOOGLE_OUTSIDE_SEARCH_KEY; s.user.app_metadata = {} }],
+  ]) {
+    const s = fixture()
+    assert.deepEqual(await read(await s.get(headers)), { available:true })
+    block(s)
+    assert.deepEqual(await read(await s.get(headers)), { available:false, reason })
+    assert.deepEqual(await read(await s.get({ ...headers, 'sec-fetch-site':'cross-site' })), { available:false })
+    assert.deepEqual(await read(await s.post(),403), { error:'unavailable' })
+    assert.deepEqual(s.calls,[])
   }
 })
 

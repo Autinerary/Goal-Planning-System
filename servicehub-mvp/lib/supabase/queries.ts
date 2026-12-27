@@ -8,7 +8,7 @@ import { SHORT_WAITS } from '@/lib/waits'
 import { sharedCache, cacheKey } from '@/lib/cache/shared'
 import { searchWords, cleanTerm, inNameDescriptionOrCategory, orIlikeValue } from '@/lib/search/words'
 import {
-  anySupport, combinedFilter, isNamed, matchesListing, missingNeeds, needScore, needWords, placeScope, supportGroups, supportNeeds, venueCategories, type Need, type Scope,
+  anySupport, combinedFilter, eventEnded, eventKinds, isNamed, matchesListing, missingNeeds, needScore, needWords, placeScope, supportGroups, supportNeeds, venueCategories, type Need, type Scope,
 } from '@/lib/search/support'
 import { borderStates, listingPlace } from '@/lib/search/worldPlace.js'
 import { towns } from '@/lib/search/townsHere'
@@ -1442,6 +1442,21 @@ const DATABASE_ROWS = 100
 // listings that give a price (15 in December 2026).
 const SHORT_LIST = 300
 
+// The page RPC ranks IDs, not descriptions. Check dated event candidates once
+// for everyone. Its existing `allowed` filter can then count exactly which
+// expired IDs would contribute to this search, including its nearby total.
+const endedCache = sharedCache<Set<string>>({ ttlMs: 60_000, maxEntries: 1 })
+function endedEvents() {
+  return endedCache(new Date().toISOString().slice(0, 10), async () => {
+    const db = createClient()
+    const rows = await readAll((from, to, count) => db.from('resources')
+      .select('id,name,category,description', count ? { count: 'exact' } : {})
+      .eq('status', 'approved').or(inNameDescriptionOrCategory(['20__'])).or(inNameDescriptionOrCategory(eventKinds))
+      .order('id').range(from, to))
+    return new Set<string>(rows.filter(r => eventEnded(r)).map(r => r.id))
+  })
+}
+
 /** One search the database can run. A price limit can take two. */
 type Leg = { categories?: string[]; cost_type?: 'free' | 'paid'; min_price?: number; max_price?: number }
 // Never "usually free" as a kind of place (lib/listingCost.js, usualCost).
@@ -1490,7 +1505,7 @@ async function searchPage(
   try {
     const legs = await costLegs(filters)
     if (!legs) return null
-    const index = await ratingIndex()
+    const [index, ended] = await Promise.all([ratingIndex(), endedEvents()])
     // The filters that come from ratings, as in matchResources.
     let allowed: Set<string> | null = null
     const narrow = (ids: string[]) => {
@@ -1517,7 +1532,8 @@ async function searchPage(
     const allowedIds: string[] | null = allowed ? Array.from(allowed as Set<string>) : null
     if (allowedIds && allowedIds.length === 0) return { results: [], total: 0, page, pageSize }
 
-    const ask = (groups: string[][], leg: Leg, offset: number, limit: number): Promise<Part<Ranked>> => {
+    const excluded = allowedIds ? allowedIds.filter(id => ended.has(id)) : Array.from(ended)
+    const ask = (groups: string[][], leg: Leg, offset: number, limit: number, ids = allowedIds): Promise<Part<Ranked>> => {
       const p = {
         groups,
         soft: softWords(filters),
@@ -1527,7 +1543,7 @@ async function searchPage(
         life: filters.lifeAreas?.length ? lifeAreaKeywords(filters.lifeAreas).map(cleanTerm).filter(Boolean) : undefined,
         cond_keys: condKeys ? Array.from(condKeys).map(cleanTerm).filter(Boolean) : undefined,
         cond_ids: condKeys ? condIds : undefined,
-        allowed: allowedIds ?? undefined,
+        allowed: ids ?? undefined,
         tag_groups: filters.tagGroups?.length ? filters.tagGroups : undefined,
         delivery: filters.delivery,
         started_after: filters.startedAfter,
@@ -1562,23 +1578,26 @@ async function searchPage(
      * rows before the page are read too, to know how many to pass over.
      */
     const read = async (groups: string[][], leg: Leg, start: number, size: number): Promise<Part<Ranked>> => {
-      const direct = maxDistance == null || measuredFirst
+      const omit = excluded.length ? await ask(groups, leg, 0, 1, excluded) : { total: 0, near: 0 }
+      const direct = !omit.total && (maxDistance == null || measuredFirst)
       const rows: Ranked[] = []
       let offset = direct ? start : 0
       let counted = offset
       for (;;) {
         const limit = direct ? Math.min(DATABASE_ROWS, size - rows.length) : DATABASE_ROWS
         const part = await ask(groups, leg, offset, limit)
-        const total = maxDistance == null ? part.total : part.near
+        const near = part.near - omit.near
+        const total = maxDistance == null ? part.total - omit.total : near
         for (const row of part.rows) {
+          if (ended.has(row.id)) continue
           if (maxDistance != null && !(row.distance != null && row.distance <= maxDistance)) continue
           if (counted++ >= start && rows.length < size) rows.push(row)
         }
         offset += limit
-        if (rows.length >= size || counted >= total || part.rows.length < limit) return { rows, total, near: part.near }
+        if (rows.length >= size || counted >= total || part.rows.length < limit) return { rows, total, near }
         // For a page far in, stop reading everything before it once the places
         // with no map point still to come are all at the end.
-        if (!direct && offset === 1000 && start > counted) {
+        if (!direct && !omit.total && offset === 1000 && start > counted) {
           const left = part.total - part.near - (offset - counted)
           const edge = left ? (await ask(groups, leg, part.total - left - 1, 2)).rows : []
           if (!left || (edge[0]?.distance != null && edge[1]?.distance == null)) {
@@ -1589,7 +1608,7 @@ async function searchPage(
       }
     }
     const load = async (rows: Ranked[]): Promise<SearchResult[]> => {
-      const full = await fullRows(rows.map((r) => r.id))
+      const full = await fullRows(rows.map((r) => r.id), filters.status || 'approved')
       // New objects: the cached ones are shared between requests.
       return rows.filter((r) => full[r.id]).map((r) => ({
         ...full[r.id], averageRating: r.avg || 0, ratingCount: r.n || 0, distance: r.distance ?? undefined,
@@ -1705,7 +1724,7 @@ export async function searchResources(
   // Where each listing is, for this place or this person. Only this depends
   // on the person, so it is worked out after the shared (cached) matching.
   const radiusKm = maxDistance ?? NEAR_KM
-  const placed = (rows: SearchResult[]) => rows.map((resource) => ({
+  const placed = (rows: SearchResult[]) => rows.filter(r => !eventEnded(r)).map((resource) => ({
     ...resource,
     distance: userLocation ? distanceFrom(userLocation, resource.location) : undefined,
     townKm: userLocation ? townKm(userLocation, resource.location) : undefined,
@@ -1760,7 +1779,7 @@ export async function searchResources(
   // Few have everything asked for: show the ones that have most of it, and
   // what each doesn't mention, rather than “nothing found”.
   let closest: SearchResult[] | undefined
-  if (anyOf && page === 1 && total < FEW) {
+  if (anyOf && page === 1 && (total < FEW || support.includes('walkin'))) {
     closest = await closestMatches(shared, kinds, raw, placed(nearby ?? (await matchCache(cacheKey({ closest: anyOf }), () => matchResources(anyOf)).catch(() => []))),
       new Set(results.map((r) => r.id))).catch(() => undefined)
   }
@@ -1786,7 +1805,7 @@ async function current(rows: SearchResult[], checked: boolean, stillFits: (row: 
     if (checked) throw new Error('Support listings unavailable')
     console.error('Error loading resources for the page:', error)
   }
-  if (checked && rows.some((row) => full[row.id]?.id !== row.id || !stillFits(full[row.id]))) throw new Error('Incomplete search listings')
+  if (rows.some((row) => (full[row.id] && eventEnded(full[row.id])) || (checked && (full[row.id]?.id !== row.id || !stillFits(full[row.id]))))) throw new Error('Incomplete search listings')
   return rows.map((r) => ({ ...(full[r.id] || {}), ...r }) as SearchResult)
 }
 
@@ -2269,7 +2288,7 @@ export async function getSearchSuggestions(query: string, limit: number = 5): Pr
   const like = orIlikeValue(query.slice(0, 200))
   const { data, error } = await supabase
     .from('resources')
-    .select('name, category')
+    .select('name, category, description')
     .eq('status', 'approved')
     .or(`name.ilike.${like},category.ilike.${like}`)
     .limit(limit * 2) // Get more to filter unique
@@ -2284,6 +2303,7 @@ export async function getSearchSuggestions(query: string, limit: number = 5): Pr
   // Extract unique suggestions from name and category
   const suggestions = new Set<string>()
   for (const resource of data) {
+    if (eventEnded(resource)) continue
     if (resource.name.toLowerCase().includes(query.toLowerCase())) {
       suggestions.add(resource.name)
     }

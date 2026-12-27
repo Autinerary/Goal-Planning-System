@@ -21,7 +21,7 @@ import { semanticResourceSearch } from '@/lib/supabase/vector-queries'
 import { lifeAreaKeywords } from '@/lib/search/lifeAreas'
 import { searchProducts } from '@/lib/search/products'
 import { conditionStems } from '@/lib/search/conditions'
-import { isNeed, nearbyRequest, placeScope, savedCountryScope } from '@/lib/search/support'
+import { eventEnded, hasListingLimits, isNeed, nearbyRequest, placeScope, savedCountryScope } from '@/lib/search/support'
 import { couldBeOthers, planSearch, readSearch } from '@/lib/search/plan'
 import { towns } from '@/lib/search/townsHere'
 import { isShopFilterId } from '@/lib/shop/categories'
@@ -230,10 +230,11 @@ export async function GET(request: NextRequest) {
 
     // How the search was read (lib/search/plan.ts): the needs, the kind of
     // place and where. With AI too when someone pressed Enter on a sentence
-    // (ai=1), but never for a mix of needs: those are checked by rule.
+    // (ai=1), but never for a mix of needs or an explicit price or distance limit.
+    const limits = hasListingLimits(searchParams)
     const plan = await planSearch(typed, {
       conditions, exact, drop, written, home: async () => home, listed: listedTown, needs: csv('needs')?.filter(isNeed),
-      mayAsk: searchParams.get('ai') === '1' ? () => mayReadWithAI(request) : undefined,
+      mayAsk: !limits && searchParams.get('ai') === '1' ? () => mayReadWithAI(request) : undefined,
     })
     const { support, understood, query, groups } = plan
     let listingScope = plan.scope
@@ -319,7 +320,7 @@ export async function GET(request: NextRequest) {
     // Option 1: Semantic search using vector DB (if query provided). Not for
     // an understood search, which already says what kind of place it wants.
     let semanticResults: any[] = []
-    const limited = costType !== undefined || minPrice !== undefined || maxPrice !== undefined || maxKm != null
+    const limited = limits || maxKm != null
     if (!checked && !limited && query && query.trim().length > 0 && !understood) {
       try {
         semanticResults = await semanticResourceSearch(query, pageSize * 2, 0.7, categories?.[0])
@@ -412,7 +413,7 @@ export async function GET(request: NextRequest) {
     // Tidbits as commentaries (lib/search/tidbitCommentaries.ts), on the
     // first page, beside the listings.
     let tidbits: TidbitCommentary[] = []
-    if (!checked && page === 1 && wantsTidbitCommentaries(categories, sourceTypes)) {
+    if (!checked && !limited && page === 1 && wantsTidbitCommentaries(categories, sourceTypes)) {
       try {
         tidbits = await tidbitCommentaries(typed)
       } catch {
@@ -482,7 +483,7 @@ export async function GET(request: NextRequest) {
 
       // Apply the best-effort Life-area keyword filter to semantic results too,
       // so a query + life-area combination stays consistent with keyword search.
-      let filteredSemantic = semanticResources || []
+      let filteredSemantic = (semanticResources || []).filter((r) => !eventEnded(r))
       if (lifeAreas && lifeAreas.length > 0) {
         const keywords = lifeAreaKeywords(lifeAreas)
         if (keywords.length > 0) {

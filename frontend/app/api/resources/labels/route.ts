@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { tagLabel } from '@/lib/filters/tags'
 import { labelsFor, type ResourceLabels } from '@/lib/resourceLabels'
 import { whereOf } from '@/lib/moreTools'
+import { eventEnded } from '@/lib/search/events.js'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest) {
   if (!ids.length) return NextResponse.json({ labels: {} })
   const admin = createAdminClient()
   const [{ data: rows, error }, { data: ratings }] = await Promise.all([
-    admin.from('resources').select('id, name, category, tags, cost_type, cost_source, price, currency, source_type, source_ref, import_batch, age_ranges, location, delivery').eq('status', 'approved').in('id', ids),
+    admin.from('resources').select('id, name, category, description, tags, cost_type, cost_source, price, currency, source_type, source_ref, import_batch, age_ranges, location, delivery').eq('status', 'approved').in('id', ids),
     admin.from('ratings').select('resource_id, barrier_scores').in('resource_id', ids).limit(2000),
   ])
   if (error || !rows) return NextResponse.json({ error: 'Listings unavailable' }, { status: 503 })
@@ -33,6 +34,6 @@ export async function GET(req: NextRequest) {
     norms.set(r.resource_id, counts)
   }
   const labels: Record<string, ResourceLabels> = {}
-  for (const row of rows) labels[row.id] = { ...labelsFor(row, norms.get(row.id), tagLabel), ...whereOf(row) }
+  for (const row of rows) if (!eventEnded(row)) labels[row.id] = { ...labelsFor(row, norms.get(row.id), tagLabel), ...whereOf(row) }
   return NextResponse.json({ labels }, { headers: { 'Cache-Control': 'public, max-age=300' } })
 }

@@ -27,6 +27,8 @@ export function useStillListed(base: readonly PlanTool[], added: readonly PlanTo
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askKey, checked])
-  const listed = useMemo(() => stillListed(base, checked, new Set(Object.keys(labels))), [base, checked, labels])
-  return { labels, listed }
+  const ids = useMemo(() => new Set(Object.keys(labels)), [labels])
+  const listed = useMemo(() => stillListed(base, checked, ids), [base, checked, ids])
+  const additions = useMemo(() => stillListed(added, checked, ids), [added, checked, ids])
+  return { labels, listed, additions }
 }

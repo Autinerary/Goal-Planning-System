@@ -2,11 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DirectoryResult, SourceCard } from './chatLookup'
 import { KINDS, kindsAsked } from './search/kinds'
 import { nextMove } from './search/nextSteps'
-import { matchesSupport, placeScope, supportNeeds, venueCategories, type Need, type Scope } from './search/support'
+import { eventEnded, matchesSupport, placeScope, supportNeeds, venueCategories, type ListingEvidence, type Need, type Scope } from './search/support'
 import { countryCode } from './search/worldPlace.js'
 import { readTyped } from './search/otherWordsHere'
 import { towns } from './search/townsHere'
-import { audienceMatcher, type Listing } from './stepFit.js'
+import { audienceMatcher, ownStudentsOnly, type Listing, type Step } from './stepFit.js'
 import { priceLabel } from './listingCost.js'
 
 export type Picks = {
@@ -23,7 +23,7 @@ export type Search = (params: Record<string, string>) => Promise<unknown>
 const FEW = 3
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 const columns = 'id,name,category,description,status,is_first_party,age_ranges,tags,location,price,currency,cost_type,cost_source,source_type,source_ref,import_batch,delivery'
-type Resource = Listing & { id: string; name: string; location: unknown; status: string; is_first_party?: boolean; price?: number; missing?: string[]; reach?: string }
+type Resource = Listing & ListingEvidence & { id: string; name: string; location: unknown; status: string; is_first_party?: boolean; missing?: string[]; reach?: string; averageRating?: number; ratingCount?: number }
 
 /** What a message asks for, as fixed search terms. Never the message itself. */
 export type Topic = { needs: Need[]; kinds: string[]; place?: string }
@@ -72,10 +72,46 @@ const aboutPicks = /\b(?:picks?|saved?|lists?|listings?|enregistr|guardad|salv[a
 
 /** What the conversation is about, from what the person wrote before: the latest that says so. */
 export function topicSoFar(earlier: readonly string[], home?: string): Topic {
-  const turns = earlier.map((text) => topicOf(text, home)).reverse()
+  // Rebuild the same narrowed topic after a button click, not just the
+  // latest category (which by itself says nothing about cost or audience).
+  let about: Topic | undefined, place: string | undefined
+  for (const text of earlier) {
+    const turn = topicOf(text, home)
+    if (asksFor(turn)) about = about ? refine(turn, { ...about, place }) : turn
+    place = turn.place ?? place
+  }
   // “I have ADHD”, then “I live in Toronto”: together they say something neither does alone.
-  const about = turns.find((t) => t.needs.length) ?? turns.find(asksFor) ?? topicOf(earlier.join('. '), home)
-  return { ...about, place: turns.find((t) => t.place)?.place }
+  return { ...(about ?? topicOf(earlier.join('. '), home)), place }
+}
+
+/** “Find a support group” narrows a previous request. Don't carry personal
+ * filters across a switch of place, condition or audience. */
+function refine(asked: Topic, before: Topic): Topic {
+  const services: Need[] = ['group', 'therapy', 'doctor', 'walkin', 'support', 'speech', 'occupational', 'academic', 'tmu']
+  const assessment = asked.kinds.includes('diagnosis')
+  if ((!assessment && !asked.needs.some(n => services.includes(n) && n !== 'support')) ||
+      asked.kinds.some(k => !['diagnosis', 'doctor', 'therapy'].includes(k)) ||
+      (asked.place && before.place && asked.place !== before.place) ||
+      asked.needs.some(n => !services.includes(n) && !['cost', 'free', 'online'].includes(n) && !before.needs.includes(n))) return asked
+  const carried = before.needs.filter(n => !services.includes(n))
+  const needs = new Set([...asked.needs.filter(n => n !== 'support' && !carried.includes(n)), ...carried])
+  if (asked.needs.includes('support') || (assessment && before.needs.includes('support'))) needs.add('support')
+  return { ...asked, needs: [...needs] }
+}
+
+/** These are suggestions for the person, not extra search filters or details to disclose. */
+function firstAction(words: string, topic: Topic) {
+  const notes: string[] = []
+  if (topic.kinds.includes('diagnosis') && topic.needs.includes('free')) {
+    notes.push('First, ask one service about free support while you explore assessment options.')
+  }
+  if (/\b(?:commut(?:e|ing)|long trip|long journey)\b/i.test(words)) {
+    notes.push('Ask by phone or online first to avoid an extra commute.')
+  }
+  if (/\b(?:family|parents?)\b.{0,30}\b(?:do(?:es)?n[’']?t|do(?:es)? not|won[’']?t|unsupportive|dismiss\w*)\b/i.test(words)) {
+    notes.push('If family support is hard to get, ask what you can discuss privately before sharing details.')
+  }
+  return notes
 }
 
 /** Only a place, as an answer to “which city?”. */
@@ -100,11 +136,28 @@ export function homePlace(location: unknown): string | undefined {
 export const readEarlier = (raw: unknown): string[] =>
   (Array.isArray(raw) ? raw : []).filter((t): t is string => typeof t === 'string').slice(-6).map((t) => t.slice(0, 500))
 
-/** The only service facts returned by chat. No prose, addresses, contact
- * records, uploaded names, scores or provider-supplied URLs are forwarded. */
-export async function directoryAnswer({ db, search, words: typed, earlier: wrote = [], picks, home }: {
+type Lookup = {
   db: SupabaseClient; search: Search; words: string; earlier?: readonly string[]; picks?: Picks; home?: string
-}): Promise<DirectoryResult> {
+}
+
+/** The chat and step preview expose only the cards, never the raw search rows. */
+export async function directoryAnswer(input: Lookup): Promise<DirectoryResult> {
+  return (await lookup(input)).answer
+}
+
+/** The server supplies the owned step, never a client-provided search. For
+ * non-service steps keep the plan's existing recommendation algorithm. */
+export function directoryForStep(input: Pick<Lookup, 'db' | 'search' | 'home'>, step: Step & { name: string }, exclude: Set<string>) {
+  const topic = topicOf(readTyped(step.name).text, input.home)
+  if (!topic.needs.some(n => ['group', 'walkin', 'doctor', 'therapy', 'speech', 'occupational', 'academic'].includes(n)) &&
+      !topic.kinds.some(k => ['doctor', 'diagnosis', 'therapy'].includes(k))) return null
+  return lookup({ ...input, words: step.name }, { step, exclude })
+}
+
+async function lookup({ db, search, words: typed, earlier: wrote = [], picks, home }: Lookup,
+  plan?: { step: Step; exclude: Set<string> }) {
+  let first: Resource | undefined
+  let unavailable = false
   // Listings are written in English, and so are the words a request is read by (lib/search/otherWords.js).
   const words = readTyped(typed).text, earlier = wrote.map((text) => readTyped(text).text)
   const asked = topicOf(words, home)
@@ -112,14 +165,15 @@ export async function directoryAnswer({ db, search, words: typed, earlier: wrote
   // what was said before, or the step in view.
   const own = !typed || aboutPicks.test(typed)
   const before = topicSoFar(own ? [] : earlier, home)
-  const topic = asksFor(asked) || own ? asked : asksFor(before) ? before : topicOf(picks?.step ?? '')
+  const topic = asksFor(asked) || own ? refine(asked, before) : asksFor(before) ? before : topicOf(picks?.step ?? '')
   const said = asked.place ?? before.place
   const notes = picks ? [picks.summary] : []
   const sources: SourceCard[] = []
   const seen = new Set<string>()
-  const accepts = audienceMatcher({ name: words })
+  const accepts = audienceMatcher(plan?.step ?? { name: words })
   // A name with a phone number, an address or a link in it isn't shown here.
-  const usable = (row: Resource) => uuid.test(row.id) && row.status === 'approved' && Boolean(row.name?.trim()) && !row.is_first_party && !seen.has(row.id) &&
+  const usable = (row: Resource) => uuid.test(row.id) && row.status === 'approved' && Boolean(row.name?.trim()) && !row.is_first_party && !seen.has(row.id) && !eventEnded(row) &&
+    !/^(?:autinerary|resource\s*hub|service\s*hub)\b/i.test(row.name.trim()) &&
     !/@|:\/\/|\w\.\p{L}{2,}|(?:\d[\s.+-]*){7}/u.test(row.name)
   const add = (rows: Resource[], from: SourceCard['from']) => rows.filter(usable).forEach((row) => {
     seen.add(row.id)
@@ -158,27 +212,47 @@ export async function directoryAnswer({ db, search, words: typed, earlier: wrote
     if (!asksFor(topic)) {
       if (!sources.length) {
         notes.push('Tell me what kind of help you need, with a city and country, and I’ll check ResourceHub.')
-        next = nextMove(['support'], scope)
+        next = nextMove(['support'], scope, undefined, !!said)
       }
     } else if (!place && !topic.needs.length) {
       notes.push('Name a city and country to check nearby options.')
     } else {
+      const local = !!said && !own && (topic.needs.length > 0 || topic.kinds.some(k => ['diagnosis', 'doctor', 'therapy'].includes(k)))
+      if (local) notes.push(...firstAction(asksFor(asked) ? words : earlier.join(' '), topic))
+      const follow = (area = scope) => {
+        const move = nextMove(topic.needs, area, topic.kinds[0], local)
+        if (local && !topic.needs.includes('group') && (topic.kinds.includes('diagnosis') || topic.needs.includes('support'))) move.groupSearch = said
+        return move
+      }
       try {
-        const found = readFound(await search({
-          q: [...kinds.map((k) => k.triggers[0]), place && `in ${place}`].filter(Boolean).join(' '),
+        const params: Record<string, string> = {
+          q: [...kinds.map((k) => k.id === 'doctor' && topic.needs.includes('walkin') ? 'clinic' : k.triggers[0]), place && `in ${place}`].filter(Boolean).join(' '),
           needs: topic.needs.join(','), pageSize: '10', ...(!place && { online: '1' }),
-        }))
+        }
+        const found = readFound(await search(params))
         // “Pool Sides Bar & Grille” is not somewhere to swim.
         const eating = topic.kinds.some((id) => ['cafe', 'restaurant', 'hotel', 'study'].includes(id))
-        const fresh = (row: Resource) => usable(row) && (eating || !venueCategories.includes(row.category || '')) && !picks?.removed.has(row.id) && !picks?.saved.has(row.id) && accepts(row)
-        const matches = found.results.filter(fresh).slice(0, 5)
-        const close = matches.length < FEW ? found.closest.filter(fresh).slice(0, FEW) : []
+        const fresh = (row: Resource) => usable(row) && (eating || !venueCategories.includes(row.category || '')) && !picks?.removed.has(row.id) && !picks?.saved.has(row.id) && accepts(row) &&
+          (!plan || (!plan.exclude.has(row.id) && (row.reach !== 'online' || !ownStudentsOnly(row.name, plan.step))))
+        const exact = (r: Resource) => fresh(r) && (!plan || (!r.missing?.length && matchesSupport(r, topic.needs)))
+        let page = found.results
+        let matches = page.filter(exact).slice(0, 5)
+        // A step can have removed every card on page one. Keep the lookup bounded,
+        // and never claim the whole directory is empty if we have nothing new to show.
+        for (let n = 2; plan && !matches.length && page.length === 10 && (n - 1) * 10 < found.total && n <= 3; n++) {
+          page = readFound(await search({ ...params, page: String(n) })).results
+          matches = page.filter(exact).slice(0, 5)
+        }
+        first = matches[0]
+        const close = matches.length < FEW || topic.needs.includes('walkin') ? found.closest.filter(fresh).slice(0, FEW) : []
         // Whole sentences: each one is looked up as it is to be translated (lib/phrases.js).
         const where = place ? found.name || place : ''
         if (matches.length) {
           if (found.total === 1) notes.push(where ? `ResourceHub has 1 match for ${where}.` : 'ResourceHub has 1 match online.')
           else notes.push(where ? `ResourceHub has ${found.total} matches for ${where}.` : `ResourceHub has ${found.total} matches online.`)
           if (close.length) notes.push('The others below come close.')
+        } else if (plan && found.total > 0) {
+          notes.push('No new matches to show for this step. Try searching ResourceHub in your own words.')
         } else if (close.length) {
           notes.push(where ? `Nothing in ResourceHub mentions all of this for ${where}.` : 'Nothing in ResourceHub mentions all of this online.')
           notes.push('These come closest.')
@@ -188,15 +262,17 @@ export async function directoryAnswer({ db, search, words: typed, earlier: wrote
         }
         if (!place) notes.push('Name a city and country to check nearby options.')
         add([...matches, ...close], 'Directory')
-        if (matches.length < FEW) next = nextMove(topic.needs, found.scope ?? scope, topic.kinds[0])
+        if (local || matches.length < FEW) next = follow(scope ?? found.scope)
       } catch {
+        unavailable = true
         notes.push('Directory search is unavailable. Please try again.')
-        next = nextMove(topic.needs, scope, topic.kinds[0])
+        next = follow()
       }
     }
   }
   if (sources.length) notes.push('Check availability, eligibility and current fees with the provider before making a trip.')
-  return { reply: notes.join(' '), sources: sources.slice(0, 25), ...(next && { next }) }
+  const answer: DirectoryResult = { reply: notes.join(' '), sources: sources.slice(0, 25), ...(next && { next }) }
+  return { answer, first, unavailable }
 }
 
 /** The parts of a search answer a chat uses. Anything else in it is ignored. */

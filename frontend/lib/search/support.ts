@@ -1,5 +1,7 @@
 import { fitsCost, knownPrice, listedCost } from '../listingCost.js'
 import { audienceMatcher } from '../stepFit.js'
+import { eventEnded } from './events.js'
+export { eventEnded, eventKinds } from './events.js'
 import { countryCode, coversPlace, elsewhere, placeScope } from './worldPlace.js'
 export { coversPlace, placeScope, listedCost }
 export type Scope = ReturnType<typeof placeScope>
@@ -75,6 +77,8 @@ const needs = {
   academic: rule(3, 'academic accommodations', ['accommodat', 'accessib', 'disability services', 'accessible learning'], 'academic|exam|student|campus|college|school|university|tmu|post ?secondary|accessible learning'),
   tmu: rule(2, 'TMU', ['tmu', 'toronto metropolitan'], 'tmu|toronto metropolitan university'),
   doctor: rule(3, 'doctor', ['doctor', 'physician', 'general practitioner', 'family medicine'], 'doctors?|physicians?|general practitioners?|family medicine'),
+  walkin: rule(2, 'walk-ins', ['walk', 'without an appointment', 'no appointment', 'sans rendez', 'sans rdv'],
+    'walk ?ins?|without an appointment|no appointment (?:needed|required|necessary)|sans (?:rendez vous|rdv)'),
   therapy: rule(3, 'therapy', ['therap', 'counsel', 'psycholog'], '\\w*therap(?:y|ists?)|counsel\\w*|psycholog\\w+', 'therap(?:y|ies|ists?)|psychotherap\\w+|counsel(?:l?ing|l?ors?)|psycholog(?:y|ists?|ue|ues)'),
   speech: rule(3, 'speech therapy', ['speech'], 'speech', 'speech (?:and |language )*(?:therap\\w+|patholog\\w+)|slp'),
   occupational: rule(3, 'occupational therapy', ['occupational'], 'occupational', 'occupational therap\\w+'),
@@ -144,8 +148,9 @@ export function supportNeeds(raw = '', selected: readonly string[] = []): Need[]
   const neuro = asks('neuro')
   const helping = asks('support') || /\b(?:help|services?|resources?)\b/.test(text)
   const cost = asks('cost')
-  const free = /\b(?:free|at no cost)\b/.test(text)
+  const free = /\b(?:free|at no cost|no money (?:for|to pay))\b/.test(text)
   if (asks('doctor')) parts.add('doctor')
+  if (asks('walkin') && (asks('doctor') || /\b(?:clinics?|cliniques?|medical|health cent(?:re|er)s?)\b/.test(text) || /^walk ?ins?$/.test(text))) parts.add('walkin')
   // “Massage therapist”, “therapy dog” and “career counselling” are something else.
   const therapist = asks('therapy') && !/\b(?:career|job|employment|vocational|academic|guidance|credit|debt|financial|budget|legal|immigration) counsel|\b(?:physical|massage|animal|pet|equine|horse|aqua\w*|light|radiation|hormone|respiratory) therap|\btherapy (?:dogs?|putty|balls?|swings?|pools?|cats?)\b/.test(text)
   const exact = (['speech', 'occupational'] as const).filter(asks)
@@ -174,7 +179,7 @@ export function supportNeeds(raw = '', selected: readonly string[] = []): Need[]
   if (neuro && !['adhd', 'autism', 'dyslexia'].some(id => parts.has(id as Need))) parts.add('neuro')
   // “Jewish community centre” already says what kind of place it is.
   // So does “ADHD group”, but a “support group” is not any company with “Group” in its name.
-  if (!['doctor', 'therapy', 'speech', 'occupational'].some(id => parts.has(id as Need)) && (helping || !(parts.has('group') || social.test(text)))) parts.add('support')
+  if (!['doctor', 'walkin', 'therapy', 'speech', 'occupational'].some(id => parts.has(id as Need)) && (helping || !(parts.has('group') || social.test(text)))) parts.add('support')
   return [...parts]
 }
 
@@ -183,6 +188,7 @@ export function supportNeeds(raw = '', selected: readonly string[] = []): Need[]
 export function needWords(raw: string, parts: readonly Need[]): string[] {
   const text = plain(raw)
   return parts.map(id => {
+    if (id === 'walkin') return needLabel(id)
     const { asked, evidence, label } = ruleFor(id)
     const said = id.startsWith('speaks:') ? label : (asked ?? evidence).exec(text)?.[1]
     const typed = said && new RegExp(said.split(' ').join('[^\\p{L}\\p{N}]+'), 'iu').exec(raw)?.[0]
@@ -231,6 +237,7 @@ const cheaper = words('(?:low|no) cost|no charge|pay what you can|sliding scale|
  * somebody else (a child, siblings, professionals) or isn't a service at all:
  * those are never offered, not even as a near match. */
 export function missingNeeds(row: ListingEvidence, parts: readonly Need[]): Need[] | null {
+  if (eventEnded(row)) return null
   const name = plain(row.name || '')
   const category = plain(row.category || '')
   if (venue.test(`${category} ${name}`)) return null
@@ -243,6 +250,13 @@ export function missingNeeds(row: ListingEvidence, parts: readonly Need[]): Need
   // Do not manufacture an audience phrase by joining a brand ending in
   // “Black” to an unrelated “Student support” category.
   const text = [name, category, plain(row.description || '')].join('\n')
+  if (parts.includes('walkin')) {
+    if (otherCare.test(`${name} ${category}`) || !/\b(?:clini(?:cs?|ques?)|doctors?|physicians?|medical|family medicine|health cent(?:re|er)s?|hospitals?)\b/.test(text)) return null
+    // “No walk-ins” contradicts the request; “no appointment needed” supports it.
+    if (/\b(?:no(?! appointments? (?:needed|required|necessary)\b)|not|never|don t|doesn t|cannot|can t|formerly)(?: \w+){0,3} (?:walk ?ins?|without an appointment)\b/.test(text) ||
+      /\b(?:walk ?ins? (?:are |is )?(?:currently )?(?:not|no longer|unavailable|suspended|closed)|appointments? only)\b/.test(text) ||
+      /\b(?:sur rendez vous uniquement|(?:pas de|aucune?)(?: \w+){0,3} sans (?:rendez vous|rdv))\b/.test(text)) return null
+  }
   return parts.filter(id => {
     if (id === 'free') return !fitsCost(row, 'free')
     // Funding can be relevant without the service itself being free. A kind of
@@ -280,10 +294,10 @@ export function isNamed(row: ListingEvidence, names: readonly string[] = []) {
 
 /** Use the same evidence when counting, loading the current listing and showing it. */
 export function matchesListing(row: ListingEvidence & { location?: unknown }, parts: readonly Need[], filters: ListingFilters) {
-  if (elsewhere(row.location, filters.scope) || !matchesSupport(row, [], filters.costType)) return false
+  if (eventEnded(row) || elsewhere(row.location, filters.scope) || !matchesSupport(row, [], filters.costType)) return false
   if (parts.length) {
     const missing = missingNeeds(row, parts)
-    if (!missing || (missing.length && !isNamed(row, filters.names))) return false
+    if (!missing || missing.includes('walkin') || (missing.length && !isNamed(row, filters.names))) return false
   }
   if (filters.minPrice == null && filters.maxPrice == null) return true
   const amount = knownPrice(row)

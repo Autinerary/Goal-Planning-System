@@ -3,12 +3,13 @@ import { fetchWithTimeout } from './backendTimeout'
 import { occurrencesInRange, oneTimeWhen, weekdayOfISO, type CalendarTask } from './calendarModel'
 import type { EditableCalendarTask } from './calendarHistory'
 import { journalText, scheduleDraft } from './island/requests.js'
+import type { Slot } from './crewTime'
 import type { IslandStep } from './islandPlan'
 import { cleanStepText, MAX_STEP_NAME, MAX_STEP_DESCRIPTION } from './stepEdits'
 import { firstMove } from './stepStart'
 import type { Safety } from './aiSafety'
 
-export type CalendarDraft = ReturnType<typeof scheduleDraft> & { kind: 'schedule'; id: string }
+export type CalendarDraft = ReturnType<typeof scheduleDraft> & { kind: 'schedule'; id: string; slot?: Slot }
 export type StepDraft = { kind: 'change'; step: IslandStep; name: string; description: string; restore: boolean;
   suggestion?: 'ai' | 'local'; safety?: Safety | null; pathId?: string; generatedAt?: string }
 export type Draft = CalendarDraft

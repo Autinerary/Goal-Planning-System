@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '@/components/layout/Language'
+import { APP_URL } from '@/lib/appSignIn'
 import {
   MAX_HITS, NOT_OFFERED, TOPICS, isCity, isCountry, isHit, isTopic, offeredCountries, searchText, type OutsideHit,
 } from '../../lib/search/outside'
@@ -13,10 +14,30 @@ const options = {
 } as const
 type State = 'checking' | 'disabled' | 'unreachable' | 'ready' | 'searching' | 'failed' | 'limited'
 
+/** Explain the gate without displaying an account identifier, date or provider error. */
+function Guidance({ reason }: { reason: unknown }) {
+  const { t } = useLanguage()
+  const link = 'font-semibold text-blue-800 underline'
+  return <div className="mt-4 space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800" role="status">
+    <p className="font-semibold">{t('Search Google Maps')}</p>
+    {reason === 'sign-in' ? <p>{t('Optional Google Maps search requires a signed-in adult account.')} <a className={link} href="/login?next=/search" referrerPolicy="no-referrer">{t('Sign in')}</a></p>
+      : reason === 'birth-date' ? <p>{t('Your account needs a date of birth to confirm you’re 18 or older.')} <a className={link} href={`${APP_URL}/profile/settings#birth-date`} target="_blank" rel="noopener noreferrer">{t('Add your date of birth in Hurtle Settings')}</a>. {t('Then return here and refresh. You can keep using ResourceHub without adding it.')}</p>
+      : reason === 'restricted' ? <p>{t('Google Maps search is only for independent adult accounts. You can still use ResourceHub listings and directories.')}</p>
+      : reason === 'review' ? <p>{t('We couldn’t confirm your age. If you already added a date, check your account options.')} <a className={link} href={`${APP_URL}/privacy#choices`} target="_blank" rel="noopener noreferrer">{t('Account options')}</a></p>
+      : reason === 'settings' ? <p>{t('This optional search needs Google cloud AI. Your current settings don’t allow it.')} <a className={link} href={`${APP_URL}/profile/settings#no-ai`} target="_blank" rel="noopener noreferrer">{t('AI settings')}</a></p>
+      : reason === 'country' ? <p>{t('Google Maps search isn’t available for this country.')} {t('Try the directories above instead.')}</p>
+      : reason === 'off' ? <p>{t('Google Maps search is not enabled on ResourceHub right now. No account change is needed.')}</p>
+      : <p>{t('Could not check outside search availability.')} {t('Refresh this page to try again.')}</p>}
+  </div>
+}
+
 // The parent keys this component by search, so a new search starts without consent or results.
-export default function OutsideSearch(props: { city?: string; country?: string }) {
+export default function OutsideSearch(props: { city?: string; country?: string; signedIn: boolean }) {
   const { lang } = useLanguage()
   const [state, setState] = useState<State>('checking')
+  const [reason, setReason] = useState<unknown>()
+  const [check, setCheck] = useState(0)
+  const excluded = !!props.country && NOT_OFFERED.includes(props.country)
   const [city, setCity] = useState(isCity(props.city) ? props.city : '')
   const [country, setCountry] = useState(isCountry(props.country) ? props.country : '')
   const [topic, setTopic] = useState('')
@@ -25,22 +46,24 @@ export default function OutsideSearch(props: { city?: string; country?: string }
   const active = useRef<AbortController | null>(null)
 
   useEffect(() => {
+    if (!props.signedIn || excluded) return
     const controller = new AbortController()
     active.current = controller
     const { signal } = controller
     // No location, search text, query string or referring path on the eligibility check.
-    void fetch(endpoint, { ...options, signal }).then(async response => {
+    void fetch(endpoint, { ...options, signal, headers: { 'x-outside-guidance': '1' } }).then(async response => {
       const body = await response.json()
       if (signal.aborted) return
       if (!response.ok || typeof body?.available !== 'boolean') setState('unreachable')
-      else setState(body.available ? 'ready' : 'disabled')
+      else { setReason(body.reason); setState(body.available ? 'ready' : 'disabled') }
     }).catch(() => { if (!signal.aborted) setState('unreachable') })
     return () => active.current?.abort()
-  }, [])
+  }, [props.signedIn, excluded, check])
 
+  if (excluded) return <Guidance reason="country" />
+  if (!props.signedIn) return <Guidance reason="sign-in" />
   if (state === 'checking') return null
-  if (state === 'disabled') return null
-  if (state === 'unreachable') return <p role="status">Could not check outside search availability.</p>
+  if (state === 'disabled' || state === 'unreachable') return <Guidance reason={state === 'disabled' ? reason : undefined} />
 
   const choices = isTopic(topic) && isCity(city) && isCountry(country) ? TOPICS[topic] : null
   const regions = new Intl.DisplayNames(lang, { type: 'region' })
@@ -67,7 +90,11 @@ export default function OutsideSearch(props: { city?: string; country?: string }
         body: JSON.stringify({ topic, city, country, consent }),
       })
       if (signal.aborted) return
-      if (response.status === 403) return setState('disabled')
+      if (response.status === 403) {
+        setState('checking')
+        setCheck(n => n + 1)
+        return
+      }
       if (response.status === 429) return setState('limited')
       if (!response.ok) return setState('failed')
       const { results } = await response.json()
@@ -105,7 +132,6 @@ export default function OutsideSearch(props: { city?: string; country?: string }
             </select>
           </label>
         </div>
-        {!!props.country && NOT_OFFERED.includes(props.country) && <p>Google Maps search isn’t available for this country.</p>}
         {choices ? <>
           <p>Google Gemini (Vertex AI) gets the topic “{topic}” and two fixed choices: “{choices[0]}” or “{choices[1]}”. It gets no location or results.</p>
           <div>Google Maps (Places API) gets the region {country} and one of these searches:

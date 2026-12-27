@@ -35,8 +35,8 @@ export default function TaskResources({
 }) {
   const edits = useMemo(() => cleanEdits(initialEdits), [initialEdits])
   // Without the listings ResourceHub has taken down (lib/useStillListed.ts).
-  const { labels, listed } = useStillListed(baseTools, edits.added)
-  const tools = useMemo(() => visibleTools(listed, edits), [listed, edits])
+  const { labels, listed, additions } = useStillListed(baseTools, edits.added)
+  const tools = useMemo(() => visibleTools(listed, { ...edits, added: additions }), [listed, edits, additions])
   // Nearby services, if any, can also support requests.
   const { nearby, place } = useNearbyServices(milestoneId)
   const ids = [...tools.map(resourceIdOf).filter((x): x is string => !!x), ...nearby.map((s) => s.id)]

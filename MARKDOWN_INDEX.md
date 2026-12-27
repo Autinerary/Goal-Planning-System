@@ -14,7 +14,6 @@ Start here:
 - [docs/new-team-members.md](docs/new-team-members.md): For anyone joining: what Autinerary is, how the code is laid out, running it, how changes reach users, and where everything is written down.
 - [docs/debugging.md](docs/debugging.md): Problems the team has hit (deploys, cron jobs, database grants, email, search) and how to tell.
 - [docs/pitch-facts.md](docs/pitch-facts.md): Numbers (each with a date) and what makes Autinerary different, for pitches and partners.
-- [docs/worldwide-validation-2026-12.md](docs/worldwide-validation-2026-12.md): Worldwide demo, local packs, consent, contributor recruitment, proposed 20-versus-20 comparison and unvalidated pricing and market assumptions.
 - [docs/product-portfolio.md](docs/product-portfolio.md): Every Autinerary product in one page (the app, ResourceHub, Tidbits, the shop, Hare World, Resource Accounts, emails): what it is, who it's for, what works, what is off.
 - [docs/student-path-pilot-2026-12.md](docs/student-path-pilot-2026-12.md): TMU accommodations guide, pending paid student review and proposed 10-versus-10 pilot. No study results.
 

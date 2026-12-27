@@ -27,7 +27,8 @@ const people: Partial<Record<Need, string>> = {
 
 function question(id: Need): string | undefined {
   const label = needLabel(id)
-  if (id === 'cost' || id === 'free') return 'What does it cost, and do you have a lower price?'
+  if (id === 'free') return 'Is there a free option, or can you refer me to one?'
+  if (id === 'cost') return 'What does it cost, and do you have a lower price?'
   if (id === 'online') return 'Can we meet online?'
   if (id === 'child') return 'It is for a child.'
   switch (needKind(id)) {
@@ -40,8 +41,8 @@ function question(id: Need): string | undefined {
 /** Questions first about what a listing rarely says: who it is for, then the price. */
 export function firstMessage(parts: readonly Need[], kind = '') {
   const need = parts.find((id) => looking[id])
-  const asks = parts.flatMap((id) => question(id) ?? [])
-  const order = (q: string) => (/cost|online/.test(q) ? 1 : 0)
+  const asks = parts.filter(id => id !== 'cost' || !parts.includes('free')).flatMap((id) => question(id) ?? [])
+  const order = (q: string) => (/cost|free option|online/.test(q) ? 1 : 0)
   return [`Hi, I’m looking for ${service[kind] ?? (need ? looking[need] : 'support')}.`, ...Array.from(new Set(asks)).sort((a, b) => order(a) - order(b)).slice(0, 4),
     ...(asks.length ? [] : ['Can you help, or tell me who can?']), 'Thank you.'].join(' ')
 }
@@ -53,7 +54,7 @@ const careKinds = ['', 'diagnosis', 'therapy', 'doctor', 'support', 'school', 'c
 
 type Place = { country?: string | null; region?: string | null }
 
-export function nextSteps(parts: readonly Need[], place: Place = {}, kind = ''): NextSteps {
+export function nextSteps(parts: readonly Need[], place: Place = {}, kind = '', localFirst = false): NextSteps {
   const country = place.country?.toUpperCase() || 'CA'
   const region = place.region?.toLowerCase()
   const named = parts.filter((id) => help.includes(id))
@@ -77,7 +78,7 @@ export function nextSteps(parts: readonly Need[], place: Place = {}, kind = ''):
       (!d.finds || (named.length ? named.some((id) => d.finds!.includes(id)) : care)) &&
       // The groups are for adults. For a child, only their parents'.
       (d.kind !== 'group' || !parts.includes('child') || d.for?.includes('caregiver')))
-      .sort((a, b) => rank(b) - rank(a))
+      .sort((a, b) => (localFirst && place.country ? Number(!!b.countries) - Number(!!a.countries) : 0) || rank(b) - rank(a))
       // One link a site: 211 Ontario, not 211 Canada as well.
       .filter((d) => {
         const site = d.kind + new URL(d.url).hostname.split('.').slice(-2).join('.')
@@ -88,8 +89,8 @@ export function nextSteps(parts: readonly Need[], place: Place = {}, kind = ''):
 }
 
 /** The same for a small space, a chat or a step: two places to look and one group. */
-export function nextMove(parts: readonly Need[], place: Place = {}, kind?: string): NextMove {
-  const { message, directories, groups } = nextSteps(parts, place, kind)
+export function nextMove(parts: readonly Need[], place: Place = {}, kind?: string, localFirst = false): NextMove {
+  const { message, directories, groups } = nextSteps(parts, place, kind, localFirst)
   return { message, links: [...directories.slice(0, 2), ...groups.slice(0, 1)].map(({ name, url, note }) => ({ name, url, note })) }
 }
 

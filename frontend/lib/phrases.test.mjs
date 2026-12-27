@@ -126,6 +126,19 @@ for (const app of ['frontend', 'servicehub-mvp']) {
     assert.ok(same.length < 40, `${app} ${lang} leaves ${same.length} long phrases in English: ${same.slice(0, 5).map(([t]) => t).join(' | ')}`)
     // Every phrase is found again by what the page shows.
     const find = phraseBook(lang, book)
+    const advice = [
+      'First, ask one service about free support while you explore assessment options.',
+      'Ask by phone or online first to avoid an extra commute.',
+      'If family support is hard to get, ask what you can discuss privately before sharing details.',
+    ]
+    const reply = find([...advice, 'ResourceHub has 52 matches for Lagos, Nigeria.'].join(' '))
+    assert.ok(reply?.includes('Lagos, Nigeria') && advice.every(t => reply.includes(book[t])), `${app} ${lang}: practical advice, original city`)
+    assert.ok(find('Doesn’t mention: walk-ins')?.includes(book['walk-ins']), `${app} ${lang}: missing walk-in evidence`)
+    for (const text of app === 'frontend'
+      ? ['Find a support group', 'This time looks free on your Hurtle calendar. Nothing is booked yet.']
+      : ['Your account needs a date of birth to confirm you’re 18 or older.', 'Add your date of birth in Hurtle Settings']) {
+      assert.ok(find(text) && find(text) !== text, `${app} ${lang}: ${text}`)
+    }
     const plain = Object.keys(book).filter((t) => !/\{\d/.test(t))
     for (const t of plain.filter((_, i) => i % 7 === 0)) assert.ok(find(t), `${app} ${lang}: ${t}`)
   }

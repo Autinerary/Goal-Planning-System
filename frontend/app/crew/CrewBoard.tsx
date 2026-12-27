@@ -8,10 +8,10 @@ import { createClient } from '@/lib/supabase/client'
 import { firstMove } from '@/lib/stepStart'
 import { readList, type Draft, type Listed } from '@/lib/crewActions'
 import { goalAreas } from '@/lib/goalCategories'
-import type { DirectoryResult, SourceCard } from '@/lib/chatLookup'
+import type { DirectoryResult } from '@/lib/chatLookup'
 import { ownLocalProfile } from '@/lib/personalData'
 import { doneThisWeek, weekKey } from '@/lib/planTaskDone'
-import { goHubHref } from '@/lib/serviceHub'
+import SourceCards from '../components/SourceCards'
 import { useAgentPath } from '../context/AgentPathContext'
 import { usePreferences } from '../context/usePreferences'
 import LifeAreasNote from '../components/LifeAreasNote'
@@ -20,18 +20,6 @@ import { sharedFor, useSharedChallenges } from '../races/GoalsTogether'
 import type { Action, Crew } from './Crew'
 
 export type Board = 'agenda' | 'notes' | 'observe' | 'path' | 'tools' | 'tasks' | 'goal' | 'approach'
-
-export function SourceCards({ cards }: { cards: SourceCard[] }) {
-  return <div className="space-y-2 text-sm">
-    {cards.map(card => <a key={card.id} className="block break-words rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-slate-900" href={goHubHref(`/resources/${encodeURIComponent(card.id)}`)}>
-      <span className="block text-xs">ResourceHub · {card.from}</span>
-      <strong className="underline" data-no-i18n="true">{card.name}</strong>
-      <span className="block">{card.cost}</span>
-      {card.note && <span className="block font-medium text-amber-900">{card.note}</span>}
-    </a>)}
-    <a href={goHubHref('/search')} className="underline">Search ResourceHub</a>
-  </div>
-}
 
 function SavedPicks({ crew }: { crew: Crew }) {
   const { payload } = useAgentPath()

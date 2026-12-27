@@ -18,7 +18,7 @@ import EmptyState from '@/components/feedback/EmptyState'
 import ErrorState from '@/components/feedback/ErrorState'
 import { useDialogFocus } from '@/components/ui/useDialogFocus'
 import { findCondition, decodeCondition } from '@/lib/search/conditions'
-import { combinedFilter, completeSearchPage, placeScope, savedCountryScope, supportNeeds, type Scope } from '@/lib/search/support'
+import { combinedFilter, completeSearchPage, hasListingLimits, placeScope, savedCountryScope, supportNeeds, type Scope } from '@/lib/search/support'
 import { countryCode } from '@/lib/search/worldPlace.js'
 import OutsideSearch from '@/components/search/OutsideSearch'
 import NextSteps from '@/components/search/NextSteps'
@@ -179,7 +179,9 @@ function SearchResults() {
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
   // Enter on a sentence asks AI to read it (ai=1); exact=1 is "Search the
   // exact words instead"; drop= the parts taken away from what was understood.
-  const ai = searchParams.get('ai') === '1'
+  // A price or distance limit, including zero, also rules out unchecked extras.
+  const limited = hasListingLimits(searchParams)
+  const ai = !limited && searchParams.get('ai') === '1'
   const exact = searchParams.get('exact') === '1'
   // Tags, free or paid, online, and the age of a service (lib/filters/tags.ts).
   const costType = (['free', 'paid'] as const).find((c) => c === searchParams.get('cost'))
@@ -332,7 +334,7 @@ function SearchResults() {
         setMine(data.mine || {})
         setCountry(data.you?.country || null)
         setResults(data.results)
-        setTidbits(Array.isArray(data.tidbits) ? data.tidbits : [])
+        setTidbits(!limited && !data.checked && Array.isArray(data.tidbits) ? data.tidbits : [])
         // The page's Trending tiers, in one request (get_resource_badges).
         const ids = (data.results || []).filter((r: any) => r.kind !== 'product').map((r: any) => r.id)
         setTiers({})
@@ -412,6 +414,7 @@ function SearchResults() {
     sortParam,
     page,
     ai,
+    limited,
     exact,
     drop,
     near,
@@ -435,9 +438,9 @@ function SearchResults() {
   const handleQuerySubmit = useCallback(
     (newQuery: string) => {
       // A mix of needs is checked by rule, listing by listing, never read by AI.
-      updateSearchParams({ q: newQuery, ai: supportNeeds(newQuery, conditions).length ? undefined : '1', exact: undefined, drop: undefined })
+      updateSearchParams({ q: newQuery, ai: limited || supportNeeds(newQuery, conditions).length ? undefined : '1', exact: undefined, drop: undefined })
     },
-    [updateSearchParams, conditions]
+    [updateSearchParams, conditions, limited]
   )
 
 
@@ -872,7 +875,7 @@ function SearchResults() {
                 />
               )}
               {/* A sponsored listing, only when the team turns them on (Resource Accounts; off: the privacy page says we don't show ads). */}
-              {!checked.on && page === 1 && !loading && !error && (searchParams.get('q') || categories.length > 0) && (
+              {!limited && !checked.on && page === 1 && !loading && !error && (searchParams.get('q') || categories.length > 0) && (
                 <SponsoredCard q={searchParams.get('q') || ''} category={categories[0] || understood?.intents[0]?.id || ''} province={understood?.place?.province || ''} />
               )}
               {/* People who just want the full list can jump past the summary. */}
@@ -1046,8 +1049,12 @@ function SearchResults() {
               {!error && !loading && page === 1 && total < SPARSE && !cannotBeFree && (needs.length > 0 || typedPlace || checked.lost) && (
                 <NextSteps needs={needs} country={checked.scope?.country ?? (country === 'Canada' ? 'CA' : country)} region={checked.scope?.region} kind={understood?.intents[0]?.id} />
               )}
-              {!error && !loading && page === 1 && total === 0 && nearInfo?.signedIn && (typedPlace || checked.lost || needs.length > 0) && (
-                <OutsideSearch key={searchKey} city={checked.lost ?? (typedPlace?.city && (nearInfo.place?.split(',')[0] || typedPlace.city))} country={checked.scope?.country ?? typedPlace?.country} />
+              {!error && !loading && page === 1 && (typedPlace || checked.lost || needs.length > 0) && (
+                total === 0 ? <OutsideSearch key={searchKey} signedIn={!!nearInfo?.signedIn} city={checked.lost ?? (typedPlace?.city && (nearInfo?.place?.split(',')[0] || typedPlace.city))} country={checked.scope?.country ?? typedPlace?.country} /> :
+                  <p className="mt-4 text-sm text-slate-700">{t('Google Maps search is offered only when no approved listing matches your search.')}</p>
+              )}
+              {!error && !loading && page === 1 && total === 0 && !typedPlace && !checked.lost && !needs.length && query && (
+                <p className="mt-4 text-sm text-slate-700">{t('Include a city and country in your search to check Google Maps availability.')}</p>
               )}
               {!error && !loading && page === 1 && total === 0 && (!nearInfo?.savedCountry || nearInfo.savedCountry === 'CA') &&
                 (!typedPlace || (/^(?:(?:downtown )?toronto|tmu|toronto metropolitan university)$/.test(typedPlace.city) && (!typedPlace.country || typedPlace.country === 'CA'))) && (needs.includes('tmu') ||

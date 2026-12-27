@@ -32,12 +32,16 @@ export default function Review({ draft, change, busy, save, cancel, error }: {
     <div className="crew-review" data-review={draft.kind}>
       {draft.kind === 'schedule' && <>
         <h3 tabIndex={-1}>One-time task</h3>
+        {draft.slot === 'found' && <p role="status">This time looks free on your Hurtle calendar. Nothing is booked yet.</p>}
+        {draft.slot === 'tomorrow' && <p role="status">No room left today before 10 PM. How about tomorrow instead?</p>}
+        {draft.slot === 'full' && <p role="status">No gap found between 9 AM and 10 PM. Try a different date or a shorter task.</p>}
+        {draft.slot === 'unavailable' && <p role="status">I couldn’t check your calendar. Choose a time yourself or try again.</p>}
         {draft.repeats && <p>This adds just one date, not a repeating task. Choose the date you want.</p>}
         <label>Task<input required disabled={busy} value={draft.name} onChange={e => change({ ...draft, name: e.target.value })} maxLength={200} /></label>
         <div className="crew-fields">
-          <label>Date<input type="date" required disabled={busy} value={draft.date} onChange={e => change({ ...draft, date: e.target.value })} /></label>
-          <label>Local time<input type="time" required disabled={busy} value={draft.time} onChange={e => change({ ...draft, time: e.target.value, ambiguous: false })} /></label>
-          <label>Minutes<input type="number" required disabled={busy} min={1} max={1440} step={1} value={draft.minutes} onChange={e => change({ ...draft, minutes: e.target.value })} /></label>
+          <label>Date<input type="date" required disabled={busy} value={draft.date} onChange={e => change({ ...draft, date: e.target.value, slot: undefined })} /></label>
+          <label>Local time<input type="time" required disabled={busy} value={draft.time} onChange={e => change({ ...draft, time: e.target.value, ambiguous: false, slot: undefined })} /></label>
+          <label>Minutes<input type="number" required disabled={busy} min={1} max={1440} step={1} value={draft.minutes} onChange={e => change({ ...draft, minutes: e.target.value, slot: undefined })} /></label>
         </div>
         {draft.ambiguous && <p>Is {draft.time} right? Check AM or PM before adding it.</p>}
         {valid ? <p>{calendarRow(draft)?.day}, {draft.date} · {draft.time} · {draft.minutes} min</p>

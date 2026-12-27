@@ -18,7 +18,7 @@ function reply(body: object, status = 200) {
 // Account settings may veto discovery, never grant it. Don't fall back to the
 // site's Google provider for an account that has selected another model.
 function optedOut(meta: Record<string, unknown> | undefined) {
-  return !!meta && (!!meta.is_child || !!meta.no_ai || !!meta.private_mode || !!meta.own_model ||
+  return !!meta && (!!meta.no_ai || !!meta.private_mode || !!meta.own_model ||
     (meta.ai_provider !== undefined && meta.ai_provider !== 'google') ||
     (meta.ai_mode !== undefined && meta.ai_mode !== 'google' && meta.ai_mode !== 'cloud'))
 }
@@ -27,20 +27,23 @@ function optedOut(meta: Record<string, unknown> | undefined) {
 // one the Google ratings use: 60 searches a day stays inside the free 5,000 a month (setup/RUNBOOK.md).
 async function eligible(request: Request) {
   try {
-    if (process.env.RESOURCEHUB_OUTSIDE_SEARCH !== 'on' || request.headers.has('x-no-ai')) return null
+    if (process.env.RESOURCEHUB_OUTSIDE_SEARCH !== 'on') return 'off'
+    if (request.headers.has('x-no-ai')) return 'settings'
     const key = process.env.GOOGLE_OUTSIDE_SEARCH_KEY?.trim()
     if (!key || !usesGoogle() || !process.env.GOOGLE_VERTEX_API_KEY?.trim() ||
-      (process.env.PRIVATE_MODE && process.env.PRIVATE_MODE !== 'off')) return null
+      (process.env.PRIVATE_MODE && process.env.PRIVATE_MODE !== 'off')) return 'off'
 
     const db = await createClient()
     const { data: { user }, error } = await db.auth.getUser()
-    if (error || !user?.id || user.is_anonymous !== false || user.app_metadata?.provider === 'anonymous') return null
+    if (error || !user?.id || user.is_anonymous !== false || user.app_metadata?.provider === 'anonymous') return 'sign-in'
+    if (user.app_metadata?.is_child || user.user_metadata?.is_child || childsAccount(user)) return 'restricted'
+    // Don't ask for a birth date when the account cannot use cloud search anyway.
+    if (optedOut(user.app_metadata) || optedOut(user.user_metadata) || await noAiFor(user.id) !== false) return 'settings'
     // Require a valid server-recorded date. A client-supplied date cannot qualify.
     const day = user.app_metadata?.date_of_birth
+    if (!day && !user.user_metadata?.date_of_birth) return 'birth-date'
     if (typeof day !== 'string' || !/^[1-9]\d{3}-\d\d-\d\d$/.test(day) || !Number.isFinite(Date.parse(day)) ||
-      new Date(day).toISOString().slice(0, 10) !== day || optedOut(user.app_metadata) ||
-      optedOut(user.user_metadata) || childsAccount(user)) return null
-    if (await noAiFor(user.id) !== false) return null
+      new Date(day).toISOString().slice(0, 10) !== day) return 'review'
     return { id: user.id, key }
   } catch {
     // Distinguish a guard outage from a denial without disclosing which check failed.
@@ -50,7 +53,10 @@ async function eligible(request: Request) {
 
 export async function GET(request: Request) {
   const access = await eligible(request)
-  return reply({ available: Boolean(access) }, access === undefined ? 503 : 200)
+  // No IDs, dates, profile settings, private choices or provider details. Ordinary
+  // availability checks still return just a boolean, as do cross-site requests.
+  const guidance = request.headers.get('x-outside-guidance') === '1' && (request.headers.get('sec-fetch-site') ?? 'same-origin') === 'same-origin'
+  return reply({ available: typeof access === 'object', ...(guidance && typeof access === 'string' && { reason: access }) }, access === undefined ? 503 : 200)
 }
 
 // Content-Length can be absent on streamed requests. Bound reads before parsing.
@@ -91,7 +97,7 @@ async function wordingFor(topic: Topic) {
 export async function POST(request: Request) {
   const access = await eligible(request)
   if (access === undefined) return reply({ error: 'failed' }, 503)
-  if (!access) return reply({ error: 'unavailable' }, 403)
+  if (typeof access !== 'object') return reply({ error: 'unavailable' }, 403)
   const origin = request.headers.get('origin')
   if ((origin && origin !== new URL(request.url).origin) || request.headers.get('sec-fetch-site') === 'cross-site' ||
       request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
@@ -108,7 +114,8 @@ export async function POST(request: Request) {
     if (!wording) return reply({ error: 'failed' }, 502)
 
     request.signal.throwIfAborted()
-    if ((await eligible(request))?.id !== access.id) return reply({ error: 'unavailable' }, 403)
+    const current = await eligible(request)
+    if (typeof current !== 'object' || current.id !== access.id) return reply({ error: 'unavailable' }, 403)
     const type = placeType(input.topic)
     const response = await fetch('https://places.googleapis.com/v1/places:searchText', {
       method: 'POST', cache: 'no-store', redirect: 'error',

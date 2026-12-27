@@ -28,7 +28,7 @@ interface ChatMessage {
 const BACKEND = (process.env.NEXT_PUBLIC_API_URL || process.env.BACKEND_URL || '').replace(/\/$/, '')
 
 export async function POST(request: NextRequest) {
-  let body: { messages?: ChatMessage[]; context?: string; llm_config?: unknown; agent?: unknown; focus?: Focus; owner?: string; earlier?: unknown; afterLookup?: unknown }
+  let body: { messages?: ChatMessage[]; context?: string; llm_config?: unknown; agent?: unknown; focus?: Focus; owner?: string; earlier?: unknown; afterLookup?: unknown; searchAction?: unknown }
   try {
     body = await request.json()
   } catch {
@@ -79,8 +79,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ reply: 'No-AI mode is on, so the assistant is off. You can turn it back on in Settings.', noAi: true })
     }
     const latest = messages[messages.length - 1]
-    // A city, right after “name a city”: only looked up, and never a prompt for a model.
-    const followUp = Boolean(user) && body.afterLookup === true && placeOnly(latest.content)
+    // A city or a confirmed category button: only looked up, never a prompt for a model.
+    const followUp = Boolean(user) && ((body.afterLookup === true && placeOnly(latest.content)) ||
+      (body.searchAction === true && /^Find (?:a (?:support group|therapist|doctor|walk-in clinic)|an assessment)$/.test(latest.content)))
     if (user && !agent && !followUp) {
       const { data: row } = await supabase.from('profiles').select('aboutMe:preferences->aboutMe, languageStyle:preferences->>languageStyle').eq('id', user.id).maybeSingle()
       aboutMe = aboutMeForAssistant((row as { aboutMe?: any } | null)?.aboutMe)

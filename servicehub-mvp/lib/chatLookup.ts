@@ -2,7 +2,7 @@
  * lookup can follow the conversation. Kept identical in both apps. */
 export type SourceCard = { id: string; name: string; cost: string; from: 'This step' | 'This goal' | 'Directory'; note?: string }
 /** Something to do when few or no listings fit: a message to send, and other places to look. */
-export type NextMove = { message?: string; links: { name: string; url: string; note: string }[] }
+export type NextMove = { message?: string; links: { name: string; url: string; note: string }[]; groupSearch?: string }
 export type DirectoryResult = { reply: string; sources: SourceCard[]; next?: NextMove }
 
 type Turn = { role: string; content: string; care?: boolean; sources?: unknown }

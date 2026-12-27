@@ -38,7 +38,8 @@ import { usePreferences } from '../context/usePreferences'
 import { loadPreferences } from '@/lib/preferences'
 import { doneThisWeek, taskChange, weekKey } from '@/lib/planTaskDone'
 import { calendarIdeas } from '@/lib/calendarIdeas'
-import { validTaskId, weekdayOf } from '@/lib/taskDay'
+import { validTaskId } from '@/lib/taskDay'
+import { planDay, withPlanTasks } from '@/lib/calendarPlan'
 // Scenario-specific task data
 const scenarioData = {
   worst: {
@@ -381,33 +382,9 @@ function CalendarContent() {
 
   const buildAgentScenarioData = () => {
     if (!agentScenario?.days?.length) return null
-    // "2026-11-16" is that calendar day. new Date() read it as midnight UTC,
-    // the evening before anywhere west of UTC, so in Toronto every planned day
-    // showed one weekday early (bug audit, 17 November 2026; lib/taskDay.ts).
-    const formatMinutes = (m: number | undefined) => {
-      if (!m) return '30 min'
-      if (m >= 60) {
-        const h = Math.floor(m / 60)
-        const rem = m % 60
-        return rem ? `${h} hr ${rem} min` : `${h} hr`
-      }
-      return `${m} min`
-    }
     const days = agentScenario.days.map((d: any) => {
-      const tasks = (d.tasks || []).map((t: any) => {
-        const explicit = String(t.time || t.startTime || t.start_time || '').trim().match(/^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/)
-        const dur = Number(t.adjustedDuration || t.estimatedDuration) || 30
-        return {
-          id: t.id,
-          time: explicit ? `${explicit[1].padStart(2, '0')}:${explicit[2]}` : defaultTime,
-          flexible: explicit ? undefined : { hour, breaks: timing.breaks },
-          name: t.name || t.title,
-          duration: formatMinutes(dur),
-          priority: t.priority || 'medium',
-        }
-      })
       return {
-        name: weekdayOf(d) || 'Day',
+        ...planDay(d, hour, timing.breaks),
         // Per-day theme from the agent. The old fallback reached into the
         // mock's FIRST day and stamped that one theme across the whole week —
         // the same defect that was in `motivation` directly below.
@@ -420,7 +397,6 @@ function CalendarContent() {
         // showed the same mock line ("Just showing up counts"). Use what the
         // agent produced for THIS day; show nothing rather than a stand-in.
         motivation: (d as any).motivation || agentScenario.motivation || '',
-        tasks,
       }
     })
     return {
@@ -546,7 +522,7 @@ function CalendarContent() {
   // Everything the real-date views draw: server rows (which may carry a real
   // date) plus the agent's weekly template, which genuinely has no dates and
   // so is expanded as a weekly recurrence.
-  const datedTasks: DatedTask[] = addedTasks.map(t => ({
+  const personal: DatedTask[] = addedTasks.map(t => ({
     id: t.id,
     name: t.name,
     day: t.day || 'Monday',
@@ -557,24 +533,7 @@ function CalendarContent() {
     source: t.from,
     completed: Boolean(t.completed),
   }))
-  const personalIds = new Set(datedTasks.map(t => t.id))
-  for (const day of currentData.days) {
-    for (const task of day.tasks || []) {
-      if (!validTaskId(task?.id) || typeof task.name !== 'string' || !task.name.trim() || personalIds.has(task.id)) continue
-      datedTasks.push({
-        id: task.id,
-        name: task.name,
-        day: String(day.name),
-        time: task.time,
-        flexible: task.flexible,
-        scheduledDate: null,
-        durationMinutes: parseDurationString(task.duration),
-        priority: task.priority || 'medium',
-        completed: agentCompletedTasks.has(task.id),
-        completedWeek: weekly?.planTaskDone[task.id],
-      })
-    }
-  }
+  const datedTasks = withPlanTasks(personal, currentData.days, agentCompletedTasks, weekly?.planTaskDone)
 
   // Drag-to-reschedule on the week grid. Writes the real date server-side and
   // updates locally so the block doesn't snap back while the request is in

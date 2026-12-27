@@ -59,6 +59,10 @@ tmp/
 temp/
 *.tmp
 
+# Private exports and planning notes stay out of the source repositories.
+/chat.json
+/docs/worldwide-validation-2026-12.md
+
 # Generated presentation artefacts (rebuild with pandoc + Chrome)
 docs/vector-presentation.docx
 docs/vector-presentation.html

@@ -317,7 +317,7 @@ function directory(places = fewPlaces) {
       if (state.noFunction) return { error: { code: 'PGRST202' } }
       const { groups, categories, tag_groups = [], cost_type, min_price, max_price, near_first, lat, lng, radius_km, max_km, sort, offset, limit } = args.p
       const text = r => `${r.name || ''} ${r.description || ''} ${r.category || ''}`.toLowerCase()
-      const found = approved().filter(r => r.status === 'approved' && groups.every(g => g.some(t => text(r).includes(t))) &&
+      const found = approved().filter(r => r.status === 'approved' && (!args.p.allowed || args.p.allowed.includes(r.id)) && groups.every(g => g.some(t => text(r).includes(t))) &&
         (!categories || categories.some(c => c.toLowerCase() === r.category?.toLowerCase())) && (!cost_type || r.cost_type === cost_type) &&
         (min_price == null || r.price >= min_price) && (max_price == null || r.price == null || r.price <= max_price) &&
         tag_groups.every(g => g.some(t => r.tags?.includes(t))))
@@ -376,7 +376,7 @@ function directory(places = fewPlaces) {
     '@/lib/places/province': load('../places/province.ts', {}), '@/lib/search/conditions': load('./conditions.ts', {}), '@/lib/search/lifeAreas': load('./lifeAreas.ts', {}),
     '@/lib/waits': {}, '@/lib/trust/relationship': {}, '@/lib/team': { teamStates: async () => ({}) },
     '@/lib/supabase/vector-queries': { semanticResourceSearch: unexpected('semantic') }, '@/lib/search/products': { searchProducts: unexpected('products') },
-    '@/lib/search/tidbitCommentaries': { wantsTidbitCommentaries: () => false }, '@/lib/rateLimit': { rateLimited: async () => false, clientIp: () => '' },
+    '@/lib/search/tidbitCommentaries': { wantsTidbitCommentaries: () => false }, '@/lib/rateLimit': { rateLimited: () => false, clientIp: () => '' },
     '@/lib/llm': { isLLMEnabled: unexpected('AI') }, '@/lib/shop/categories': { isShopFilterId: () => false }, '@/lib/filters/taxonomy': {},
     '@/lib/search/keywordFilters': { keywordGroupsFor: () => [], isActivity: () => false },
     '@/lib/filters/tags': { SERVICE_AGES: [], tagGroupsFor: () => [], wantsLocalGroups: () => state.local }, 'next/server': { NextResponse: Response },
@@ -393,6 +393,83 @@ function directory(places = fewPlaces) {
   }
   return { state, request, run, plan: deps['@/lib/search/plan'].planSearch, ids: async args => (await run(args)).results.map(r => r.id), suggest: deps['@/lib/supabase/queries'].getSearchSuggestions }
 }
+
+test('walk-in clinics need affirmative evidence, with other clinics explicitly labelled', async () => {
+  const { state, run } = directory()
+  const clinic = { name: 'Central Clinic', category: 'Clinic', location: at.Toronto }
+  state.rows = [
+    { ...clinic, id: 'silent', votes: 120 }, { ...clinic, id: 'no', description: 'We do not accept walk-ins.' },
+    { ...clinic, id: 'old', name: 'Former Walk-In Clinic', description: 'Now by appointment only.' },
+    { ...clinic, id: 'yes', description: 'Walk-ins welcome on weekdays.' },
+    { ...clinic, id: 'fr', name: 'Clinique sans rendez-vous' }, { id:'not-care', name:'Walk-in Food Bank', location: at.Toronto },
+  ]
+  for (const args of [{ q:'Walk-in clinic' }, { q:'walk in clinic in Toronto' }, { q:'clinique sans rendez-vous' }, { q:'clinic in Toronto, ON', needs:'walkin' }]) {
+    const result = await run(args)
+    assert.deepEqual(result.results.map(r => r.id).sort(), ['fr','yes'], JSON.stringify(args))
+    assert.equal(result.total, 2)
+    assert.deepEqual(result.closest?.map(r=>r.id), ['silent'], JSON.stringify({ args, understood:result.understood }))
+    assert.match(result.closest[0].missing.join(' '), /walk[ -]?in|sans rendez/i)
+  }
+  assert.deepEqual(support.supportNeeds('a walk in the park'), [])
+  assert.ok(!support.supportNeeds('food bank that takes walk-ins').includes('walkin'))
+  for (const description of ['No appointment needed. Walk-ins welcome.', 'We see people without an appointment.']) {
+    assert.deepEqual(support.missingNeeds({ ...clinic, description }, ['walkin']), [], description)
+  }
+  for (const description of ['Walk-ins are currently not available.', 'Walk-ins are no longer accepted.',
+    'Please do not visit without an appointment.', 'Pas de consultations sans rendez-vous.']) {
+    assert.equal(support.missingNeeds({ ...clinic, description }, ['walkin']), null, description)
+  }
+  state.rows = [...Array.from({length:45},(_,i)=>({...clinic,id:`c${i}`})), { ...clinic,id:'only', name:'Walk In Clinic' }]
+  const first = await run({ q:'Walk-in clinic', pageSize:'1' })
+  assert.equal(first.results[0].id, 'only')
+  assert.ok(first.closest.every(r=>r.missing.length))
+})
+
+test('event dates use the final occurrence and keep the whole last day, ignoring service history', () => {
+  const cases = JSON.parse(readFileSync(new URL('../../../backend/tests/data/event_dates.json', import.meta.url), 'utf8'))
+  for (const [day, ended, name, description] of cases) {
+    assert.equal(support.eventEnded({ name, description, created_at:'2010-01-02', started_on:'2019-01-02' }, new Date(day)), ended, `${day}: ${description}`)
+  }
+})
+
+test('a price or distance limit keeps a clinic search on checked listings even at zero', async () => {
+  const { state, ids } = directory()
+  const clinic = { name: 'Walk-in Clinic', category: 'Doctor', location: at.Toronto, cost_type: 'free', cost_source: 'listed', source_type: 'operator' }
+  state.rows = [{ ...clinic, id: 'listed', category: 'Clinic' }, { ...clinic, id: 'unknown', cost_source: 'usual' }]
+  const q = 'Find me a clinic'
+  for (const limit of [{ cost: 'free' }, { maxPrice: '0' }]) {
+    assert.deepEqual(await ids({ q, ai: '1', ...limit }), ['listed'])
+    assert.deepEqual(await ids({ q: 'walk-in clinic', ...limit }), ['listed'])
+  }
+  const near = `${at.Toronto.lat},${at.Toronto.lng}`
+  assert.deepEqual((await ids({ q, near, ai: '1', maxDistance: '0' })).sort(), ['listed', 'unknown'])
+  assert.deepEqual(state.forbidden, [])
+})
+
+test('ended events stay out of counts, later pages, closest matches and current detail rows', async t => {
+  const { state, run, request } = directory()
+  const past = { ...appropriate, id:'a', name:'Annual ADHD Conference', description:'Peer support for Black students with ADHD. The conference is on October 24-25, 2020 at the college.' }
+  const open = { ...past, id:'b', description:past.description.replace('2020','2099') }
+  const service = { ...appropriate, id:'c', description:appropriate.description + '. Founded October 24, 2020.' }
+  state.rows = [past, open, service]
+  for (const args of [{ q:question }, { categories:appropriate.category }, { q:'conference', exact:'1', maxPrice:'10' }]) {
+    const first = await run({ ...args, pageSize:'1' })
+    assert.equal(first.total, args.q === 'conference' ? 1 : 2, JSON.stringify(args))
+    assert.notEqual(first.results[0].id, 'a')
+    if (first.total === 2) {
+      const second = await run({ ...args, pageSize:'1', page:'2' })
+      assert.equal(second.total, 2)
+      assert.deepEqual([first.results[0].id, second.results[0].id].sort(), ['b','c'])
+    }
+  }
+  state.rows = [{ ...past, description:past.description.replace('Black ',''), location:at.Toronto }]
+  const result = await run({ q:'support for a Black student with ADHD in Toronto' })
+  assert.equal(result.total,0)
+  assert.equal(result.closest, undefined)
+  state.rows = [open]; state.details.b = {description:past.description}
+  t.mock.method(console, 'error', () => {})
+  assert.equal((await request({ q:question })).status, 500, 'a changed listing invalidates a checked page')
+})
 
 test('a mix of needs counts checked listings before paging, and calls no AI, semantic or product search', async t => {
   const { state, run, request, ids, suggest } = directory()

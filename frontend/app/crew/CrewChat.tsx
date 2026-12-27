@@ -8,6 +8,7 @@ import type { NextMove, SourceCard } from '@/lib/chatLookup'
 import { crisisIn, hiddenNotice, type Safety } from '@/lib/aiSafety'
 import { calendarTaskSaved } from '@/lib/calendarHistory'
 import { noteDraft, saveDraft, smallerStep, type Draft, type StepDraft } from '@/lib/crewActions'
+import { proposeTime } from '@/lib/crewTime'
 import { appendTurns, engineerStep, localSuggestion, question, replyTo, type ChatTurn } from '@/lib/crewReply'
 import { requestFor, scheduleDraft } from '@/lib/island/requests.js'
 import { team } from '@/lib/island/team.js'
@@ -24,12 +25,13 @@ import ChatNext from '../components/ChatNext'
 import GardenReceipt, { useGardenReceipt } from '../components/GardenReceipt'
 import { useTaskPresentation } from '../components/TaskCompanions'
 import { member, Portrait, type Action, type Crew } from './Crew'
-import CrewBoard, { SourceCards, type Board } from './CrewBoard'
+import CrewBoard, { type Board } from './CrewBoard'
+import SourceCards from '../components/SourceCards'
 import Review, { Care } from './Review'
 
-type Message = ChatTurn & { safety?: Safety | null; care?: boolean; generated?: boolean; receipt?: boolean; sources?: SourceCard[]; next?: NextMove; paths?: boolean }
+type Message = ChatTurn & { safety?: Safety | null; care?: boolean; generated?: boolean; receipt?: boolean; sources?: SourceCard[]; next?: NextMove; paths?: boolean; search?: string }
 type Thread = {
-  input: string; firstTurn: number; messages: Message[]; busy?: 'answer' | 'save'; error?: string; sending?: Message
+  input: string; firstTurn: number; messages: Message[]; busy?: 'answer' | 'save' | 'time'; error?: string; sending?: Message
   board?: Board; words?: string; draft?: Draft
   preparing?: { controller: AbortController; fallback: StepDraft }
 }
@@ -59,7 +61,7 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
   const { visit, step, goal, manual, done } = crew
   const { prefs, synced } = usePreferences()
   const { plain, quiet } = useTaskPresentation(prefs, synced && !crew.settingsUnknown)
-  const { refresh, loading, payload } = useAgentPath()
+  const { refresh, loading, payload, error: planError, calendarOptimization } = useAgentPath()
   const [threads, setThreads] = useState<Partial<Record<AgentKey, Thread>>>({})
   const id = visit?.agent ?? 'pattern_recognition'
   const bot = member(id)
@@ -74,6 +76,7 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
   const asked = useRef(false)
   const saving = useRef(false)
   const pending = useRef(new Set<AbortController>())
+  const checkingTime = useRef<AbortController | null>(null)
   const shown = full || !!visit
   const receipt = useGardenReceipt(JSON.stringify([crew.scope, id, visit?.serial, shown, weekKey()]),
     task => !draft && !board && !busy && !sending && crew.weekly?.planTaskDone[task] === weekKey())
@@ -87,6 +90,13 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
     const requests = pending.current
     return () => { requests.forEach(c => c.abort()); requests.clear() }
   }, [])
+  useEffect(() => () => {
+    // A delayed read must not open a review in a new visit or on a different step.
+    if (!checkingTime.current) return
+    checkingTime.current.abort()
+    checkingTime.current = null
+    setThreads(prev => prev[id]?.busy === 'time' ? { ...prev, [id]: { ...prev[id], busy: undefined } } : prev)
+  }, [crew.scope, id, visit?.serial, shown, goal?.id, step?.id, step?.name])
   // Selection is shared by the stations. A return to a different step, even
   // while another station is visible, must not surface an old AI proposal.
   useEffect(() => {
@@ -168,7 +178,24 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
       // “Book it” takes the day and time from the answer just above, into a form the person still has to confirm.
       const last = messages.at(-1)
       const values = scheduleDraft(text, step?.name ?? '', new Date(), id === 'calendar_optimization' && last?.role === 'assistant' && last.conversational ? last.content : '')
-      set({ ...start, draft: { ...values, kind: 'schedule', id: crypto.randomUUID() } }, ...turns)
+      const task = { ...values, kind: 'schedule' as const, id: crypto.randomUUID() }
+      if (!values.freeTime || values.time || !values.date || !values.minutes) return set({ ...start, draft: task }, ...turns)
+      if (crisisIn(text)) return tell('You can get support now. The step can wait.')
+      if (loading || planError || !synced || (payload?.userId && payload.userId !== crew.userId)) {
+        return set({ ...start, draft: { ...task, slot: 'unavailable' } }, ...turns)
+      }
+      const controller = new AbortController()
+      checkingTime.current = controller
+      set({ ...start, busy: 'time' }, ...turns)
+      const timeout = window.setTimeout(() => controller.abort(), 15000)
+      void proposeTime(values, {
+        owner: crew.userId, signal: controller.signal, timing: prefs.planTiming, doneHours: crew.weekly?.doneHours,
+        scenarios: calendarOptimization?.scenarios, schedule: payload?.schedule || calendarOptimization?.schedule,
+      }).then(proposal => {
+        if (checkingTime.current !== controller) return
+        checkingTime.current = null
+        set({ busy: undefined, draft: { ...task, ...proposal } })
+      }).finally(() => window.clearTimeout(timeout))
     } else if (action === 'journal') {
       set({ ...start, draft: noteDraft(text) }, ...turns)
     } else if (action === 'change' || action === 'finish' || action === 'undo') {
@@ -195,13 +222,13 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
       }).finally(() => pending.current.delete(controller))
     } else if (action === 'approach' && step && !manual) {
       // Explorer's own idea for this step. Without AI, the board shows the rules' suggestion instead.
-      void send(`What’s another way to do “${step.name}”?`, false, true)
+      void send(`What’s another way to do “${step.name}”?`, false, 'approach')
     } else {
       set({ ...start, board: action, words: action === 'goal' ? text : '' }, ...turns)
     }
   }
 
-  const send = async (value: string, aloud = false, button = false) => {
+  const send = async (value: string, aloud = false, button?: 'approach' | 'search') => {
     const content = value.trim()
     if (!content || busy || manual || draft || (board && !button)) return
     // This is the ONLY command dispatch. A generated answer, even one that
@@ -219,7 +246,8 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
     pending.current.add(controller)
     try {
       const focus = id === 'tool_recommendation' ? { owner: crew.userId, pathId: payload?.id, stepId: step?.id, steps: goal?.steps.map(s => s.id) ?? [] } : undefined
-      const answer = await replyTo(question(id, [...messages, user], goal?.name, step), full, controller.signal, focus, crew.userId)
+      const request = question(id, [...messages, user], goal?.name, step)
+      const answer = await replyTo({ ...request, searchAction: button === 'search' }, full, controller.signal, focus, crew.userId)
       if (controller.signal.aborted) return
       // Keep both halves of a rules-only exchange visible here, but neither
       // half belongs in the next request to a model.
@@ -315,7 +343,7 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
   }
 
   if (!shown) return null
-  const stepTitle = step && <span data-no-i18n="true">{step.name}</span>
+  const stepTitle = step ? <span data-no-i18n="true">{step.name}</span> : <span>Choose a step</span>
   const body = <>
     <header className="crew-head">
       {!crew.plain && <Portrait id={id} size={54} />}
@@ -332,7 +360,7 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
             {crew.goals.length > 1 ? <label>Goal<select aria-label="Goal" disabled={!!busy} value={goal.id} onChange={e => crew.select(crew.goals.find(g => g.id === e.target.value)!)}>
               {crew.goals.map(g => <option key={g.id} value={g.id} translate="no">{g.name}</option>)}
             </select></label> : <strong data-no-i18n="true">{goal.name}</strong>}
-            <button type="button" disabled={!!busy} onClick={() => act('path')}>{stepTitle || 'Choose a step'} <b>Change</b></button>
+            <button type="button" disabled={!!busy} onClick={() => act('path')}>{stepTitle} <b>Change</b></button>
           </div>}
           <div key={id} role="log" aria-label={`${bot.name} conversation`} aria-live="polite" aria-relevant="additions text">
             <p className="crew-bubble">
@@ -349,10 +377,16 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
               {m.role === 'assistant' && m.generated && <AiNote source={{ onDevice: m.safety?.by === 'device' }} safety={m.safety ?? null} />}
               {m.sources && <SourceCards cards={m.sources} />}
               {m.next && <ChatNext next={m.next} t={text => text} />}
+              {!manual && m.search && i === messages.length - 1 && <button type="button" className="mt-2" disabled={!!busy}
+                onClick={() => void send(m.search!, false, 'search')}>
+                <span data-phrases>{m.search}</span>
+                {m.next?.groupSearch && <span data-no-i18n="true"> · {m.next.groupSearch}</span>}
+              </button>}
               {m.paths && <Link href="/path-market" className="underline">Browse Path Market</Link>}
               {!!m.safety?.hidden?.length && <p className="crew-fine">{hiddenNotice(m.safety.hidden)}</p>}
               {m.care && <Care />}
             </div>)}
+            {busy === 'time' && <p role="status">Checking your Hurtle calendar…</p>}
             {busy === 'answer' && <p role="status">{preparing ? 'Engineer is drafting a smaller first step…' : `${bot.name} is thinking…`}</p>}
             {preparing && <button type="button" className="underline" onClick={() => {
               preparing.controller.abort()

@@ -1,5 +1,5 @@
 import {portrait,team} from '../../lib/island/team.js'
-import {requestFor,journalText,scheduleDraft} from '../../lib/island/requests.js'
+import {requestFor,journalText,scheduleDraft,openSlot} from '../../lib/island/requests.js'
 import {report} from './plans.js'
 
 // Fictional walkthrough only. None of this state is part of the sample plan,
@@ -85,7 +85,8 @@ export function showChat({agent,path,current,feedback,started,paused,act,redraw,
       if(!field.value.trim()) {field.setCustomValidity('Write something first.');field.reportValidity();return}
       if(time) {
         const item=`${draft.date} · ${draft.time} · ${draft.minutes} min — ${draft.name.trim()}`
-        if(!agenda.includes(item)) agenda.push(item)
+        const [h,m]=draft.time.split(':').map(Number),start=h*60+m
+        if(!agenda.some(a=>a.item===item)) agenda.push({item,date:draft.date,start,end:start+Number(draft.minutes)})
         tell(false,`In the sample week: ${item}`)
       } else {
         entries.push(draft.text.trim()); tell(false,'Kept in the sample journal until reload. Observer can show it to you.')
@@ -107,12 +108,16 @@ export function showChat({agent,path,current,feedback,started,paused,act,redraw,
         thread.turns.push({user:false,text:`Changed to “${proposal.title}” · ${proposal.minutes} min. No step was marked done.`})
         redraw({focus:true});return
       case 'schedule': {
-        const draft=scheduleDraft(text,step.title)
-        tell(false,draft.repeats?'This demo adds one date at a time. Pick a date.':draft.ambiguous?'Check AM or PM before adding this once.':'What time would work? Check this one-off task first.')
+        const now=new Date(), draft=scheduleDraft(text,step.title,now)
+        if(draft.freeTime && draft.date && !draft.time && draft.minutes) {
+          const gap=openSlot(draft.date,Number(draft.minutes),agenda,now)
+          Object.assign(draft,gap)
+          tell(false,'Sample week only, not your calendar. '+(gap.slot==='tomorrow'?'How about tomorrow instead?':gap.slot==='full'?'No gap found. Try a different date.':'Would this time work?'))
+        } else tell(false,draft.repeats?'This demo adds one date at a time. Pick a date.':draft.ambiguous?'Check AM or PM before adding this once.':'What time would work? Check this one-off task first.')
         edit({kind:action,...draft});break
       }
       case 'tasks':
-      case 'agenda': tell(false,[report(3,path,current,feedback,started),...agenda].join('\n'));break
+      case 'agenda': tell(false,[report(3,path,current,feedback,started),...agenda.map(a=>a.item)].join('\n'));break
       case 'private': tell(false,'Nothing saved.');break
       case 'observe': tell(false,entries.length?'In this sample, only you can read your entries. Try looking for one thing that helped or got in the way.':'There’s no sample entry yet. This walkthrough can’t access your personal journal.');break
       case 'journal': tell(false,'Only the words in this box go in the sample journal.'); edit({kind:action,text:journalText(text)});break

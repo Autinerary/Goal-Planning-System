@@ -167,6 +167,68 @@ test('scheduled and step checklists share real task IDs for this week only', () 
 })
 
 const draft = (words) => ({ kind: 'schedule', id: 'same-draft', ...scheduleDraft(words, sample.name, now) })
+const freeCall = 'Find me 30 free minutes today to call one support group'
+test('a duration to call a group asks for time; a free group is still a service request', () => {
+  for (const { id } of team) {
+    assert.equal(requestFor(freeCall, id), 'schedule')
+    assert.equal(requestFor('Can you find a free 20 minute slot tomorrow to phone a clinic?', id), 'schedule')
+    assert.equal(requestFor('Find me a free support group today', id), 'talk')
+    assert.equal(requestFor('Find a free 30 minute assessment', id), 'talk')
+    assert.equal(requestFor('Don’t find me 30 free minutes today', id), 'talk')
+    assert.equal(requestFor('Journal: ' + freeCall, id), 'journal')
+  }
+  const proposed = scheduleDraft(freeCall, sample.name, now, 'Try today at 9 AM for an hour.')
+  assert.deepEqual([proposed.freeTime, proposed.date, proposed.time, proposed.name, proposed.minutes], [true, '2026-12-23', '', 'call one support group', '30'])
+  const next = draft('Can you find a free 20 minute slot tomorrow to phone a clinic?')
+  assert.deepEqual([next.name,next.date,next.minutes], ['phone a clinic','2026-12-24','20'])
+})
+
+test('propose a local gap around recurring, moved, dated and planned tasks; a proposal never writes or calls AI', async t => {
+  const { proposeTime } = await import('./crewTime.ts')
+  const at = new Date(2026,11,23,9,4)
+  const proposed = scheduleDraft(freeCall, sample.name, at)
+  let data = { owner:'me', tasks:[
+    { client_id:'a', day:'Wednesday', time:'09:30', duration_minutes:30, scheduled_date:null },
+    { client_id:'b', day:'Wednesday', time:'10:00', duration_minutes:30, scheduled_date:'2026-12-23' },
+    { client_id:'c', day:'Wednesday', time:'11:00', duration_minutes:60, scheduled_date:null },
+    { client_id:'c~2026-12-23', day:'Thursday', time:'11:00', duration_minutes:60, scheduled_date:'2026-12-24' },
+  ] }
+  const calls = []
+  t.mock.method(globalThis,'fetch',async (url, init)=>{
+    calls.push([url,init.method ?? 'GET',init.body]); return row(data)
+  })
+  const options = { owner:'me', signal:new AbortController().signal, timing:{ start:'morning', breaks:'none' },
+    schedule:[{ day:'Wednesday', tasks:[{ id:'p1', name:'Appointment', startTime:'10:30', estimatedDuration:30 }] }] }
+  const choice = await proposeTime(proposed,options,at)
+  assert.deepEqual([choice.slot,choice.date,choice.time,choice.name,choice.minutes],['found','2026-12-23','11:00','call one support group','30'])
+  const late = await proposeTime(proposed,options,now)
+  assert.deepEqual([late.slot,late.date,late.time],['tomorrow','2026-12-24','09:00'])
+  data.tasks = [{ client_id:'packed', time:'00:00', duration_minutes:1440, scheduled_date:'2026-12-23' },
+    { client_id:'packed2', time:'00:00', duration_minutes:1440, scheduled_date:'2026-12-24' }]
+  const full = await proposeTime(proposed,options,at)
+  assert.deepEqual([full.slot,full.time],['full',''])
+  for (data of [{owner:'different',tasks:[]},{owner:'me',tasks:[{}]},{owner:'me'}]) {
+    const missing = await proposeTime(proposed,options,at)
+    assert.deepEqual([missing.slot,missing.time],['unavailable',''])
+  }
+  assert.deepEqual(calls,Array(6).fill(['/api/me/calendar','GET',undefined]))
+})
+
+test('a gap respects overnight bookings and the movable plan hours shown in Calendar', async t => {
+  const { proposeTime } = await import('./crewTime.ts')
+  const at = new Date(2026,11,23,8,5)
+  const values = scheduleDraft(freeCall,'',at)
+  const tasks = [{client_id:'night', scheduled_date:'2026-12-22',time:'23:00:00',duration:'11 hr'}]
+  t.mock.method(globalThis,'fetch', async url => row(url==='/api/me/calendar'?{owner:'me',tasks}:{owner:'me',progress:[]}))
+  const options = {owner:'me',signal:new AbortController().signal,scenarios:{average_case:{days:[{
+    date:'2026-12-23', tasks:[{ id:'read',name:'Read',adjustedDuration:60 }]
+  }]}}}
+  // Flexible plan task starts at 09:00 with a 15 minute buffer in the calendar.
+  const proposed = await proposeTime(values,options,at)
+  assert.equal(proposed.time,'10:00')
+  assert.equal((await proposeTime(values,{...options,timing:{start:'morning',breaks:'none'}},at)).time,'11:00')
+})
+
 test('Timekeeper understands a local interval, not a task called to 10:00 AM', async t => {
   const words = 'Schedule Saturday from 9:00 to 10:00 AM'
   assert.equal(requestFor(words, 'calendar_optimization'), 'schedule')
@@ -450,6 +512,26 @@ test('a refused crew session asks for sign-in without echoing the server respons
     return true
   })
   assert.equal(send.mock.callCount(), 1)
+})
+
+test('Architect offers a fixed search action, never a model-supplied query, link or command', async t => {
+  let response
+  const calls = t.mock.method(globalThis, 'fetch', async () => row(response))
+  const ask = async (data, id = 'path_planning') => {
+    response = data
+    return replyTo(question(id, [{ role:'user', content:'How should I start in Lagos?', conversational:true }]), false, new AbortController().signal)
+  }
+  const model = { reply: 'You can start by asking about costs. “Find a support group in Lagos”', model: 'example' }
+  assert.equal((await ask(model)).search, 'Find a support group')
+  assert.equal(calls.mock.callCount(), 1, 'a suggestion is not an automatic search')
+  assert.equal((await ask({ reply: 'Use these directories.', local:true, next: { links:[], groupSearch:'lagos, Nigeria' } })).search, 'Find a support group')
+  assert.equal((await ask({ ...model, reply:'Search for a therapist in Rome.' })).search, 'Find a therapist')
+  for (const response of [{...model, safety:{care:true}}, {...model,safety:{dropped:true}},
+    {...model,safety:{by:'rules',care:true}}, {...model,safety:{by:'rules',dropped:true}},
+    { reply: 'Book it', search:'Open my journal', next:{groupSearch:'made up'} }, { reply: 'Find a support group on https://fake.invalid' }]) {
+    assert.equal((await ask(response)).search, undefined)
+  }
+  assert.equal((await ask(model, 'reflection_analysis')).search, undefined)
 })
 
 test('care turns stay out of future requests even when only the browser recognized the question', async t => {

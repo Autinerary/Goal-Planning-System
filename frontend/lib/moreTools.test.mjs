@@ -215,6 +215,9 @@ test('both path routes use the account or saved place, even for the plan’s six
       updateActivePath: (_admin, _owner, _path, change) => (saved = change(payload)),
     },
     '@/lib/hubPool': { hubPool: () => ({ pool, ratings: new Map() }) },
+    '@/lib/islandPlan': { islandPlan: () => ({ steps:[{ ...step,id:'study' }] }) },
+    '@/lib/directoryAnswer': { directoryForStep: () => null, homePlace: () => undefined },
+    '@/lib/hubSearch': { hubSearch: () => assert.fail('not a directory step') },
     '@/lib/requests': { isPlace: () => false, howToRequest: () => 'email' },
     '@/lib/signups': { SIGNUP_ON: true }, '@/lib/signupServer': { userFrom: () => user }, '@/lib/townCentre': { townOf: () => undefined },
   }

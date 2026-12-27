@@ -18,8 +18,8 @@ export interface ProgressMilestone {
 const norm = (s?: string) => (s || '').trim().toLowerCase()
 
 /** A failed read must not clear the island, or unlock a second completion. */
-export async function readCompletedProgress(expectedOwner?: string) {
-  const res = await fetch('/api/me/progress?kind=completed', { cache: 'no-store', credentials: 'include' })
+export async function readCompletedProgress(expectedOwner?: string, signal?: AbortSignal) {
+  const res = await fetch('/api/me/progress?kind=completed', { cache: 'no-store', credentials: 'include', signal })
   if (!res.ok) throw new Error('Progress unavailable')
   const { progress, owner } = await res.json()
   if (!Array.isArray(progress) || (expectedOwner && owner !== expectedOwner)) throw new Error('Progress unavailable')

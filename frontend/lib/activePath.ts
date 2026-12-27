@@ -101,11 +101,13 @@ export function planMilestones(payload: Record<string, any>): PlanMilestone[] {
   }
   for (const race of Array.isArray(payload?.races) ? payload.races : []) for (const m of Array.isArray(race?.milestones) ? race.milestones : []) add(m)
   for (const m of agentResult(payload, 'path_planning')?.milestones || []) add(m)
+  for (const list of [payload.milestones, payload.path?.milestones]) if (Array.isArray(list)) for (const m of list) add(m)
   return Array.from(seen.values())
 }
 
 /** The tools the plan recommended for a milestone, as the pages show them. */
 export function planTools(payload: Record<string, any>, milestoneId: string): PlanTool[] {
   const step = planMilestones(payload).find(m => m.id === milestoneId)
-  return step ? toolsFromRecs(agentResult(payload, 'tool_recommendation')?.recommendations?.[milestoneId], step) : []
+  const recommendations = agentResult(payload, 'tool_recommendation')?.recommendations ?? payload.recommendations
+  return step ? toolsFromRecs(recommendations?.[milestoneId], step) : []
 }

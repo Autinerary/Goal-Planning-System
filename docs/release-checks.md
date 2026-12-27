@@ -57,7 +57,7 @@ viewport and result, not birth dates, stories, private choices or prompts.
    sizes. Retrying must not replay a private exchange or discard an edited draft.
 
 Follow the [runbook](../setup/RUNBOOK.md) separately for hosted verification
-and the [validation plan](worldwide-validation-2026-12.md) for human review.
+and independent human review.
 Passing these checks does not establish local coverage or participant outcomes.
 
 ## Student journey release checks

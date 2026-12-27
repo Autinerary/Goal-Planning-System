@@ -245,7 +245,7 @@ function AccountSettings() {
         </button>
         <FeedbackButton className="mb-4 ml-2 inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 hover:bg-slate-50 shadow-sm" />
 
-        <BirthDateRecovery />
+        <div id="birth-date" className="scroll-mt-24"><BirthDateRecovery /></div>
         {supabaseUser && !supabaseUser.is_anonymous && <section id="private-norms">
           <PrivateNorms owner={supabaseUser.id} />
         </section>}

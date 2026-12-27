@@ -4,8 +4,7 @@ For pitches, applications and conversations with partners. Every number has a
 date; check the live figure before quoting it in anything formal. Last
 updated 19 October 2026.
 
-**Historical snapshot.** For the current worldwide proposal, evidence limits
-and release gates use the [validation brief](worldwide-validation-2026-12.md).
+**Historical snapshot.** See the [release checks](release-checks.md) for current verification steps.
 Directory counts below are not active users, paid accounts or worldwide coverage.
 Recheck product and availability claims before quoting them.
 

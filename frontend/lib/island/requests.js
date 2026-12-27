@@ -6,6 +6,8 @@ const withheld = /\b(?:keep (?:this|it) private|(?:this|it) is private|not for (
 // “Yes, please book it.” “Let's schedule that.”
 const lead = /^(?:(?:yes|yeah|yep|ok(?:ay)?|sure|great|perfect|(?:sounds|looks) good|that works|let['’]?s|please|can you|could you|would you|i want to|i need to|i['’]d like to)\b[\s,.!:–—-]*)+/i
 const booking = /^(?:schedule|book(?!\s+(?:clubs?|recommendations?|lists?|shops?|stores?|about|by)\b)|reserve|pencil in|block (?:out|off))\b/i
+// The object is a block of time, not a free service ('find a free 30 minute assessment').
+const freeBlock = /^(?:find|show|get|give) (?:me )?(?:a )?(?:(?:free|open|available) )?(\d+)[ -]+(?:(?:free|open|available) )?(min(?:ute)?s?|h(?:ou)?rs?)\b(?:[ -]+(?:slot|block|window|of free time))?(?=\s+(?:today|tomorrow|to|for|on|this|in my calendar)\b|[.?!]*$)/i
 
 /** @param {string} words @param {string} role */
 export function requestFor(words, role) {
@@ -32,6 +34,7 @@ export function requestFor(words, role) {
   if (/^(?:what(?:'s|’s| is| do I have) (?:on|in) my (?:calendar|schedule)|show (?:me )?(?:my )?(?:calendar|schedule|day|week)|agenda|upcoming tasks)\b/i.test(command)) return 'agenda'
   if (/^(?:show (?:me )?(?:my |the )?tasks|(?:my |today['’]s )?tasks|(?:mark|complete|finish|tick|check off) (?:my |the |this )?task)\b/i.test(command)) return 'tasks'
   const agreed = text.replace(lead, '')
+  if (freeBlock.test(plainly(agreed))) return 'schedule'
   if (booking.test(agreed) || /^(?:add (?:a |another |an? new )?(?:task|event)|remind me|put .* (?:on|at|tomorrow|today|in (?:my |the )?calendar)|add .* (?:on|to|in) (?:my |the )?calendar|make time for|set aside)\b/i.test(agreed) ||
       (role === 'calendar_optimization' && !/[?]/.test(text) && /^(?:(?:(?:next |this )?(?:sun|mon|tues|wednes|thurs|fri|satur)day|today|tomorrow)(?:$| (?:at |from |\d|noon|midnight))|at \d|\d{1,2}:\d{2}|\d+\s*[ap]m)/i.test(agreed))) return 'schedule'
   if (/\b(?:make (?:that|it|this|this step|the step|my step) (?:easier|smaller|shorter|simpler)|shrink|simplify|break (?:this|it|that|this step|the step) down|(?:this|that|it|step|task) (?:feels |is )?too (?:much|hard|big|large)|change (?:my|this|the) step|rewrite|restore (?:the )?original)\b/i.test(text) ||
@@ -116,15 +119,17 @@ function suggested(answer, now) {
 // blank for the user to supply. A bare hour is called out for confirmation.
 /** @param {string} words @param {string} step @param {Date} [now] @param {string} [answer] the suggestion they are answering */
 export function scheduleDraft(words, step, now = new Date(), answer = '') {
-  let name = dated(plainly(words.trim()), now).replace(lead, '').replace(/^(?:schedule|put|add|book(?: me)?(?: in)?|reserve|pencil in|block (?:out|off)|remind me to|make time for|set aside)\b\s*(?:(?:a |another |an? new )?(?:task|event)\b)?[\s:-]*/i, '')
+  const command = dated(plainly(words.trim()), now).replace(lead, '')
+  const freeTime = freeBlock.test(command)
+  let name = command.replace(freeBlock, '$1 $2').replace(/^(?:schedule|put|add|book(?: me)?(?: in)?|reserve|pencil in|block (?:out|off)|remind me to|make time for|set aside)\b\s*(?:(?:a |another |an? new )?(?:task|event)\b)?[\s:-]*/i, '')
     .replace(/\b(?:to|on|in) (?:my |the )?calendar\b/i, ' ')
   const repeats = /\b(?:each|every|daily|nightly|monthly|yearly|annually|(?:bi)?weekly|recurr?ing|repeats?|repeating|weekdays|weekends|\w+days)\b/i.test(words)
-  let date = '', time = '', minutes = '15', ambiguous = false, weekday = false
+  let date = freeTime ? iso(now) : '', time = '', minutes = '15', ambiguous = false, weekday = false
   name = name.replace(/\b(?:(?:on|for)\s+)?(\d{4}-\d\d-\d\d|(?:next |this )?(?:sun|mon|tues|wednes|thurs|fri|satur)day|today|tomorrow)\b/i, (_, value) => {
     const day = value.toLowerCase()
     if (/^\d/.test(day)) {
       const d = new Date(day+'T12:00:00')
-      if (iso(d) === day) date = day
+      date = iso(d) === day ? day : ''
     } else {
       const i = week.indexOf(day.replace(/^(next|this) /, ''))
       weekday = i >= 0
@@ -178,7 +183,7 @@ export function scheduleDraft(words, step, now = new Date(), answer = '') {
   if (/\b(?:from|until)\s+\d|(?:^|\s)to\s+(?:\d|noon|midnight)|\b(?:until|to)\s*$/i.test(name) || (ranged && /\b(?:GMT|UTC|[ECMP][SD]T)\b/i.test(name))) {
     time = ''; minutes = ''
   }
-  const idea = answer && suggested(answer, now)
+  const idea = !freeTime && answer && suggested(answer, now)
   // “Book it”, “Saturday morning”, “Book it at 10 instead”: the rest comes from the suggestion they are answering.
   if (idea && !(date && time) && (!date || date === idea.date)) {
     if (!time) ({ time, ambiguous } = idea)
@@ -198,5 +203,34 @@ export function scheduleDraft(words, step, now = new Date(), answer = '') {
   }
   name = name.replace(/\s+/g,' ').replace(/^[\s,:-]+|[\s,.!?]+$/g, '').replace(/^(?:(?:(?:a|an|the|some) )?(?:time|slot|spot|hour) )?(?:for|to) /i, '').replace(/ for me$/i, '')
   if (/^(?:(?:it|this|that|me|a|an|the|my|some|time|slot|spot|hour|next|step|one|then|instead|please|morning|afternoon|evening|night)(?: |$))*$/i.test(name)) name = step
-  return {name, date:repeats ? '' : date, time, minutes, ambiguous, repeats}
+  return {name, date:repeats ? '' : date, time, minutes, ambiguous, repeats, ...(freeTime ? { freeTime: true } : {})}
+}
+
+/** Only intervals, never names or notes. Prefer a quarter hour but don't miss a shorter exact fit.
+ * @param {string} date @param {number} minutes
+ * @param {{date:string, start:number, end:number}[]} busy @param {Date} now
+ * @returns {{ date: string, time: string, slot: 'found' | 'tomorrow' | 'full' }} */
+export function openSlot(date, minutes, busy, now) {
+  const today = iso(now)
+  const day = new Date(date + 'T12:00:00')
+  day.setDate(day.getDate() - 1)
+  for (let offset = 0; offset <= Number(date === today); offset++) {
+    const previous = iso(day)
+    day.setDate(day.getDate() + 1)
+    const key = iso(day)
+    let start = Math.max(9 * 60, key === today ? now.getHours() * 60 + now.getMinutes() + 1 : 0)
+    const blocks = busy.flatMap(b => b.date === key ? [b] : b.date === previous && b.end > 1440
+      ? [{ start: 0, end: b.end - 1440 }] : []).sort((a,b) => a.start - b.start)
+    const limit = 22 * 60
+    for (const block of [...blocks, { start: limit, end: limit }]) {
+      const until = Math.min(limit, block.start)
+      if (start + minutes <= until) {
+        const rounded = Math.ceil(start / 15) * 15
+        const at = rounded + minutes <= until ? rounded : start
+        return { date: key, time: `${two(Math.floor(at / 60))}:${two(at % 60)}`, slot: offset ? 'tomorrow' : 'found' }
+      }
+      start = Math.max(start, block.end)
+    }
+  }
+  return { date, time: '', slot: 'full' }
 }

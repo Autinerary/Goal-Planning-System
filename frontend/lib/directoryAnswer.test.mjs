@@ -16,6 +16,10 @@ export async function load(url,c,next) {
 }`))
 const scout = await import('./scoutPicks.ts')
 const directory = await import('./directoryAnswer.ts')
+const active = await import('./activePath.ts')
+const island = await import('./islandPlan.ts')
+const tools = await import('./milestoneTools.ts')
+const more = await import('./moreTools.ts')
 const lookups = await import('./chatLookup.ts')
 const id = n => '00000000-0000-0000-0000-' + String(n).padStart(12, '0')
 const focus = { owner: 'owner', pathId: 'path', stepId: 'a', steps: ['a','b','c'] }
@@ -55,6 +59,47 @@ function hub(found = {}) {
 }
 const ask = (words, search, more = {}) => directory.directoryAnswer({ db: fixture(), search, words, ...more })
 
+const lagosQuestion = "I live in Lagos, Nigeria. I have no money for an ADHD assessment. My commute is long and my family doesn't understand. What should I do first, and who can help me there?"
+test('named help: a practical first step and local directories even with many results or an outage', async () => {
+  for (const response of [{}, { down: true }, { results: fixture().rows.slice(0, 5) }]) {
+    const { search, asked } = hub(response)
+    const { reply, next } = await ask(lagosQuestion, search, { home: 'Markham, ON' })
+    assert.deepEqual(asked, [{ q: 'diagnosis in lagos, Nigeria', needs: 'cost,free,adhd,support', pageSize: '10' }])
+    assert.match(reply, /free.*assessment/i)
+    assert.match(reply, /commute|travell?ing/i)
+    assert.match(reply, /family.*privat/i)
+    assert.match(next.message, /assessment.*ADHD.*free/i)
+    assert.doesNotMatch(next.message, /commute|family|two hour|no money|I have ADHD/i)
+    assert.deepEqual(next.links.slice(0, 2).map(l => l.name), ['Lagos MiND providers', 'Lagos Lifeline'])
+    assert.ok(next.links.every(l => l.url.startsWith('https://')))
+    assert.equal(next.groupSearch, 'lagos, Nigeria')
+  }
+  const india = hub({ results: fixture().rows.slice(0, 5) })
+  const other = await ask('I live in Mumbai, India. I need free autism support. What should I do first? Who can help me here?', india.search)
+  assert.equal(india.asked[0].needs, 'cost,free,autism,support')
+  assert.ok(other.next.links.some(l => l.name === 'Nayi Disha'))
+  assert.doesNotMatch(other.reply, /commute|family|assessment/)
+})
+
+test('a narrower group search keeps the topic, not the whole story or unrelated needs', async () => {
+  const { search, asked } = hub()
+  const earlier = [lagosQuestion]
+  for (const words of ['Find a support group', 'Find a support group in Lagos', 'Find an autism support group in Mumbai, India']) {
+    await ask(words, search, { earlier, home: 'Markham, ON' })
+  }
+  assert.deepEqual(asked[0], { q: 'in lagos, Nigeria', needs: 'group,cost,free,adhd,support', pageSize: '10' })
+  assert.deepEqual(asked[1], asked[0])
+  assert.deepEqual(asked[2], { q: 'in mumbai, India', needs: 'group,autism,support', pageSize: '10' })
+  await ask('Find an ADHD support group', search, { earlier })
+  assert.deepEqual(asked[3], asked[0], 'repeating a need does not discard the other ones')
+  await ask('Who can help me there?', search, { earlier:[...earlier, 'Find a support group'] })
+  assert.deepEqual(asked[4], asked[0], 'a follow-up after clicking the suggested search still uses the narrowed needs')
+  await ask('Find an assessment', search, { earlier })
+  assert.deepEqual(asked[5], { q:'diagnosis in lagos, Nigeria', needs:'cost,free,adhd,support',pageSize:'10' })
+  await ask('Find an autism support group', search, { earlier })
+  assert.deepEqual(asked[6], { q:'in lagos, Nigeria',needs:'group,autism,support',pageSize:'10' }, 'a different condition starts a fresh search')
+})
+
 test('fresh saved picks cover the visible goal, not just the empty selected step', async () => {
   const db=fixture(), picks=await scout.scoutPicks(db,'owner',focus), { search, asked } = hub()
   const answer = (words, p = picks) => directory.directoryAnswer({ db, search, words, picks: p })
@@ -81,6 +126,7 @@ test('fresh saved picks cover the visible goal, not just the empty selected step
 
 test('a lookup sends fixed terms and a place, never a word of the message', async () => {
   for (const [words, q, needs, more] of [
+    ['Find a walk-in clinic in Toronto', 'clinic in Toronto, ON', 'walkin'],
     ['I feel awful today, my ex Dana left. Find a Black therapist in Toronto', 'in Toronto, ON', 'therapy,black'],
     ['Any quiet library near Ottawa where I can hide from my boss?', 'library in Ottawa, ON', ''],
     ['family doctor in Ottawa who speaks Arabic', 'in Ottawa, ON', 'doctor,speaks:arabic'],
@@ -91,6 +137,84 @@ test('a lookup sends fixed terms and a place, never a word of the message', asyn
     await ask(words, search)
     assert.deepEqual(asked, [{ q, needs, pageSize: '10', ...more }], words)
   }
+})
+
+test('a service step previews the same search as chat without saving; only Recommend more adds an exact match', async () => {
+  const db = fixture(), sample = db.rows[0]
+  db.profile.location = sample.location
+  const plan = { ...payload, toolEdits: { a: { removed: [id(1)], added: [] } } }
+  db.path.payload = plan
+  const found = { total:52, results:[sample, { ...db.rows[1], status:'pending' }, { ...db.rows[2], is_first_party:true },
+    { ...db.rows[3], name:'Support group for siblings' }, { ...db.rows[4], name:'Annual conference', description:'Support group on October 24–25, 2020.' }, db.rows[5]] }
+  const { search, asked } = hub(found)
+  const chat = await ask('Find a support group', search, { home: directory.homePlace(db.profile.location) })
+  assert.match(chat.reply, /52 matches/)
+  assert.deepEqual(chat.sources.map(s => s.id), [id(1),id(6)])
+  let writes = 0
+  const modules = {
+    'next/server':{ NextResponse:Response }, '@/lib/supabase/server':{ createServerSupabase:()=>db }, '@/lib/supabase/admin':{ createAdminClient:()=>db },
+    '@/lib/activePath':{ ...active, updateActivePath:(_admin,owner,path,change)=>{
+      assert.deepEqual([owner,path],['owner','path']); writes++; return change(plan)
+    } }, '@/lib/islandPlan':island, '@/lib/milestoneTools':tools, '@/lib/moreTools':more,
+    '@/lib/hubSearch':{ hubSearch:search }, '@/lib/directoryAnswer':directory, '@/lib/townCentre':{},
+    '@/lib/hubPool':{ hubPool:()=>assert.fail('a support-group step must not fall back to a different pool') },
+  }
+  const source = readFileSync(new URL('../app/api/me/path/tools/route.ts', import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(source, { compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020} })
+  const route = {}
+  new Function('exports','require',outputText)(route, key => { assert.ok(Object.hasOwn(modules,key),key); return modules[key] })
+  const post = (action, overrides = {}) => route.POST({ json: async () => ({ action, milestoneId:'a', owner:'owner', words:'private note', ...overrides }) })
+  assert.equal((await post('preview',{owner:'someone'})).status,403)
+  for (const milestoneId of ['hidden','missing']) assert.equal((await post('preview',{milestoneId})).status,404)
+  const preview = await (await post('preview')).json()
+  assert.equal(preview.answer.reply, chat.reply)
+  assert.deepEqual(preview.answer.sources, chat.sources.slice(1))
+  assert.equal(writes,0)
+  const saved = await (await post('more')).json()
+  assert.equal(saved.added.resourceId,id(6))
+  assert.equal(saved.added.price,0)
+  assert.equal(writes,1)
+  assert.deepEqual(asked,Array(3).fill({ q:'in lagos, Nigeria', needs:'group,support', pageSize:'10' }))
+  assert.doesNotMatch(JSON.stringify([preview,saved]), /private note|contact_info|unchecked.invalid|journal/)
+  found.results = []; found.total = 0; found.closest = [{ ...db.rows[6], missing:['support group'] }]
+  const close = await (await post('preview')).json()
+  assert.match(close.answer.sources[0].note,/Doesn’t mention/)
+  assert.equal((await (await post('more')).json()).added,null)
+  found.down = true
+  assert.match((await (await post('preview')).json()).answer.reply,/unavailable/)
+  assert.equal((await post('more')).status,503)
+  assert.equal(writes,1)
+})
+
+test('excluded first-page results cannot hide the next eligible support group', async () => {
+  const db = fixture(), pages = []
+  const results = Array.from({length:11}, (_,i) => ({ ...db.rows[0], id:id(i+1) }))
+  const search = async params => {
+    const page = Number(params.page || 1)
+    pages.push(page)
+    return { results:results.slice((page-1)*10,page*10), total:11 }
+  }
+  const preview = await directory.directoryForStep({ db, search, home:'lagos, Nigeria' }, {name:'Find a support group'}, new Set(results.slice(0,10).map(r=>r.id)))
+  assert.deepEqual(pages,[1,2])
+  assert.equal(preview.first.id,id(11))
+  assert.deepEqual(preview.answer.sources.map(r=>r.id),[id(11)])
+  const hidden = new Set(results.map(r => r.id))
+  const step = { name:'Find a support group' }
+  let calls = 0
+  const skipped = await directory.directoryForStep({ db, search:async () => {
+    calls++
+    return { results:results.slice(0,10), total:5000 }
+  } }, step, hidden)
+  assert.equal(calls,3)
+  assert.equal(skipped.first,undefined)
+  assert.match(skipped.answer.reply,/No new matches to show/)
+  const outage = await directory.directoryForStep({ db, search:async params => {
+    if (params.page) throw new Error('down')
+    return search(params)
+  } }, step, hidden)
+  assert.equal(outage.unavailable,true)
+  assert.equal(outage.first,undefined)
+  assert.match(outage.answer.reply,/unavailable/)
 })
 
 test('“Who can help me there?” is about what was said before, then the step in view, then a saved place', async () => {
@@ -226,6 +350,14 @@ test('both signed-in handlers use the directory, not the model’s words, and ke
     await post({ ...place, messages:[{role:'user',content:'Next question'}], afterLookup: true })
     assert.equal(JSON.parse(sent[2]).directory_only, undefined)
     assert.doesNotMatch(sent[2], /private situation|earlier/)
+    if (app === 'frontend') {
+      await post({ ...place, searchAction:true, earlier:[lagosQuestion], messages:[...place.messages,{role:'user',content:'Find a support group'}] })
+      const button = JSON.parse(sent.at(-1))
+      assert.equal(button.directory_only, true)
+      assert.deepEqual(button.messages, [{ role:'user',content:'Find a support group' }])
+      assert.doesNotMatch(sent.at(-1), /earlier|agent|private|lagos|adhd|context/i)
+      assert.deepEqual(asked.at(-1), { q:'in lagos, Nigeria', needs:'group,cost,free,adhd,support', pageSize:'10' })
+    }
     // The saved place is read from their own profile, never from the browser.
     await post({ messages:[{role:'user',content:'Find a Black therapist'}], home: 'Toronto, ON' })
     assert.equal(asked.at(-1).q, 'in Ottawa, ON')

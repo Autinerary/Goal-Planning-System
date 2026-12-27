@@ -4,9 +4,13 @@ a few steps per call. No real model or database here: the pool is handed in and 
 Run from backend/:  python -m unittest tests.test_tool_step_matching -v
 """
 import asyncio
+import json
 import unittest
+from datetime import date
+from pathlib import Path
 from unittest import mock
 
+from core.event_dates import event_ended
 from core.agents.tool_recommendation_agent import (STEP_PICKS, STEPS_PER_ASK, ToolRecommendationAgent, bm25_order,
                                                     cost_order, read_step_picks)
 
@@ -15,6 +19,18 @@ def _svc(rid, name, description, category="Support Group", cost=None):
     return {"id": f"sh_{rid}", "resourceId": rid, "name": name, "description": description, "category": category,
             "type": "service", "rating": None, "reviews": 0, "costType": cost, "province": "ON",
             "sourceType": "operator", "costSource": "listed"}
+
+
+class EventDates(unittest.TestCase):
+    def test_shared_dates_and_recommendation_pool(self):
+        examples = Path(__file__).parent / 'data' / 'event_dates.json'
+        for today, ended, name, description in json.loads(examples.read_text(encoding='utf-8')):
+            with self.subTest(today=today, description=description):
+                row = _svc('event', name, description)
+                self.assertEqual(event_ended(row, date.fromisoformat(today)), ended)
+        old = _svc('old', 'ADHD conference', 'October 24–25, 2020')
+        future = _svc('future', 'ADHD conference', 'October 24–25, 2099')
+        self.assertEqual(_agent()._for_place([old, future]), [future])
 
 
 POOL = [
