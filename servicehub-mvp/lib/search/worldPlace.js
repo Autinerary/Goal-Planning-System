@@ -51,7 +51,7 @@ export const provinceName = code => [...provinces].find(([, value]) => value ===
 // other (towns.meant). London stays open: London, ON has 420,000 people, and
 // the page says which one it searched.
 /** @type {Record<string, string>} */
-const bigCities = { 'new york': 'US', 'new york city': 'US', lagos: 'NG', abuja: 'NG', mumbai: 'IN', delhi: 'IN', 'sao paulo': 'BR', 'rio de janeiro': 'BR',
+const bigCities = { 'new york': 'US', 'new york city': 'US', lagos: 'NG', abuja: 'NG', mumbai: 'IN', delhi: 'IN', 'new delhi': 'IN', 'sao paulo': 'BR', 'rio de janeiro': 'BR',
   sydney: 'AU', melbourne: 'AU', perth: 'AU', paris: 'FR', tokyo: 'JP', nairobi: 'KE', berlin: 'DE', 'cape town': 'ZA', johannesburg: 'ZA', accra: 'GH' }
 // Imports near the border name the state and no country.
 export const borderStates = ['mi', 'ny', 'oh', 'pa', 'mn', 'wi', 'vt', 'nh', 'me', 'nd', 'mt', 'id']
@@ -85,8 +85,56 @@ function namedPlace(query) {
   }
 }
 
+// Words for what is looked for, or whom it is for. With no “in”, a town can only
+// follow the last of them. None is part of a Canadian town's name.
+const service = new RegExp(`^(?:${[
+  'autis\\w+|adhd|audhd|tdah|aba|dyslexi\\w+|disab\\w+|neuro\\w+|deaf|blind|mental|black|indigenous|lgbt\\w*|newcomers?|immigrants?|refugees?|students?|seniors?|youth|teens?|kids|child\\w*|famil(?:y|ies)|parents?',
+  'support|services?|groups?|therap(?:y|ies|ists?)|help|aide|apoyo|apoio|doctors?|dentists?|dental|nurses?|psycholog\\w+|psychiatr\\w+|pa?ediatric\\w*|counsel\\w+|coach(?:es|ing)?|tutor(?:s|ing)?|assessments?|diagnos\\w+|clinics?|hospitals?',
+  'accommodations?|resources?|programs?|programmes?|class(?:es)?|lessons?|courses?|activities|daycares?|schools?|librar(?:y|ies)|food|housing|rent|apartments?|shelters?|jobs?|employment|careers?|training|internships?|volunteer\\w*|lawyers?|legal|funding|grants?|benefits?|taxes',
+  'swimming|gyms?|yoga|museums?|restaurants?|caf[eé]s?|hotels?|shops?|stores?|transport\\w*|transit|repairs?|clubs?|meetups?|events?|community|living|immersion|care|respite|advoca\\w+|associations?|society|foundation|organi[sz]ations?|network|language|learning|education|sports?|recreation|social|health',
+].join('|')})$`, 'u')
+const joining = /^(?:of|the|de|du|des|la|le|les|sur|on|and|et|a|l|d)$/
+
+/**
+ * Where a town starts when nothing says “in”: “dentist Calgary Alberta” names
+ * one, “food bank Ontario” and “Autism Nova Scotia” don't. It comes after the
+ * last word for a service, after a comma, or at the first capital after small
+ * letters (“robotics Kingston ON”). Whatever is left is only a guess.
+ * @param {string} raw as typed @param {string} words what comes before the province and country, as placeKey gives it
+ * @param {'CA' | 'abroad'} [where] neither was typed: only a word for a service counts
+ * @returns {{ terms: string, city: string, guess: boolean }}
+ */
+function bareTown(raw, words, where) {
+  const tokens = raw.trim().split(/\s+/).flatMap(typed => {
+    const keys = placeKey(typed).split(' ').filter(Boolean)
+    return keys.map((key, i) => ({ key, capital: /^[^\p{L}]*\p{Lu}/u.test(typed), small: /\p{Ll}/u.test(typed), comma: i === keys.length - 1 && /,$/.test(typed) }))
+  })
+  const n = words ? words.split(' ').length : 0
+  const before = tokens.slice(0, n)
+  let at = 0
+  before.forEach((t, i) => {
+    // Initials in front (“ABA Markham”) aren't part of the town. A bank may be (Grand Bank), a food bank isn't.
+    const initials = at === i && t.capital && !t.small && t.key.length > 1 && before.slice(i + 1).some(later => later.small)
+    if (service.test(t.key) || initials || (/^banks?$/.test(t.key) && before[i - 1]?.key === 'food')) at = i + 1
+  })
+  let sure = false
+  if (at < n && where) {
+    if (where === 'CA') before.forEach((t, i) => { if (t.comma && i < n - 1 && i >= at) { at = i + 1; sure = true } })
+    const last = before[n - 1]
+    if (last.capital) {
+      let start = n - 1
+      while (start > at && (before[start - 1].capital || (joining.test(before[start - 1].key) && start > at + 1 && before[start - 2].capital))) start--
+      sure ||= start > 0 && !before[start - 1].capital
+      at = start
+    } else if (last.small && tokens.slice(n).some(t => t.capital)) at = n // “dentist Alberta”
+    for (let i = at; i < n; i++) if (Object.hasOwn(bigCities, words.split(' ').slice(i).join(' '))) { at = i; sure = true; break }
+  }
+  return { terms: before.slice(0, at).map(t => t.key).join(' '), city: before.slice(at).map(t => t.key).join(' '), guess: at < n && !sure }
+}
+
 /** `assumed`: no country was typed, and the famous city of that name was taken.
- * @typedef {{ city: string, country?: string, region?: string, terms: string, label: string, assumed?: true }} PlaceScope */
+ * `bare`: nothing said “in”. `guess`: nor does anything show the city is one (“Skate Ontario”), so the server looks it up (towns.settle).
+ * @typedef {{ city: string, country?: string, region?: string, terms: string, label: string, assumed?: true, bare?: true, guess?: true }} PlaceScope */
 /** @param {string} [query] @returns {PlaceScope | undefined} */
 export function placeScope(query = '') {
   const cue = namedPlace(query)
@@ -107,24 +155,27 @@ export function placeScope(query = '') {
     regionCode = city.split(' ').at(-1)
     city = city.slice(0, -2).trim()
   }
+  let guess = false
   if (!cue) {
     // Also allow e.g. “autismo São Paulo Brasil”, or “New York”. Never
     // reinterpret a whole service name like “Autism Canada” as a city.
-    const tail = /^(.*\b(?:autismo|autism|adhd|support|service[s]?|group[s]?|therapy|help|doctor[s]?|counselling|accommodations?|clinics?|resources?|aide|apoyo|apoio)) (.+)$/u.exec(city)
-    if (tail) { terms = tail[1]; city = tail[2] }
+    const all = city
+    const bare = bareTown(raw, city, regionCode || country?.code === 'CA' ? 'CA' : country && 'abroad')
+    terms = bare.terms
+    city = bare.city
     if (!country && !regionCode && city !== 'london' && !Object.hasOwn(bigCities, city)) return
-    if (!tail && !regionCode && country && city) {
-      if ((!query.includes(',') && !/\p{Lu}/u.test(query)) || /\b(?:autism|adhd|support|help|services?|therapy|groups?|autismo|resources?)$/.test(city)) {
-        if (country.code === 'CA' && !query.includes(',')) return
-        terms = city
-        city = ''
-      } else if (city.split(' ').length > 4) return
+    guess = bare.guess && Boolean(country || regionCode)
+    if (country && !regionCode && all) {
+      const plainWords = !query.includes(',') && !/\p{Lu}/u.test(query)
+      if (country.code === 'CA' && !query.includes(',') && (plainWords || !city)) return
+      if (plainWords && !terms) { terms = all; city = ''; guess = false }
+      if (city.split(' ').length > 4) return
     }
   }
   if (!city && !country && !regionCode) return
   const assumed = !country && !regionCode && Object.hasOwn(bigCities, city)
   const nation = country?.code || (regionCode ? 'CA' : assumed ? bigCities[city] : undefined)
-  return { terms, city, country: nation, region: regionCode, label: placeLabel(city, regionCode, nation), ...(assumed && { assumed }) }
+  return { terms, city, country: nation, region: regionCode, label: placeLabel(city, regionCode, nation), ...(assumed && { assumed }), ...(!cue && { bare: true }), ...(guess && { guess }) }
 }
 /** @param {string} city @param {string} [region] @param {string} [country] */
 export const placeLabel = (city, region, country) => [city, region?.toUpperCase(), country].filter(Boolean).join(', ')

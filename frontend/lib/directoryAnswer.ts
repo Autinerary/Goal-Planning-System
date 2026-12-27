@@ -34,7 +34,8 @@ const kindOf = (id: string) => KINDS.find((k) => k.id === id)
 
 /** A place someone named: with its country or province, or a Canadian town we know. “In a hurry” is neither. */
 function placeIn(text: string, home?: string): string | undefined {
-  const named = placeScope(text)
+  const said = placeScope(text)
+  const named = said?.guess && said.country === 'CA' ? towns.settle(said) ?? towns.noTown(said) : said
   if (!named) return
   const lives = home ? placeScope(`in ${home}`) : undefined
   // Only for a famous name (“Sydney”): “a hurry” is no town where they live either.

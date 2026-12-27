@@ -154,6 +154,27 @@ test('activities are not support clinics and self-support is not restricted to r
   assert.ok(support.matchesSupport({ name: 'ADHD support group for adults', description: 'Led by parents.' }, support.supportNeeds('ADHD support group for adults')))
 })
 
+test('a town typed without “in” starts after what is looked for, and a name is never a town', () => {
+  for (const [query, terms, city, region, guess] of [
+    ['free food bank Vancouver BC', 'free food bank', 'vancouver', 'bc'], ['Food Bank Vancouver BC', 'food bank', 'vancouver', 'bc', true],
+    ['dentist Calgary Alberta', 'dentist', 'calgary', 'ab'], ['dentist, Calgary, Alberta', 'dentist', 'calgary', 'ab'],
+    ['robotics Kingston ON', 'robotics', 'kingston', 'on'], ['ABA Markham Ontario', 'aba', 'markham', 'on', true],
+    ['swimming lessons Niagara-on-the-Lake Ontario', 'swimming lessons', 'niagara on the lake', 'on'],
+    ["housing help St. John's NL", 'housing help', 'st john s', 'nl'], ['Grand Bank NL', '', 'grand bank', 'nl', true], ['Toronto, Ontario', '', 'toronto', 'on', true],
+    ['food bank Ontario', 'food bank', '', 'on'], ['dentist Alberta', 'dentist', '', 'ab'], ['jobs BC', 'jobs', '', 'bc'],
+    ['Autism Nova Scotia', 'autism', '', 'ns'], ['Community Living Ontario', 'community living', '', 'on'], ['yoga Quebec', 'yoga', '', 'qc'],
+  ]) {
+    const scope = support.placeScope(query)
+    assert.deepEqual([scope?.terms, scope?.city, scope?.region, scope?.guess], [terms, city, region, guess], query)
+  }
+  for (const [query, terms, city, country] of [['ADHD coach Lagos Nigeria', 'adhd coach', 'lagos', 'NG'], ['tutor New Delhi India', 'tutor', 'new delhi', 'IN'],
+    ['autismo São Paulo Brasil', 'autismo', 'sao paulo', 'BR'], ['New York, NY, US', '', 'new york ny', 'US']]) {
+    const scope = support.placeScope(query)
+    assert.deepEqual([scope?.terms, scope?.city, scope?.country], [terms, city, country], query)
+  }
+  for (const q of ['Autism Canada', 'disability support Canada', 'Community Living Toronto', 'Kids Help Phone']) assert.equal(support.placeScope(q), undefined, q)
+})
+
 test('a need is read from what was typed, and a listing for somebody else is never a match', () => {
   for (const [typed, needs] of [
     ['Black therapist in Toronto', ['therapy', 'black']],
@@ -263,7 +284,7 @@ function directory() {
         single: () => ({ data: state.user }), eq: (key, value) => keep(r => column(r, key) === value),
         or: filter => { const parts = split(filter).map(condition); return keep(r => parts.some(test => test(r))) },
         not: (key, op, value) => keep(r => !condition(`${key}.${op}.${value}`)(r) || column(r, key) === null),
-        ilike: (key, pattern) => keep(r => like(pattern).test(r[key] || '')),
+        ilike: (key, pattern) => keep(r => like(pattern).test(column(r, key) || '')),
         gt: (key, value) => keep(r => r[key] != null && r[key] > value), gte: (key, value) => keep(r => r[key] >= value),
         overlaps: (key, values) => keep(r => (r[key] || []).some(v => values.includes(v))),
         in: (key, values) => { details = key === 'id' && table === 'resources'; return keep(r => values.includes(column(r, key))) },
@@ -310,7 +331,7 @@ function directory() {
     assert.equal(response.status, 200, JSON.stringify(args))
     return response.json()
   }
-  return { state, request, run, ids: async args => (await run(args)).results.map(r => r.id), suggest: deps['@/lib/supabase/queries'].getSearchSuggestions }
+  return { state, request, run, plan: deps['@/lib/search/plan'].planSearch, ids: async args => (await run(args)).results.map(r => r.id), suggest: deps['@/lib/supabase/queries'].getSearchSuggestions }
 }
 
 test('a mix of needs counts checked listings before paging, and calls no AI, semantic or product search', async t => {
@@ -547,6 +568,27 @@ test('“local” community groups are the town’s, or near the person where we
   assert.deepEqual(await ids({ near: '43.66,-79.39' }), ['tor'], 'no map point, but it names the city')
   assert.deepEqual(await ids({ near: '51.5,-0.12' }), ['uk'], 'London, England has no town of ours: 30 km')
   assert.deepEqual(await ids({ near: '6.5,3.4' }), [], 'none in Canada for a person in Lagos')
+})
+
+test('a town typed without “in” is one we know, or one a listing names, or not a town', async () => {
+  const { state, run, plan } = directory()
+  const read = async (q, listed = false) => { const p = await plan(q, { listed: async () => listed }); return [p.place, p.typed, p.hasPlace, p.names] }
+  assert.deepEqual(await read('ABA Markham Ontario'), ['Markham, ON', 'aba', true, ['aba', 'ABA Markham Ontario']])
+  assert.deepEqual(await read('Meals on Wheels Toronto Ontario'), ['Toronto, ON', 'meals on wheels', true, ['meals on wheels', 'Meals on Wheels Toronto Ontario']])
+  assert.deepEqual((await read('Elora Ontario', true)).slice(0, 3), ['Elora, Ontario', '', true])
+  assert.deepEqual((await read('Skate Ontario')).slice(0, 3), ['Ontario', 'skate', true])
+  assert.deepEqual(await read('March of Dimes Canada'), [undefined, 'March of Dimes Canada', false, ['March of Dimes Canada']])
+  assert.deepEqual((await read('a doctor in Elora, Ontario')).slice(0, 3), ['Elora, Ontario', 'a doctor', true], '“in” is no guess')
+
+  const inOntario = { location: { province: 'ON' } }
+  state.rows = [{ id: 'elora', name: 'Elora Library', category: 'Library', location: { city: 'Elora', province: 'ON' } }, { id: 'food', name: 'Good Neighbour Food Bank', category: 'Food Support', ...inOntario },
+    { id: 'skate', name: 'Skate Ontario', category: 'Recreation', ...inOntario }, { id: 'bc', name: 'Food Bank', category: 'Food Support', location: { province: 'BC' } },
+    { id: 'social', name: 'Social Group (Autism Nova Scotia)', category: 'Support Group', description: 'autistic adults', location: { province: 'NS' } },
+    { id: 'other', name: 'Autism support', category: 'Support Group', description: 'autistic adults', location: { province: 'NS' } }]
+  for (const [q, ids, place] of [['Elora Ontario', ['elora'], 'Elora, Ontario'], ['food bank Ontario', ['food'], 'Ontario'], ['Skate Ontario', ['skate'], 'Ontario'], ['Autism Nova Scotia', ['social', 'other'], 'Nova Scotia']]) {
+    const page = await run({ q })
+    assert.deepEqual([page.results.map(r => r.id), page.you.place, page.you.placeTyped], [ids, place, true], q)
+  }
 })
 
 test('a town typed with no country is the person’s own, then one in their province, then the famous one', async () => {

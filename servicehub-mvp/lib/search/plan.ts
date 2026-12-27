@@ -9,6 +9,8 @@ export interface SearchPlan {
   /** As typed, and without the place. */
   raw: string
   typed: string
+  /** What may be a service's own name: “Autism Nova Scotia” as much as the “autism” in it. */
+  names: string[]
   support: Need[]
   kinds: { said: string; terms: string[] }[]
   query?: string
@@ -23,6 +25,8 @@ export interface SearchPlan {
   start?: { lat: number; lng: number; province: string }
   /** Only a place was typed (“Toronto, Ontario”): what is around it. */
   placeOnly: boolean
+  /** A place was typed, and it is one. */
+  hasPlace: boolean
   /** Words the search didn't use, so the page can say so. */
   unused: string[]
   understood: Understood | null
@@ -50,11 +54,14 @@ export async function planSearch(raw = '', options: {
   drop?: string[]
   /** The location on the person's own profile, asked for only when the town typed could be more than one. */
   home?: () => Promise<unknown>
+  /** Does any listing name this town? Asked only about one our own list doesn't have. */
+  listed?: (scope: NonNullable<Scope>) => Promise<boolean>
   /** May AI read this text? Asked only for a search it can help with. */
   mayAsk?: (text: string) => Promise<boolean>
 } = {}): Promise<SearchPlan> {
   const { conditions, exact = false, drop = [] } = options
   let scope = placeScope(raw)
+  if (scope?.guess && scope.country === 'CA') scope = towns.settle(scope) ?? ((await options.listed?.(scope)) ? scope : towns.noTown(scope))
   if (scope && couldBeOthers(scope) && options.home) scope = towns.meant(scope, listingPlace(await options.home()))
   const town = scope && towns.named(scope)
   const support = Array.from(new Set([...supportNeeds(raw, conditions), ...(options.needs || [])]))
@@ -95,6 +102,7 @@ export async function planSearch(raw = '', options: {
   const checkedPlace = scope && (support.length > 0 || !(town || (scope.country === 'CA' && !scope.region && !scope.city)))
   return {
     raw, typed, support, kinds, understood, unused,
+    names: Array.from(new Set([typed, ...(scope?.bare ? [raw.trim()] : [])])).filter(Boolean),
     query: support.length ? undefined : query,
     groups: support.length ? (everyWord ? searchWords(query).map((w) => [w]) : undefined) : asked?.groups.length ? asked.groups : undefined,
     softWords: asked?.softWords.length ? asked.softWords : undefined,
@@ -103,5 +111,6 @@ export async function planSearch(raw = '', options: {
     country: town || near ? 'CA' : scope?.country,
     start: town ? { lat: town.lat, lng: town.lng, province: town.region.toUpperCase() } : near ?? undefined,
     placeOnly: Boolean(town || near) && !query && !asked?.groups.length && !support.length,
+    hasPlace: Boolean(scope),
   }
 }

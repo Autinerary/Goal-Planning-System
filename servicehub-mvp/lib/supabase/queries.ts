@@ -966,9 +966,9 @@ export interface SearchFilters {
   support?: Need[] // required together, even if the sentence parser dropped words
   /** Kinds of place required with those needs, each with the word it was typed as. */
   kinds?: { said: string; terms: string[] }[]
-  /** What was typed: with the place, to say back what is missing; without it, to find a service by its name. */
+  /** What was typed, to say back what is missing, and what in it may be a service's own name. */
   raw?: string
-  typed?: string
+  names?: string[]
   /** A place whose listings are checked one by one. A Canadian town in an
    *  ordinary search is a starting point (userLocation) instead. */
   scope?: Scope
@@ -1682,13 +1682,13 @@ export async function searchResources(
     const fromDatabase = await searchPage(filters, sort, page, pageSize)
     if (fromDatabase) return fromDatabase
   }
-  const { userLocation, maxDistance, kinds = [], raw = '', typed, scope, ...rest } = filters
+  const { userLocation, maxDistance, kinds = [], raw = '', names, scope, ...rest } = filters
   const shared: SharedSearchFilters = {
     ...rest,
     support,
     services: support.length > 0,
     scope,
-    typed,
+    names,
     conditions: rest.conditions?.filter((id) => !combinedFilter(id)),
     groups: support.length ? [...supportGroups(support), ...kinds.map((k) => k.terms), ...(rest.groups || [])] : rest.groups,
     within: userLocation && maxDistance != null ? { lat: userLocation.lat, lng: userLocation.lng, km: maxDistance } : undefined,
@@ -1747,7 +1747,7 @@ export async function searchResources(
   const nearFirst = Boolean(userLocation) && byDefault && !inPlace
   const byRules = compareByRules(sort, Array.from(new Set([...anySupport(support), ...textGroups(shared, words).flat(), ...softWords(filters)])))
   results.sort((a, b) =>
-    (support.length && Number(isNamed(b, typed)) - Number(isNamed(a, typed))) ||
+    (checked && Number(isNamed(b, names)) - Number(isNamed(a, names))) ||
     (inPlace && a.reach && b.reach && REACH_ORDER[a.reach] - REACH_ORDER[b.reach]) ||
     (nearFirst && compareNearFirst(a, b, radiusKm, userLocation?.province)) ||
     byRules(a, b) || (a.distance ?? Infinity) - (b.distance ?? Infinity) || 0)
@@ -1951,11 +1951,24 @@ function areaFilter({ scope, within, support }: SharedSearchFilters): string | u
   }
   // A town we have no map point for, by its name. The name was typed without
   // accents, so a letter that can carry one matches any.
-  if (scope.city) {
-    const city = scope.city.replace(/[^\p{L}\p{N} ]/gu, '').replace(/[aceinouy]/g, '_').replace(/ /g, '%')
-    return `location->>city.ilike.${city}${scope.country ? `,${elsewhere}` : ''}`
-  }
+  if (scope.city) return `location->>city.ilike.${anyAccent(scope.city)}${scope.country ? `,${elsewhere}` : ''}`
   return scope.region ? `geo_province.eq.${scope.region.toUpperCase()},geo_province.is.null` : undefined
+}
+
+const anyAccent = (city: string) => city.replace(/[^\p{L}\p{N} ]/gu, '').replace(/[aceinouy]/g, '_').replace(/ /g, '%')
+
+/** Whether any listing gives this town, for one our own list of towns doesn't have (“Elora Ontario”). */
+const listedTowns = sharedCache<boolean>({ ttlMs: 10 * 60_000, maxEntries: 500 })
+export async function listedTown({ city, region }: NonNullable<Scope>): Promise<boolean> {
+  return listedTowns(cacheKey({ city, region }), async () => {
+    const { data, error } = await createClient().from('resources').select('location').eq('status', 'approved')
+      .ilike('location->>city', anyAccent(city)).limit(50)
+    if (error) throw error
+    return (data || []).some((row) => {
+      const at = listingPlace(row.location)
+      return at?.city === city && (!region || !at.region || at.region === region)
+    })
+  }).catch(() => false)
 }
 
 /**
@@ -2025,7 +2038,7 @@ async function matchResources(filters: SharedSearchFilters): Promise<SearchResul
   // Centre”), not a list of needs, so names are looked up beside them.
   const [matching, named] = await Promise.all([
     queryMatches(filters, groups, allowed, condKeys, condIds),
-    needs.length ? namedLike(filters.typed) : [],
+    needs.length ? Promise.all((filters.names || []).map(namedLike)).then((found) => found.flat()) : [],
   ])
   let rows = Array.from(new Map([...matching, ...named].map((r) => [r.id, r])).values()).filter(fits)
   // Nothing has every word: show venues with any of them, most words first.
@@ -2063,8 +2076,8 @@ async function matchResources(filters: SharedSearchFilters): Promise<SearchResul
 }
 
 /** Listings with all the typed words in their name, in that order (isNamed decides). */
-async function namedLike(typed = ''): Promise<any[]> {
-  const words = cleanTerm(typed).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+async function namedLike(name: string): Promise<any[]> {
+  const words = cleanTerm(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   if (words.length < 2 || words.length > 8) return []
   const { data, error } = await createClient().from('resources').select(MATCH_COLUMNS)
     .eq('status', 'approved').ilike('name', `%${words.join('%')}%`).order('id').limit(50)

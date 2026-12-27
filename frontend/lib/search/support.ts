@@ -264,14 +264,14 @@ export type ListingFilters = {
   minPrice?: number
   maxPrice?: number
   maxDistance?: number
-  /** What was typed, without the place. A service looked up by name is that service. */
-  typed?: string
+  /** What was typed. A service looked up by name is that service (planSearch). */
+  names?: readonly string[]
 }
 
 /** Someone typed (part of) this listing's name, not a list of needs. */
-export function isNamed(row: ListingEvidence, typed = '') {
-  const said = plain(typed)
-  return said.length > 7 && said.includes(' ') && ` ${plain(row.name || '')} `.includes(` ${said} `)
+export function isNamed(row: ListingEvidence, names: readonly string[] = []) {
+  const name = ` ${plain(row.name || '')} `
+  return names.map(plain).some(said => said.length > 7 && said.includes(' ') && name.includes(` ${said} `))
 }
 
 /** Use the same evidence when counting, loading the current listing and showing it. */
@@ -279,7 +279,7 @@ export function matchesListing(row: ListingEvidence & { location?: unknown }, pa
   if (elsewhere(row.location, filters.scope) || !matchesSupport(row, [], filters.costType)) return false
   if (parts.length) {
     const missing = missingNeeds(row, parts)
-    if (!missing || (missing.length && !isNamed(row, filters.typed))) return false
+    if (!missing || (missing.length && !isNamed(row, filters.names))) return false
   }
   if (filters.minPrice == null && filters.maxPrice == null) return true
   const amount = knownPrice(row)

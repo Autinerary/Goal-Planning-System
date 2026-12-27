@@ -73,6 +73,24 @@ export function townIndex(rows) {
     return found.find(t => t.region === 'on') || found.sort((a, b) => b.pull - a.pull)[0]
   }
 
+  /** A town that was only a guess (“robotics kingston ontario”): the longest one
+   * we know at the end of the words. Undefined when there is none.
+   * @param {import('./worldPlace.js').PlaceScope} scope @returns {import('./worldPlace.js').PlaceScope | undefined} */
+  function settle(scope) {
+    const words = scope.city.split(' ')
+    for (let i = 0; i < words.length; i++) {
+      const city = words.slice(i).join(' ')
+      if (named({ ...scope, city })) return { ...withTown(scope, city), terms: [scope.terms, ...words.slice(0, i)].filter(Boolean).join(' ') }
+    }
+  }
+  /** @param {import('./worldPlace.js').PlaceScope} scope @param {string} city */
+  function withTown({ guess, ...scope }, city) {
+    return { ...scope, city, label: placeLabel(city, scope.region, scope.country) }
+  }
+  /** Nothing knows that town, so it was never one: “Skate Ontario” is something to look for in Ontario, and “March of
+   * Dimes Canada” is only words. @param {import('./worldPlace.js').PlaceScope} scope */
+  const noTown = scope => scope.region ? { ...withTown(scope, ''), terms: [scope.terms, scope.city].filter(Boolean).join(' ') } : undefined
+
   /** The place somebody means by a town typed with no country or province: the
    * one they live in, one of that name in their own province, or else the famous
    * one. “Sydney” from Cape Breton is not in Australia.
@@ -115,5 +133,5 @@ export function townIndex(rows) {
   }
   /** @param {string} region */
   const largest = region => known.filter(t => t.region === region && !t.area).sort((a, b) => b.pull - a.pull)[0]
-  return { at, named, meant, reach, largest }
+  return { at, named, meant, settle, noTown, reach, largest }
 }

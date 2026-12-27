@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { searchProducts } from './products'
 import { orIlikeValue } from './words'
 import { planSearch, type SearchPlan } from './plan'
-import { AROUND_KM, searchResources } from '@/lib/supabase/queries'
+import { AROUND_KM, listedTown, searchResources } from '@/lib/supabase/queries'
 
 /**
  * Search across every kind of thing ResourceHub holds (Odosa).
@@ -83,7 +83,7 @@ export async function universalSearch(
   const term = (query || '').trim()
   if (!term) return EMPTY
   // Read as the search page reads it (lib/search/plan.ts), by words alone.
-  const plan = await planSearch(term, { home: savedPlace })
+  const plan = await planSearch(term, { home: savedPlace, listed: listedTown })
   const elsewhere = Boolean(plan.support.length || plan.place)
   const failed: ResultKind[] = []
 
@@ -120,7 +120,7 @@ export async function universalSearch(
     safe('service', async () => {
       if (!wanted('service')) return []
       const { results, closest } = await searchResources({
-        query: plan.query, support: plan.support, kinds: plan.kinds, raw: plan.raw, typed: plan.typed, scope: plan.scope,
+        query: plan.query, support: plan.support, kinds: plan.kinds, raw: plan.raw, names: plan.names, scope: plan.scope,
         groups: plan.groups, softWords: plan.softWords, userLocation: plan.start,
         maxDistance: plan.placeOnly && plan.start ? AROUND_KM : undefined, barriers: norms.length ? norms : undefined,
       }, filters.sort || 'relevance', 1, perKind)

@@ -8,6 +8,7 @@ import {
   compareNearFirst,
   nearGroup,
   AROUND_KM,
+  listedTown,
   NEAR_KM,
   TooManyMatches,
   type SearchFilters,
@@ -193,7 +194,7 @@ export async function GET(request: NextRequest) {
       }
       // A place typed in full is the place. A town alone (“London”) is read
       // with where the person lives, and their pin only when none is typed.
-      if (user && !pin && (!typedPlace || couldBeOthers(typedPlace))) {
+      if (user && !pin && (!typedPlace || typedPlace.guess || couldBeOthers(typedPlace))) {
         const profile = await supabase
           .from('profiles')
           .select('location')
@@ -223,7 +224,7 @@ export async function GET(request: NextRequest) {
     // place and where. With AI too when someone pressed Enter on a sentence
     // (ai=1), but never for a mix of needs: those are checked by rule.
     const plan = await planSearch(typed, {
-      conditions, exact, drop, home: async () => home, needs: csv('needs')?.filter(isNeed),
+      conditions, exact, drop, home: async () => home, listed: listedTown, needs: csv('needs')?.filter(isNeed),
       mayAsk: searchParams.get('ai') === '1' ? () => mayReadWithAI(request) : undefined,
     })
     const { support, understood, query, groups } = plan
@@ -232,7 +233,7 @@ export async function GET(request: NextRequest) {
     // A place named in the search is where "near" is measured from, for
     // this search ("a pool near Kitchener"), over the profile's. So is a
     // point a link gives (near=lat,lng&nearName=, the campus pages).
-    if (typedPlace) {
+    if (plan.hasPlace) {
       place = plan.place ?? null
       country = plan.country ?? null
       // Never a saved pin, or an Ontario namesake, for a distance in another country.
@@ -281,7 +282,7 @@ export async function GET(request: NextRequest) {
     // Build filters
     const filters: SearchFilters = {
       query,
-      support, scope: listingScope, kinds: plan.kinds, typed: plan.typed, raw: plan.raw,
+      support, scope: listingScope, kinds: plan.kinds, names: plan.names, raw: plan.raw,
       tagGroups: tagGroups.length ? tagGroups : undefined,
       costType,
       delivery,
@@ -561,10 +562,11 @@ export async function GET(request: NextRequest) {
       results: [...keywordResult.results, ...products],
       total: (keywordResult.total || 0) + products.length,
       productCount: products.length,
-      you: { signedIn, place: keywordResult.around ?? place, country, savedCountry },
+      you: { signedIn, place: keywordResult.around ?? place, country, savedCountry, placeTyped: plan.hasPlace },
       // So the page can check each row against the same place and needs.
       checked,
       scope: listingScope,
+      names: plan.names,
       unused: plan.unused,
       understood,
       tidbits,

@@ -298,14 +298,16 @@ function SearchResults() {
           }
           throw new Error('Search unavailable')
         }
-        const saved = !typedPlace ? savedCountryScope(data.you?.savedCountry) : undefined
+        // “March of Dimes Canada” looks like a place until the server has checked its towns.
+        const placeTyped = typeof data.you?.placeTyped === 'boolean' ? data.you.placeTyped : Boolean(typedPlace)
+        const saved = !placeTyped ? savedCountryScope(data.you?.savedCountry) : undefined
         const scope: Scope = data.checked ? data.scope ?? undefined : undefined
         // Another country's search must never come back as an ordinary one. “Sydney”
         // may be the one in Nova Scotia, for a person who lives there.
         const meant = (typedPlace?.assumed && countryCode(data.you?.country)) || typedPlace?.country
         const abroad = meant && meant !== 'CA' && scope?.country !== meant
         if (abroad || (needs.length && !data.checked) || (data.you?.savedCountry && !saved) || !completeSearchPage(data, needs, page, RESULT_COUNT_PER_PAGE, {
-          costType, minPrice, maxPrice, maxDistance, scope, typed: typedPlace ? typedPlace.terms : query,
+          costType, minPrice, maxPrice, maxDistance, scope, names: Array.isArray(data.names) ? data.names : [query],
         })) {
           throw new Error('Incomplete search')
         }
