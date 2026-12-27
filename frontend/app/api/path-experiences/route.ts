@@ -2,7 +2,8 @@ import { createServerSupabase } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdult } from '@/lib/age'
 import { childsAccount } from '@/lib/childAccount'
-import { isStory, isTags, record, revision, type Story } from '@/lib/experiences'
+import { isPicks, isStory, isTags, record, revision, type Story } from '@/lib/experiences'
+import { privateChoices } from '@/lib/norms/private'
 
 export const dynamic = 'force-dynamic'
 
@@ -94,17 +95,23 @@ async function handle(req: Request) {
       return response({ owner, revision: saved.data.revision, status: 'pending' })
     }
 
-    if (req.method === 'POST' && input.action === 'match' && size === 1) {
-      // Only the authenticated viewer's own stored filters. No arbitrary probes,
-      // impact levels, tags, author handles or matching counts in the response.
-      const filters = await db.from('private_norms').select('user_id').eq('user_id', owner).maybeSingle()
+    if (req.method === 'POST' && input.action === 'match') {
+      // Up to three of the authenticated viewer's own stored filters. No arbitrary
+      // probes, impact levels, tags, author handles or matching counts in the response.
+      const { picked } = input
+      if (size !== 2 || !isPicks(picked)) return invalid()
+      const filters = await db.from('private_norms').select('user_id,choices').eq('user_id', owner).maybeSingle()
       if (filters.error) return unavailable()
-      if (filters.data === null) return response({ owner, needsChoices: true, stories: [] })
-      if (filters.data?.user_id !== owner) return unavailable()
-      const result = await db.rpc('matching_path_experiences', { viewer: owner })
+      if (filters.data === null) return response({ owner, needsChoices: true, shared: 0, stories: [] })
+      const saved = privateChoices(filters.data?.choices)
+      if (filters.data?.user_id !== owner || !saved) return unavailable()
+      // Their saved choices changed since they were shown.
+      if (!picked.every(id => saved.some(c => c.id === id))) return conflict()
+      const result = await db.rpc('matching_path_experiences', { viewer: owner, picked })
       if (result.error) return unavailable()
       const matches = stories(result.data)
-      return response({ owner, needsChoices: false, stories: matches.length >= 3 ? matches : [] })
+      if (matches.length < 3) return response({ owner, needsChoices: false, shared: 0, stories: [] })
+      return response({ owner, needsChoices: false, shared: result.data[0].shared, stories: matches })
     }
 
     if (!await canReview()) return denied()

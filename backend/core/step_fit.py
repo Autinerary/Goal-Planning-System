@@ -9,6 +9,11 @@ from typing import Any, Callable, Optional
 
 TRANSIT = re.compile(r'\b(?:transport(?:ation)?|commut(?:e|ing|es)|transit|paratransit|buses|bus|fares?|subway|carpool|ttc|presto|train station|trip planner)\b', re.I)
 _ACCESS = re.compile(r'\b(?:academic accommodations?|accommodation request|accessibility (?:office|services)|disability (?:office|services)|exam accommodations?)\b', re.I)
+# “Find a support group” asks for a group. A school that offers support isn't one. When the step names another
+# kind of help as well (“a coach or a support group”), either will do.
+_GROUP = re.compile(r'\b(?:(?:support|peer|social|community|discussion|self help) (?:groups?|circles?)|peer support|meet ?ups?)\b', re.I)
+_OTHER_HELP = re.compile(r'\b(?:therap|counsel|psych|doctor|clinic|coach|mentor|tutor|class|course|lesson|workshop|camp|apps?\b|book|'
+                         r'lawyer|legal|fund|grant|benefit|job|employ|hous|food)', re.I)
 _FILLER = set((
     'the and for with your you that this from into about their them they have has are was were will can our its '
     'how what when who which not but all any find get help support supports services service program programs '
@@ -16,12 +21,24 @@ _FILLER = set((
     'complete create check build make take learn set look choose join new options local free affordable cost '
     'money online available information personal needs need resources tools compare'
 ).split())
-_AUDIENCE = set('student college campus university child children family adult adhd autism autistic black neurodivergent disability'.split())
+
+
+def stem(word: str) -> str:
+    """One form for a word and its plural: tax and taxes, coach and coaches, library and libraries, job and jobs."""
+    if len(word) < 4:
+        return word
+    one = re.sub(r'(x|ss|sh)es$|(ch)es?$', lambda m: m[1] or m[2], word)
+    if one == word and re.search(r'[^s]s$', word):
+        one = word[:-1]
+    return re.sub(r'(?:ie|y)$', 'i', one) if len(one) > 3 else one
+
+
+_AUDIENCE = {stem(w) for w in ('student college campus university child children family adult adhd autism autistic black '
+                               'neurodivergent disability').split()}
 
 
 def _terms(value: Any) -> set[str]:
-    return {word[:-1] if len(word) > 4 and word.endswith('s') and not word.endswith('ss') else word
-            for word in re.findall(r'[^\W_]{3,}', str(value or '').lower()) if word not in _FILLER}
+    return {stem(word) for word in re.findall(r'[^\W_]{3,}', str(value or '').lower()) if word not in _FILLER}
 
 
 def step_matcher(step: dict[str, Any]) -> Callable[[str], bool]:
@@ -35,9 +52,27 @@ def step_matcher(step: dict[str, Any]) -> Callable[[str], bool]:
             return not re.search(r'\b(?:hotel|motel|lodging)\b', text, re.I) and bool(re.search(
                 r'\b(?:accommodations?|accessibility|disability services|accessible learning)\b', text, re.I))
         return academic
+    if _GROUP.search(topic.replace('-', ' ')) and not _OTHER_HELP.search(topic):
+        return lambda text: bool(re.search(r'\b(?:groups?|peers?|circles?|clubs?|meet ?ups?|networks?)\b', text, re.I))
     words = _terms(name)
     focus = (words - _AUDIENCE) or words or _terms(step.get('description') or step.get('goal'))
     return lambda text: not focus.isdisjoint(_terms(text))
+
+
+_SCHOOL = re.compile(r'\S*(?:universit|coll[eè]ge|c[ée]gep|polytech)\S*|\b(?:nait|sait|bcit)\b')
+
+
+def own_students_only(name: Any, step: dict[str, Any]) -> bool:
+    """“Humber Polytechnic — Learning Centre” is for Humber's own students. True for a school's service unless the step
+    names the school."""
+    place, _, service = str(name or '').lower().partition(' — ')
+    words = _SCHOOL.sub(' ', place)
+    if not service or words == place:
+        return False
+    asked = ' '.join(str(step.get(key) or '') for key in ('name', 'title', 'description', 'goal')).lower()
+    # “Humber” is enough for Humber Polytechnic, but “Toronto” isn't for the University of Toronto.
+    own = [] if place.startswith('universit') else re.findall(r'[^\W\d_]{3,}', words)
+    return place not in asked and not (own and all(word in asked for word in own))
 
 
 # Identify the participants, not every person mentioned: “for parents of

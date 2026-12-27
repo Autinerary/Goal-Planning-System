@@ -1,0 +1,105 @@
+import { isSentence, searchFor, understandByWords, understandWithAI, withoutParts, type Understood } from './understand'
+import { needWords, placeScope, supportNeeds, type Need, type Scope } from './support'
+import { countryCode, provinceName } from './worldPlace.js'
+import { towns } from './townsHere'
+import { searchWords } from './words'
+
+/** How to run what someone typed: ResourceHub's search page, its search-everything page and the chat share it. */
+export interface SearchPlan {
+  /** As typed, and without the place. */
+  raw: string
+  typed: string
+  support: Need[]
+  kinds: { said: string; terms: string[] }[]
+  query?: string
+  groups?: string[][]
+  softWords?: string[]
+  /** Checked listing by listing: another country, a province, or a town with no map point; or any place for a mix of needs. */
+  scope?: Scope
+  /** The place searched, as shown to the person. */
+  place?: string
+  country?: string
+  /** A Canadian town: where near is measured from. */
+  start?: { lat: number; lng: number; province: string }
+  /** Only a place was typed (“Toronto, Ontario”): what is around it. */
+  placeOnly: boolean
+  /** Words the search didn't use, so the page can say so. */
+  unused: string[]
+  understood: Understood | null
+}
+
+/** “Lagos, Nigeria” and “Ontario”, not “lagos, NG” and “ON, CA”. */
+function placeName(scope: NonNullable<Scope>) {
+  const title = (s: string) => s.replace(/(^|[ -])\p{L}/gu, (c) => c.toUpperCase())
+  const country = scope.country && new Intl.DisplayNames('en', { type: 'region' }).of(scope.country)
+  const region = scope.region && provinceName(scope.region)
+  return [title(scope.city), region ? title(region) : country].filter(Boolean).join(', ')
+}
+
+const ASKING = /^(?:friendly|coach|coaching|speaks?|speaking|spoken|pays?|paying|full|price|prices|cost|costs|afford|affordable|free|low|cant|cannot|help|support|services?|resources?|someone|person|people|live|living|need|also|family)$/
+
+export async function planSearch(raw = '', options: {
+  conditions?: string[]
+  /** Needs already worked out by rule (the chats), beside what was typed. */
+  needs?: Need[]
+  /** “Search the exact words instead”, and parts taken away from what was understood. */
+  exact?: boolean
+  drop?: string[]
+  /** From the person's own settings: what a town typed without a country means to them. */
+  savedCountry?: string | null
+  /** May AI read this text? Asked only for a search it can help with. */
+  mayAsk?: (text: string) => Promise<boolean>
+} = {}): Promise<SearchPlan> {
+  const { conditions, exact = false, drop = [] } = options
+  let scope = placeScope(raw)
+  const home = countryCode(options.savedCountry)
+  if (scope && !scope.country && home && home !== 'CA') scope = { ...scope, country: home }
+  const town = scope && towns.named(scope)
+  const support = Array.from(new Set([...supportNeeds(raw, conditions), ...(options.needs || [])]))
+  // “in Toronto” is an answer to where, so what is left is what to look for.
+  const typed = (scope ? scope.terms : raw).trim()
+
+  let understood: Understood | null = null
+  if (typed && !exact) {
+    const read = !support.length && (!scope || town) && options.mayAsk && isSentence(typed) && (await options.mayAsk(typed))
+      ? await understandWithAI(typed) : understandByWords(typed)
+    const kept = withoutParts(read, drop)
+    if (scope) kept.place = null
+    // Worth using only when it found something more than words.
+    if (read.intents.length || read.place || read.norms.length || read.ages.length) understood = kept
+  }
+  const asked = understood ? searchFor(understood) : null
+  const query = asked ? asked.query || undefined : typed || undefined
+
+  // The needs already cover some of the kinds of place, and the ordinary
+  // reading maps “accommodation” to hotels and “study” to cafés.
+  const covered = (id: string) => (id === 'support' && (support.includes('support') || support.includes('group'))) ||
+    (id === 'campus' && support.includes('student')) || (support.includes('academic') && ['hotel', 'campus', 'school'].includes(id)) ||
+    (id === 'doctor' && support.includes('doctor')) || (id === 'therapy' && support.some((n) => n === 'therapy' || n === 'speech' || n === 'occupational')) ||
+    (id === 'diagnosis' && /\b(?:cannot|can['’]t|unable to) afford (?:an? )?(?:assessment|diagnosis)\b/i.test(typed))
+  const kinds = support.length
+    ? (understood?.intents || []).filter((i) => !covered(i.id)).map((i) => ({
+        said: i.said || i.label, terms: i.id === 'study' ? ['study', 'academic', 'tutor', 'learning'] : i.terms,
+      })) : []
+
+  const named = needWords(raw, support).concat(kinds.map((k) => k.said)).join(' ').toLowerCase()
+  const unused = support.length && understood
+    ? understood.words.filter((w) => !named.includes(w) && !ASKING.test(w)).slice(0, 4) : []
+
+  // Words beside a filter's needs, with no kind of place in them, all have to be there.
+  const everyWord = exact || (!supportNeeds(raw).length && !kinds.length)
+  const near = understood?.place
+  // All of Canada is no limit for an ordinary search, and a town is where to start from.
+  const checkedPlace = scope && (support.length > 0 || !(town || (scope.country === 'CA' && !scope.region && !scope.city)))
+  return {
+    raw, typed, support, kinds, understood, unused,
+    query: support.length ? undefined : query,
+    groups: support.length ? (everyWord ? searchWords(query).map((w) => [w]) : undefined) : asked?.groups.length ? asked.groups : undefined,
+    softWords: asked?.softWords.length ? asked.softWords : undefined,
+    scope: scope && checkedPlace ? { ...scope, country: town ? 'CA' : scope.country, region: town ? town.region : scope.region } : undefined,
+    place: town ? `${town.name}, ${town.region.toUpperCase()}` : near ? `${near.name}, ${near.province}` : scope && placeName(scope),
+    country: town || near ? 'CA' : scope?.country,
+    start: town ? { lat: town.lat, lng: town.lng, province: town.region.toUpperCase() } : near ?? undefined,
+    placeOnly: Boolean(town || near) && !query && !asked?.groups.length && !support.length,
+  }
+}

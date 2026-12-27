@@ -3,7 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { childWithoutAi, noAiFor } from '@/lib/noAiServer'
 import { childsAccount } from '@/lib/childAccount'
 import { assistantResult } from '@/lib/assistantResult'
-import { continuedSearch, directoryAnswer } from '@/lib/directoryAnswer'
+import { directoryAnswer, homePlace, placeOnly, readEarlier } from '@/lib/directoryAnswer'
+import { GET as search } from '@/app/api/search/route'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 150
@@ -50,7 +51,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  let body: { messages?: ChatMessage[]; context?: string; directoryFilters?: unknown }
+  let body: { messages?: ChatMessage[]; context?: string; earlier?: unknown; afterLookup?: unknown }
   try {
     body = await request.json()
   } catch {
@@ -86,10 +87,8 @@ export async function POST(request: NextRequest) {
     }
     const pathContext = typeof body.context === 'string' ? body.context.slice(0, 500) : ''
     const latest = messages[messages.length - 1]
-    const followUp = body.directoryFilters === undefined ? undefined : continuedSearch(body.directoryFilters, latest.content)
-    if (body.directoryFilters !== undefined && !followUp) {
-      return NextResponse.json({ error: 'Please include a city and country.' }, { status: 400 })
-    }
+    // A city, right after “name a city”: only looked up, and never a prompt for a model.
+    const followUp = body.afterLookup === true && placeOnly(latest.content)
 
     const res = await fetch(`${BACKEND}/api/assistant/chat`, {
       method: 'POST',
@@ -104,7 +103,18 @@ export async function POST(request: NextRequest) {
       signal: AbortSignal.timeout(140_000),
     })
 
-    return assistantResult('ResourceHub', res, () => directoryAnswer(supabase, followUp ?? latest.content))
+    return assistantResult('ResourceHub', res, async () => {
+      const { data } = await supabase.from('profiles').select('location').eq('id', user.id).maybeSingle()
+      return directoryAnswer({
+        db: supabase, words: latest.content, earlier: readEarlier(body.earlier), home: homePlace(data?.location),
+        // ResourceHub's own search, so the chat and the search page agree.
+        search: async (params) => {
+          const res = await search(new NextRequest(new URL(`/api/search?${new URLSearchParams(params)}`, request.url)))
+          if (!res.ok) throw new Error('search')
+          return res.json()
+        },
+      })
+    })
   } catch {
     return assistantResult('ResourceHub', 'connection')
   }

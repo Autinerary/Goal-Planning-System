@@ -37,5 +37,5 @@ export async function scoutPicks(db: SupabaseClient, owner: string, focus: Focus
   }
   const summary = `Saved picks: ${current.tools.length} on this step, ${all.size} across this goal.` +
     (all.size > saved.size ? ' Some saved tools have no directory ID to check.' : '')
-  return { summary, saved, removed }
+  return { summary, step: current.name, saved, removed }
 }

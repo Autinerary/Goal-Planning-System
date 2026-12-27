@@ -42,6 +42,7 @@ export default function Review({ draft, change, busy, save, cancel, error }: {
         {draft.ambiguous && <p>Is {draft.time} right? Check AM or PM before adding it.</p>}
         {valid ? <p>{calendarRow(draft)?.day}, {draft.date} · {draft.time} · {draft.minutes} min</p>
           : <p>Enter a name, date, time and 1–1,440 whole minutes.</p>}
+        {valid && new Date(`${draft.date}T${draft.time}`) < new Date() && <p role="status">This time has already passed. Choose a later one, unless you’re adding something you did.</p>}
       </>}
       {draft.kind === 'journal' && <>
         <h3 tabIndex={-1}><Lock size={17} aria-hidden="true" /> Journal · Quick Note to Self</h3>

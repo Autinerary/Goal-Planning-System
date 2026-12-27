@@ -8,9 +8,11 @@ Run from backend/:  python -m unittest tests.test_tool_place -v
 """
 import asyncio
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from core.agents.tool_recommendation_agent import ToolRecommendationAgent, province_code
+from core.listing_place import place_of
 
 
 def _tool(rid, province, name=None):
@@ -87,6 +89,31 @@ class PlaceFilterTests(unittest.TestCase):
             tools = asyncio.run(agent._find_relevant_tools({"id": "m", "name": "Find an autism support group", "description": ""},
                                                            ["Autism"], {}))
         self.assertEqual({t["resourceId"] for t in tools}, {"on1", "on2", "nat1", "bc1", "odd"})
+
+
+class TownTests(unittest.TestCase):
+    def test_a_town_and_its_province_give_a_rough_point_and_a_town_alone_never_does(self):
+        toronto = place_of({"location": {"city": "Toronto", "province": "Ontario"}})
+        self.assertAlmostEqual(toronto.km(place_of({"city": "Mississauga", "province": "ON"})), 22, delta=4)
+        self.assertGreater(toronto.km(place_of({"city": "Barrie", "province": "ON"})), 50)
+        for unclear in ({"city": "London"}, {"city": "London", "country": "GB"},
+                        {"city": "Nowhere at all", "province": "ON"}):
+            self.assertIsNone(place_of(unclear).lat)
+        self.assertEqual(place_of({"city": "Toronto", "province": "ON", "location": {"lat": 43.7, "lng": -79.4}}).lat, 43.7)
+
+    def test_a_canadian_town_with_no_province_is_the_largest_of_that_name(self):
+        for city, region in (('Toronto', 'ON'), ('London', 'ON'), ('Montréal', 'QC')):
+            place = place_of({'location': {'city': city, 'country': 'Canada'}})
+            self.assertEqual((place.region, place.lat is not None), (region, True), city)
+        self.assertEqual(place_of({'location': {'city': 'London'}}).region, '')
+        self.assertEqual(place_of({'location': {'city': 'London', 'country': 'UK'}}).region, '')
+        self.assertEqual(place_of({'location': {'city': 'Nowhereville', 'country': 'Canada'}}).region, '')
+
+    def test_the_town_list_is_resourcehubs(self):
+        ours, theirs = (Path(__file__).parents[n] / path for n, path in
+                        ((1, "core/data/places.json"), (2, "servicehub-mvp/lib/search/places.json")))
+        if theirs.exists():      # the backend deploys on its own
+            self.assertEqual(ours.read_bytes(), theirs.read_bytes())
 
 
 class StepRankingTests(unittest.TestCase):

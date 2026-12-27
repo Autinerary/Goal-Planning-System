@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { searchProducts } from './products'
 import { orIlikeValue } from './words'
-import { placeScope, supportNeeds } from './support'
+import { planSearch, type SearchPlan } from './plan'
 import { searchResources } from '@/lib/supabase/queries'
 
 /**
@@ -34,6 +34,8 @@ export interface UniversalResult {
   currency?: string | null
   source_type?: string | null
   location?: string | null
+  /** Services that come close: what was asked for that they don't mention. */
+  missing?: string[]
   /** Posts only. */
   answerCount?: number
   isSolved?: boolean
@@ -44,9 +46,13 @@ export interface UniversalResults {
   products: UniversalResult[]
   posts: UniversalResult[]
   total: number
+  /** How the search was read: the needs, the kind of place and where. */
+  plan?: SearchPlan
+  /** Not checked, because reading them failed. That isn't “no matches”. */
+  failed: ResultKind[]
 }
 
-const EMPTY: UniversalResults = { services: [], products: [], posts: [], total: 0 }
+const EMPTY: UniversalResults = { services: [], products: [], posts: [], total: 0, failed: [] }
 
 export interface UniversalFilters {
   /** Which types to include. Empty or absent means all three. */
@@ -64,8 +70,10 @@ export async function universalSearch(
 ): Promise<UniversalResults> {
   const term = (query || '').trim()
   if (!term) return EMPTY
-  const support = supportNeeds(term)
-  const scope = placeScope(term)
+  // Read as the search page reads it (lib/search/plan.ts), by words alone.
+  const plan = await planSearch(term)
+  const elsewhere = Boolean(plan.support.length || plan.place)
+  const failed: ResultKind[] = []
 
   const wanted = (k: ResultKind) =>
     !filters.kinds || filters.kinds.length === 0 || filters.kinds.includes(k)
@@ -86,37 +94,34 @@ export async function universalSearch(
   // Each source is wrapped so a single failure degrades that one section
   // instead of emptying the page. Supabase's builder is a PromiseLike, not a
   // Promise, so it has no .catch() — the try/catch has to be explicit.
-  const safe = async <T,>(fn: () => Promise<T>, fallback: T): Promise<T> => {
+  const safe = async <T,>(kind: ResultKind, fn: () => Promise<T>, fallback: T): Promise<T> => {
     try {
       return await fn()
-    } catch (e) {
-      if (scope || support.length) throw new Error('Filtered search unavailable')
+    } catch {
       console.error('[universalSearch] source failed')
+      failed.push(kind)
       return fallback
     }
   }
 
   const [services, products, posts] = await Promise.all([
-    safe(async () => {
+    safe('service', async () => {
       if (!wanted('service')) return []
-      if (scope || support.length) return (await searchResources({ support, scope, barriers: norms }, filters.sort || 'relevance', 1, perKind)).results
-      let q = supabase
-        .from('resources')
-        .select('id, name, description, category, location')
-        .eq('status', 'approved')
-        .or(`name.ilike.${like},description.ilike.${like}`)
-      if (filters.sort === 'newest') q = q.order('created_at', { ascending: false })
-      const { data } = await q.limit(perKind)
-      return data || []
+      const { results, closest } = await searchResources({
+        query: plan.query, support: plan.support, kinds: plan.kinds, raw: plan.raw, typed: plan.typed, scope: plan.scope,
+        groups: plan.groups, softWords: plan.softWords, userLocation: plan.start,
+        maxDistance: plan.placeOnly && plan.start ? 25 : undefined, barriers: norms.length ? norms : undefined,
+      }, filters.sort || 'relevance', 1, perKind)
+      return results.length ? results : closest || []
     }, [] as any[]),
 
-    safe(async () => {
-      if (!wanted('product') || normFilterActive || support.length || scope) return []
+    safe('product', async () => {
+      if (!wanted('product') || normFilterActive || elsewhere) return []
       return (await searchProducts({ query: term })).slice(0, perKind)
     }, [] as any[]),
 
-    safe(async () => {
-      if (!wanted('post') || scope) return []
+    safe('post', async () => {
+      if (!wanted('post') || plan.place) return []
       let q = supabase
         .from('community_posts')
         .select('id, title, body_markdown, answer_count, accepted_answer_id, barrier_tags, score, created_at')
@@ -168,6 +173,7 @@ export async function universalSearch(
       rating: r ? r.avg : null,
       ratingCount: r?.count ?? 0,
       location: s.location?.city || null,
+      missing: s.missing,
     }
   })
 
@@ -213,5 +219,7 @@ export async function universalSearch(
     products: productResults,
     posts: postResults,
     total: serviceResults.length + productResults.length + postResults.length,
+    plan,
+    failed,
   }
 }

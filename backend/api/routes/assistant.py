@@ -19,7 +19,6 @@ may be at risk (even when no model answers), and a reply that fails the check wr
 """
 import asyncio
 import logging
-import re
 import time
 from typing import Any, Dict, List, Optional
 
@@ -27,7 +26,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from api.auth_guard import optional_user_id
-from core import budget, llm, moderation
+from core import budget, chat_rules, llm, moderation
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -49,36 +48,13 @@ SYSTEM_PROMPT = (
     "to disclose a diagnosis or identity. Never promise eligibility, funding or an appointment. "
     "Do not name, recommend or link to any provider, service, organisation, app or website. "
     "Only the app can show current directory records or saved picks. Do not say the list is empty. "
+    "If a service would help, answer first, then say they can ask here for one with a city, such as "
+    "“Find a support group in Ottawa”. "
     "You have no evidence about similar people or what worked for them."
 )
 
-# The directory renderer, not generated prose, supplies facts and links. Do
-# not send the person's lists, location, other people's data or contacts to a
-# writer. This also covers API clients without the web directory renderer.
-_DIRECTORY = re.compile(
-    r"\b(?:picks?|listings?|providers?|charit(?:y|ies)|websites?|urls?|links?|phone numbers?|"
-    r"(?:which|what) (?:ones?|\d+|two|three|four|five|six|seven|eight|nine|ten) did you (?:find|save|pick)|"
-    r"(?:adhd|autism|academic accommodation|student) (?:support|services|resources|help|therapy)|"
-    r"(?:autismo|autisme|autismus|tdah)\s+\w+|(?:apoio|apoyo|aide|assistenza|unterstützung|servicios?|services?) (?:à|en|em|in|a|perto de)\b|"
-    r"support groups?|therapists?|clinics?|doctors?|helplines?|resourcehub|(?:saved|available|your|my|these|those) "
-    r"(?:tools?|resources?|suggestions?|recommendations?|list)|(?:find|list|recommend|name|show|where|which|any)\b.{0,80}"
-    r"\b(?:services?|support|groups?|resources?|tools?|help|counsell?ing|organisations?|organizations?|pools?|libraries|library|parks?)|"
-    r"(?:services?|support|help|therapy|autism|autismo|adhd|counsell?ing|pools?|libraries|library|parks?|museums?) (?:near|around|in|at|en|em)\b|"
-    r"(?:free|low.cost|affordable|local)\b.{0,60}\b(?:therapy|help|support|services?|resources?))\b", re.I)
-_PEERS = re.compile(r"\b(?:similar (?:people|users)|success patterns?|people like me|what worked for (?:other|people)|"
-                    r"what (?:did|have) (?:others|other people|other users) (?:try|do|find|use|tried|done|used)|"
-                    r"people with (?:my|your|the same) (?:mix|barriers|norms))", re.I)
-_UNSOURCED = re.compile(
-    r"(?:https?\s*:|www\s*\.|\w@\w|\b[\w-]+\.(?:[a-z]{2,63})\b|(?:\d[\s().+-]*){7}|"
-    r"\b(?:no saved (?:tools|resources|picks)|your (?:saved )?(?:list|picks) (?:has|have|contains?|includes?)|"
-    r"(?:there (?:are|is)|you have|you['’]ve saved) \w+ (?:in your (?:saved )?list|(?:saved )?(?:picks?|tools?|listings?|matches|resources?))|"
-    r"(?:i|we) (?:found|matched) (?:\d+|\w+) (?:people|users|matches|listings|services))\b|"
-    r"\b(?:similar users|success patterns|people like you|your (?:list|picks) (?:is|are) empty)\b|"
-    r"\b(?:clinic|foundation|association|charity|organisation|organization|helpline|hotline|provider|institute|initiative)\b|"
-    r"\b(?:contact|visit|recommend|try|call|use|search for|look up) (?:the )?(?-i:[A-Z][\w-]+)|"
-    r"\b(?:is|are|offers?) (?:a )?(?:free|no.cost|paid)\b|[$€£₹]\s*\d)", re.I)
-
-
+# The directory renderer, not generated prose, supplies facts and links. Do not send the person's lists, location,
+# other people's data or contacts to a writer. This also covers API clients without the web directory renderer.
 def _grounded(kind: str, safety: Optional[Dict[str, object]] = None) -> Dict[str, Any]:
     words = ("This plan doesn't show what worked for other people. You can browse shared experiences in Path Market."
              if kind == 'paths' else "Check ResourceHub for current listings, costs and who can use each service.")
@@ -152,7 +128,7 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
                  "safety": {"by": "rules", "care": True, "hidden": [], "rewritten": False, "dropped": False}}
     in_danger = checking and bool(moderation.crisis_in(said))
     surface = "agent" if req.agent else "assistant"
-    lookup = 'paths' if _PEERS.search(said) else 'directory' if req.directory_only or _DIRECTORY.search(said) else None
+    lookup = 'paths' if chat_rules.wants_others(said) else 'directory' if req.directory_only or chat_rules.wants_listing(said) else None
 
     if not llm.is_enabled():
         if in_danger:
@@ -266,11 +242,12 @@ async def chat(req: ChatRequest, actor: Optional[str] = Depends(optional_user_id
 
     # A reply left out is replaced by our own words, so it carries no model and no AI label.
     by_ai = outcome != "dropped"
-    if by_ai and (lookup or _PEERS.search(reply) or _UNSOURCED.search(reply)):
-        if care or in_danger:
-            return care_only
-        kind = lookup or ('paths' if _PEERS.search(reply) else 'directory')
-        return _grounded(kind, moderation.for_screen(asked, replied, outcome))
+    if by_ai:
+        # Without the sentences it has no source for (a provider, a link, a price). Names the person used are theirs.
+        own = " ".join([context, *(m["content"] for m in history if m["role"] == "user")])
+        reply = chat_rules.without_unsupported(reply, own)
+        if not reply:
+            return care_only if care or in_danger else _grounded('directory', moderation.for_screen(asked, replied, outcome))
     return {"configured": True, "reply": reply, "model": used_model if by_ai else None,
             "modelLabel": moderation.model_label(used_model) if by_ai else None,
             "safety": moderation.for_screen(asked, replied, outcome) if asked is not None else None}

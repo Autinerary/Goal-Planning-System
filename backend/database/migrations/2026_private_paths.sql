@@ -47,24 +47,33 @@ DROP TRIGGER IF EXISTS revise_experience ON public.path_experiences;
 CREATE TRIGGER revise_experience BEFORE INSERT OR UPDATE ON public.path_experiences
   FOR EACH ROW EXECUTE FUNCTION public.revise_path_experience();
 
--- Keep sensitive choices out of query strings and responses. Match every selected
--- ID AND relationship, never daily impact. A small group looks like no matches.
-CREATE OR REPLACE FUNCTION public.matching_path_experiences(viewer uuid)
-RETURNS TABLE(story jsonb) LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
-  WITH filters AS (
-    SELECT jsonb_agg(c.choice - 'impact') AS wanted
+-- Keep sensitive choices out of query strings and responses. The reader picks up to
+-- three of their OWN saved choices, the ones that matter most to them. ID AND
+-- relationship have to agree, never daily impact. Stories that share all of them are
+-- shown; with fewer than three other people there, those that share at least two, then
+-- one. Every story comes back with the same number, so none can be told apart as the
+-- closest. A group smaller than three looks like no matches.
+DROP FUNCTION IF EXISTS public.matching_path_experiences(uuid);
+CREATE OR REPLACE FUNCTION public.matching_path_experiences(viewer uuid, picked text[])
+RETURNS TABLE(story jsonb, shared integer) LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
+  WITH wanted AS (
+    SELECT c.choice - 'impact' AS tag
     FROM public.private_norms p CROSS JOIN LATERAL jsonb_array_elements(p.choices) c(choice)
-    WHERE p.user_id = viewer
-  ), matches AS (
-    SELECT e.story, count(*) OVER () AS members
-    FROM public.path_experiences e CROSS JOIN filters f
-    WHERE e.user_id <> viewer AND e.status = 'approved' AND e.consent_version = 1
-      AND e.matching_consent AND e.tags @> f.wanted
+    WHERE p.user_id = viewer AND cardinality(picked) <= 3 AND c.choice ->> 'id' = ANY (picked)
+  ), others AS (
+    SELECT e.revision, e.story, count(*)::integer AS same
+    FROM public.path_experiences e JOIN wanted w ON e.tags @> jsonb_build_array(w.tag)
+    WHERE e.user_id <> viewer AND e.status = 'approved' AND e.consent_version = 1 AND e.matching_consent
+    GROUP BY e.user_id
+  ), enough AS (
+    SELECT max(n.same) AS same FROM others n
+    WHERE (SELECT count(*) FROM others o WHERE o.same >= n.same) >= 3
   )
-  SELECT m.story FROM matches m WHERE m.members >= 3 LIMIT 50;
+  SELECT o.story, g.same FROM others o JOIN enough g ON o.same >= g.same
+  ORDER BY o.revision LIMIT 50;
 $$;
-REVOKE ALL ON FUNCTION public.matching_path_experiences(uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.matching_path_experiences(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.matching_path_experiences(uuid, text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.matching_path_experiences(uuid, text[]) TO service_role;
 
 COMMIT;
 NOTIFY pgrst, 'reload schema';

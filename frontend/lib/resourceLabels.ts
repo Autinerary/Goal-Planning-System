@@ -11,16 +11,17 @@
  * norms itself, servicehub-mvp/lib/supabase/queries.ts ratingIndex).
  */
 
-import { listedCost, listingTagLabel, type CostEvidence } from './listingCost.js'
+import { listedCost, listingTagLabel, planCost, type CostEvidence } from './listingCost.js'
 
 export interface ResourceRow extends CostEvidence {
+  name?: string | null
   category: string | null
   tags: string[] | null
   cost_type: string | null
   age_ranges?: string[] | null
 }
 
-export interface ResourceLabels extends Pick<CostEvidence, 'price' | 'costType' | 'costSource' | 'sourceType' | 'currency'> {
+export interface ResourceLabels extends Pick<CostEvidence, 'price' | 'costType' | 'costSource' | 'sourceType' | 'currency' | 'usualCost'> {
   /** Service, Product or Commentary. */
   kind: string
   /** The type within it: the listing's category ("Education Support"). */
@@ -29,6 +30,9 @@ export interface ResourceLabels extends Pick<CostEvidence, 'price' | 'costType' 
   /** Norms people rated it for, most often first. */
   norms: string[]
   cost: string | null
+  /** Where it is, and whether it also works online (whereOf in lib/moreTools.ts, added by the route). */
+  place?: string | null
+  online?: boolean
   ages: string[]
 }
 
@@ -88,7 +92,7 @@ export function labelsFor(
       .filter((v, i, a) => a.indexOf(v) === i)
       .slice(0, 5),
     cost: !cost ? null : cost.costType === 'free' ? 'Free' : 'Paid',
-    ...(cost ?? { price: null, costType: null }),
+    ...planCost(row),
     ages: (row.age_ranges || []).map((a) => AGES[a] || sentence(a)).slice(0, 4),
   }
 }

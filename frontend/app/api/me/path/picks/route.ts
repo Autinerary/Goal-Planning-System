@@ -1,5 +1,6 @@
 import { createServerSupabase } from '@/lib/supabase/server'
 import { directoryAnswer } from '@/lib/directoryAnswer'
+import { hubSearch } from '@/lib/hubSearch'
 import { scoutPicks } from '@/lib/scoutPicks'
 
 // User-initiated Saved resources panel, also available without AI. No prompt
@@ -12,6 +13,6 @@ export async function POST(req: Request) {
     const focus = await req.json()
     if (!user || user.is_anonymous || user.id !== focus?.owner) return json({ error: 'Sign in again.' }, 401)
     const picks = await scoutPicks(db, user.id, focus)
-    return json(await directoryAnswer(db, '', picks))
+    return json(await directoryAnswer({ db, search: hubSearch, words: '', picks }))
   } catch { return json({ error: 'Could not confirm this plan or its listings.' }, 503) }
 }

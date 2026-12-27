@@ -20,6 +20,7 @@ from core.config import Config
 from core import llm, learning
 from core import memory as mem
 from core.step_fit import TRANSIT, step_matcher
+from core.step_lines import starter_tasks
 
 # Every goal gets a roadmap in four life areas, MILESTONES_PER_AREA each, so a
 # path has 16 milestones per goal, and nothing bounded the total: setup allows
@@ -867,18 +868,10 @@ class PathPlanningAgent(BaseAgent):
     ) -> List[Dict[str, Any]]:
         """Generate tasks for a milestone.
 
-        LLM path produces specific, natural task names (not formulaic
-        "Research and gather information: X" scaffolds); the template list is
-        the deterministic fallback when the LLM is unavailable or returns junk.
+        LLM path produces specific, natural task names. When the LLM is
+        unavailable or returns junk, five lines that fit the kind of step stand
+        in, marked `general` so the AI writes them later (core/step_lines.py).
         """
-
-        task_templates = [
-            ("Research and gather information", 30),
-            ("Create action plan", 20),
-            ("Take first small step", 15),
-            ("Review and adjust approach", 20),
-            ("Complete and celebrate", 25)
-        ]
 
         # Reuse the caller-provided helper tricks when available so we don't
         # hit the LLM 5× per milestone for identical input.
@@ -924,20 +917,13 @@ class PathPlanningAgent(BaseAgent):
                     llm_tasks = cleaned
 
         tasks = []
-        count = len(llm_tasks) if llm_tasks else len(task_templates)
-        for i in range(count):
-            if llm_tasks:
-                raw = llm_tasks[i]
-                name = str(raw.get('name')).strip()[:120]
-                description = str(raw.get('description') or f"One concrete step toward {milestone.get('name')}.").strip()[:300]
-                try:
-                    duration = max(5, min(45, int(raw.get('minutes') or 20)))
-                except (TypeError, ValueError):
-                    duration = 20
-            else:
-                task_name, duration = task_templates[i]
-                name = f"{task_name}: {milestone['name']}"
-                description = f"Part {i+1} of completing {milestone['name']}"
+        for i, raw in enumerate(llm_tasks or starter_tasks(milestone)):
+            name = str(raw.get('name')).strip()[:120]
+            description = str(raw.get('description') or f"One concrete step toward {milestone.get('name')}.").strip()[:300]
+            try:
+                duration = max(5, min(45, int(raw.get('minutes') or 20)))
+            except (TypeError, ValueError):
+                duration = 20
 
             # Adjust for ADHD - shorter tasks
             if 'adhd' in [b.lower() for b in barriers]:
@@ -953,6 +939,7 @@ class PathPlanningAgent(BaseAgent):
                 'difficulty': ['easy', 'medium', 'medium', 'easy', 'easy'][i % 5],
                 'priority': 'high' if i == 0 else 'medium',
                 'helperTricks': tricks,
+                **({} if llm_tasks else {'general': True}),
             })
 
         return tasks

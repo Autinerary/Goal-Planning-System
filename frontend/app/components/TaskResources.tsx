@@ -6,7 +6,7 @@ import SignupButton, { LookUpButton } from './SignupButton'
 import SignupDialogs from './SignupDialogs'
 import NearbyServices, { useNearbyServices } from './NearbyServices'
 import { signupPlan, type SignupItem } from '@/lib/signups'
-import { cleanEdits, hubPath, priceLabel, reviewLabel, resourceIdOf, toolKey, visibleTools, type PlanTool } from '@/lib/milestoneTools'
+import { cleanEdits, hubPath, priceLabel, reviewLabel, resourceIdOf, toolKey, visibleTools, whereLabel, type PlanTool } from '@/lib/milestoneTools'
 import { goHubHref } from '@/lib/serviceHub'
 import { useSignups } from '@/lib/useSignups'
 import { useStillListed } from '@/lib/useStillListed'
@@ -84,7 +84,8 @@ export default function TaskResources({
       <ul className="mt-3 space-y-2">
         {tools.map((t) => {
           const service = serviceOf(t)
-          const cost = priceLabel(labels[resourceIdOf(t) || ''] ?? t)
+          const label = labels[resourceIdOf(t) || '']
+          const cost = priceLabel(label ?? t)
           return (
             <li key={toolKey(t)} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
               <span className="min-w-0">
@@ -92,7 +93,7 @@ export default function TaskResources({
                   {t.name}<span className="sr-only"> (opens ResourceHub in a new tab)</span>
                 </a>
                 <span className="block text-xs text-slate-700">
-                  {[t.category, cost, reviewLabel(t)].filter(Boolean).join(' · ')}
+                  {[t.category, whereLabel(label?.place || label?.online ? label : t), cost, reviewLabel(t)].filter(Boolean).join(' · ')}
                   {canSignUp && !service && ` · ${app.unreachable(resourceIdOf(t)) ? 'No online way to reach them yet' : 'No one-click sign-up for this one'}`}
                 </span>
               </span>

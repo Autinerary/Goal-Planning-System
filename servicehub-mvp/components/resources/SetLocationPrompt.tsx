@@ -54,7 +54,7 @@ export default function SetLocationPrompt({
         setError(data.error || 'Could not save your location. Please try again.')
         return
       }
-      const place = [data.location?.city, data.location?.province].filter(Boolean).join(', ')
+      const place = [...new Set([data.location?.city, data.location?.province, data.location?.country].filter(Boolean))].join(', ')
       setSaved(place || 'your area')
       // A page that reloads its own data says so with onSaved. Refreshing
       // it as well would show the loading screen and start it over (setup

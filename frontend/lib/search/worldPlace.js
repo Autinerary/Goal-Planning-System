@@ -44,6 +44,16 @@ const provinces = new Map(Object.entries({
   'newfoundland and labrador': 'nl', yukon: 'yt', nunavut: 'nu', 'northwest territories': 'nt',
 }))
 const provinceCodes = new Set(provinces.values())
+/** @param {string} code */
+export const provinceName = code => [...provinces].find(([, value]) => value === code)?.[0]
+// Far better known than the Ontario village or Cape Breton town of that name.
+// Typed with no country, they mean the big one. London stays open: London, ON
+// has 420,000 people, and the page says which one it searched.
+/** @type {Record<string, string>} */
+const bigCities = { 'new york': 'US', 'new york city': 'US', lagos: 'NG', abuja: 'NG', mumbai: 'IN', delhi: 'IN', 'sao paulo': 'BR', 'rio de janeiro': 'BR',
+  sydney: 'AU', melbourne: 'AU', perth: 'AU', paris: 'FR', tokyo: 'JP', nairobi: 'KE', berlin: 'DE', 'cape town': 'ZA', johannesburg: 'ZA', accra: 'GH' }
+// Imports near the border name the state and no country.
+export const borderStates = ['mi', 'ny', 'oh', 'pa', 'mn', 'wi', 'vt', 'nh', 'me', 'nd', 'mt', 'id']
 /** @param {string} words @param {Map<string, string>} labels */
 function suffix(words, labels) {
   const parts = words.split(' ')
@@ -64,7 +74,9 @@ function namedPlace(query) {
     const target = rest.replace(/^the\s+/i, '')
     if (/^(?:me|my|our|person|school|class|college|need|crisis|english|french|spanish|portuguese|hindi|arabic|chinese|morning|afternoon|evening)\b/i.test(target)) continue
     if (/^us\b/i.test(target) && !/^US\b/.test(target) && target === rest) continue
-    const end = target.search(/(?:[!?;。！？]|(?<!\bSt)(?<!\bMt)(?<!\b\p{L})\.(?=\s|$)|\s+(?:for|with|that|who|which|open|offering|available|please|on weekends|accepting|under|online|para|pour|i|we|from my|and (?:i|we|need|want|have|can))\b)/iu)
+    // The full stop in “St. John’s” or “U.S.” isn't the end. Found this way because Safari before 16.4 can't load a file with a lookbehind.
+    const sentence = target.replace(/(^|[^\p{L}\p{N}])(St|Mt|\p{L})\.(?=\s|$)/giu, '$1$2,')
+    const end = sentence.search(/(?:[!?;。！？]|\.(?=\s|$)|\s+(?:for|with|that|who|which|open|offering|available|please|on weekends|accepting|under|online|para|pour|i|we|from my|and (?:i|we|need|want|have|can))\b)/iu)
     const place = end < 0 ? target : target.slice(0, end)
     if (!placeKey(place)) continue
     const terms = placeKey(`${query.slice(0, cue.index)} ${target.slice(place.length)}`)
@@ -98,7 +110,7 @@ export function placeScope(query = '') {
     // reinterpret a whole service name like “Autism Canada” as a city.
     const tail = /^(.*\b(?:autismo|autism|adhd|support|service[s]?|group[s]?|therapy|help|doctor[s]?|counselling|accommodations?|clinics?|resources?|aide|apoyo|apoio)) (.+)$/u.exec(city)
     if (tail) { terms = tail[1]; city = tail[2] }
-    if (!country && !regionCode && city !== 'new york' && city !== 'new york city' && !/^(?:lagos|mumbai|sao paulo|london|sydney|tokyo|nairobi|berlin|paris)$/.test(city)) return
+    if (!country && !regionCode && city !== 'london' && !Object.hasOwn(bigCities, city)) return
     if (!tail && !regionCode && country && city) {
       if ((!query.includes(',') && !/\p{Lu}/u.test(query)) || /\b(?:autism|adhd|support|help|services?|therapy|groups?|autismo|resources?)$/.test(city)) {
         if (country.code === 'CA' && !query.includes(',')) return
@@ -108,31 +120,56 @@ export function placeScope(query = '') {
     }
   }
   if (!city && !country && !regionCode) return
-  const nation = country?.code || (regionCode ? 'CA' : undefined)
+  const nation = country?.code || (regionCode ? 'CA' : Object.hasOwn(bigCities, city) ? bigCities[city] : undefined)
   return { terms, city, country: nation, region: regionCode,
     label: [city, regionCode?.toUpperCase(), nation].filter(Boolean).join(', ') }
 }
 
-/** @param {unknown} location @param {PlaceScope} [scope] */
-export function coversPlace(location, scope) {
-  if (!scope) return true
-  if (!location || typeof location !== 'object' || Array.isArray(location)) return false
+/** @typedef {{ city: string, region: string, country?: string, lat?: number, lng?: number }} ListingPlace */
+
+/** Where a listing says it is. A Canadian province means Canada, whether or not
+ * the country is written down: 35,286 of 36,238 listings have no country.
+ * Null when the parts contradict each other. Never guessed from a name.
+ * @param {unknown} location @returns {ListingPlace | null} */
+export function listingPlace(location) {
+  if (!location || typeof location !== 'object' || Array.isArray(location)) return null
   const loc = /** @type {Record<string,unknown>} */ (location)
   const region = placeKey(loc.province || loc.state || loc.region)
   const province = provinces.get(region) || region
-  const city = placeKey(loc.city || loc.town || loc.municipality)
   const countries = [loc.country, loc.country_code, loc.countryCode].filter(v => placeKey(v)).map(countryCode)
-  const nation = countries[0]
-  if (countries.some(code => code !== nation)) return false
-  if (scope.country && scope.country !== nation) return false
-  if (scope.region && scope.region !== province) return false
-  if (scope.country && scope.country !== 'CA' && provinces.has(region)) return false
+  if (countries.some(code => !code || code !== countries[0])) return null
+  if (countries[0] && countries[0] !== 'CA' && provinces.has(region)) return null
+  const country = countries[0] || (provinceCodes.has(province) ? 'CA' : borderStates.includes(province) ? 'US' : undefined)
+  const { lat, lng } = loc
+  const point = typeof lat === 'number' && Math.abs(lat) <= 90 && typeof lng === 'number' && Math.abs(lng) <= 180 && (lat || lng)
+  return { city: placeKey(loc.city || loc.town || loc.municipality), region: province, country, ...(point && { lat, lng }) }
+}
+
+/** Whether a listing's own address is in the place typed.
+ * @param {ListingPlace | null} at @param {PlaceScope} scope */
+export function sameArea(at, scope) {
+  if (!at || (scope.country && scope.country !== at.country) || (scope.region && scope.region !== at.region)) return false
   if (!scope.city) return Boolean(scope.country || scope.region)
   // Accept an explicitly typed subdivision only when the listing supplies
   // that same evidence. Never discard an unknown trailing word as a state.
-  if (scope.country && city && region && scope.city === `${city} ${region}`) return true
+  if (scope.country && at.city && at.region && scope.city === `${at.city} ${at.region}`) return true
   if (scope.city === 'new york' || scope.city === 'new york city') {
-    return ['new york', 'new york city', 'nyc'].includes(city) && (nation === 'US' || (!nation && ['new york', 'ny'].includes(region)))
+    return ['new york', 'new york city', 'nyc'].includes(at.city) && (at.country === 'US' || (!at.country && ['new york', 'ny'].includes(at.region)))
   }
-  return city === scope.city
+  return at.city === scope.city
+}
+
+/** @param {unknown} location @param {PlaceScope} [scope] */
+export const coversPlace = (location, scope) => !scope || sameArea(listingPlace(location), scope)
+
+/** A listing whose own address names a different country or province. Most
+ * listings have only a map point, so silence is not a contradiction.
+ * @param {unknown} location @param {PlaceScope} [scope] */
+export function elsewhere(location, scope) {
+  if (!scope) return false
+  const at = listingPlace(location)
+  if (scope.country && scope.country !== 'CA' && at?.country !== scope.country) return true
+  if (!at) return Boolean(location)
+  return Boolean((scope.country && at.country && scope.country !== at.country) ||
+    (scope.region && provinceCodes.has(at.region) && scope.region !== at.region))
 }

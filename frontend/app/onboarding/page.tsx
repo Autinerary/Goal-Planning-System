@@ -34,6 +34,7 @@ import ChatSetup from '@/app/components/ChatSetup'
 import { AUDIENCES, AUDIENCE_GROUPS, AUDIENCE_VALUE, AUDIENCE_EFFECT } from '@/lib/audiences'
 import { browserTimeZone } from '@/lib/reminderSchedule'
 import { KIT_AUDIENCES } from '@/lib/starterKits'
+import { placeText, saveLocation, savedLocation } from '@/lib/savedLocation'
 import CrisisLines from '@/app/components/CrisisLines'
 import { DisplayButton, DisplayPanel, useDisplayToggle } from '@/app/components/DisplayToggle'
 import {
@@ -207,6 +208,7 @@ const WHY_WE_ASK = {
   // Who you're here for says why in AUDIENCE_EFFECT (lib/audiences.ts), shared with Settings.
   lookingFor: 'We show you that first once your plan is ready.',
   goal: 'Your path is built from it: the goal broken into small steps, called milestones, each with tools that can help.',
+  town: 'So your plan can include services near you. Without it, you get ones that work online or across the country.',
 }
 
 // What the next step involves, beside the button that leads to it (Riipen
@@ -502,6 +504,27 @@ function OnboardingSetup() {
   // completed onboarding so a returning user doesn't re-enter everything.
   // What was kept from an earlier plan, to say exactly that (it said "your
   // norms and location" when only one was kept).
+  // Their town, asked only when none is saved. Plans choose services by it, and nobody was asked: it left setup for
+  // Riipen Labs, Group 26 ("fewer questions"), so most plans had no services near anyone (gap analysis, 26 December
+  // 2026). One optional box, saved to the profile before the plan is made.
+  const [askTown, setAskTown] = useState(false)
+  const [town, setTown] = useState('')
+  const [townNote, setTownNote] = useState<{ ok: boolean; text: string } | null>(null)
+  const townTried = useRef('')
+  useEffect(() => {
+    if (!user?.id || isManagedAccount) return
+    let live = true
+    savedLocation().then(place => { if (live && place === null) setAskTown(true) })
+    return () => { live = false }
+  }, [user?.id, isManagedAccount])
+  const saveTown = async () => {
+    const typed = town.trim()
+    if (!typed || typed === townTried.current) return
+    townTried.current = typed
+    const { place, error } = await saveLocation({ city: typed }, 8000)
+    if (townTried.current !== typed) return
+    setTownNote(place ? { ok: true, text: `Saved as ${placeText(place)}. Not where you live? Add your province or country.` } : { ok: false, text: error })
+  }
   const [carriedOver, setCarriedOver] = useState<{ norms: boolean; location: boolean } | null>(null)
   // The goal step shows the category picked (and any that already hold a
   // goal), not all six at once; the dream box opens on request.
@@ -1053,6 +1076,11 @@ function OnboardingSetup() {
     setIsSubmitting(true)
     setSubmitError('')
     try {
+      // The town first: the plan's services are chosen by the one on the
+      // profile. Bounded and best-effort: it never holds up the plan for long.
+      if (town.trim()) await saveTown()
+      else if (formData.location.city.trim()) await saveLocation(formData.location, 8000)
+
       // What the person has set in the app since (Settings, the "Complete
       // your profile" card). Setup no longer asks for any of it, so nothing
       // here is written over it: reminders, the look, the character, spirit
@@ -1341,11 +1369,6 @@ function OnboardingSetup() {
         // what is answered; the list the old "ask later" card read is gone.
         localStorage.removeItem('autinerary_ask_later')
       } catch {}
-      // Save the location to the profile so ResourceHub can recommend places
-      // near this person. Bounded and best-effort: never holds up the path.
-      if (formData.location.city.trim()) {
-        await axios.post('/api/me/location', formData.location, { timeout: 8000 }).catch(() => {})
-      }
       clearAutosave()
       // Back from the confirmation shouldn't reopen an emptied setup.
       router.replace('/onboarding-confirmation')
@@ -1759,6 +1782,27 @@ function OnboardingSetup() {
               </fieldset>
               </div>
 
+              {askTown && (
+                <div className="rounded-xl border border-slate-200 bg-white p-5 mb-4" data-setup-town>
+                  <label htmlFor="setup-town" className="mb-1 block font-medium text-slate-900">
+                    Where do you live? <span className="font-normal text-slate-700">(optional)</span>
+                  </label>
+                  <p id="setup-town-why" className="mb-3 text-sm text-slate-700">Why we ask: {WHY_WE_ASK.town}</p>
+                  <input
+                    id="setup-town"
+                    value={town}
+                    onChange={event => { setTown(event.target.value); setTownNote(null) }}
+                    onBlur={saveTown}
+                    aria-describedby="setup-town-why"
+                    autoComplete="address-level2"
+                    maxLength={100}
+                    placeholder="Town or city"
+                    className="block w-full rounded-lg border border-slate-300 p-3 text-slate-900 placeholder-slate-500 sm:max-w-sm"
+                  />
+                  {townNote && <p role="status" className={`mt-2 text-sm ${townNote.ok ? 'text-emerald-800' : 'text-red-700'}`}>{townNote.text}</p>}
+                </div>
+              )}
+
               {/* Not in No-AI mode (lib/noAi.ts): the chat version asks a model for goal ideas. */}
               {!noAi && (
               <p className="mt-4 text-sm">
@@ -2134,7 +2178,7 @@ function OnboardingSetup() {
                         type="button"
                         className="rounded-xl border-2 border-dashed border-cyan-600 bg-white px-4 py-2.5 text-sm font-semibold text-cyan-900 hover:bg-cyan-50"
                       >
-                        + Add a {cat.label.toLowerCase()} goal
+                        + Add {/^[aeiou]/i.test(cat.label) ? 'an' : 'a'} {cat.label.toLowerCase()} goal
                       </button>
                     </div>
                   )

@@ -33,8 +33,9 @@ from core.agents.base_agent import BaseAgent
 from database.supabase_client import get_supabase
 from core.config import Config
 from core import llm, learning
-from core.listing_place import Place, place_of, province_code as province_code, PROVINCES as PROVINCES
-from core.step_fit import audience_matcher, step_matcher
+from core.chat_rules import NOT_AN_END
+from core.listing_place import Place, country_name, place_of, province_code as province_code, PROVINCES as PROVINCES
+from core.step_fit import audience_matcher, own_students_only, stem, step_matcher
 
 SERVICE_HUB_URL = os.getenv("SERVICE_HUB_URL", "http://localhost:3001")
 
@@ -90,26 +91,65 @@ def _listed_cost(row: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     }
 
 
+# What a kind of place usually costs: the same rule as usualCost() in frontend/lib/listingCost.js, and never shown
+# as a price ("Usually free, check first"). A doctor or a private school is not "usually free".
+_USUALLY_PAID = frozenset(('restaurant', 'café', 'cafe', 'hotel', 'museum', 'recreation', 'swimming', 'horseback riding',
+                           'amusement park', 'zoo & aquarium', 'cinema', 'store', 'animal therapy'))
+_UNGUESSABLE = frozenset(('doctor', 'dentist', 'bank'))
+_PUBLIC_SCHOOL = re.compile(r'\b(?:public school|catholic|elementary|secondary|high school|middle school|junior school|'
+                            r'collegiate|composite|[ée]cole)\b', re.I)
+_FEE_SCHOOL = re.compile(r'\b(?:private|priv[ée]e?|academy|montessori|prep|preparatory|international|islamic|christian|language)\b', re.I)
+
+
+def _usual_cost(row: Dict[str, Any]) -> Optional[str]:
+    if _listed_cost(row) or row.get('kind') == 'product' or row.get('type') == 'product':
+        return None
+    if row.get('usualCost') in ('free', 'paid'):
+        return row['usualCost']
+    kind = row.get('cost_type') if row.get('cost_type') is not None else row.get('costType')
+    try:
+        priced = float(row.get('price') or 0) > 0
+    except (TypeError, ValueError):
+        priced = False
+    category = str(row.get('category') or '').strip().lower()
+    if kind not in ('free', 'paid') or (kind == 'free' and priced) or category in _UNGUESSABLE:
+        return None
+    # Evidence that contradicts itself is no evidence.
+    if row.get('cost_type') is not None and row.get('costType') is not None and row['cost_type'] != row['costType']:
+        return None
+    if kind == 'paid' and row.get('price') is not None and not priced:
+        return None
+    if isinstance(row.get('tags'), list) and ('paid' if kind == 'free' else 'free') in row['tags']:
+        return None
+    if (row.get('cost_source') if row.get('cost_source') is not None else row.get('costSource')) == 'listed':
+        return kind
+    if kind == 'paid':
+        return kind if category in _USUALLY_PAID else None
+    if category != 'school':
+        return kind
+    name = str(row.get('name') or '')
+    return kind if _PUBLIC_SCHOOL.search(name) and not _FEE_SCHOOL.search(name) else None
+
+
 def cost_order(tools: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """A step's suggestions, free first, then the cheapest, then cost unknown
+    """A step's suggestions: free first, then usually free, then the cheapest, then paid, then cost unknown
     (feedback, October 2026: "Recommend free (or if none, then cheapest)
     resources first"). Only reorders the best matches; never adds one. Ties
-    keep their relevance order (the sort is stable)."""
+    keep their relevance order (the sort is stable). As costRank() in frontend/lib/listingCost.js."""
     def key(t: Dict[str, Any]) -> Tuple[int, float]:
         cost = _listed_cost(t)
-        if not cost:
-            return (3, 0.0)
-        if cost['costType'] == 'free':
+        if cost and cost['costType'] == 'free':
             return (0, 0.0)
-        if cost['price'] is not None:
-            return (1, cost['price'])
-        return (2, 0.0)
+        if cost and cost['price'] is not None:
+            return (2, cost['price'])
+        usual = 'paid' if cost else _usual_cost(t)
+        return ({'free': 1, 'paid': 3}.get(usual or '', 4), 0.0)
     return sorted(tools, key=key)
 
 
 def _help_sentences(description: str) -> List[str]:
     """Whole listing sentences only. Contacts and fees don't belong in benefit claims."""
-    lines = re.split(r'(?<=[.!?;])\s+|[\r\n]+', description.strip())
+    lines = re.split(rf'(?<=[.!?;]){NOT_AN_END}\s+|[\r\n]+', description.strip())
     return [s for s in lines if 0 < len(s) <= 200 and not re.search(
         r'\d|[$€£¥₹@]|://|\w\.\w|\b(?:fees?|costs?|prices?|paid|free|pricing|www)\b', s, re.I)][:3]
 
@@ -128,7 +168,7 @@ _STOP = frozenset((
 
 
 def _words(text: Any) -> List[str]:
-    return [w for w in re.findall(r"[a-z0-9]+", str(text or "").lower()) if len(w) > 2 and w not in _STOP]
+    return [stem(w) for w in re.findall(r"[a-z0-9]+", str(text or "").lower()) if len(w) > 2 and w not in _STOP]
 
 
 def _tool_text(t: Dict[str, Any]) -> str:
@@ -168,13 +208,22 @@ STEP_ASK_SYSTEM = (
 )
 
 
+_REACH = {'in': 'in their town', 'near': 'near them', 'online': 'online', 'wide': 'anywhere in its area'}
+# Used to choose, never kept: a plan can be shared, and these would say roughly where the person lives.
+_CHOOSING_ONLY = frozenset(('reach', 'far_school', 'geo_lat', 'geo_lng', 'delivery'))
+
+
+def _for_plan(tool: Dict[str, Any]) -> Dict[str, Any]:
+    return {k: v for k, v in tool.items() if k not in _CHOOSING_ONLY}
+
+
 def step_ask_prompt(person: str, steps: List[Tuple[Dict[str, Any], List[Dict[str, Any]]]]) -> str:
     """The user message for one ask: who the plan is for, then each step with its own numbered shortlist."""
     lines = [person, ""]
     for k, (milestone, shortlist) in enumerate(steps, 1):
         lines.append(f"Step S{k}: {milestone.get('name') or ''}. {milestone.get('description') or ''}".strip())
         for n, t in enumerate(shortlist, 1):
-            place = ', '.join(str(t[key]) for key in ('city', 'province', 'country') if t.get(key)) or 'place not stated'
+            place = ', '.join(p for p in (t.get('place'), _REACH.get(t.get('reach') or '')) if p) or 'place not stated'
             lines.append(f"  {n}. {t.get('name') or ''} | {t.get('category') or ''} | {place} | {(t.get('description') or '')[:200]}")
         lines.append("")
     return "\n".join(lines).strip()
@@ -434,14 +483,15 @@ class ToolRecommendationAgent(BaseAgent):
         else:                                    # called on its own (one step): ask for this one
             picks = (await self._choose_for_steps([milestone], barriers, user_profile, pool=pool)).get(mid)
         order = picks if picks is not None else list(scored)
-        return cost_order([scored[tid] for tid in order if tid in scored][:STEP_PICKS])
+        return cost_order([_for_plan(scored[tid]) for tid in order if tid in scored][:STEP_PICKS])
 
     def _shortlist(self, pool: List[Dict[str, Any]], milestone: Dict[str, Any], barriers: List[str],
                    *, audience: Optional[str] = None) -> List[Dict[str, Any]]:
         """Profile information can guide choices among matches, never create one."""
         matches = step_matcher(milestone)
         accepts = audience_matcher(milestone, audience)
-        eligible = [t for t in pool if matches(_tool_text(t)) and accepts(t)]
+        eligible = [t for t in pool if matches(_tool_text(t)) and accepts(t)
+                    and not (t.get('far_school') and own_students_only(t.get('name'), milestone))]
         query = f"{milestone.get('name') or ''} {milestone.get('description') or ''}"
         return bm25_order(eligible, query)[:STEP_SHORTLIST]
 
@@ -459,6 +509,8 @@ class ToolRecommendationAgent(BaseAgent):
         audience = str((user_profile or {}).get('audience') or 'self').lower()
         who = 'the person themselves' if audience in ('self', 'me', '') else 'someone a parent or supporter is planning for'
         person = f"The plan is for {who}. Barriers: {llm.user_list(barriers)}."
+        if not any(t.get('reach') in ('in', 'near') for t in pool):
+            person += ' Where they live is not known, or nothing is near it: every service listed works online or across its area.'
         steps = [(m, options) for m in milestones if (options := self._shortlist(pool, m, barriers, audience=audience))]
         groups = [steps[i:i + STEPS_PER_ASK] for i in range(0, len(steps), STEPS_PER_ASK)]
 
@@ -497,13 +549,17 @@ class ToolRecommendationAgent(BaseAgent):
         return self._place.province
 
     def _for_place(self, pool: List[Dict[str, Any]], place: Optional[Place] = None) -> List[Dict[str, Any]]:
-        """A personal plan always has a resolved scope, even when no country could be established."""
+        """A personal plan always has a resolved scope. With no place saved it is what works from anywhere (online,
+        or across the country); with one that can't be read, nothing."""
         person = place or self._place or place_of({'province': self._province})
         if person is None:  # Standalone, unscoped ranking (no profile lookup requested).
             return pool
-        if not person.country:
-            return []
-        return [t for t in pool if person.accepts(place_of(t))]
+        # A college's own service is for its students, even online: one nearby (or anywhere in their province, when
+        # that's all they gave) may be theirs. Any other is kept only for a step that names the school.
+        somewhere = bool(person.region and not person.city)
+        placed = ((t, person.reach(place_of(t))) for t in pool)
+        return [{**t, 'reach': how, 'far_school': how == 'online' and not somewhere and own_students_only(t.get('name'), {})}
+                for t, how in placed if how]
 
     async def _fetch_resource_pool(self) -> List[Dict[str, Any]]:
         """Load approved ServiceHub resources with their REAL rating figures.
@@ -559,7 +615,7 @@ class ToolRecommendationAgent(BaseAgent):
         # (mostly Ontario's open data), so suggestions came from an arbitrary
         # slice that rarely held the checked services (feedback, October 2026:
         # "This straight up doesn't work").
-        base_cols = 'id, name, description, category, tags, age_ranges, image_url, is_first_party, location, geo_province'
+        base_cols = 'id, name, description, category, tags, age_ranges, image_url, is_first_party, location, geo_province, geo_lat, geo_lng, delivery'
         cols = base_cols + ', price, cost_type, currency, cost_source, source_type, source_ref, import_batch'
         try:
             try:
@@ -594,6 +650,7 @@ class ToolRecommendationAgent(BaseAgent):
                 continue
             a = agg.get(rid)
             place = place_of(r) or Place()
+            where = r['location'] if isinstance(r.get('location'), dict) else {}
             cost = _listed_cost(r) if cols != base_cols else None
             pool.append({
                 'id': f"sh_{rid}",
@@ -602,7 +659,7 @@ class ToolRecommendationAgent(BaseAgent):
                 'description': r.get('description') or '',
                 'url': f"{SERVICE_HUB_URL.rstrip('/')}/resources/{rid}",
                 'imageUrl': r.get('image_url'),
-                **(cost or {'price': None, 'costType': None}),
+                **(cost or {'price': None, 'costType': None, 'usualCost': _usual_cost(r) if cols != base_cols else None}),
                 # REAL figures, or honest absence.
                 'rating': round(a['sum'] / a['count'], 2) if a and a['count'] else None,
                 'reviews': int(a['count']) if a else 0,
@@ -611,8 +668,11 @@ class ToolRecommendationAgent(BaseAgent):
                 'ageRanges': r.get('age_ranges'),
                 'type': self._tool_type_for(r.get('category')),
                 'source': 'servicehub',
-                # Only coarse listing evidence, never coordinates, addresses or the person's location.
-                'country': place.country, 'province': place.region, 'city': place.city,
+                # The listing's own town, to show and to choose by. Never the person's place.
+                'place': ', '.join(str(v).strip() for v in (where.get('city') or where.get('town') or where.get('municipality'), where.get('province')) if v)
+                         or country_name(place.country),
+                'online': place.online, 'delivery': r.get('delivery'),
+                'country': place.country, 'province': place.region, 'city': place.city, 'geo_lat': place.lat, 'geo_lng': place.lng,
             })
 
         self._resource_pool = pool
@@ -766,7 +826,7 @@ class ToolRecommendationAgent(BaseAgent):
         if pool is None:
             pool = self._for_place(await self._fetch_resource_pool())
         accepts = audience_matcher({}, audience)
-        pool = [t for t in pool if accepts(t)]
+        pool = [t for t in pool if accepts(t) and not t.get('far_school')]
         if not pool:
             return pit_stop
 
@@ -779,7 +839,7 @@ class ToolRecommendationAgent(BaseAgent):
         for t in ordered:
             group = bucket.get(t.get('type') or 'other', 'other')
             if len(pit_stop[group]) < 4:
-                pit_stop[group].append(t.copy())
+                pit_stop[group].append(_for_plan(t))
         return pit_stop
 
     async def search_tools(

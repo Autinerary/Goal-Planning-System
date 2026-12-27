@@ -34,6 +34,8 @@ interface ResourceCardProps {
   mine?: string[]
   locationShared?: boolean
   trendingTier?: string | null
+  /** One line about this search, such as what the listing doesn't mention. */
+  note?: string
 }
 
 export function formatDistance(km: number): string {
@@ -72,7 +74,7 @@ function Details({ listing, mine, tier }: { listing: Listing; mine: string[]; ti
 
 export default function ResourceCard({
   resource, averageRating, ratingCount, distance, barriers = [], showBadges = false,
-  variant = 'grid', footer, mine = [], locationShared, trendingTier,
+  variant = 'grid', footer, mine = [], locationShared, trendingTier, note,
 }: ResourceCardProps) {
   const listing: Listing = resource
   const product = listing.kind === 'product'
@@ -81,10 +83,10 @@ export default function ResourceCard({
   const LocationIcon = online ? Globe : MapPin
   const list = variant === 'list'
   const badgeLimit = list ? 5 : 3
-  const location = listing.location as { city?: string; lat?: number } | null
+  const location = listing.location as { city?: string; province?: string; lat?: number } | null
   const measured = typeof distance === 'number' && Number.isFinite(distance) && distance >= 0
   const place = online ? 'Online' : [
-    location?.city,
+    location?.city || (!measured && location?.province),
     measured && `${formatDistance(distance)} away`,
     !measured && locationShared === false && location?.lat != null && 'location not shared',
   ].filter(Boolean).join(' · ') || 'Location not specified'
@@ -123,6 +125,7 @@ export default function ResourceCard({
               </>
             )}
           </div>
+          {note && <p className="mt-2 rounded-md bg-amber-50 px-2 py-1 text-sm font-bold text-amber-950">{note}</p>}
           {listing.description && <p className="mt-2 line-clamp-2 max-w-prose text-slate-600">{listing.description}</p>}
           <Details listing={listing} mine={mine} tier={trendingTier} />
           {showBadges && barriers.length > 0 && (

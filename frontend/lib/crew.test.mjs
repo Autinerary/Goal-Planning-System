@@ -48,18 +48,24 @@ test('artwork and instructions use semantic identity, not planning order', () =>
   }
 })
 
-test('Scout reuses a checked directory question only for an immediate place reply', () => {
+test('any robot can follow the chat to a lookup, without a word of it reaching a model', () => {
   const turns = [
     { role: 'user', content: 'Find free ADHD support for my private situation.', conversational: false },
     { role: 'assistant', content: 'Please name a city.', sources: [], conversational: false },
     { role: 'user', content: 'Lagos, Nigeria', conversational: true },
   ]
-  const scout = question('tool_recommendation', turns)
-  assert.deepEqual(scout.directoryFilters, ['cost','free','adhd','support'])
-  assert.deepEqual(scout.messages, [{role: 'user', content: 'Lagos, Nigeria'}])
-  assert.equal(question('path_planning', turns).directoryFilters, undefined)
-  turns[2].content = 'Next question'
-  assert.equal(question('tool_recommendation', turns).directoryFilters, undefined)
+  const asked = 'Find free ADHD support for my private situation.'
+  for (const robot of ['tool_recommendation', 'path_planning']) {
+    const request = question(robot, turns)
+    assert.deepEqual(request.lookup, { earlier: [asked], afterLookup: true })
+    assert.deepEqual(request.messages, [{role: 'user', content: 'Lagos, Nigeria'}], 'the model gets only the new question')
+  }
+  // Commands, drafts and receipts were never chat, and an urgent message is left out.
+  const others = [{ role: 'user', content: 'Put practice on Friday' }, { role: 'assistant', content: 'Saved.' }, { role: 'user', content: 'urgent', care: true, conversational: false }]
+  assert.deepEqual(question('path_planning', [...others, ...turns]).lookup.earlier, [asked])
+  assert.equal(question('path_planning', [...turns, ...others]).lookup, undefined)
+  turns[1].sources = undefined
+  assert.equal(question('tool_recommendation', turns).lookup.afterLookup, false)
 })
 
 test('retiring old turns preserves the position of the pending care card, even on a failed reply', () => {
@@ -208,6 +214,57 @@ test('one-time appointments use a real local day, exact time and positive whole 
     assert.equal(calendarRow(draft('Schedule art ' + phrase)), null, phrase)
   }
   for (const date of ['', '2026-01-32', '2026-12-25trash']) assert.equal(calendarRow({ ...friday, date }), null)
+})
+
+// Saturday, 26 December 2026, 8:30 PM.
+const saturday = new Date(2026, 11, 26, 20, 30)
+const asked = (words, answer) => {
+  assert.equal(requestFor(words, 'calendar_optimization'), 'schedule', words)
+  const { name, date, time, minutes } = scheduleDraft(words, sample.name, saturday, answer)
+  return [name, date, time, minutes]
+}
+test('Timekeeper never fills in a time that has gone by when a later one was meant', () => {
+  assert.deepEqual(asked('Schedule Saturday from 9:00 to 10:00 AM'), [sample.name, '2027-01-02', '09:00', '60'])
+  assert.deepEqual(asked('Schedule Saturday at 9 PM'), [sample.name, '2026-12-26', '21:00', '15'])
+  assert.deepEqual(asked('Schedule a walk today at 9'), ['a walk', '2026-12-26', '21:00', '15'])
+  // Said exactly, so it stays, and the form says that it has passed.
+  assert.deepEqual(asked('Schedule a walk today at 8 AM'), ['a walk', '2026-12-26', '08:00', '15'])
+  const told = question('calendar_optimization', [], undefined, undefined, saturday).agent.instructions
+  assert.match(told, /Saturday, December 26, 2026 at 8:30.*Never suggest a time before that/)
+  assert.doesNotMatch(question('path_planning', [], undefined, undefined, saturday).agent.instructions, /2026/)
+})
+
+test('Timekeeper reads a written date', () => {
+  assert.deepEqual(asked('Schedule the dentist on January 5 at 3pm'), ['the dentist', '2027-01-05', '15:00', '15'])
+  assert.deepEqual(asked('Schedule Tuesday, 29 December at 10 AM'), [sample.name, '2026-12-29', '10:00', '15'])
+  assert.deepEqual(asked('Book Sat Jan 2nd, 2027 from 1 to 2 PM'), [sample.name, '2027-01-02', '13:00', '60'])
+  assert.deepEqual(asked('Schedule marathon 10 km on Friday at 7am'), ['marathon 10 km', '2027-01-01', '07:00', '15'])
+  assert.deepEqual(asked('Schedule a call on February 30 at 3pm').slice(1), ['', '15:00', '15'])
+})
+
+test('“Book it” fills in the form from the time the Timekeeper suggested, and nothing else', () => {
+  assert.deepEqual(asked('Book me in for Saturday at 9'), [sample.name, '2027-01-02', '09:00', '15'])
+  const answer = 'Try Sunday from 10:00 to 10:45 AM, with a 15-minute buffer after. If that suits you, say “Book it”.'
+  for (const words of ['Book it', 'Yes, please book it.', 'Great, let’s schedule that']) {
+    assert.deepEqual(asked(words, answer), [sample.name, '2026-12-27', '10:00', '45'], words)
+  }
+  assert.deepEqual(asked('Book it at 11 AM instead', answer), [sample.name, '2026-12-27', '11:00', '45'])
+  assert.deepEqual(asked('Book it', 'How about tomorrow between 2 and 3 PM?'), [sample.name, '2026-12-27', '14:00', '60'])
+  assert.deepEqual(asked('Book it', 'Monday at 1:30 PM for half an hour works.'), [sample.name, '2026-12-28', '13:30', '30'])
+  // A real answer, 27 December 2026. “Today” is why, not when.
+  assert.deepEqual(asked('Book it', 'Since today is Saturday, the office isn’t open yet, so let’s aim for a weekday.\nTry Tuesday, December 29 from 10:00 AM to 10:30 AM for a 30-minute block.'), [sample.name, '2026-12-29', '10:00', '30'])
+  assert.deepEqual(asked('Book it', 'It’s 8:30 PM on Saturday, so nothing is open now. Try Monday at 9:30 a.m. for 20 minutes.'), [sample.name, '2026-12-28', '09:30', '20'])
+  assert.deepEqual(asked('Book it', 'Tomorrow is Sunday. A short block at 4:00 PM would work.'), [sample.name, '2026-12-27', '16:00', '15'])
+  assert.deepEqual(asked('Book it', 'Tuesday, 2026-12-29 at 1 PM is free.'), [sample.name, '2026-12-29', '13:00', '15'])
+  // 30 December is a Wednesday: which one was meant isn’t for us to say.
+  assert.deepEqual(asked('Book it', 'Try Tuesday, December 30 at 10 AM.'), [sample.name, '', '', '15'])
+  // Their own day and time win. A name in an answer is never used, and with no time suggested there is none.
+  assert.deepEqual(asked('Book a call on Tuesday at 4 PM', answer), ['a call', '2026-12-29', '16:00', '15'])
+  assert.deepEqual(asked('Book it', 'Schedule Pay Sam on Sunday at 10 AM'), [sample.name, '2026-12-27', '10:00', '15'])
+  assert.deepEqual(asked('Book it', 'What day suits you?'), [sample.name, '', '', '15'])
+  for (const words of ['Book club ideas?', 'Book recommendations please', 'Which book should I read?']) {
+    assert.equal(requestFor(words, 'pattern_recognition'), 'talk', words)
+  }
 })
 
 test('visible real steps, grouped goals, edited resources and progressive disclosure', () => {

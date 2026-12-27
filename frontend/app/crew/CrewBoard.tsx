@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { firstMove } from '@/lib/stepStart'
 import { readList, type Draft } from '@/lib/crewActions'
 import { goalAreas } from '@/lib/goalCategories'
-import type { DirectoryResult, SourceCard } from '@/lib/directoryAnswer'
+import type { DirectoryResult, SourceCard } from '@/lib/chatLookup'
 import { ownLocalProfile } from '@/lib/personalData'
 import { doneThisWeek, weekKey } from '@/lib/planTaskDone'
 import { goHubHref } from '@/lib/serviceHub'
@@ -27,6 +27,7 @@ export function SourceCards({ cards }: { cards: SourceCard[] }) {
       <span className="block text-xs">ResourceHub · {card.from}</span>
       <strong className="underline" data-no-i18n="true">{card.name}</strong>
       <span className="block">{card.cost}</span>
+      {card.note && <span className="block font-medium text-amber-900">{card.note}</span>}
     </a>)}
     <a href={goHubHref('/search')} className="underline">Search ResourceHub</a>
   </div>

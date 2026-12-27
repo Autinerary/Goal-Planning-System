@@ -56,16 +56,19 @@ html:not([data-dyslexia-font="on"]) .hub-heading { font-family: var(--font-displ
   body:has(details[data-private-panel][open]) [data-assistant-state="closed"] { visibility: hidden; }
 }
 
-/* Use the available width for urgent advice on narrow phones. Keep both the
-  language picker above and the launcher below the conversation reachable. */
+/* The chat ends below the top bar and above its launcher. With a notice above
+   the bar there isn't room for both, so the open chat goes over it (z-index). */
+#assistant-widget-panel {
+  max-height: max(12rem, min(70vh, 100vh - 12.25rem));
+  max-height: max(12rem, min(70dvh, 100dvh - 12.25rem));
+}
+/* Use the available width for urgent advice on narrow phones. */
 @media (max-width: 30rem), (max-height: 36rem) {
   #assistant-widget-panel {
     position: fixed;
     right: .5rem;
     bottom: 5rem;
     max-width: calc(100vw - 1rem);
-    max-height: min(70vh, calc(100vh - 5.5rem));
-    max-height: min(70dvh, calc(100dvh - 5.5rem));
   }
   .assistant-on-form > #assistant-widget-panel { bottom: 1rem; }
 }

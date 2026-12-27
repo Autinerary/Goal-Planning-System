@@ -1,116 +1,185 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { coversPlace, matchesSupport, placeScope, supportGroups, supportNeeds, type Need } from './search/support'
+import type { DirectoryResult, SourceCard } from './chatLookup'
+import { KINDS, kindsAsked } from './search/kinds'
+import { nextMove } from './search/nextSteps'
+import { coversPlace, matchesSupport, placeScope, supportNeeds, venueCategories, type Need, type Scope } from './search/support'
+import { towns } from './search/townsHere'
 import { audienceMatcher, type Listing } from './stepFit.js'
 import { priceLabel } from './listingCost.js'
 
-export type SourceCard = { id: string; name: string; cost: string; from: 'This step' | 'This goal' | 'Directory' }
-export type DirectoryResult = { reply: string; sources: SourceCard[] }
 export type Picks = {
   summary: string
+  /** The step in view: what “there” means when nothing else was said. */
+  step?: string
   saved: Map<string, { here: boolean; accepts: (row: Listing) => boolean }>
   removed: Set<string>
 }
+/** ResourceHub's own search (app/api/search), given only fixed needs, kinds of place and a place. */
+export type Search = (params: Record<string, string>) => Promise<unknown>
+
+/** Fewer matches than this, and there is also something else to do. */
+const FEW = 3
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
-const columns = 'id,name,category,description,status,is_first_party,age_ranges,tags,location,price,currency,cost_type,cost_source,source_type,source_ref,import_batch'
-type Resource = Listing & { id: string; name: string; location: unknown; status: string; is_first_party?: boolean; price?: number }
+const columns = 'id,name,category,description,status,is_first_party,age_ranges,tags,location,price,currency,cost_type,cost_source,source_type,source_ref,import_batch,delivery'
+type Resource = Listing & { id: string; name: string; location: unknown; status: string; is_first_party?: boolean; price?: number; missing?: string[]; reach?: string }
 
-// A city-only answer can complete the immediately preceding directory
-// question. Rebuild only fixed search concepts, never the old turn, names,
-// cards, places or profile. The proxy uses these outside of model history.
-const venues = {
-  pool: ['swim', 'pool', 'aquatic'], library: ['librar'], museum: ['museum'], park: ['park'],
-  gym: ['gym'], playground: ['playground'],
-}
-type Filter = Need | keyof typeof venues
-const keywords: Record<Filter, string> = {
-  pool: 'pool', library: 'library', museum: 'museum', park: 'park', gym: 'gym', playground: 'playground',
-  black: 'black', indigenous: 'indigenous', student: 'student', neuro: 'neurodivergent', adhd: 'adhd', autism: 'autism',
-  academic: 'academic accommodation', tmu: 'tmu', doctor: 'doctor', therapy: 'therapy', group: 'support group',
-  sibling: 'sibling', caregiver: 'caregiver', child: 'child', professional: 'professional', offer: '',
-  free: 'free', cost: 'low cost', language: 'language support', support: 'support',
-}
-type Turn = { role: string; content: string; care?: boolean; sources?: unknown[] }
-export function directoryFollowUp(history: Turn[], answer: string) {
-  const last = history.at(-1), prior = history.at(-2)
-  if (last?.role !== 'assistant' || !Array.isArray(last.sources) || last.care || prior?.role !== 'user' || prior.care) return
-  const { needs, venue } = topicFor(prior.content)
-  const filters = venue ? [...needs, venue] : needs
-  return continuedSearch(filters, answer) ? filters : undefined
-}
+/** What a message asks for, as fixed search terms. Never the message itself. */
+export type Topic = { needs: Need[]; kinds: string[]; place?: string }
 
-export function continuedSearch(filters: unknown, answer: string): string | undefined {
-  if (!Array.isArray(filters) || !filters.length || filters.length > Object.keys(keywords).length ||
-      !filters.every(k => typeof k === 'string' && Object.hasOwn(keywords, k) && k !== 'offer') ||
-      new Set(filters).size !== filters.length || answer.length > 100) return
-  const place = answer.trim().replace(/^(?:in|near|around|em|en|dans)\s+/i, '')
-  if (!/^[\p{L}\p{M}\s.'’,-]+$/u.test(place) || /^(?:what|who|why|how|where|tell|next|can|i|we|help|show|find|plan)\b/i.test(place)) return
-  const scope = placeScope(place)
-  if (!scope || scope.terms || (!scope.country && !scope.city) || !filters.some(k => k === 'support' || k === 'doctor' || Object.hasOwn(venues, k))) return
-  return `${(filters as Filter[]).map(id => keywords[id]).join(' ')} in ${scope.label}`
+/** What a card has to say about a listing beside its name: what it lacks, or that it isn't in the town itself. */
+const note = (row: Resource) => row.missing?.length ? `Doesn’t mention: ${row.missing.join(', ')}` :
+  row.reach === 'online' ? 'Online' : row.reach === 'wide' ? 'Across the province or Canada' : undefined
+const kindOf = (id: string) => KINDS.find((k) => k.id === id)
+
+/** A place someone named: with its country or province, or a Canadian town we know. “In a hurry” is neither. */
+function placeIn(text: string): string | undefined {
+  const scope = placeScope(text)
+  if (!scope) return
+  // “I just moved to Lagos, Nigeria”: the city is what follows the last “to” or “in”.
+  const city = scope.city.split(/(?:^| )(?:to|in|from|at|near|around|about) /).pop()!
+  for (const part of [scope.city, city]) {
+    const words = part.split(' ').filter(Boolean)
+    for (let n = Math.min(4, words.length); n > 0; n--) {
+      const town = towns.named({ ...scope, city: words.slice(0, n).join(' ') })
+      if (town) return `${town.name}, ${town.region.toUpperCase()}`
+    }
+  }
+  if (!scope.country && !scope.region) return
+  return city.split(' ').length > 4 ? scope.region?.toUpperCase() || scope.country : scope.label.replace(scope.city, city)
 }
 
-// Use an allowlist for the database prefilter. Never put a whole chat turn,
-// city, profile or private selection into a PostgREST filter URL.
-function topicFor(words: string) {
-  const needs = supportNeeds(words)
-  const group = supportGroups(needs)[0]
-  if (group) return { needs, terms: group, specific: true }
-  const venue = (Object.keys(venues) as (keyof typeof venues)[]).find(id =>
-    venues[id].some(root => new RegExp(`\\b${root}\\w*\\b`, 'i').test(words)))
-  if (venue) return { needs, venue, terms: venues[venue], specific: false }
-  const term = words.toLowerCase().match(/\b(?:adhd|autis|therap|counsel|clinic|doctor|transport|transit|tutor|housing|employment|food bank)/u)?.[0]
-  return { needs, terms: term ? [term] : [], specific: false }
+export function topicOf(text: string): Topic {
+  const needs = supportNeeds(text)
+  return { needs, kinds: kindsAsked(text, needs).slice(0, 2).map((k) => k.id), place: placeIn(text) }
 }
+const asksFor = (t?: Topic) => Boolean(t && (t.needs.length || t.kinds.length))
+/** “Show my saved picks” is about the picks themselves, not about what was said before. */
+const aboutPicks = /\b(?:picks?|saved?|lists?|listings?|enregistr|guardad|salv[aoei]|gespeichert)|保存/i
+
+/** What the conversation is about, from what the person wrote before: the latest that says so. */
+export function topicSoFar(earlier: readonly string[]): Topic {
+  const turns = earlier.map(topicOf).reverse()
+  // “I have ADHD”, then “I live in Toronto”: together they say something neither does alone.
+  const about = turns.find((t) => t.needs.length) ?? turns.find(asksFor) ?? topicOf(earlier.join('. '))
+  return { ...about, place: turns.find((t) => t.place)?.place }
+}
+
+/** Only a place, as an answer to “which city?”. */
+export function placeOnly(text: string): boolean {
+  const place = text.trim().replace(/^(?:in|near|around|em|en|dans)\s+/i, '')
+  if (text.length > 100 || !/^[\p{L}\p{M}\s.'’,-]+$/u.test(place) ||
+      /^(?:what|who|why|how|where|tell|next|can|i|we|help|show|find|plan)\b/i.test(place)) return false
+  const scope = placeScope(`in ${place}`)
+  return Boolean(scope && !scope.terms && placeIn(`in ${place}`) && !asksFor(topicOf(text)))
+}
+
+/** The town on someone's own profile, in words the search reads. */
+export function homePlace(location: unknown): string | undefined {
+  const { city, province, country } = (location ?? {}) as Record<string, unknown>
+  const text = [city, province || country].filter((v): v is string => typeof v === 'string' && Boolean(v.trim())).join(', ')
+  return placeIn(`in ${text}`) ?? placeIn(`in ${[city, country].filter(Boolean).join(', ')}`)
+}
+
+/** What was asked for before this message, checked again: it comes from the browser. */
+export const readEarlier = (raw: unknown): string[] =>
+  (Array.isArray(raw) ? raw : []).filter((t): t is string => typeof t === 'string').slice(-6).map((t) => t.slice(0, 500))
 
 /** The only service facts returned by chat. No prose, addresses, contact
  * records, uploaded names, scores or provider-supplied URLs are forwarded. */
-export async function directoryAnswer(db: SupabaseClient, words: string, picks?: Picks): Promise<DirectoryResult> {
-  const scope = placeScope(words)
-  const { needs, terms, specific } = topicFor(words)
+export async function directoryAnswer({ db, search, words, earlier = [], picks, home }: {
+  db: SupabaseClient; search: Search; words: string; earlier?: readonly string[]; picks?: Picks; home?: string
+}): Promise<DirectoryResult> {
+  const asked = topicOf(words)
+  // A question that names no help or place (“Who can help me there?”) is about
+  // what was said before, or the step in view.
+  const own = !words || aboutPicks.test(words)
+  const before = topicSoFar(own ? [] : earlier)
+  const topic = asksFor(asked) || own ? asked : asksFor(before) ? before : topicOf(picks?.step ?? '')
+  const said = asked.place ?? before.place
   const notes = picks ? [picks.summary] : []
   const sources: SourceCard[] = []
   const seen = new Set<string>()
   const accepts = audienceMatcher({ name: words })
-  const base = () => db.from('resources').select(columns).eq('status', 'approved')
-  const add = (row: Resource, from: SourceCard['from']) => {
-    if (!uuid.test(row.id) || row.status !== 'approved' || !row.name?.trim() || row.is_first_party ||
-        /@|:\/\/|\w\.\p{L}{2,}|(?:\d[\s.+-]*){7}/u.test(row.name) || seen.has(row.id) ||
-        !coversPlace(row.location, scope) || !matchesSupport(row, needs) ||
-        (terms.length && !specific && !terms.some(t => [row.name, row.category, row.description].some(s => s?.toLowerCase().includes(t))))) return
+  // A name with a phone number, an address or a link in it isn't shown here.
+  const usable = (row: Resource) => uuid.test(row.id) && row.status === 'approved' && Boolean(row.name?.trim()) && !row.is_first_party && !seen.has(row.id) &&
+    !/@|:\/\/|\w\.\p{L}{2,}|(?:\d[\s.+-]*){7}/u.test(row.name)
+  const add = (rows: Resource[], from: SourceCard['from']) => rows.filter(usable).forEach((row) => {
     seen.add(row.id)
-    sources.push({ id: row.id, name: row.name.trim().slice(0, 140), cost: priceLabel(row), from })
-  }
+    sources.push({ id: row.id, name: row.name.trim().slice(0, 140), cost: priceLabel(row), from,
+      ...(note(row) && { note: note(row) }) })
+  })
+
   if (picks?.saved.size) {
+    const scope: Scope = said ? placeScope(`in ${said}`) : undefined
+    const all = own && !asksFor(asked) && !scope
+    const fits = (row: Resource) => coversPlace(row.location, scope) && matchesSupport(row, topic.needs) &&
+      topic.kinds.every((id) => kindOf(id)?.terms.some((t) => `${row.name} ${row.category} ${row.description}`.toLowerCase().includes(t)))
     try {
-      const ids = [...picks.saved.keys()].filter(id => uuid.test(id))
+      const ids = [...picks.saved.keys()].filter((id) => uuid.test(id))
       if (ids.length > 100) notes.push('Checking the first 100 saved listings.')
-      const { data, error } = await base().in('id', ids.slice(0, 100)).abortSignal(AbortSignal.timeout(4500))
+      const { data, error } = await db.from('resources').select(columns).eq('status', 'approved')
+        .in('id', ids.slice(0, 100)).abortSignal(AbortSignal.timeout(4500))
       if (error || !Array.isArray(data)) throw new Error()
-      const rows = new Map((data as Resource[]).map(r => [r.id, r]))
+      const rows = new Map((data as unknown as Resource[]).map((r) => [r.id, r]))
       for (const [id, pick] of picks.saved) {
         const row = rows.get(id)
-        if (row && pick.accepts(row) && (!terms.length || accepts(row))) add(row, pick.here ? 'This step' : 'This goal')
+        // With nothing to go by but the step in view, only that step's.
+        if (!(asksFor(topic) || own || pick.here)) continue
+        if (row && pick.accepts(row) && (!asksFor(asked) || accepts(row)) && fits(row)) add([row], pick.here ? 'This step' : 'This goal')
       }
-      if (sources.length < picks.saved.size) notes.push('Only current listings that fit this request are shown.')
+      if (sources.length < picks.saved.size) notes.push(all ? 'Only current listings are shown.' : sources.length ? 'These are the ones that fit.' : 'None of them fit this request.')
     } catch { notes.push('I couldn’t check the saved listings right now.') }
   }
-  if (terms.length) {
-    if (!scope) notes.push('Name a city and country to check nearby options.')
-    else {
+
+  let next: DirectoryResult['next']
+  if (words) {
+    const place = said ?? home
+    const scope = place ? placeScope(`in ${place}`) : undefined
+    const kinds = topic.kinds.map((id) => kindOf(id)!)
+    if (!asksFor(topic)) {
+      if (!sources.length) {
+        notes.push('Tell me what kind of help you need, with a city and country, and I’ll check ResourceHub.')
+        next = nextMove(['support'], scope)
+      }
+    } else if (!place && !topic.needs.length) {
+      notes.push('Name a city and country to check nearby options.')
+    } else {
       try {
-        const filter = terms.flatMap(term => ['name', 'category', 'description'].map(field => `${field}.ilike.%${term}%`)).join(',')
-        const { data, error } = await base().or(filter).order('id').limit(251).abortSignal(AbortSignal.timeout(4500))
-        if (error || !Array.isArray(data)) throw new Error()
-        const previous = sources.length
-        for (const row of (data as Resource[]).slice(0, 250)) {
-          if (sources.length - previous >= 5) break
-          if (!picks?.removed.has(row.id) && !picks?.saved.has(row.id) && accepts(row)) add(row, 'Directory')
-        }
-        if (!sources.length) notes.push(data.length > 250 ? 'No match in the first 250 listings checked. Try the full search.'
-          : 'I couldn’t confirm a ResourceHub match for that request and place.')
-      } catch { notes.push('Directory search is unavailable. Please try again.') }
+        const found = readFound(await search({
+          q: [...kinds.map((k) => k.triggers[0]), place && `in ${place}`].filter(Boolean).join(' '),
+          needs: topic.needs.join(','), pageSize: '10', ...(!place && { online: '1' }),
+        }))
+        // “Pool Sides Bar & Grille” is not somewhere to swim.
+        const eating = topic.kinds.some((id) => ['cafe', 'restaurant', 'hotel', 'study'].includes(id))
+        const fresh = (row: Resource) => usable(row) && (eating || !venueCategories.includes(row.category || '')) && !picks?.removed.has(row.id) && !picks?.saved.has(row.id) && accepts(row)
+        const matches = found.results.filter(fresh).slice(0, 5)
+        const close = matches.length < FEW ? found.closest.filter(fresh).slice(0, FEW) : []
+        const where = place ? ` for ${found.name || place}` : ' online'
+        if (matches.length) notes.push(`ResourceHub has ${found.total === 1 ? '1 match' : `${found.total} matches`}${where}.${close.length ? ' The others below come close.' : ''}`)
+        else if (close.length) notes.push(`Nothing in ResourceHub mentions all of this${where}. These come closest.`)
+        else notes.push(`I couldn’t find this in ResourceHub${where}. That doesn’t mean there’s no help.`)
+        if (!place) notes.push('Name a city and country to check nearby options.')
+        add([...matches, ...close], 'Directory')
+        if (matches.length < FEW) next = nextMove(topic.needs, found.scope ?? scope, topic.kinds[0])
+      } catch {
+        notes.push('Directory search is unavailable. Please try again.')
+        next = nextMove(topic.needs, scope, topic.kinds[0])
+      }
     }
-  } else if (!picks || scope) notes.push('What kind of help do you need? Include a city and country for a local search.')
+  }
   if (sources.length) notes.push('Check availability, eligibility and current fees with the provider before making a trip.')
-  return { reply: notes.join(' '), sources: sources.slice(0, 25) }
+  return { reply: notes.join(' '), sources: sources.slice(0, 25), ...(next && { next }) }
+}
+
+/** The parts of a search answer a chat uses. Anything else in it is ignored. */
+function readFound(raw: unknown) {
+  const data = raw as { results?: unknown; closest?: unknown; total?: unknown; nearFirst?: boolean; nearCount?: number; radiusKm?: number; scope?: Scope; you?: { place?: unknown } } | null
+  if (!Array.isArray(data?.results) || typeof data.total !== 'number') throw new Error('Incomplete search')
+  // An ordinary search lists what is near first, then the rest of the country.
+  const near = (row: { distance?: number }) => !data.nearFirst || (typeof row.distance === 'number' && row.distance <= (data.radiusKm ?? 0))
+  return {
+    results: data.results.filter(near) as Resource[], total: data.nearFirst ? data.nearCount ?? 0 : data.total, scope: data.scope,
+    closest: (Array.isArray(data.closest) ? data.closest : []) as Resource[],
+    name: typeof data.you?.place === 'string' ? data.you.place : '',
+  }
 }

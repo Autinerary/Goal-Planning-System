@@ -5,8 +5,8 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { fetchWithTimeout } from '@/lib/backendTimeout'
 import { calendarTaskSaved } from '@/lib/calendarHistory'
 import { calendarRow, saveDraft, type CalendarDraft } from '@/lib/crewActions'
-import { contact, isStory, isTags, questions, record, revision, type Story, type Tag } from '@/lib/experiences'
-import { privateLabel, privateMatches } from '@/lib/norms/private'
+import { contact, isStory, isTags, MOST_PICKS, questions, record, revision, type Story, type Tag } from '@/lib/experiences'
+import { privateChoices, privateLabel, privateMatches, type NormChoice } from '@/lib/norms/private'
 import { countryCodes } from '@/lib/search/worldPlace.js'
 
 type Submission = { revision: string; story: Story; tags: Tag[] }
@@ -17,6 +17,8 @@ type Page = {
   eligible: boolean; canReview: boolean; mine: Mine | null
   stories: Story[] | null // null means unread, never an empty result
   needsChoices?: boolean // present only for a private match
+  shared?: number // how many of the picked norms every match shares, at least
+  of?: number
 }
 type View = { kind: 'read' | 'edit' | 'withdraw' }
   | { kind: 'queue'; rows: QueueItem[] | null; reviewing?: string }
@@ -26,6 +28,7 @@ const blank: Story = { goal: '', tried: '', helped: '', didntHelp: '', outcome: 
 const regions = new Intl.DisplayNames('en', { type: 'region' })
 const countries = countryCodes.map(code => ({ code, label: regions.of(code) ?? code }))
   .sort((a, b) => a.label.localeCompare(b.label, 'en'))
+const connections = { lived: 'lived experience', family: 'family', professional: 'professional', ally: 'ally' }
 const statuses = { pending: 'Pending human review', approved: 'Approved', rejected: 'Rejected · not listed' }
 const field = 'mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-lg border border-slate-400 bg-white px-2 py-2 text-base font-normal text-slate-900'
 const button = 'min-h-11 max-w-full rounded-lg px-3 py-2 font-semibold disabled:cursor-not-allowed disabled:opacity-60'
@@ -233,6 +236,9 @@ function Panel({ owner }: { owner: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  // Their own saved norms, read only when they ask to match, and the ones to match on.
+  const [choices, setChoices] = useState<NormChoice[]>()
+  const [picked, setPicked] = useState<string[]>([])
   const request = useRef<AbortController>()
   const content = useRef<HTMLDivElement>(null)
   useEffect(() => () => request.current?.abort(), [])
@@ -269,9 +275,9 @@ function Panel({ owner }: { owner: string }) {
   }
 
   function api(method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH', body: object | undefined, failure: string,
-    receive: (data: Record<string, unknown>) => void) {
+    receive: (data: Record<string, unknown>) => void, path = '/api/path-experiences') {
     return run(async signal => {
-      const response = await fetchWithTimeout('/api/path-experiences', {
+      const response = await fetchWithTimeout(path, {
         method, signal, credentials: 'include', cache: 'no-store', redirect: 'error',
         headers: { 'x-hurtle-owner': owner, ...(body && { 'Content-Type': 'application/json' }) },
         ...(body && { body: JSON.stringify(body) }),
@@ -296,12 +302,24 @@ function Panel({ owner }: { owner: string }) {
     })
   }
 
-  function match() {
+  function choose() {
     if (!page?.eligible || request.current) return
+    void api('GET', undefined, 'Your private norms are unavailable. Try again or show all experiences.', data => {
+      const saved = privateChoices(data.choices)
+      if (!saved) throw Error()
+      setChoices(saved)
+      setPicked(saved.length <= MOST_PICKS ? saved.map(c => c.id) : [])
+    }, '/api/me/private-norms')
+  }
+
+  function match() {
+    if (!page?.eligible || !picked.length || request.current) return
+    const of = picked.length
     setPage({ ...page, stories: null, needsChoices: false })
-    void api('POST', { action: 'match' }, 'Private matching is unavailable. Try again or show all experiences.', ({ stories, needsChoices }) => {
-      if (typeof needsChoices !== 'boolean' || !Array.isArray(stories) || !stories.every(isStory) || (needsChoices && stories.length)) throw Error()
-      setPage({ ...page, stories, needsChoices })
+    void api('POST', { action: 'match', picked }, 'Private matching is unavailable. Try again or show all experiences.', ({ stories, needsChoices, shared }) => {
+      if (typeof needsChoices !== 'boolean' || typeof shared !== 'number' || !Array.isArray(stories) || !stories.every(isStory) ||
+          (needsChoices && stories.length) || (stories.length > 0 && !(shared >= 1 && shared <= of))) throw Error()
+      setPage({ ...page, stories, needsChoices, shared, of })
     })
   }
 
@@ -369,6 +387,8 @@ function Panel({ owner }: { owner: string }) {
         request.current = undefined
         setBusy(false)
         setPage(undefined)
+        setChoices(undefined)
+        setPicked([])
         back()
       }
     }}>
@@ -391,9 +411,20 @@ function Panel({ owner }: { owner: string }) {
           </div>
           {page.eligible && <>
             <div className="space-y-2 border-t border-slate-200 pt-3">
-              <p>Match all your saved private norms and your connection to each. Daily impact is ignored. Stories can have up to six tags. Matches require at least three other accounts.</p>
+              <p>Find stories from people who share the norms that matter most to you. Pick up to three of the ones you saved. Stories appear once at least three other people share some of them.</p>
+              {choices && choices.length > 0 && <fieldset disabled={busy} className="min-w-0">
+                <legend className="font-semibold">Which matter most here? Pick up to three.</legend>
+                {choices.map(({ id, connection }) => <label key={id} className={check}>
+                  <input className={box} type="checkbox" autoComplete="off" checked={picked.includes(id)}
+                    disabled={!picked.includes(id) && picked.length >= MOST_PICKS}
+                    onChange={e => setPicked(e.target.checked ? [...picked, id] : picked.filter(p => p !== id))} />
+                  {privateLabel(id)} ({connections[connection]})
+                </label>)}
+              </fieldset>}
+              {choices && !choices.length && <p role="status">Save private norms in settings first, then try matching again.</p>}
               <div className={actions}>
-                <button type="button" className={secondary} disabled={busy} onClick={match}>{matched ? 'Refresh matches' : 'Match my private norms'}</button>
+                {choices?.length ? <button type="button" className={primary} disabled={busy || !picked.length} onClick={match}>Find stories</button>
+                  : <button type="button" className={secondary} disabled={busy} onClick={choose}>Match my private norms</button>}
                 <Link className="inline-flex min-h-11 items-center px-1 font-semibold text-indigo-800" prefetch={false} href="/profile/settings#private-norms">
                   <span className="underline underline-offset-2">Private norms settings</span>
                 </Link>
@@ -403,10 +434,12 @@ function Panel({ owner }: { owner: string }) {
               : page.stories === null ? !error && <p role="status">Refresh to see current experiences.</p>
               : page.needsChoices ? <p role="status">Save private norms in settings first, then try matching again.</p>
               : !page.stories.length ? <p role="status">{matched
-                ? 'No matches to show. There may be no match, or the group may be too small to show safely.'
+                ? 'No matches to show yet. There may be none, or too few people to show safely. Try other norms, or show all experiences.'
                 : 'No approved experiences to show yet.'}</p>
               : <div className="grid min-w-0 items-start gap-3 md:grid-cols-2">
-                {matched && <p role="status" className="font-semibold md:col-span-2">Private matches</p>}
+                {matched && <p role="status" className="font-semibold md:col-span-2">{page.shared !== page.of
+                  ? `These people share at least ${page.shared} of the ${page.of} you picked.`
+                  : `These people share ${['', 'the norm', 'both of the norms', 'all three norms'][page.of ?? 0]} you picked.`}</p>}
                 {page.stories.map((story, index) => <article className={card} key={index}>
                   <StoryText story={story} />
                   <button type="button" className={secondary} onClick={() => show({ kind: 'task', firstStep: story.firstStep })}>Review as a calendar task</button>

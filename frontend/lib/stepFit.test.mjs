@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { audienceMatcher, taskHints } from './stepFit.js'
+import { audienceMatcher, ownStudentsOnly, stepMatcher, taskHints } from './stepFit.js'
 import { toolsFromRecs } from './milestoneTools.ts'
 import { localServices, rankMore } from './moreTools.ts'
 
@@ -85,4 +85,36 @@ test('audience cannot create an activity match or filter hints and step-free she
   const hint = 'Compare the group for parents with your group.'
   assert.deepEqual(taskHints([hint], step.name), [hint])
   assert.equal(toolsFromRecs([siblings]).length, 1)
+})
+
+// The same cases as in backend/tests/test_step_fit.py.
+test('a word and its plural are one word', () => {
+  for (const [name, listing] of [
+    ['Get help with your taxes', 'Free income tax clinic'], ['Find coaches', 'ADHD coach'],
+    ['Visit nearby libraries', 'Toronto Public Library'], ['Look for part-time jobs', 'Student job board'],
+    ['Track your headaches', 'A headache diary'], ['Try a class', 'Evening classes'],
+  ]) assert.ok(stepMatcher({ name })(listing), name)
+  assert.equal(stepMatcher({ name: 'Walk around campus' })('Campus housing'), false, 'campus alone says nothing')
+})
+
+test('a school’s own service is for its students: one nearby, or the one the step names', () => {
+  const ask = { name: 'Ask your college for exam accommodations' }
+  for (const name of ['Humber Polytechnic — Learning Centre', 'University of Toronto — Accessibility Services',
+    'Université de Montréal — Soutien', 'NAIT — Peer Mentorship', 'Collège Boréal — Réussite scolaire']) assert.ok(ownStudentsOnly(name, ask), name)
+  for (const name of ['Toronto Public Library — Learning Centre', 'Tourette OCD Alberta Network (University of Calgary)', null, ''])
+    assert.equal(ownStudentsOnly(name, ask), false, String(name))
+  for (const [name, school] of [['Contact Humber’s learning centre', 'Humber Polytechnic — Learning Centre'],
+    ['Email the University of Toronto', 'University of Toronto — Accessibility Services'], ['Ask NAIT for a mentor', 'NAIT — Peer Mentorship']])
+    assert.equal(ownStudentsOnly(school, { name }), false, name)
+  assert.ok(ownStudentsOnly('University of Toronto — ADHD Skills Group', { name: 'Find a group in Toronto' }))
+
+  // “Recommend more”: a far school's online service stays out, a near one stays in.
+  const row = (id, name, city, lat, lng) => ({ id, name, category: 'Education_support', description: 'Exam accommodations and accessibility services.',
+    status: 'approved', delivery: 'both', location: { city, province: 'Ontario', country: 'Canada' }, geo_lat: lat, geo_lng: lng })
+  const pool = [row('far', 'Cambrian College — Accessibility Services', 'Sudbury', 46.49, -81.0), row('near', 'Humber Polytechnic — Accessible Learning', 'Toronto', 43.73, -79.61)]
+  const at = (step, place) => rankMore(pool, step, { ...options, place }).map(t => t.resourceId)
+  const mississauga = { city: 'Mississauga', province: 'Ontario', country: 'Canada', lat: 43.59, lng: -79.64 }
+  assert.deepEqual(at(ask, mississauga), ['near'])
+  assert.deepEqual(at({ name: 'Ask Cambrian for exam accommodations' }, mississauga).sort(), ['far', 'near'])
+  assert.deepEqual(at(ask, { province: 'Ontario', country: 'Canada' }).sort(), ['far', 'near'], 'only a province: either may be theirs')
 })

@@ -19,7 +19,7 @@ async function alert(app: 'Hurtle' | 'ResourceHub', reason: Failure, status: num
 }
 
 export async function assistantResult(app: 'Hurtle' | 'ResourceHub', upstream: Response | 'configuration' | 'connection',
-  lookup?: () => Promise<{ reply: string; sources: unknown[] }>) {
+  lookup?: () => Promise<{ reply: string; sources: unknown[]; next?: unknown }>) {
   const json = (data: object, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
   const fail = async (reason: Failure, status = 503) => {
     await alert(app, reason, status)
@@ -46,7 +46,7 @@ export async function assistantResult(app: 'Hurtle' | 'ResourceHub', upstream: R
     try {
       if (lookup) {
         const checked = await lookup()
-        return json({ ...base, reply: checked.reply, sources: checked.sources })
+        return json({ ...base, reply: checked.reply, sources: checked.sources, next: checked.next })
       }
     } catch { /* Unavailable is not an empty result. */ }
     return json({ ...base, reply: 'I couldn’t check those listings right now. Try ResourceHub search.', sources: [] })

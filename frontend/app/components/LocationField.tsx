@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { placeText, saveLocation, type SavedPlace } from '@/lib/savedLocation'
 
 /**
  * A town or city, saved to the profile so ResourceHub can show services near
@@ -17,8 +18,8 @@ export default function LocationField({
   onSaved,
   idPrefix = 'location',
 }: {
-  initial?: { city: string; province: string; country: string } | null
-  onSaved?: (location: { city: string; province: string; country: string }) => void
+  initial?: SavedPlace | null
+  onSaved?: (location: SavedPlace) => void
   idPrefix?: string
 }) {
   const [loc, setLoc] = useState({ city: initial?.city || '', province: initial?.province || '', country: initial?.country || '' })
@@ -33,24 +34,15 @@ export default function LocationField({
       return
     }
     setState('saving')
-    try {
-      const res = await fetch('/api/me/location', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(loc),
-      })
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}))
-        setState('error')
-        setError(res.status === 422 ? "We couldn't find that place. Check the spelling, or try a nearby city." : body.error || 'Could not save. Please try again.')
-        return
-      }
-      setState('saved')
-      onSaved?.({ city: loc.city.trim(), province: loc.province.trim(), country: loc.country.trim() })
-    } catch {
+    const { place, error } = await saveLocation(loc)
+    if (!place) {
       setState('error')
-      setError('Could not reach the server. Please try again.')
+      setError(error)
+      return
     }
+    setLoc(place)
+    setState('saved')
+    onSaved?.(place)
   }
 
   const field = 'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500'
@@ -77,9 +69,9 @@ export default function LocationField({
           {state === 'saving' ? 'Saving…' : 'Save'}
         </button>
       </div>
-      <p className="text-xs text-slate-700">Private: only used to sort services by distance. You can change it here any time.</p>
+      <p className="text-xs text-slate-700">Private: only used to find services near you. A city is enough. You can change it here any time.</p>
       {state === 'error' && <p className="text-sm text-red-700" role="alert">{error}</p>}
-      {state === 'saved' && <p className="text-sm text-emerald-800" role="status">Saved. ResourceHub will show places near {loc.city.trim()}.</p>}
+      {state === 'saved' && <p className="text-sm text-emerald-800" role="status">Saved as {placeText(loc)}. Not where you live? Add your province or country and save again.</p>}
     </form>
   )
 }

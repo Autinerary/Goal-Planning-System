@@ -103,9 +103,40 @@ class PlanToolsTests(unittest.IsolatedAsyncioTestCase):
         # The same agent must not reuse an earlier requester’s saved place.
         self.enabled.return_value = False
         self.assert_picks(await self.plan(id='person', city='London', province='ON'), 'Ontario', 'legacy', 'province', 'national')
-        self.assert_picks(await self.plan(userId='absent'))
-        self.assert_picks(await self.plan(location={'city': 'London'}))
-        self.assert_picks(await self.plan())
+        # Nothing saved, or a town that could be in two countries: only what serves a whole country, never one town's.
+        for unknown in ({'userId': 'absent'}, {'location': {'city': 'London'}}, {}):
+            self.assert_picks(await self.plan(**unknown), 'national')
+        # A place that contradicts itself, or a country nobody can read, still gets nothing.
+        for unclear in ({'country': 'Canada', 'countryCode': 'GB'}, {'country': 'GB', 'province': 'ON'}, {'country': 'Narnia'}, 'London'):
+            self.assert_picks(await self.plan(location=unclear))
+
+    async def test_near_online_and_country_wide_services_count_and_say_where_they_are(self) -> None:
+        toronto, mississauga = {'geo_lat': 43.65, 'geo_lng': -79.38}, {'lat': 43.59, 'lng': -79.64}
+        self.tables['resources'] = [
+            listing('near', location={'city': 'Toronto', 'province': 'Ontario'}, delivery='in_person', **toronto),
+            listing('far', location={'city': 'Ottawa', 'province': 'Ontario', 'lat': 45.42, 'lng': -75.69}, delivery='in_person'),
+            listing('far-online', location={'city': 'Ottawa', 'province': 'Ontario'}, delivery='both'),
+            listing('other-province', location={'city': 'Vancouver', 'province': 'BC'}, delivery='online'),
+            listing('anywhere', location={'country': 'Canada'}, delivery='online'),
+        ]
+        home = {'city': 'Mississauga', 'province': 'Ontario', **mississauga}
+        self.enabled.return_value = True
+        self.ask.return_value = {'S1': [1, 2, 3]}
+        plan = await self.plan(location=home)
+        self.assert_picks(plan, 'near', 'far-online', 'anywhere')
+        prompt = self.ask.await_args_list[0].args[1]
+        for line in ('Toronto, Ontario, near them', 'Ottawa, Ontario, online', 'Canada, online'):
+            self.assertIn(line, prompt)
+        places = {t['resourceId']: (t['place'], t['online']) for t in plan['recommendations']['step']}
+        self.assertEqual(places, {'near': ('Toronto, Ontario', False), 'far-online': ('Ottawa, Ontario', True), 'anywhere': ('Canada', True)})
+        # A plan can be shared: it never holds how close a service is, or any coordinates.
+        self.assertNotRegex(json.dumps(plan), r'"(?:reach|geo_lat|geo_lng|lat|lng|delivery)"|near them|43\.|-79\.')
+        self.enabled.return_value = False
+        # No map point saved: the two towns' centres are near enough. Another province's service never crosses over.
+        self.assert_picks(await self.plan(location={'city': 'Mississauga', 'province': 'ON'}), 'near', 'far-online', 'anywhere')
+        self.assert_picks(await self.plan(location={'city': 'Thunder Bay', 'province': 'ON'}), 'far-online', 'anywhere')
+        # No place at all: only what works from anywhere, whichever town it is run from.
+        self.assert_picks(await self.plan(), 'far-online', 'other-province', 'anywhere')
 
     async def test_country_codes_names_and_unicode_cities_are_structured_not_inferred_from_prose(self) -> None:
         for country, code, city, label in (
@@ -122,7 +153,7 @@ class PlanToolsTests(unittest.IsolatedAsyncioTestCase):
                     listing('other', location={'country': 'Canada', 'city': city}),
                     listing('no-city', location={'country': code}),
                 ]
-                self.assert_picks(await self.plan(location={'country': country, 'city': city}), 'local')
+                self.assert_picks(await self.plan(location={'country': country, 'city': city}), 'local', 'no-city')
         self.ask.assert_not_awaited()
         self.text.assert_not_awaited()
 
@@ -137,7 +168,7 @@ class PlanToolsTests(unittest.IsolatedAsyncioTestCase):
         self.tables['ratings'] = [{'resource_id': 'rated', 'overall_score': n} for n in (4, 5)]
         result = await self.plan(location=LONDON)
         tools = result['recommendations']['step']
-        self.assertEqual([t['resourceId'] for t in tools], ['zero', 'direct', 'batch', 'ref', 'rated'])
+        self.assertEqual([t['resourceId'] for t in tools], ['zero', 'ref', 'direct', 'batch', 'rated'])
         self.assertEqual((tools[-1]['rating'], tools[-1]['reviews']), (4.5, 2))
         for t in tools + result['pit_stop_tools']['services']:
             rid = t['resourceId']
@@ -148,6 +179,8 @@ class PlanToolsTests(unittest.IsolatedAsyncioTestCase):
             else:
                 self.assertIsNone(t['costType'])
                 self.assertIsNone(t['price'])
+                # An import that says free is a guess to check first, never a price.
+                self.assertEqual(t['usualCost'], 'free' if rid == 'ref' else None)
         self.assertNotRegex(json.dumps(result), r'provider\.invalid|source_ref|import_batch|operator:sample|import-id')
         self.legacy = True
         legacy = await self.plan(location=LONDON)

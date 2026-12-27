@@ -4,7 +4,8 @@ import { noAiFor } from '@/lib/noAiServer'
 import { aboutMeForAssistant } from '@/lib/aboutMe'
 import { assistantResult } from '@/lib/assistantResult'
 import { childsAccount } from '@/lib/childAccount'
-import { continuedSearch, directoryAnswer } from '@/lib/directoryAnswer'
+import { directoryAnswer, homePlace, placeOnly, readEarlier } from '@/lib/directoryAnswer'
+import { hubSearch } from '@/lib/hubSearch'
 import { scoutPicks, type Focus } from '@/lib/scoutPicks'
 
 // Proxies at request time (never prerendered).
@@ -27,7 +28,7 @@ interface ChatMessage {
 const BACKEND = (process.env.NEXT_PUBLIC_API_URL || process.env.BACKEND_URL || '').replace(/\/$/, '')
 
 export async function POST(request: NextRequest) {
-  let body: { messages?: ChatMessage[]; context?: string; llm_config?: unknown; agent?: unknown; focus?: Focus; owner?: string; directoryFilters?: unknown }
+  let body: { messages?: ChatMessage[]; context?: string; llm_config?: unknown; agent?: unknown; focus?: Focus; owner?: string; earlier?: unknown; afterLookup?: unknown }
   try {
     body = await request.json()
   } catch {
@@ -78,10 +79,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ reply: 'No-AI mode is on, so the assistant is off. You can turn it back on in Settings.', noAi: true })
     }
     const latest = messages[messages.length - 1]
-    const followUp = body.directoryFilters === undefined ? undefined : continuedSearch(body.directoryFilters, latest.content)
-    if (body.directoryFilters !== undefined && (!user || user.is_anonymous || !followUp)) {
-      return NextResponse.json({ error: 'Please include a city and country.' }, { status: 400 })
-    }
+    // A city, right after “name a city”: only looked up, and never a prompt for a model.
+    const followUp = Boolean(user) && body.afterLookup === true && placeOnly(latest.content)
     if (user && !agent && !followUp) {
       const { data: row } = await supabase.from('profiles').select('aboutMe:preferences->aboutMe, languageStyle:preferences->>languageStyle').eq('id', user.id).maybeSingle()
       aboutMe = aboutMeForAssistant((row as { aboutMe?: any } | null)?.aboutMe)
@@ -113,10 +112,15 @@ export async function POST(request: NextRequest) {
       signal: AbortSignal.timeout(140_000),
     })
 
-    return assistantResult('Hurtle', res, user && !user.is_anonymous ? async () => {
-      const picks = body.focus ? await scoutPicks(supabase, user.id, body.focus) : undefined
-      return directoryAnswer(supabase, followUp ?? latest.content, picks)
-    } : undefined)
+    // Listings are public, so anyone can look one up. Saved picks and a saved place are the person's own.
+    return assistantResult('Hurtle', res, async () => {
+      const member = user && !user.is_anonymous ? user.id : null
+      const [picks, home] = await Promise.all([
+        member && body.focus ? scoutPicks(supabase, member, body.focus) : undefined,
+        member ? supabase.from('profiles').select('location').eq('id', member).maybeSingle().then(({ data }) => homePlace(data?.location)) : undefined,
+      ])
+      return directoryAnswer({ db: supabase, search: hubSearch, words: latest.content, earlier: readEarlier(body.earlier), picks, home })
+    })
   } catch {
     return assistantResult('Hurtle', 'connection')
   }

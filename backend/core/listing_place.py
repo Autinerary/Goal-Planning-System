@@ -1,8 +1,11 @@
 """Structured place evidence for plan recommendations. No geocoding or inference from listing prose."""
 
+import json
+import math
 import re
 import unicodedata
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable, Optional
 
 
@@ -79,6 +82,10 @@ _CODES.update({
 })
 
 
+def country_name(code: str) -> str:
+    return _COUNTRIES.get(code, '')
+
+
 def _country(text: str) -> str:
     key = _key(text)
     return key.upper() if key.upper() in _COUNTRIES else _CODES.get(key, '')
@@ -103,41 +110,75 @@ def province_code(value: Any) -> Optional[str]:
     return PROVINCES.get(text) if text else ''
 
 
+NEAR_KM = 50  # past this, another town's service isn't suggested (as in frontend/lib/moreTools.ts)
+
+# Canadian towns and their centres, largest first: most listings name a town and have no map point. The same file
+# as servicehub-mvp/lib/search/places.json (OpenStreetMap; scripts/places/build-gazetteer.mjs).
+_TOWNS: dict[tuple[str, str], tuple[float, float]] = {}
+for _name, _region, _lat, _lng, *_ in json.loads((Path(__file__).parent / 'data' / 'places.json').read_text('utf-8'))['places']:
+    _TOWNS.setdefault((_key(_name), _region), (_lat, _lng))
+# “Toronto, Canada” is the largest town of that name.
+_REGIONS: dict[str, str] = {}
+for _name, _region in _TOWNS:
+    _REGIONS.setdefault(_name, _region)
+
+
 @dataclass(frozen=True)
 class Place:
     country: str = ''
     region: str = ''
     city: str = ''
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    online: bool = False      # a listing that also works online or by phone
+    unclear: bool = False     # what was given can't be read, or contradicts itself
 
     @property
     def province(self) -> Optional[str]:
         return self.region if self.country == 'CA' and self.region else None
 
-    def accepts(self, listing: Optional['Place']) -> bool:
-        if not self.country or not listing or listing.country != self.country:
-            return False
+    def km(self, other: 'Place') -> Optional[float]:
+        if self.lat is None or self.lng is None or other.lat is None or other.lng is None:
+            return None
+        a, b = math.radians(self.lat), math.radians(other.lat)
+        x = math.sin((b - a) / 2) ** 2 + math.cos(a) * math.cos(b) * math.sin(math.radians(other.lng - self.lng) / 2) ** 2
+        return 6371 * 2 * math.asin(min(1.0, math.sqrt(x)))
+
+    def reach(self, listing: Optional['Place']) -> Optional[str]:
+        """How a listing serves someone here: 'in' their town, 'near' it, 'online', or 'wide' (all of its province
+        or country). None when nothing says it does: another country or province, a town too far away, no address."""
+        if self.unclear or not listing or not listing.country or (self.country and self.country != listing.country):
+            return None
         if self.region and listing.region and self.region != listing.region:
-            return False
-        if self.city and listing.city:
-            return self.city == listing.city
-        if self.country == 'CA':
-            # A province-wide or country-only Canadian entry has explicit area
-            # evidence. A blank location, or a city by itself, does not.
-            if not listing.city:
-                return not listing.region or listing.region == self.region
-            return not self.region or self.region == listing.region
-        return not self.city
+            return None
+        if self.country and self.city and self.city == listing.city:
+            return 'in'
+        away = self.km(listing)
+        if away is not None and away <= NEAR_KM:
+            return 'near'
+        if listing.online:
+            return 'online'
+        everywhere = not listing.city and listing.lat is None
+        if not self.country:
+            # Where they live isn't known: only what works from anywhere, never one town's service.
+            return 'wide' if everywhere and not listing.region else None
+        if everywhere or (not self.city and (not self.region or self.region == listing.region)):
+            return 'wide'
+        return None
+
+    def accepts(self, listing: Optional['Place']) -> bool:
+        return self.reach(listing) is not None
 
 
 def place_of(row: dict[str, Any]) -> Optional[Place]:
     """Read profiles.location, resources.location or a flat request/plan tool.
 
-    None means no scope was supplied. An incomplete or contradictory scope
-    must not silently fall back to a saved Canadian profile or match anything.
+    None means no scope was supplied. A contradictory one (or a country we can't
+    read) must not silently fall back to a saved Canadian profile or match anything.
     """
     nested = row.get('location')
     if nested and not isinstance(nested, dict):
-        return Place()
+        return Place(unclear=True)
     location: dict[str, Any] = nested or {}
 
     def field(names: tuple[str, ...], normalize: Callable[[str], str]) -> Optional[str]:
@@ -156,13 +197,20 @@ def place_of(row: dict[str, Any]) -> Optional[Place]:
     region = field(('province', 'state', 'region', 'geo_province'), lambda s: province_code(s) or _key(s))
     city = field(('city', 'town', 'municipality'), _key)
     if country is None or region is None or city is None:
-        return Place()
-    if not (country or region or city):
+        return Place(unclear=True)
+    lat, lng = (location.get(key) if location.get(key) is not None else row.get(f'geo_{key}') for key in ('lat', 'lng'))
+    point = isinstance(lat, (int, float)) and isinstance(lng, (int, float)) and abs(lat) <= 90 and abs(lng) <= 180 and bool(lat or lng)
+    if not (country or region or city or point):
         return None
     if province_code(region):
         if country and country != 'CA':
-            return Place()
+            return Place(unclear=True)
         country = 'CA'
     elif country == 'CA' and region:
-        return Place()
-    return Place(country, region, city)
+        return Place(unclear=True)
+    elif country == 'CA':
+        region = _REGIONS.get(city, '')
+    # A town and its province are enough for a rough point. A town alone isn't: there are several Londons.
+    where = (float(lat), float(lng)) if point else _TOWNS.get((city, region), (None, None))
+    return Place(country, region, city, *where,
+                 online=row.get('delivery') in ('online', 'both'))

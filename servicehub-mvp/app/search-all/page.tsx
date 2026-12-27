@@ -3,7 +3,8 @@ import { Search, Handshake, ShoppingBag, MessagesSquare, CheckCircle2, Star, Map
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import Breadcrumbs from '@/components/layout/Breadcrumbs'
-import { universalSearch, type UniversalResult, type ResultKind } from '@/lib/search/universal'
+import NextSteps from '@/components/search/NextSteps'
+import { universalSearch, type UniversalResult, type UniversalResults, type ResultKind } from '@/lib/search/universal'
 import { priceLabel } from '@/lib/listingCost.js'
 import { FILTER_NORM_GROUPS } from '@/lib/norms/taxonomy'
 
@@ -89,6 +90,7 @@ function ResultRow({ r }: { r: UniversalResult }) {
         {r.description && (
           <p className="text-sm text-gray-600 mt-1 line-clamp-2">{r.description}</p>
         )}
+        {r.missing && r.missing.length > 0 && <p className="mt-1 text-sm font-bold text-slate-800">Doesn’t mention: {r.missing.join(', ')}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-600">
           {r.category && <span className="capitalize">{r.category.replace(/[-_]/g, ' ')}</span>}
           {r.location && (
@@ -126,9 +128,10 @@ export default async function SearchAllPage({
   const norms = parseList(searchParams.norms)
   const sort = (searchParams.sort as 'relevance' | 'rating' | 'newest') || 'relevance'
 
-  const results = q
+  const results: UniversalResults = q
     ? await universalSearch(q, { kinds, norms, sort })
-    : { services: [], products: [], posts: [], total: 0 }
+    : { services: [], products: [], posts: [], total: 0, failed: [] }
+  const { plan } = results
   const byKind: Record<ResultKind, UniversalResult[]> = {
     service: results.services,
     product: results.products,
@@ -248,6 +251,10 @@ export default async function SearchAllPage({
             <Search className="w-8 h-8 mx-auto text-gray-300 mb-3" aria-hidden="true" />
             <p className="text-sm">Type something above to search all three at once.</p>
           </div>
+        ) : results.total === 0 && results.failed.length > 0 ? (
+          <div role="alert" className="hub-sheet mt-8 p-5">
+            <p className="font-bold text-slate-900">We couldn’t search just now. Please try again in a moment.</p>
+          </div>
         ) : results.total === 0 ? (
           <div className="mt-10 rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-10 text-center">
             <p className="font-semibold text-gray-900">No matches for &ldquo;{q}&rdquo;</p>
@@ -284,8 +291,8 @@ export default async function SearchAllPage({
                       {section.label}
                       <span className="text-sm font-normal text-gray-500">({rows.length})</span>
                     </h2>
-                    <Link href={section.browseHref} className="text-xs font-medium text-blue-600 underline underline-offset-2">
-                      {section.browseLabel} →
+                    <Link href={section.kind === 'service' ? `/search?${new URLSearchParams({ q })}` : section.browseHref} className="text-xs font-medium text-blue-600 underline underline-offset-2">
+                      {section.kind === 'service' ? 'See all matching services' : section.browseLabel} →
                     </Link>
                   </div>
                   <p className="text-xs text-gray-500 mb-2">{section.blurb}</p>
@@ -298,6 +305,10 @@ export default async function SearchAllPage({
               )
             })}
           </div>
+        )}
+        {/* Never end on “no matches” (lib/search/nextSteps.ts). */}
+        {q && !results.failed.length && plan && (results.total === 0 || results.services[0]?.missing) && (
+          <NextSteps needs={plan.support} country={plan.scope?.country ?? plan.country} region={plan.scope?.region} kind={plan.understood?.intents[0]?.id} />
         )}
       </main>
       <Footer />

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LocalRow, RatingAgg } from '@/lib/moreTools'
-import { listedCost } from './listingCost.js'
+import { listedCost, usualCost } from './listingCost.js'
 
 /**
  * ResourceHub's listings and ratings, read at most every ten minutes and
@@ -51,6 +51,7 @@ export async function hubPool(admin: SupabaseClient): Promise<{ pool: LocalRow[]
       tags: Array.isArray(r.tags) ? r.tags : [],
       age_ranges: Array.isArray(r.age_ranges) ? r.age_ranges : [],
       cost_type: cost?.costType ?? null,
+      usualCost: usualCost(r),
       price: cost?.price ?? null,
       currency: cost?.currency ?? null,
       cost_source: r.cost_source ?? null,

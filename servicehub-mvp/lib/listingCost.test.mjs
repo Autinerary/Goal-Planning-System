@@ -10,6 +10,8 @@ import * as tags from './filters/tags.ts'
 import * as taxonomy from './filters/taxonomy.ts'
 import * as words from './search/words.ts'
 import * as support from './search/support.ts'
+import * as worldPlace from './search/worldPlace.js'
+import * as towns from './search/towns.js'
 import * as team from './team.ts'
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
@@ -206,8 +208,12 @@ test('product evidence survives both search card projections, including a safe l
     '@/lib/supabase/server': server, '@/lib/search/words': words,
     '@/lib/cache/shared': { sharedCache: () => (_, get) => get(() => {}), cacheKey: JSON.stringify },
   })
+  const noTowns = { './places.json': { default: { places: [] } } }
+  const reading = { './words': words, './support': support, './kinds': load('./search/kinds.ts'), './worldPlace.js': worldPlace, ...noTowns,
+    './townsHere': load('./search/townsHere.ts', { ...noTowns, './towns.js': towns }) }
   const { universalSearch } = load('./search/universal.ts', {
-    '@/lib/supabase/server': server, './products': products, './words': words, './support': support,
+    '@/lib/supabase/server': server, './products': products, './words': words,
+    './plan': load('./search/plan.ts', { ...reading, './understand': load('./search/understand.ts', reading) }),
   })
   const { ResultRow } = load('../app/search-all/page.tsx', { '@/lib/norms/taxonomy': { FILTER_NORM_GROUPS: [] } }, 'ResultRow')
   const shared = await products.searchProducts({ query: 'sample' })

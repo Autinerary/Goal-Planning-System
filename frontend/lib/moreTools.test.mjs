@@ -17,7 +17,7 @@ const row = (id, extra = {}) => ({
 })
 const direct = { source_type: 'operator', cost_source: 'listed', currency: 'GBP' }
 
-test('only proven offers get a cost rank and a price on the added tool', () => {
+test('only proven offers get a price on the added tool; “usually free” is a rank and a label, never a price', () => {
   const pool = [
     row('backfilled', { ...direct, cost_type: 'free', price: 0, source_ref: 'operator:imported' }),
     row('pennies', { ...direct, price: '0.01', import_batch: 'curated-import' }),
@@ -31,20 +31,25 @@ test('only proven offers get a cost rank and a price on the added tool', () => {
     row('pending', { ...direct, status: 'pending', price: 0 }),
   ]
   const tools = rankMore(pool, step, options(null))
-  assert.deepEqual(tools.map(t => t.resourceId), ['free', 'vendor', 'listed', 'paid', 'backfilled', 'pennies', 'guess', 'contradictory', 'unattributed'])
-  assert.deepEqual(tools.slice(0, 4).map(costRank), [[0, 0], [1, 3.5], [1, 12.25], [2, 0]])
-  assert.equal(priceLabel(tools[0]), 'Free')
-  assert.equal(tools[1].sourceType, 'vendor')
-  assert.equal(tools[1].currency, 'EUR')
-  assert.equal(tools[2].url, `${hubUrl}resources/listed`)
-  assert.equal(tools[2].costSource, 'listed')
-  assert.equal(tools[2].currency, 'GBP')
-  assert.equal(priceLabel(tools[3]), 'Paid · price not listed')
-  for (const t of tools.slice(4)) {
-    assert.deepEqual(costRank(t), [3, 0])
-    assert.equal(t.price, null)
-    assert.equal(t.costType, null)
-    assert.equal(priceLabel(t), 'Cost not confirmed · ask the provider')
+  assert.deepEqual(tools.map(t => [t.resourceId, ...costRank(t)]), [
+    ['free', 0, 0], ['backfilled', 1, 0], ['guess', 1, 0], ['vendor', 2, 3.5], ['listed', 2, 12.25], ['paid', 3, 0],
+    ['pennies', 4, 0], ['contradictory', 4, 0], ['unattributed', 4, 0],
+  ])
+  const by = Object.fromEntries(tools.map(t => [t.resourceId, t]))
+  assert.equal(priceLabel(by.free), 'Free')
+  assert.equal(by.vendor.sourceType, 'vendor')
+  assert.equal(by.vendor.currency, 'EUR')
+  assert.equal(by.listed.url, `${hubUrl}resources/listed`)
+  assert.equal(by.listed.costSource, 'listed')
+  assert.equal(by.listed.currency, 'GBP')
+  assert.equal(priceLabel(by.paid), 'Paid · price not listed')
+  for (const [ids, label] of [[['backfilled', 'guess'], 'Usually free, check first'],
+    [['pennies', 'contradictory', 'unattributed'], 'Cost not confirmed · ask the provider']]) {
+    for (const t of ids.map(id => by[id])) {
+      assert.equal(t.price, null)
+      assert.equal(t.costType, null)
+      assert.equal(priceLabel(t), label)
+    }
   }
   assert.doesNotMatch(JSON.stringify(tools), /source_?ref|import_?batch|unchecked\.example/i)
   assert.equal(rankMore(pool, step, { ...options(null), limit: 1 })[0].resourceId, 'free')
@@ -85,7 +90,7 @@ test('both approved resource queries load the origin evidence before caching pri
   assert.deepEqual(pool.map(r => [r.price, r.cost_type]), [[12.25, 'paid'], [null, null], [null, null], [null, null]])
   const tools = pool.map(r => toPlanTool(r, hubUrl))
   assert.equal(tools[0].currency, 'GBP')
-  assert.deepEqual(tools.map(costRank), [[1, 12.25], [3, 0], [3, 0], [3, 0]])
+  assert.deepEqual(tools.map(costRank), [[2, 12.25], [1, 0], [3, 0], [4, 0]])
   assert.doesNotMatch(JSON.stringify(tools), /source_?ref|import_?batch|data:example|batch-id/i)
 })
 
@@ -133,6 +138,37 @@ test('unknown or contradictory addresses do not establish local or national elig
   assert.equal(serviceArea(row('unscoped'), { city: 'London', province: 'ON' }), 'broader')
 })
 
+test('near, online and country-wide services count, and with no place saved only what works from anywhere', () => {
+  // The planner has the same cases (backend/tests/test_tool_grounding.py).
+  const centres = { toronto: [43.65, -79.38], mississauga: [43.59, -79.64], ottawa: [45.42, -75.69], barrie: [44.39, -79.69] }
+  const townOf = ({ city, country }) => country === 'CA' && centres[city] ? { lat: centres[city][0], lng: centres[city][1], region: 'ON' } : undefined
+  const at = (city, province, delivery, extra) => ({ delivery, location: { city, province }, ...extra })
+  const pool = [
+    row('near', at('Toronto', 'Ontario', 'in_person')), row('far', at('Ottawa', 'Ontario', 'in_person')),
+    row('far-online', at('Ottawa', 'Ontario', 'both')), row('other-province', at('Vancouver', 'BC', 'online')),
+    row('anywhere', { delivery: 'online', location: { country: 'Canada' } }), row('province-wide', { location: { province: 'ON' } }),
+    row('country-wide', { location: { country: 'Canada' } }), row('abroad', { delivery: 'online', location: { country: 'US' } }),
+  ]
+  const found = place => Object.fromEntries(pool.map(r => [r.id, rankMore([r], step, { ...options(place), townOf })[0] && serviceArea(r, place, townOf)]).filter(([, area]) => area))
+  const inOntario = { near: 'nearby', 'far-online': 'online', anywhere: 'online', 'province-wide': 'broader', 'country-wide': 'broader' }
+  assert.deepEqual(found({ city: 'Mississauga', province: 'ON' }), inOntario)
+  // Only a city and a country: the town list gives the province, so nothing from BC.
+  assert.deepEqual(found({ city: 'Mississauga', country: 'Canada' }), inOntario)
+  assert.deepEqual(found({ city: 'Barrie', province: 'ON', lat: 44.39, lng: -79.69 }), { ...inOntario, near: 'broader' })
+  for (const nowhere of [null, {}, { city: '' }]) {
+    assert.deepEqual(found(nowhere), { 'far-online': 'online', 'other-province': 'online', anywhere: 'online', 'country-wide': 'broader', abroad: 'online' })
+  }
+  // A town that could be in two countries is not enough for “in your town”.
+  assert.equal(found({ city: 'Toronto' }).near, undefined)
+  // A place that contradicts itself still gets nothing.
+  assert.deepEqual(found({ city: 'Toronto', province: 'Ontario', country: 'GB' }), {})
+  // Where each one is goes with it; the person's own place never does.
+  const added = rankMore(pool, step, { ...options({ city: 'Mississauga', province: 'ON', lat: 43.59, lng: -79.64 }), townOf })
+  assert.deepEqual(added.filter(t => t.resourceId !== 'province-wide').map(t => [t.resourceId, t.place, t.online]), [
+    ['near', 'Toronto, Ontario', false], ['far-online', 'Ottawa, Ontario', true], ['anywhere', 'Canada', true], ['country-wide', 'Canada', false]])
+  assert.doesNotMatch(JSON.stringify(added), /Mississauga|43\.59|"(lat|lng|area|wide|delivery)"/)
+})
+
 test('both path routes use the account or saved place, even for the plan’s sixth pick', async () => {
   const id = n => `00000000-0000-4000-8000-00000000000${n}`
   const base = milestoneTools.toolsFromRecs(Array.from({ length: 6 }, (_, i) => ({
@@ -163,7 +199,7 @@ test('both path routes use the account or saved place, even for the plan’s six
     },
     '@/lib/hubPool': { hubPool: () => ({ pool, ratings: new Map() }) },
     '@/lib/requests': { isPlace: () => false, howToRequest: () => 'email' },
-    '@/lib/signups': { SIGNUP_ON: true }, '@/lib/signupServer': { userFrom: () => user },
+    '@/lib/signups': { SIGNUP_ON: true }, '@/lib/signupServer': { userFrom: () => user }, '@/lib/townCentre': { townOf: () => undefined },
   }
   const load = name => {
     const source = readFileSync(new URL(`../app/api/me/path/${name}/route.ts`, import.meta.url), 'utf8')

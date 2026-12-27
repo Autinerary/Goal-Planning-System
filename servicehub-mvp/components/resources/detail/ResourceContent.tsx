@@ -250,7 +250,7 @@ function ServiceFacts({ resource }: { resource: ResourceDetail & { tags?: string
         <div>
           <dt className="font-medium text-gray-900">Cost</dt>
           <dd className="text-gray-700">
-            {cost ? priceLabel(resource, true) : 'Cost not confirmed for this service.'}
+            {priceLabel(resource, true)}
             {(!cost || (cost.costType === 'paid' && cost.price == null)) && (
               <span className="block text-sm text-gray-700">
                 Ask the provider what you would pay and what coverage applies before booking.

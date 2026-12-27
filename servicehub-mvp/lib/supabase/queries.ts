@@ -7,7 +7,12 @@ import { conditionStems } from '@/lib/search/conditions'
 import { SHORT_WAITS } from '@/lib/waits'
 import { sharedCache, cacheKey } from '@/lib/cache/shared'
 import { searchWords, cleanTerm, inNameDescriptionOrCategory, orIlikeValue } from '@/lib/search/words'
-import { combinedFilter, listedCost, matchesListing, placeScope, supportGroups, supportNeeds, type Need, type Scope } from '@/lib/search/support'
+import {
+  anySupport, combinedFilter, isNamed, matchesListing, missingNeeds, needScore, needWords, placeScope, supportGroups, supportNeeds, venueCategories, type Need, type Scope,
+} from '@/lib/search/support'
+import { borderStates } from '@/lib/search/worldPlace.js'
+import { towns } from '@/lib/search/townsHere'
+import { knownPrice } from '@/lib/listingCost.js'
 import { weightFor, RELATIONSHIP_ORDER, type Relationship } from '@/lib/trust/relationship'
 import { teamStates, type TeamState } from '@/lib/team'
 import { createAdminClient } from './admin'
@@ -959,6 +964,13 @@ export async function updateModerationStatus(
 export interface SearchFilters {
   query?: string // Text search
   support?: Need[] // required together, even if the sentence parser dropped words
+  /** Kinds of place required with those needs, each with the word it was typed as. */
+  kinds?: { said: string; terms: string[] }[]
+  /** What was typed: with the place, to say back what is missing; without it, to find a service by its name. */
+  raw?: string
+  typed?: string
+  /** A place whose listings are checked one by one. A Canadian town in an
+   *  ordinary search is a starting point (userLocation) instead. */
   scope?: Scope
   /**
    * Text as groups of words, each group required, any word in a group enough
@@ -1052,6 +1064,27 @@ export interface SearchResult extends Resource {
   averageRating: number
   ratingCount: number
   distance?: number // Distance in km from user
+  /** How it serves the place typed: in it, online, across the province or country, or near it. */
+  reach?: 'in' | 'online' | 'wide' | 'near'
+  /** Closest matches only: what was asked for that it doesn't mention, in the person's words. */
+  missing?: string[]
+}
+
+export interface SearchOutcome {
+  results: SearchResult[]
+  total: number
+  page: number
+  pageSize: number
+  /** Ordered near first (a location, and no sort chosen). */
+  nearFirst?: boolean
+  /** The radius "near" means, in km. */
+  radiusKm?: number
+  /** How many of all the results are within the radius. */
+  nearCount?: number
+  /** When few listings have everything asked for: the ones that have most of it. */
+  closest?: SearchResult[]
+  /** Too many in a province to check: ordered from its largest town instead. */
+  around?: string
 }
 
 /**
@@ -1140,29 +1173,57 @@ async function inBatches<T>(ids: string[], fetchRows: (batch: string[]) => Promi
 // are now read in pages of 1,000, in id order so pages never overlap.
 const PAGE_ROWS = 1000
 const MAX_MATCHES = 20000
+// The most rows worth checking one by one, for one search.
+const MAX_CHECKED = 6000
 
 type Page = PromiseLike<{ data: any[] | null; error: unknown; count?: number | null }>
+// Pages read at once. The database stops a public read after about three
+// seconds, and a dozen large ones at the same time all run out of it.
+const PAGES_AT_ONCE = 4
 
-async function readAll(page: (from: number, to: number, withCount: boolean) => Page, requireComplete = false): Promise<any[]> {
-  const first = await page(0, PAGE_ROWS - 1, true)
+class TooManyMatches extends Error {}
+
+/** A busy database stops a slow read (57014). Ask once more before giving up. */
+async function again<T extends { error: unknown }>(ask: () => PromiseLike<T>): Promise<T> {
+  const answer = await ask()
+  return (answer.error as { code?: string } | null)?.code === '57014' ? ask() : answer
+}
+
+/**
+ * Every matching row. With `complete`, a page that doesn't add up fails instead
+ * of looking like fewer matches. The rows are counted, by a second query, only
+ * when the first page is full: a page with room left is all there is, and a
+ * count takes the database as long as the page did.
+ */
+async function readAll(
+  page: (from: number, to: number, withCount: boolean) => Page,
+  complete?: { count: () => PromiseLike<{ count?: number | null; error: unknown }>; most: number }
+): Promise<any[]> {
+  const first = await again(() => page(0, PAGE_ROWS - 1, !complete))
   if (first.error) throw first.error
-  if (requireComplete && (!Array.isArray(first.data) || typeof first.count !== 'number' || !Number.isSafeInteger(first.count) ||
-      first.count > MAX_MATCHES || first.data.length !== Math.min(first.count, PAGE_ROWS))) {
-    throw new Error('Incomplete search candidates')
+  let count = first.count
+  if (complete) {
+    if (!Array.isArray(first.data)) throw new Error('Incomplete search candidates')
+    count = first.data.length
+    if (count >= PAGE_ROWS) {
+      const counted = await again(complete.count)
+      if (counted.error) throw counted.error
+      if (typeof counted.count !== 'number' || !Number.isSafeInteger(counted.count) || counted.count < count) throw new Error('Incomplete search candidates')
+      count = counted.count
+    }
+    if (count > complete.most) throw new TooManyMatches()
   }
   const rows = [...(first.data || [])]
-  const total = Math.min(first.count ?? rows.length, MAX_MATCHES)
-  if (rows.length >= total) return rows
-  const rest: Page[] = []
-  for (let from = PAGE_ROWS; from < total; from += PAGE_ROWS) {
-    rest.push(page(from, Math.min(from + PAGE_ROWS, total) - 1, false))
-  }
-  for (const next of await Promise.all(rest)) {
-    if (next.error) throw next.error
-    if (requireComplete && (!Array.isArray(next.data) || next.data.length !== Math.min(total - rows.length, PAGE_ROWS))) {
-      throw new Error('Incomplete search candidates')
+  const total = Math.min(count ?? rows.length, MAX_MATCHES)
+  for (let from = PAGE_ROWS; from < total; from += PAGES_AT_ONCE * PAGE_ROWS) {
+    const pages = Array.from({ length: PAGES_AT_ONCE }, (_, i) => from + i * PAGE_ROWS).filter((start) => start < total)
+    for (const next of await Promise.all(pages.map((start) => again(() => page(start, Math.min(start + PAGE_ROWS, total) - 1, false))))) {
+      if (next.error) throw next.error
+      if (complete && (!Array.isArray(next.data) || next.data.length !== Math.min(total - rows.length, PAGE_ROWS))) {
+        throw new Error('Incomplete search candidates')
+      }
+      rows.push(...(next.data || []))
     }
-    rows.push(...(next.data || []))
   }
   return rows
 }
@@ -1339,8 +1400,6 @@ function softWords(filters: Pick<SearchFilters, 'softWords'>): string[] {
   return (filters.softWords || []).map(cleanTerm).filter(Boolean)
 }
 
-type SearchOutcome = Awaited<ReturnType<typeof searchResources>>
-
 // ── In the database (STEP 77, search_resource_page) ──
 // The filters, the near-first order and the counts run in Postgres, one page
 // at a time, so search works the same with tens of thousands of places
@@ -1349,7 +1408,35 @@ type SearchOutcome = Awaited<ReturnType<typeof searchResources>>
 // and asks again after a few minutes. Badge filters ("Rare", "Highly
 // requested") still use the path below.
 let pageFunctionMissingUntil = 0
-const pageCache = sharedCache<SearchOutcome>({ ttlMs: 60_000, maxEntries: 200 })
+type DatabasePage = { rows: SearchResult[]; total: number; near: number }
+const pageCache = sharedCache<DatabasePage>({ ttlMs: 60_000, maxEntries: 200 })
+
+/** One search the database can run. A price limit can take two. */
+type Leg = { categories?: string[]; cost_type?: 'free' | 'paid'; min_price?: number; max_price?: number }
+// Never "usually free" as a kind of place (lib/listingCost.js, usualCost).
+const NEVER_ASSUMED_FREE = ['doctor', 'dentist', 'bank']
+
+/**
+ * The Free, Paid and price filters, as the database can run them. Few listings
+ * give a price, so "up to $20" is the ones that do, then the kinds of place
+ * that are usually free. Null when rows have to be read and checked instead.
+ */
+async function costLegs({ costType, minPrice, maxPrice, categories }: SearchFilters): Promise<Leg[] | null> {
+  const from = minPrice && minPrice > 0 ? minPrice : 0
+  if (!costType && !from && maxPrice == null) return [{ categories }]
+  const legs: Leg[] = []
+  if (costType !== 'free' && (from || maxPrice)) legs.push({ categories, cost_type: costType, min_price: from || 0.01, max_price: maxPrice })
+  if (costType === 'paid' && !from && maxPrice == null) legs.push({ categories, cost_type: 'paid' })
+  if (costType !== 'paid' && !from) {
+    // A school is usually free only when its name says it is a public one.
+    if (categories?.some((c) => c.toLowerCase() === 'school')) return null
+    const kinds = categories?.length ? categories : (await getResourceCategories()).filter((c) => c.toLowerCase() !== 'school')
+    if (!kinds.length) return null
+    const free = kinds.filter((c) => !NEVER_ASSUMED_FREE.includes(c.toLowerCase()))
+    if (free.length) legs.push({ categories: free, cost_type: 'free' })
+  }
+  return legs
+}
 
 async function searchPage(
   filters: SearchFilters,
@@ -1360,14 +1447,18 @@ async function searchPage(
   if (Date.now() < pageFunctionMissingUntil) return null
   if (badgeFilters(filters).length > 0) return null
 
-  // Explicit distance limits use measured candidates in searchResources.
-  const { userLocation } = filters
+  const { userLocation, maxDistance } = filters
   const words = searchWords(filters.query)
   const sortRules: SortRule[] = Array.isArray(sort) ? sort : [{ key: sort, direction: sort === 'cost' ? 'asc' : 'desc' }]
   const nearFirst = Boolean(userLocation) && !Array.isArray(sort) && sort === 'relevance'
-  const radiusKm = NEAR_KM
+  // Near first, near_count is exactly the places measured within the radius,
+  // and they are the first rows. In another order a limit can't be kept.
+  if (maxDistance != null && !nearFirst) return null
+  const radiusKm = maxDistance ?? NEAR_KM
 
   try {
+    const legs = await costLegs(filters)
+    if (!legs) return null
     const index = await ratingIndex()
     // The filters that come from ratings, as in matchResources.
     let allowed: Set<string> | null = null
@@ -1393,41 +1484,39 @@ async function searchPage(
       ? Array.from(index.normKeys).filter(([, keys]) => Array.from(keys).some((k) => cond.rated.has(k.toLowerCase()))).map(([id]) => id)
       : []
     const allowedIds: string[] | null = allowed ? Array.from(allowed as Set<string>) : null
+    if (allowedIds && allowedIds.length === 0) return { results: [], total: 0, page, pageSize }
 
-    const params = (groups: string[][]) => ({
-      groups,
-      soft: softWords(filters),
-      categories: filters.categories?.length ? filters.categories : undefined,
-      age_ranges: filters.ageRanges?.length ? filters.ageRanges : undefined,
-      first_party: Boolean(filters.specialTags?.includes('first_party')),
-      source_types: filters.sourceTypes?.length ? filters.sourceTypes : undefined,
-      min_price: Number.isFinite(filters.minPrice) ? filters.minPrice : undefined,
-      max_price: Number.isFinite(filters.maxPrice) ? filters.maxPrice : undefined,
-      life: filters.lifeAreas?.length ? lifeAreaKeywords(filters.lifeAreas).map(cleanTerm).filter(Boolean) : undefined,
-      cond_keys: condKeys ? Array.from(condKeys).map(cleanTerm).filter(Boolean) : undefined,
-      cond_ids: condKeys ? condIds : undefined,
-      allowed: allowedIds ?? undefined,
-      tag_groups: filters.tagGroups?.length ? filters.tagGroups : undefined,
-      cost_type: filters.costType,
-      delivery: filters.delivery,
-      started_after: filters.startedAfter,
-      lat: userLocation?.lat,
-      lng: userLocation?.lng,
-      province: userLocation?.province,
-      radius_km: radiusKm,
-      near_first: nearFirst,
-      sort: sortRules,
-      offset: (page - 1) * pageSize,
-      limit: pageSize,
-      status: filters.status || 'approved',
-    })
-
-    const run = async (groups: string[][]): Promise<SearchOutcome | 'missing' | null> => {
-      const p = params(groups)
-      // Places a few hundred metres apart share a cached page.
-      const key = cacheKey({ ...p, lat: p.lat?.toFixed(3), lng: p.lng?.toFixed(3) })
+    const read = async (groups: string[][], leg: Leg, offset: number, limit: number): Promise<DatabasePage | 'missing' | null> => {
+      const p = {
+        groups,
+        soft: softWords(filters),
+        age_ranges: filters.ageRanges?.length ? filters.ageRanges : undefined,
+        first_party: Boolean(filters.specialTags?.includes('first_party')),
+        source_types: filters.sourceTypes?.length ? filters.sourceTypes : undefined,
+        life: filters.lifeAreas?.length ? lifeAreaKeywords(filters.lifeAreas).map(cleanTerm).filter(Boolean) : undefined,
+        cond_keys: condKeys ? Array.from(condKeys).map(cleanTerm).filter(Boolean) : undefined,
+        cond_ids: condKeys ? condIds : undefined,
+        allowed: allowedIds ?? undefined,
+        tag_groups: filters.tagGroups?.length ? filters.tagGroups : undefined,
+        delivery: filters.delivery,
+        started_after: filters.startedAfter,
+        lat: userLocation?.lat,
+        lng: userLocation?.lng,
+        province: userLocation?.province,
+        radius_km: radiusKm,
+        max_km: maxDistance,
+        near_first: nearFirst,
+        sort: sortRules,
+        offset,
+        limit,
+        status: filters.status || 'approved',
+        ...leg,
+        categories: leg.categories?.length ? leg.categories : undefined,
+      }
+      // Places a few hundred metres apart share a cached page, except under a limit.
+      const about = (n?: number) => (maxDistance == null ? n?.toFixed(3) : n)
       let missing = false
-      const outcome = await pageCache(key, async () => {
+      return pageCache(cacheKey({ ...p, lat: about(p.lat), lng: about(p.lng) }), async () => {
         const supabase = createClient()
         const { data, error } = await supabase.rpc('search_resource_page', { p })
         if (error) {
@@ -1435,8 +1524,10 @@ async function searchPage(
           throw error
         }
         const result = data as { total: number; near_count: number; rows: { id: string; distance: number | null; avg: number; n: number }[] }
-        const full = await fullRows(result.rows.map((r) => r.id))
-        const results = result.rows
+        // Past the limit come the places with no map point: not within it.
+        const kept = maxDistance == null ? result.rows : result.rows.filter((r) => r.distance != null && r.distance <= maxDistance)
+        const full = await fullRows(kept.map((r) => r.id))
+        const rows = kept
           .filter((r) => full[r.id])
           .map((r) => ({
             ...full[r.id],
@@ -1444,38 +1535,56 @@ async function searchPage(
             ratingCount: r.n || 0,
             distance: r.distance ?? undefined,
           }) as SearchResult)
-        return {
-          results,
-          total: result.total,
-          page,
-          pageSize,
-          ...(nearFirst ? { nearFirst, radiusKm, nearCount: result.near_count } : {}),
-        }
+        return { rows, total: maxDistance == null ? result.total : result.near_count, near: result.near_count }
       }).catch((error) => {
         if (missing) return 'missing' as const
         console.error('search_resource_page failed; searching the old way:', error?.message || error)
         return null
       })
-      return outcome
     }
 
-    if (allowedIds && allowedIds.length === 0) return { results: [], total: 0, page, pageSize }
-    let outcome = await run(textGroups(filters, words))
-    // Nothing has every word: places with any of them, as below.
-    if (outcome && outcome !== 'missing' && outcome.total === 0 && !filters.groups?.length && words.length > 1) {
-      outcome = await run([words, ...extraGroups(filters)])
+    // One leg after another, as one list: page 2 may start inside the second.
+    const run = async (groups: string[][]): Promise<DatabasePage | 'missing' | null> => {
+      const found: DatabasePage = { rows: [], total: 0, near: 0 }
+      for (const leg of legs) {
+        const room = pageSize - found.rows.length
+        const part = await read(groups, leg, Math.max(0, (page - 1) * pageSize - found.total), Math.max(1, room))
+        if (!part || part === 'missing') return part
+        found.rows.push(...part.rows.slice(0, room))
+        found.total += part.total
+        found.near += part.near
+      }
+      return found
     }
-    if (outcome === 'missing') {
+
+    let found = await run(textGroups(filters, words))
+    // Nothing has every word: places with any of them, as below.
+    if (found && found !== 'missing' && found.total === 0 && !filters.groups?.length && words.length > 1) {
+      found = await run([words, ...extraGroups(filters)])
+    }
+    if (found === 'missing') {
       pageFunctionMissingUntil = Date.now() + 5 * 60_000
       return null
     }
+    // The price labels and the filter must agree on every row shown.
+    if (!found || found.rows.some((r) => !matchesListing(r, [], filters))) return null
     // New objects: the cached ones are shared between requests.
-    return outcome ? { ...outcome, results: outcome.results.map((r) => ({ ...r })) } : null
+    return {
+      results: found.rows.map((r) => ({ ...r })),
+      total: found.total,
+      page,
+      pageSize,
+      ...(nearFirst ? { nearFirst, radiusKm, nearCount: found.near } : {}),
+    }
   } catch (error) {
     console.error('Database search failed; searching the old way:', error)
     return null
   }
 }
+
+const REACH_ORDER = { in: 0, online: 1, wide: 2, near: 3 } as const
+/** Fewer matches than this, and the closest ones are shown too. */
+const FEW = 3
 
 /**
  * Comprehensive search function with filters, sorting, and pagination.
@@ -1489,88 +1598,175 @@ export async function searchResources(
   sort: SortOption | SortRule[] = 'relevance',
   page: number = 1,
   pageSize: number = 20
-): Promise<{
-  results: SearchResult[]
-  total: number
-  page: number
-  pageSize: number
-  /** Ordered near first (a location, and no sort chosen). */
-  nearFirst?: boolean
-  /** The radius "near" means, in km. */
-  radiusKm?: number
-  /** How many of all the results are within the radius. */
-  nearCount?: number
-}> {
-  const offset = (page - 1) * pageSize
-  const scope = filters.scope || placeScope(filters.query)
-  const support = filters.support?.length ? [...filters.support] : supportNeeds(filters.query, filters.conditions)
-  const priceSort = Array.isArray(sort) ? sort.some(s => s.key === 'cost') : sort === 'cost'
+): Promise<SearchOutcome> {
   if (filters.maxDistance != null && !filters.userLocation) throw new Error('Distance requires a starting point')
-  // A radius is a hard limit, not near-first sorting. The ordinary RPC uses
-  // rounded coordinates for cached pages and can return unmeasured listings.
-  if (scope || filters.costType || priceSort || filters.minPrice != null || filters.maxPrice != null || filters.maxDistance != null) support.push('offer')
-  if (support.length) {
-    filters = {
-      ...filters, support, scope,
-      query: scope ? (support.every(p => p === 'offer') ? scope.terms : undefined) : filters.query,
-      conditions: filters.conditions?.filter(id => !combinedFilter(id)),
-      groups: [...supportGroups(support), ...(filters.groups || [])],
-    }
+  const support = filters.support ?? supportNeeds(filters.query, filters.conditions)
+  // A mix of needs, or a place with no map point, is checked listing by
+  // listing: the database matches parts of words, and retries with any word.
+  const checked = Boolean(support.length || filters.scope)
+  if (!checked) {
+    const fromDatabase = await searchPage(filters, sort, page, pageSize)
+    if (fromDatabase) return fromDatabase
   }
-  const { userLocation, maxDistance, ...shared } = filters
-  const words = searchWords(filters.query)
+  const { userLocation, maxDistance, kinds = [], raw = '', typed, scope, ...rest } = filters
+  const shared: SharedSearchFilters = {
+    ...rest,
+    support,
+    services: support.length > 0,
+    scope,
+    typed,
+    conditions: rest.conditions?.filter((id) => !combinedFilter(id)),
+    groups: support.length ? [...supportGroups(support), ...kinds.map((k) => k.terms), ...(rest.groups || [])] : rest.groups,
+    within: userLocation && maxDistance != null ? { lat: userLocation.lat, lng: userLocation.lng, km: maxDistance } : undefined,
+  }
+  const words = searchWords(shared.query)
+  const reach = scope ? towns.reach(scope) : null
+  // Around a place there are few enough listings to read everything that
+  // meets any of the needs once: the matches, and the closest ones.
+  const any = support.length && !rest.groups?.length ? Array.from(new Set([...anySupport(support), ...kinds.flatMap((k) => k.terms)])) : []
+  const anyOf: SharedSearchFilters | null = any.length ? { ...shared, support: [], groups: [any], services: true } : null
+  const once = anyOf && areaFilter(shared) ? anyOf : null
 
-  // The ordinary RPC uses substring matches and an any-word retry. For
-  // support searches use the existing light-row reader and verify each hit.
-  const fromDatabase = support.length ? null : await searchPage(filters, sort, page, pageSize)
-  if (fromDatabase) return fromDatabase
+  // Where each listing is, for this place or this person. Only this depends
+  // on the person, so it is worked out after the shared (cached) matching.
+  const placed = (rows: SearchResult[]) => rows.map((resource) => ({
+    ...resource,
+    distance: userLocation ? distanceFrom(userLocation, resource.location) : undefined,
+    ...(reach && { reach: reach(resource)?.how }),
+  })).filter((r) => maxDistance == null || (r.distance != null && r.distance <= maxDistance))
 
   // Which venues match, with their ratings, is the same for everyone with the
   // same filters and is the slow part, so it is shared (lib/cache/shared.ts).
-  // Only distance depends on the person, and it is added after.
   let matched: SearchResult[]
+  let nearby: SearchResult[] | null = null
   try {
-    matched = support.length ? await matchResources(shared) : await matchCache(cacheKey(shared), () => matchResources(shared))
+    if (once) {
+      nearby = await matchResources(once)
+      matched = nearby.filter((r) => matchesListing(r, support, { ...filters, scope }) && !otherKinds(r, kinds).length)
+    } else {
+      matched = support.length ? await matchResources(shared) : await matchCache(cacheKey(shared), () => matchResources(shared))
+    }
   } catch (error) {
-    if (support.length) throw new Error('Support search unavailable')
+    // Thousands of cafés “in Ontario” are too many to check: start from its largest town.
+    const town = error instanceof TooManyMatches && !support.length && scope?.region && !scope.city ? towns.largest(scope.region) : undefined
+    const around = town && (await searchPage({ ...rest, userLocation: { lat: town.lat, lng: town.lng, province: town.region.toUpperCase() } }, sort, page, pageSize))
+    if (around) return { ...around, around: `${town!.name}, ${town!.region.toUpperCase()}` }
+    if (checked) throw new Error('Support search unavailable')
     console.error('Error searching resources:', error)
     return { results: [], total: 0, page, pageSize }
   }
-
-  // New objects and a new array: the cached ones are shared between requests.
-  let results: SearchResult[] = matched.map((resource) => ({ ...resource }))
-  if (userLocation) {
-    results = results
-      .map(resource => ({ ...resource, distance: distanceFrom(userLocation, resource.location) }))
-      .filter(({ distance }) => maxDistance == null || (distance != null && distance <= maxDistance))
-  }
-
-  // Sort results — supports either a single SortOption (legacy) or an ordered
-  // list of SortRule. Multi-rule sort applies rules as a stable comparator:
-  // first rule wins; ties fall through to the next rule.
-  const sortRules: SortRule[] = Array.isArray(sort)
-    ? sort
-    : [{ key: sort, direction: sort === 'cost' ? 'asc' : 'desc' }]
+  // Near the town but not in it: offered as a close match, never counted as
+  // one. An online or national service can meet a need, but isn't a library.
+  const serves = (r: SearchResult) => r.reach === 'in' || (maxDistance != null ? r.reach === 'near' : support.length > 0 && (r.reach === 'online' || r.reach === 'wide'))
+  const results = placed(matched).filter((r) => !reach || serves(r))
 
   // Near first (Riipen Labs, Group 8): with a location and no sort chosen,
   // places within the radius come first, nearest first. The default order
   // used to ignore distance, so a search from Surrey, BC put a school in
   // Montreal, 3,675 km away, among the ones in Vancouver. A distance filter
   // still removes everything beyond it; without one, farther places follow.
-  const nearFirst = Boolean(userLocation) && !Array.isArray(sort) && sort === 'relevance'
+  const byDefault = !Array.isArray(sort) && sort === 'relevance'
+  const inPlace = byDefault && Boolean(scope?.city)
+  const nearFirst = Boolean(userLocation) && byDefault && !inPlace
   const radiusKm = maxDistance ?? NEAR_KM
-  const scoringWords = Array.from(new Set([...textGroups(filters, words).flat(), ...softWords(filters)]))
+  const byRules = compareByRules(sort, Array.from(new Set([...anySupport(support), ...textGroups(shared, words).flat(), ...softWords(filters)])))
+  results.sort((a, b) =>
+    (support.length && Number(isNamed(b, typed)) - Number(isNamed(a, typed))) ||
+    (inPlace && a.reach && b.reach && REACH_ORDER[a.reach] - REACH_ORDER[b.reach]) ||
+    (nearFirst && compareNearFirst(a, b, radiusKm, userLocation?.province)) ||
+    byRules(a, b) || (a.distance ?? Infinity) - (b.distance ?? Infinity) || 0)
 
+  // Matching reads only the columns needed to filter and sort; the full rows
+  // are read for the page being shown.
+  const total = results.length
+  const pageRows = await current(results.slice((page - 1) * pageSize, page * pageSize), checked, (row) => matchesListing(row, support, filters))
+  // Few have everything asked for: show the ones that have most of it, and
+  // what each doesn't mention, rather than “nothing found”.
+  let closest: SearchResult[] | undefined
+  if (anyOf && page === 1 && total < FEW) {
+    closest = await closestMatches(shared, kinds, raw, placed(nearby ?? (await matchCache(cacheKey({ closest: anyOf }), () => matchResources(anyOf)).catch(() => []))),
+      new Set(results.map((r) => r.id))).catch(() => undefined)
+  }
+  return {
+    results: pageRows,
+    total,
+    page,
+    pageSize,
+    ...(closest?.length ? { closest } : {}),
+    ...(nearFirst
+      ? { nearFirst, radiusKm, nearCount: results.filter((r) => nearGroup(r, radiusKm, userLocation?.province) === 0).length }
+      : {}),
+  }
+}
+
+/** The page's full rows. A listing withdrawn or changed since it was matched
+ * makes a checked page wrong as a whole, so it fails rather than miscounts. */
+async function current(rows: SearchResult[], checked: boolean, stillFits: (row: Resource) => boolean): Promise<SearchResult[]> {
+  let full: Record<string, Resource> = {}
+  try {
+    full = await fullRows(rows.map((r) => r.id), checked ? 'approved' : undefined)
+  } catch (error) {
+    if (checked) throw new Error('Support listings unavailable')
+    console.error('Error loading resources for the page:', error)
+  }
+  if (checked && rows.some((row) => full[row.id]?.id !== row.id || !stillFits(full[row.id]))) throw new Error('Incomplete search listings')
+  return rows.map((r) => ({ ...(full[r.id] || {}), ...r }) as SearchResult)
+}
+
+/** The kinds of place typed that a listing isn't. */
+function otherKinds(row: SearchResult, kinds: { said: string; terms: string[] }[]) {
+  const text = `${row.name} ${row.category} ${row.description || ''}`.toLowerCase()
+  return kinds.filter((k) => !k.terms.some((term) => text.includes(term)))
+}
+
+/**
+ * Listings with most of what was asked for, best first, each with what it
+ * doesn't mention. Never one for somebody else, and at most three missing the
+ * same things, so a therapist list doesn't hide the community organisations.
+ */
+async function closestMatches(
+  filters: SharedSearchFilters,
+  kinds: { said: string; terms: string[] }[],
+  raw: string,
+  rows: SearchResult[],
+  shown: Set<string>
+): Promise<SearchResult[]> {
+  const needs = filters.support || []
+  const all = needScore(needs) + 3 * kinds.length
+  const scored = rows.flatMap((row) => {
+    if (shown.has(row.id) || (filters.scope && !row.reach) || !matchesListing(row, [], filters)) return []
+    const lacking = missingNeeds(row, needs)
+    if (!lacking) return []
+    const otherKind = otherKinds(row, kinds)
+    const score = needScore(needs, lacking) + 3 * (kinds.length - otherKind.length)
+    if (score * 2 < all || (score === all && row.reach !== 'near')) return []
+    // “Support” itself is worth saying only when it is all that is missing.
+    const named = lacking.length > 1 || otherKind.length ? lacking.filter((id) => id !== 'support') : lacking
+    return [{ row: { ...row, missing: [...needWords(raw, named), ...otherKind.map((k) => k.said)] }, score }]
+  }).sort((a, b) => b.score - a.score || REACH_ORDER[a.row.reach || 'in'] - REACH_ORDER[b.row.reach || 'in'] ||
+    (a.row.distance ?? Infinity) - (b.row.distance ?? Infinity) || b.row.ratingCount - a.row.ratingCount)
+  const alike = new Map<string, number>()
+  const best = scored.filter(({ row }) => {
+    const n = (alike.get(row.missing.join()) || 0) + 1
+    alike.set(row.missing.join(), n)
+    return n <= 3
+  }).slice(0, 6).map(({ row }) => row)
+  return current(best, true, (row) => missingNeeds(row, needs) !== null)
+}
+
+/** The chosen sort. Rules are applied in order: the first that differs wins. */
+function compareByRules(sort: SortOption | SortRule[], scoringWords: string[]) {
+  const sortRules: SortRule[] = Array.isArray(sort) ? sort : [{ key: sort, direction: sort === 'cost' ? 'asc' : 'desc' }]
   const compareByRule = (a: SearchResult, b: SearchResult, rule: SortRule): number => {
     const factor = rule.direction === 'asc' ? 1 : -1
     switch (rule.key) {
       case 'cost': {
-        const aPrice = listedCost(a)?.price
-        const bPrice = listedCost(b)?.price
-        // Push null prices to the end regardless of direction.
+        const aPrice = knownPrice(a)
+        const bPrice = knownPrice(b)
+        // Push unknown prices to the end regardless of direction.
         if (aPrice == null && bPrice == null) return 0
-        if (aPrice === null || aPrice === undefined) return 1
-        if (bPrice === null || bPrice === undefined) return -1
+        if (aPrice == null) return 1
+        if (bPrice == null) return -1
         return (aPrice - bPrice) * factor
       }
       case 'rating': {
@@ -1586,6 +1782,7 @@ export async function searchResources(
       case 'distance': {
         const distA = a.distance ?? Infinity
         const distB = b.distance ?? Infinity
+        if (distA === distB) return 0
         // Ascending = closest first.
         return (distA - distB) * (rule.direction === 'desc' ? -1 : 1)
       }
@@ -1614,52 +1811,24 @@ export async function searchResources(
       }
     }
   }
-
-  results.sort((a, b) => {
-    if (nearFirst) {
-      const near = compareNearFirst(a, b, radiusKm, userLocation?.province)
-      if (near !== 0) return near
-    }
+  return (a: SearchResult, b: SearchResult) => {
     for (const rule of sortRules) {
       const cmp = compareByRule(a, b, rule)
       if (cmp !== 0) return cmp
     }
     return 0
-  })
-
-  // Apply pagination. Matching reads only the columns needed to filter and
-  // sort; the full rows are read for the page being shown.
-  const total = results.length
-  const pageRows = results.slice(offset, offset + pageSize)
-  let full: Record<string, Resource> = {}
-  try {
-    full = await fullRows(pageRows.map((r) => r.id), support.length ? filters.status || 'approved' : undefined)
-  } catch (error) {
-    if (support.length) throw new Error('Support listings unavailable')
-    console.error('Error loading resources for the page:', error)
-  }
-  if (support.length && pageRows.some(row => {
-    const current = full[row.id]
-    if (current?.id !== row.id || !matchesListing(current, support, filters)) return true
-    return maxDistance != null && userLocation && distanceFrom(userLocation, current.location) !== row.distance
-  })) throw new Error('Incomplete search listings')
-  const paginatedResults = pageRows.map((r) => ({ ...(full[r.id] || {}), ...r }) as SearchResult)
-
-  return {
-    results: paginatedResults,
-    total,
-    page,
-    pageSize,
-    ...(nearFirst
-      ? { nearFirst, radiusKm, nearCount: results.filter((r) => nearGroup(r, radiusKm, userLocation?.province) === 0).length }
-      : {}),
   }
 }
 
-type SharedSearchFilters = Omit<SearchFilters, 'userLocation' | 'maxDistance'>
+type SharedSearchFilters = Omit<SearchFilters, 'userLocation' | 'maxDistance' | 'kinds' | 'raw'> & {
+  /** Read only the listings around this point (a distance limit). */
+  within?: { lat: number; lng: number; km: number }
+  /** For a need: leave out the kinds of place that are never offered for one. */
+  services?: boolean
+}
 
 // Columns needed to filter, sort and work out distance.
-const MATCH_COLUMNS = 'id, name, description, category, location, price, created_at'
+const MATCH_COLUMNS = 'id, name, description, category, location, delivery, price, created_at, age_ranges, tags, cost_type, cost_source, source_type, source_ref, import_batch'
 
 // Light rows (MATCH_COLUMNS), so even a match on every venue is a few MB.
 const matchCache = sharedCache<SearchResult[]>({ ttlMs: 60_000, maxEntries: 20 })
@@ -1682,6 +1851,35 @@ function fullRows(ids: string[], requiredStatus?: string): Promise<Record<string
   }
   // A withdrawn or edited listing must not be restored from the detail cache.
   return requiredStatus ? read() : rowCache(cacheKey([...ids].sort()), read)
+}
+
+/**
+ * Which rows to read for a place, as a PostgREST filter: the ones around it,
+ * and the ones without a map point or online, which may serve it from
+ * elsewhere. towns.reach then decides on each row; most give no town.
+ */
+function areaFilter({ scope, within, support }: SharedSearchFilters): string | undefined {
+  const box = (lat: number, lng: number, km: number) => {
+    const north = km / 110.5
+    const east = km / (111.3 * Math.max(0.05, Math.cos((lat * Math.PI) / 180)))
+    return `and(geo_lat.gte.${(lat - north).toFixed(4)},geo_lat.lte.${(lat + north).toFixed(4)},` +
+      `geo_lng.gte.${(lng - east).toFixed(4)},geo_lng.lte.${(lng + east).toFixed(4)})`
+  }
+  if (within) return box(within.lat, within.lng, within.km)
+  if (!scope) return undefined
+  const elsewhere = 'geo_lat.is.null,delivery.in.(online,both)'
+  const town = towns.named(scope)
+  if (town) return `${box(town.lat, town.lng, support ? 100 : 60)},${elsewhere}`
+  if (scope.country && scope.country !== 'CA') {
+    return `and(location->>country.not.is.null,location->>country.neq.Canada),geo_province.in.(${borderStates.join(',')})`
+  }
+  // A town we have no map point for, by its name. The name was typed without
+  // accents, so a letter that can carry one matches any.
+  if (scope.city) {
+    const city = scope.city.replace(/[^\p{L}\p{N} ]/gu, '').replace(/[aceinouy]/g, '_').replace(/ /g, '%')
+    return `location->>city.ilike.${city}${scope.country ? `,${elsewhere}` : ''}`
+  }
+  return scope.region ? `geo_province.eq.${scope.region.toUpperCase()},geo_province.is.null` : undefined
 }
 
 /**
@@ -1745,12 +1943,18 @@ async function matchResources(filters: SharedSearchFilters): Promise<SearchResul
         .map(([id]) => id)
     : []
 
-  let rows = await queryMatches(filters, groups, allowed, condKeys, condIds)
-  const required = filters.support
-  if (required?.length) rows = rows.filter(row => matchesListing(row, required, filters))
+  const needs = filters.support || []
+  const fits = (row: any) => matchesListing(row, needs, filters)
+  // Someone may be typing a service's name (“Black Creek Community Health
+  // Centre”), not a list of needs, so names are looked up beside them.
+  const [matching, named] = await Promise.all([
+    queryMatches(filters, groups, allowed, condKeys, condIds),
+    needs.length ? namedLike(filters.typed) : [],
+  ])
+  let rows = Array.from(new Map([...matching, ...named].map((r) => [r.id, r])).values()).filter(fits)
   // Nothing has every word: show venues with any of them, most words first.
-  else if (rows.length === 0 && !filters.groups?.length && words.length > 1) {
-    rows = await queryMatches(filters, [words, ...extraGroups(filters)], allowed, condKeys, condIds)
+  if (rows.length === 0 && !needs.length && !filters.scope && !filters.groups?.length && words.length > 1) {
+    rows = (await queryMatches(filters, [words, ...extraGroups(filters)], allowed, condKeys, condIds)).filter(fits)
   }
 
   // "Rare", "Highly requested" and the Trending tiers come from real save
@@ -1782,6 +1986,16 @@ async function matchResources(filters: SharedSearchFilters): Promise<SearchResul
   })
 }
 
+/** Listings with all the typed words in their name, in that order (isNamed decides). */
+async function namedLike(typed = ''): Promise<any[]> {
+  const words = cleanTerm(typed).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  if (words.length < 2 || words.length > 8) return []
+  const { data, error } = await createClient().from('resources').select(MATCH_COLUMNS)
+    .eq('status', 'approved').ilike('name', `%${words.join('%')}%`).order('id').limit(50)
+  if (error) throw error
+  return data || []
+}
+
 /** All venues matching the filters, as light rows. Every text group must match, any word in it. */
 async function queryMatches(
   filters: SharedSearchFilters,
@@ -1791,16 +2005,21 @@ async function queryMatches(
   condIds: string[]
 ): Promise<any[]> {
   const supabase = createClient()
+  const area = areaFilter(filters)
+  // Results that are checked and counted must be read in full, or not at all.
+  const checked = Boolean(filters.support?.length || filters.scope || filters.costType || filters.within)
 
-  const base = (withCount: boolean) => {
+  const base = (mode?: 'withCount' | 'countOnly') => {
     let query = supabase
       .from('resources')
-      .select(filters.support?.length ? `${MATCH_COLUMNS}, age_ranges, tags, cost_type, cost_source, source_type, source_ref, import_batch` : MATCH_COLUMNS, withCount ? { count: 'exact' } : undefined)
+      .select(mode === 'countOnly' ? 'id' : MATCH_COLUMNS, mode && { count: 'exact', head: mode === 'countOnly' })
       .eq('status', filters.status || 'approved')
 
     // Text: every group somewhere in the name, description or category; a
     // group is one search word, or the words that mean the same kind of place.
     for (const group of groups) query = query.or(inNameDescriptionOrCategory(group))
+    if (area) query = query.or(area)
+    if (filters.services) query = query.not('category', 'in', `(${venueCategories.map((c) => `"${c}"`).join(',')})`)
 
     // Category filter.
     //
@@ -1832,24 +2051,15 @@ async function queryMatches(
       query = query.in('source_type', filters.sourceTypes)
     }
 
-    // Tags, free or paid, delivery and age (STEP 78), as the database search does.
+    // Tags, delivery and age (STEP 78), as the database search does. Free,
+    // paid and a price are decided by matchesListing, from all the cost fields.
     for (const group of filters.tagGroups || []) {
       if (group.length > 0) query = query.overlaps('tags', group)
     }
-    // For support searches a listed amount can override the category label.
-    // Check both fields together in matchesSupport, before sorting and paging.
-    if (filters.costType && !filters.support?.length) query = query.eq('cost_type', filters.costType)
+    if (filters.costType) query = query.or(`cost_type.eq.${filters.costType},cost_type.is.null`)
+    if (filters.minPrice && filters.minPrice > 0) query = query.gt('price', 0)
     if (filters.delivery) query = query.in('delivery', [filters.delivery, 'both'])
     if (filters.startedAfter) query = query.gte('created_at', filters.startedAfter)
-
-    // Price. A venue with no price (free or not given) is shown unless a
-    // minimum above 0 is set.
-    const minPrice = Number.isFinite(filters.minPrice) ? (filters.minPrice as number) : undefined
-    const maxPrice = Number.isFinite(filters.maxPrice) ? (filters.maxPrice as number) : undefined
-    if (minPrice !== undefined && minPrice > 0) query = query.gte('price', minPrice)
-    if (maxPrice !== undefined) {
-      query = minPrice !== undefined && minPrice > 0 ? query.lte('price', maxPrice) : query.or(`price.is.null,price.lte.${maxPrice}`)
-    }
 
     // Life areas (folded-in Resource Roadmap domains), best-effort: any of the
     // area's keywords in the name, description or category.
@@ -1883,14 +2093,18 @@ async function queryMatches(
   await Promise.all(
     allowedBatches.flatMap((batch) =>
       variants.map(async (variant) => {
-        const rows = await readAll((from, to, withCount) => {
-          let query = base(withCount)
+        const matching = (mode?: 'withCount' | 'countOnly') => {
+          let query = base(mode)
           if (batch) query = query.in('id', batch)
           if (variant.keys && variant.keys.length > 0) query = query.or(inNameDescriptionOrCategory(variant.keys))
           if (variant.ids) query = query.in('id', variant.ids)
-          return query.order('id').range(from, to)
-        }, Boolean(filters.support?.length))
-        if (filters.support?.length && (rows.some(row => typeof row?.id !== 'string' || !row.id.trim() ||
+          return query
+        }
+        const rows = await readAll(
+          (from, to, withCount) => matching(withCount ? 'withCount' : undefined).order('id').range(from, to),
+          checked ? { count: () => matching('countOnly'), most: MAX_CHECKED } : undefined
+        )
+        if (checked && (rows.some(row => typeof row?.id !== 'string' || !row.id.trim() ||
             typeof row.name !== 'string' || !row.name.trim()) || new Set(rows.map(row => row.id)).size !== rows.length)) {
           throw new Error('Invalid search candidates')
         }
@@ -1939,7 +2153,8 @@ export async function getResourceCategories(): Promise<string[]> {
  * Get search suggestions based on common queries
  */
 export async function getSearchSuggestions(query: string, limit: number = 5): Promise<string[]> {
-  if (!query || query.length < 2 || placeScope(query) || supportNeeds(query).length) return []
+  // These are names of listings. A place or a mix of needs isn't one.
+  if (!query || query.length < 2 || placeScope(query) || supportNeeds(query).length > 1) return []
 
   const supabase = createClient()
   // Escaped and quoted (lib/search/words.ts): a comma, bracket, % or _ in what

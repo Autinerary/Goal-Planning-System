@@ -4,7 +4,7 @@ from typing import Any
 from unittest import mock
 
 from core.agents.tool_recommendation_agent import ToolRecommendationAgent
-from core.step_fit import audience_matcher, step_matcher
+from core.step_fit import audience_matcher, own_students_only, step_matcher
 
 
 STEP = {'id': 'step', 'name': 'Find a support group'}
@@ -88,3 +88,29 @@ class RecommendationPathTests(unittest.IsolatedAsyncioTestCase):
                             self.assertNotIn(other['name'], prompt)
                 else:
                     choose.assert_not_awaited()
+
+
+class WordTests(unittest.TestCase):
+    """The same cases as in frontend/lib/stepFit.test.mjs."""
+
+    def test_a_word_and_its_plural_are_one_word(self) -> None:
+        for step, listing in (
+            ('Get help with your taxes', 'Free income tax clinic'), ('Find coaches', 'ADHD coach'),
+            ('Visit nearby libraries', 'Toronto Public Library'), ('Look for part-time jobs', 'Student job board'),
+            ('Track your headaches', 'A headache diary'), ('Try a class', 'Evening classes'),
+        ):
+            self.assertTrue(step_matcher({'name': step})(listing), step)
+        self.assertFalse(step_matcher({'name': 'Walk around campus'})('Campus housing'), 'campus alone says nothing')
+
+    def test_a_schools_own_service_is_for_its_students(self) -> None:
+        step = {'name': 'Ask your college for exam accommodations'}
+        for name in ('Humber Polytechnic — Learning Centre', 'University of Toronto — Accessibility Services',
+                     'Université de Montréal — Soutien', 'NAIT — Peer Mentorship', 'Collège Boréal — Réussite scolaire'):
+            self.assertTrue(own_students_only(name, step), name)
+        for name in ('Toronto Public Library — Learning Centre', 'Tourette OCD Alberta Network (University of Calgary)', None, ''):
+            self.assertFalse(own_students_only(name, step), name)
+        for asked, name in (("Contact Humber's learning centre", 'Humber Polytechnic — Learning Centre'),
+                            ('Email the University of Toronto', 'University of Toronto — Accessibility Services'),
+                            ('Ask NAIT for a mentor', 'NAIT — Peer Mentorship')):
+            self.assertFalse(own_students_only(name, {'name': asked}), asked)
+        self.assertTrue(own_students_only('University of Toronto — ADHD Skills Group', {'name': 'Find a group in Toronto'}))

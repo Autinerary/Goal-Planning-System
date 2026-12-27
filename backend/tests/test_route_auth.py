@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GUARDED = {
     "api/routes/reflections.py": {"get_user_reflections"},
     "api/routes/onboarding.py": {"update_onboarding", "get_generated_path", "get_latest_job", "get_job"},
-    "api/routes/paths.py": {"get_path", "adapt_path", "my_guidance", "edit_my_profile", "build_my_goal_steps"},
+    "api/routes/paths.py": {"get_path", "adapt_path", "my_guidance", "my_step_lines", "edit_my_profile", "build_my_goal_steps"},
     "api/routes/memory.py": {"get_user_memory"},
     "api/routes/messaging.py": {"get_conversations"},
 }
@@ -77,6 +77,7 @@ class RouteAuthTests(unittest.TestCase):
         self.assertEqual(anon.patch("/api/onboarding/owner", json={}).status_code, 401)
         self.assertEqual(anon.get("/api/paths/path_owned").status_code, 401)
         self.assertEqual(anon.post("/api/paths/me/guidance", json={}).status_code, 401)
+        self.assertEqual(anon.post("/api/paths/me/step-lines", json={}).status_code, 401)
         self.assertEqual(anon.put("/api/paths/me/profile", json={"goals": [{"text": "x"}]}).status_code, 401)
         self.assertEqual(anon.post("/api/paths/me/goal-steps", json={"goal": "x"}).status_code, 401)
 

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {
   MAX_TOOLS, canRate, cleanEdits, costLabel, costRank, excludedKeys, hubPath, hubSearchPath, nextStatus, resourceIdOf,
-  stillListed, toolKey, toolsFromRecs, visibleTools, withAdded, withRemoved, withRestored, reviewLabel, priceLabel,
+  stillListed, toolKey, toolsFromRecs, visibleTools, whereLabel, withAdded, withRemoved, withRestored, reviewLabel, priceLabel,
 } from './milestoneTools.ts'
 import { taskHints } from './stepFit.js'
 import { fit, isSelfListing, normWords, rankMore, typeFor, words } from './moreTools.ts'
@@ -99,7 +99,8 @@ assert.equal(costLabel({ price: '12.5' }), null)
 assert.equal(costLabel({ costType: 'paid' }), null)
 assert.equal(costLabel({ price: null }), null)
 
-// A cheap import must not win a slot, even when the saved row says “listed”.
+// An import never becomes a price or “Free”, even when the saved row says “listed”. One that says it is free is
+// “usually free, check first”: after a listed free one, before a price (“free first, or if none, the cheapest”).
 const unproven = [
   { ...listed, price: 0, costType: 'free', source_ref: 'operator:import' },
   { ...direct, price: '0.01', cost_type: 'paid', importBatch: 'sample-batch' },
@@ -109,24 +110,42 @@ const unproven = [
 ].map((fields, i) => Object.freeze(tool(30 + i, { ...fields, url: 'https://unchecked.example' })))
 const ordered = toolsFromRecs([...unproven, ...recs, tool(40, { ...listed, costType: 'paid' }),
   tool(41, { type: 'product', sourceType: 'vendor', price: '2.50', currency: 'USD' })])
-assert.deepEqual(ordered.map(costRank), [[0, 0], [1, 2.5], [1, 10], [1, 40], [2, 0], ...Array(6).fill([3, 0])])
-assert.deepEqual(ordered.slice(5).map(t => t.id), [...unproven.map(t => t.id), 'b'])
-assert.equal(ordered[1].currency, 'USD')
-assert.equal(ordered[2].price, 10)
+assert.deepEqual(ordered.map(costRank), [[0, 0], [1, 0], [1, 0], [1, 0], [2, 2.5], [2, 10], [2, 40], [3, 0], [3, 0], [4, 0], [4, 0]])
+const [freeImport, cheapImport, usual, contradiction, bare] = unproven.map(t => t.id)
+assert.deepEqual(ordered.map(t => t.id), ['c', freeImport, usual, bare, `sh_${U(41)}`, 'd', 'a', cheapImport, `sh_${U(40)}`, contradiction, 'b'])
+assert.equal(ordered[4].currency, 'USD')
+assert.equal(ordered[5].price, 10)
+assert.deepEqual(ordered.filter(t => t.usualCost).map(priceLabel),
+  ['Usually free, check first', 'Usually free, check first', 'Usually free, check first', 'Usually paid, check first'])
 for (const raw of unproven) {
-  assert.deepEqual(costRank(raw), [3, 0])
+  const rank = costRank(raw)
   for (const projected of [toolsFromRecs([raw])[0], cleanEdits({ added: [raw] }).added[0],
     visibleTools([], { added: [raw], removed: [] })[0], withAdded([], cleanEdits(null), raw).added[0]]) {
     assert.equal(projected.price, null)
     assert.equal(projected.costType, null)
-    assert.deepEqual(costRank(projected), [3, 0])
+    assert.deepEqual(costRank(projected), rank)
     assert.equal(new URL(projected.url).pathname, `/resources/${raw.resourceId}`)
     assert.doesNotMatch(JSON.stringify(projected), /unchecked\.example|source_?ref|import_?batch|cost_source|cost_type/i)
   }
 }
 const [realEdit] = visibleTools([], cleanEdits({ added: [tool(42, { ...direct, price: '9.25' })] }))
 assert.equal(priceLabel(realEdit), '$9.25')
-assert.deepEqual(costRank(realEdit), [1, 9.25])
+assert.deepEqual(costRank(realEdit), [2, 9.25])
+
+// ── Where a service is: on the plan's own, on added ones, and never invented ──
+const [inTown, online, unplaced] = [{ place: 'Toronto, ON', online: true }, { online: true }, { place: 7, online: 'yes' }]
+  .map((fields, i) => toolsFromRecs([tool(50 + i, fields)])[0])
+assert.deepEqual([inTown, online, unplaced].map(whereLabel), ['Toronto, ON · online too', 'Online', null])
+assert.equal(whereLabel(visibleTools([], withAdded([], cleanEdits(null), inTown))[0]), 'Toronto, ON · online too')
+
+// ── A step for a support group lists groups, not a school that offers support ──
+const school = tool(60, { name: 'Brain school', category: 'School', description: 'In-person and online support for learning disabilities' })
+const circle = tool(61, { name: 'Tuesday circle', description: 'Adults with ADHD meet weekly' })
+const coach = tool(62, { name: 'ADHD coach', description: 'One to one coaching' })
+for (const name of ['Join a support group for learning disabilities', 'Try peer support', 'Go to a self-help group online']) {
+  assert.deepEqual(toolsFromRecs([school, coach, circle], { name }).map(t => t.name), ['Tuesday circle'], name)
+}
+assert.deepEqual(toolsFromRecs([coach, circle], { name: 'Find a coach or a peer circle' }).map(t => t.name), ['ADHD coach', 'Tuesday circle'])
 
 // ── Recommend more ──
 assert.deepEqual([...words('Study schedules and the support services')].sort(), ['schedule', 'study'])

@@ -62,21 +62,21 @@ export async function POST(req: NextRequest) {
   const country = text(body?.country)
   if (!city) return NextResponse.json({ error: 'City is required' }, { status: 400 })
 
-  const coords = await geocodeLocation({ city, province, country })
-  if (!coords) {
+  const location = await geocodeLocation({ city, province, country })
+  if (!location) {
     // Nothing stored rather than 0,0; ResourceHub will ask them instead.
     return NextResponse.json({ error: "Couldn't find that place" }, { status: 422 })
   }
 
-  const location = { city, province, country, lat: coords.lat, lng: coords.lng }
   const { data, error } = await supabase
     .from('profiles')
-    .update({ location })
+    .update({ location: { ...location } })
     .eq('id', user.id)
     .select('id')
 
   if (error) return NextResponse.json({ error: 'Could not save location' }, { status: 500 })
   if (!data || data.length === 0) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
 
-  return NextResponse.json({ saved: true })
+  // As it was understood, so the person can see "London, England" and put it right.
+  return NextResponse.json({ saved: true, location: { city: location.city, province: location.province, country: location.country } })
 }

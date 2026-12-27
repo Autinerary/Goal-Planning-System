@@ -22,14 +22,8 @@
 
 import { completeJSON, isLLMEnabled, userText, USER_TEXT_RULE } from '@/lib/llm'
 import { cleanTerm } from './words'
+import { KINDS as INTENTS, phrasesIn, type Intent } from './kinds'
 import placesData from './places.json'
-
-export interface Intent {
-  id: string
-  label: string
-  /** Any of these in a listing's name, description or category. */
-  terms: string[]
-}
 
 export interface UnderstoodPlace {
   name: string
@@ -49,35 +43,6 @@ export interface Understood {
   /** 'words': read from the words; 'ai': read with AI from what was typed. */
   by: 'words' | 'ai'
 }
-
-// The kinds of place, with the words people use for them (triggers) and the
-// words listings use (terms). Categories in ResourceHub, and the Ontario
-// import's (scripts/import-ontario-services.mjs).
-export const INTENTS: (Intent & { triggers: string[] })[] = [
-  { id: 'swimming', label: 'Swimming', triggers: ['swim', 'swimming', 'swims', 'pool', 'pools', 'aquatic', 'aquatics', 'swim lessons'], terms: ['swim', 'pool', 'aquatic'] },
-  { id: 'riding', label: 'Horseback riding and animal programs', triggers: ['horse', 'horses', 'horseback', 'riding', 'equestrian', 'equine', 'hippotherapy', 'animal therapy', 'pet therapy', 'animal assisted', 'farm animals'], terms: ['horse', 'equestrian', 'riding', 'equine', 'animal therapy', 'animal-assisted'] },
-  { id: 'diagnosis', label: 'Diagnosis and assessment', triggers: ['diagnosis', 'diagnose', 'diagnosed', 'diagnostic', 'assessment', 'assessments', 'assess', 'evaluation', 'evaluate', 'testing for', 'screening'], terms: ['diagnos', 'assessment', 'psycholog', 'developmental'] },
-  { id: 'therapy', label: 'Therapists and counselling', triggers: ['therapist', 'therapists', 'therapy', 'counsellor', 'counselor', 'counselling', 'counseling', 'psychotherapist', 'psychotherapy', 'psychologist', 'aba', 'occupational therapy', 'speech therapy', 'speech therapist', 'occupational therapist', 'ot', 'slp'], terms: ['therap', 'counsel', 'psycholog'] },
-  { id: 'doctor', label: 'Doctors and clinics', triggers: ['doctor', 'doctors', 'physician', 'gp', 'family doctor', 'clinic', 'clinics', 'paediatrician', 'pediatrician', 'psychiatrist', 'nurse practitioner', 'walk-in', 'walk in', 'medical'], terms: ['doctor', 'clinic', 'medical', 'physician', 'health centre', 'health center', 'hospital'] },
-  { id: 'jobs', label: 'Jobs and job training', triggers: ['job', 'jobs', 'work', 'employment', 'employer', 'employers', 'career', 'careers', 'hiring', 'hire', 'job training', 'internship', 'apprenticeship', 'resume', 'résumé'], terms: ['employ', 'job', 'career', 'workforce'] },
-  { id: 'study', label: 'Study spots', triggers: ['study', 'studying', 'study spot', 'study spots', 'quiet place to work', 'place to study', 'work from'], terms: ['library', 'caf', 'coffee'] },
-  { id: 'library', label: 'Libraries', triggers: ['library', 'libraries'], terms: ['library'] },
-  { id: 'cafe', label: 'Cafés', triggers: ['cafe', 'café', 'cafes', 'cafés', 'coffee', 'coffee shop', 'coffee shops', 'tea'], terms: ['caf', 'coffee'] },
-  { id: 'restaurant', label: 'Restaurants', triggers: ['restaurant', 'restaurants', 'eat', 'eating out', 'dinner', 'lunch', 'brunch', 'breakfast', 'diner'], terms: ['restaurant', 'diner', 'bistro', 'grill', 'eatery'] },
-  { id: 'hotel', label: 'Hotels', triggers: ['hotel', 'hotels', 'motel', 'motels', 'stay', 'stay overnight', 'accommodation', 'lodging', 'inn'], terms: ['hotel', 'motel', 'inn', 'lodge'] },
-  { id: 'bank', label: 'Banks', triggers: ['bank', 'banks', 'banking', 'atm', 'credit union'], terms: ['bank', 'credit union'] },
-  { id: 'zoo', label: 'Zoos and aquariums', triggers: ['zoo', 'zoos', 'aquarium', 'aquariums', 'petting zoo', 'wildlife'], terms: ['zoo', 'aquarium', 'wildlife', 'safari'] },
-  { id: 'amusement', label: 'Amusement parks', triggers: ['amusement park', 'amusement parks', 'theme park', 'theme parks', 'water park', 'waterpark', 'rides', 'fun park', 'fair'], terms: ['amusement', 'theme park', 'water park', 'waterpark', 'fun park'] },
-  { id: 'museum', label: 'Museums', triggers: ['museum', 'museums', 'gallery', 'galleries', 'science centre', 'science center'], terms: ['museum', 'gallery', 'science centre', 'science center'] },
-  { id: 'park', label: 'Parks and playgrounds', triggers: ['park', 'parks', 'playground', 'playgrounds', 'trail', 'trails', 'outdoors'], terms: ['park', 'playground', 'trail'] },
-  { id: 'school', label: 'Schools', triggers: ['school', 'schools', 'tutor', 'tutoring', 'tutors'], terms: ['school', 'tutor', 'academy'] },
-  { id: 'campus', label: 'Colleges and universities', triggers: ['college', 'colleges', 'university', 'universities', 'campus', 'campuses'], terms: ['college', 'universit', 'campus'] },
-  { id: 'support', label: 'Support groups', triggers: ['support group', 'support groups', 'peer support', 'parent group', 'parents group', 'meetup', 'social group', 'social skills'], terms: ['support', 'peer', 'social skills'] },
-  { id: 'recreation', label: 'Recreation and sports', triggers: ['recreation', 'sports', 'sport', 'gym', 'gyms', 'community centre', 'community center', 'activities', 'camp', 'camps', 'martial arts', 'dance', 'climbing'], terms: ['recreation', 'sport', 'community cent', 'arena', 'gym', 'camp'] },
-  { id: 'child_care', label: 'Child care', triggers: ['daycare', 'day care', 'child care', 'childcare', 'preschool', 'nursery'], terms: ['child care', 'childcare', 'daycare', 'day care', 'preschool', 'nursery'] },
-  { id: 'housing', label: 'Housing and shelter', triggers: ['housing', 'shelter', 'group home', 'supported housing', 'respite'], terms: ['housing', 'shelter', 'residential', 'respite'] },
-  { id: 'food', label: 'Food support', triggers: ['food bank', 'food banks', 'meal', 'meals', 'groceries', 'food support'], terms: ['food bank', 'food support', 'meal'] },
-]
 
 // Norms, as the conditions filter names them (lib/search/conditions.ts).
 // stem: what a listing would say, for searching its text ("autis" finds
@@ -157,8 +122,6 @@ function findPlace(text: string): { place: UnderstoodPlace; phrase: string } | n
   return { place: { name, province, lat, lng }, phrase: words.slice(best.start, best.start + best.len).join(' ') }
 }
 
-const has = (text: string, phrase: string) => new RegExp(`(^| )${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( |$)`).test(text)
-
 /** Read from the words alone. */
 export function understandByWords(raw: string): Understood {
   const text = raw.trim().slice(0, 300)
@@ -169,16 +132,10 @@ export function understandByWords(raw: string): Understood {
   if (found) rest = rest.replace(` ${found.phrase} `, ' ')
   rest = rest.replace(/[-_]/g, ' ')
 
-  const take = <T extends { triggers: string[] }>(list: T[]): T[] => {
-    const out: T[] = []
-    for (const item of list) {
-      // Longer phrases first, so "speech therapist" is taken before "therapist".
-      const hit = [...item.triggers].sort((a, b) => b.length - a.length).find((t) => has(rest.trim(), cleanTerm(t)))
-      if (!hit) continue
-      out.push(item)
-      for (const t of item.triggers) rest = rest.replace(new RegExp(` ${cleanTerm(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} `, 'g'), ' ')
-    }
-    return out
+  const take = <T extends { triggers: string[] }>(list: T[]) => {
+    const read = phrasesIn(rest, list)
+    rest = read.rest
+    return read.found
   }
   const norms = take(NORMS)
   const intents = take(INTENTS)
@@ -191,7 +148,7 @@ export function understandByWords(raw: string): Understood {
 
   return {
     text,
-    intents: intents.map(({ id, label, terms }) => ({ id, label, terms })),
+    intents: intents.map(({ id, label, terms, said }) => ({ id, label, terms, said })),
     words: Array.from(new Set(words)).slice(0, 8),
     place: found?.place || null,
     norms: norms.map(({ id, label }) => ({ id, label })),

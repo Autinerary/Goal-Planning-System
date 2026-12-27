@@ -7,6 +7,7 @@ import { hubPool } from '@/lib/hubPool'
 import { howToRequest, isPlace } from '@/lib/requests'
 import { SIGNUP_ON } from '@/lib/signups'
 import { userFrom } from '@/lib/signupServer'
+import { townOf } from '@/lib/townCentre'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,11 +47,11 @@ export async function GET(req: NextRequest) {
 
   const { pool, ratings } = await hubPool(admin)
   const rows = localServices(pool, milestone, {
-    place, student, forWhom, exclude, norms, ratings, limit: 3,
+    place, townOf, student, forWhom, exclude, norms, ratings, limit: 3,
     reachable: (r) => !isPlace(r.category) && howToRequest(r) !== 'none',
   })
   return NextResponse.json({
-    services: rows.map((r) => ({ id: r.id, name: r.name, category: r.category, ...placeNames(r.location), area: serviceArea(r, place), online: r.delivery === 'both' || r.delivery === 'online' })),
+    services: rows.map((r) => ({ id: r.id, name: r.name, category: r.category, ...placeNames(r.location), area: serviceArea(r, place, townOf), online: r.delivery === 'both' || r.delivery === 'online' })),
     place: place && placeNames(place),
   })
 }

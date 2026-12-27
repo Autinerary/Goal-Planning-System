@@ -97,11 +97,12 @@ is authorized by this document.
   review. Explain recognition risk and that withdrawal cannot retrieve copies.
   Test withdrawal from future matches and listings, and separately from study files.
 - Count invited, consenting, submitted, approved, matching-permitted and withdrawn
-  separately, without small demographic breakdowns. Private matching requires
-  **all** saved choice/relationship pairs, ignores impact, excludes the reader
-  and needs three other approved, consenting authors. A story has at most six
-  tags. More than six saved filters cannot match one story. Thirty accounts
-  do not guarantee any match. If coverage is thin, report that and recruit only
+  separately, without small demographic breakdowns. For private matching the
+  reader picks up to **three** saved choices. The choice and the relationship
+  both have to agree, impact is ignored, the reader is excluded, and three other
+  approved, consenting authors have to share at least some of them. Every story
+  comes back with the same number shared, so none stands out as the closest. A
+  story has at most six tags. Thirty accounts do not guarantee any match. If coverage is thin, report that and recruit only
   under approved terms; do not loosen privacy thresholds or manufacture matches.
 
 ## Evidence round 2 — first-step comparison, 20 versus 20

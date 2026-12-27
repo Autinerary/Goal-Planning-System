@@ -33,6 +33,7 @@ if (!Array.isArray(crisis) || !crisis.length || JSON.stringify(crisis) !== JSON.
 for (const [hub, app] of [
   ['lib/worldHelp.js', 'lib/worldHelp.js'],
   ['components/HelpContacts.tsx', 'app/components/HelpContacts.tsx'],
+  ['components/ChatNext.tsx', 'app/components/ChatNext.tsx'],
   ['lib/norms/private.ts', 'lib/norms/private.ts'],
   ['components/PrivateNorms.tsx', 'app/components/PrivateNorms.tsx'],
   ['app/api/me/private-norms/route.ts', 'app/api/me/private-norms/route.ts'],
@@ -43,7 +44,8 @@ for (const [hub, app] of [
     failed = true
   } else console.log(`${app}: ok`)
 }
-for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts', 'familyPrivacy.ts', 'assistantResult.ts', 'cloudAi.ts', 'childAccount.ts', 'aiChange.ts', 'listingCost.js', 'search/worldPlace.js', 'search/support.ts', 'stepFit.js', 'directoryAnswer.ts']) {
+for (const file of ['sponsored.ts', 'infoMode.ts', 'filters/tags.ts', 'filters/taxonomy.ts', 'norms/taxonomy.ts', 'familyPrivacy.ts', 'assistantResult.ts', 'cloudAi.ts', 'childAccount.ts', 'aiChange.ts', 'listingCost.js', 'search/worldPlace.js', 'search/support.ts', 'stepFit.js', 'directoryAnswer.ts', 'chatLookup.ts',
+  'search/kinds.ts', 'search/nextSteps.ts', 'search/directories.ts', 'search/towns.js', 'search/townsHere.ts', 'search/places.json']) {
   const a = body(read(`servicehub-mvp/lib/${file}`))
   const b = body(read(`frontend/lib/${file}`))
   if (a !== b) {

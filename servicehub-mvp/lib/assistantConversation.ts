@@ -1,4 +1,4 @@
-import type { SourceCard } from './directoryAnswer'
+import type { NextMove, SourceCard } from './chatLookup'
 import { CRISIS_PATTERNS } from './crisisPatterns.js'
 
 // Show help without waiting for the server. The usual authenticated safety
@@ -18,6 +18,7 @@ export type AssistantMessage = {
   care?: boolean
   local?: boolean
   sources?: SourceCard[]
+  next?: NextMove
 }
 
 export function conversationRequest(history: AssistantMessage[], question: string) {
@@ -27,7 +28,7 @@ export function conversationRequest(history: AssistantMessage[], question: strin
 
 type Answer = {
   reply?: unknown; model?: unknown; modelLabel?: unknown
-  local?: boolean; sources?: SourceCard[]
+  local?: boolean; sources?: SourceCard[]; next?: NextMove
   noAi?: boolean; childAccount?: boolean; failed?: boolean; configured?: boolean; rateLimited?: boolean
   safety?: { care?: boolean; dropped?: boolean }
 }
@@ -51,7 +52,7 @@ export function conversationResult(status: number, data: Answer | null, question
   const exchange: AssistantMessage[] = [
     { role: 'user', content: question, local, care: userCare },
     { role: 'assistant', content: reply, care: care && !userCare, local, ai: !fixed && model ? { model } : undefined,
-      ...(data?.local && Array.isArray(data.sources) && { sources: data.sources }) },
+      ...(data?.local && Array.isArray(data.sources) && { sources: data.sources }), ...(data?.local && data.next && { next: data.next }) },
   ]
   return { exchange }
 }

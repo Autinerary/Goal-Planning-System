@@ -1,7 +1,7 @@
 import type { PlanTool } from './milestoneTools'
-import { listedCost, type CostEvidence } from './listingCost.js'
+import { costRank, planCost, type CostEvidence } from './listingCost.js'
 import { countryCode, placeKey } from './search/worldPlace.js'
-import { ageLimit, audienceMatcher, stepMatcher, type Step } from './stepFit.js'
+import { ageLimit, audienceMatcher, ownStudentsOnly, stepMatcher, type Step } from './stepFit.js'
 
 /**
  * "Recommend more" on a milestone (the team's notes on the Milestone view,
@@ -81,14 +81,6 @@ export function typeFor(category: string | null | undefined): string {
   return 'other'
 }
 
-/** Free, then by price, then paid with no price, then unknown (cost_order in the agent). */
-function costRank(row: PoolRow): [number, number] {
-  const cost = listedCost(row)
-  if (!cost) return [3, 0]
-  if (cost.costType === 'free') return [0, 0]
-  return cost.price == null ? [2, 0] : [1, cost.price]
-}
-
 export function toPlanTool(row: PoolRow, hubUrl: string, agg?: RatingAgg): PlanTool {
   return {
     id: `sh_${row.id}`,
@@ -98,7 +90,8 @@ export function toPlanTool(row: PoolRow, hubUrl: string, agg?: RatingAgg): PlanT
     type: row.kind === 'product' || row.type === 'product' ? 'product' : typeFor(row.category),
     category: row.category,
     url: `${hubUrl.replace(/\/$/, '')}/resources/${encodeURIComponent(row.id)}`,
-    ...(listedCost(row) ?? { price: null, costType: null }),
+    ...planCost(row),
+    ...whereOf(row),
     rating: agg && agg.count ? Math.round((agg.sum / agg.count) * 100) / 100 : null,
     reviews: agg ? agg.count : 0,
   }
@@ -124,27 +117,29 @@ export function fit(row: PoolRow, milestone: Set<string>, norms: Set<string>, ag
 export function rankMore(
   pool: readonly PoolRow[],
   milestone: MilestoneText,
-  opts: { place?: PersonPlace | null; exclude: Set<string>; norms: readonly string[]; ratings: Map<string, RatingAgg>; limit: number; hubUrl: string },
+  opts: { place?: PersonPlace | null; townOf?: TownOf; exclude: Set<string>; norms: readonly string[]; ratings: Map<string, RatingAgg>; limit: number; hubUrl: string },
 ): PlanTool[] {
   const m = words([milestone.name, milestone.description, milestone.goal].filter(Boolean).join(' '))
   const n = normWords(opts.norms)
   const matches = stepMatcher(milestone)
   const eligible = audienceMatcher(milestone)
-  const areaFor = regionMatcher(opts.place ?? null)
+  const areaFor = regionMatcher(opts.place ?? null, opts.townOf)
   const scored = pool
     .filter((row) => row.id && !opts.exclude.has(row.id) && !isSelfListing(row))
     .filter(row => matches([row.name, row.description, row.category, ...(row.tags || [])].join(' ')))
     .filter(eligible)
-    .filter(row => areaFor(row) !== null)
     // A match can be a short word (bus) or synonym (transit), even when
     // the long-word scoring function has no further evidence to rank it by.
-    .map((row, i) => ({ row, i, score: fit(row, m, n, opts.ratings.get(row.id)) }))
+    .flatMap((row, i) => {
+      const area = areaFor(row)
+      return area && !farSchool(row, area, opts.place, milestone) ? [{ row, i, wide: area === 'broader' ? 1 : 0, score: fit(row, m, n, opts.ratings.get(row.id)) }] : []
+    })
     .sort((a, b) => b.score - a.score || a.i - b.i)
     .slice(0, 10)
   scored.sort((a, b) => {
     const [ga, pa] = costRank(a.row)
     const [gb, pb] = costRank(b.row)
-    return ga - gb || pa - pb || b.score - a.score || a.i - b.i
+    return ga - gb || pa - pb || a.wide - b.wide || b.score - a.score || a.i - b.i
   })
   return scored.slice(0, Math.max(0, opts.limit)).map((x) => toPlanTool(x.row, opts.hubUrl, opts.ratings.get(x.row.id)))
 }
@@ -154,9 +149,8 @@ export function rankMore(
 /**
  * Services near the person for one step of their plan (the account holder's
  * choice, 26 October 2026), so Send my request has somewhere to go on every
- * plan, old or new: the same pool and scoring as "Recommend more", but
- *   - check the country and region before comparing distances. A missing
- *     address is not evidence of national coverage or online delivery;
+ * plan, old or new: the same pool, place rule and scoring as "Recommend
+ * more", but
  *   - only a clear match: at least two words the step and the service share
  *     (one, for a step of one or two words), so a single common word
  *     ("learn") doesn't bring in a tax clinic;
@@ -212,6 +206,16 @@ export function provinceCode(v: unknown): string | null {
   return Object.hasOwn(PROVINCES, s) ? PROVINCES[s] : null
 }
 
+/** Where a listing is, to show next to it (whereLabel in lib/milestoneTools.ts). Never the person's own place. */
+export function whereOf(row: { location?: PersonPlace | null; delivery?: string | null }) {
+  const { city, province } = placeNames(row.location)
+  const country = countriesOf(row.location).find((v): v is string => typeof v === 'string')
+  return {
+    place: [city, province].filter(Boolean).join(', ') || country?.trim() || null,
+    online: row.delivery === 'online' || row.delivery === 'both',
+  }
+}
+
 /** Only the city and region are returned to the services view, never coordinates. */
 export function placeNames(p?: PersonPlace | null) {
   const text = (...values: unknown[]) => values.find((v): v is string => typeof v === 'string' && !!v.trim())?.trim() || null
@@ -253,19 +257,11 @@ function address(p?: PersonPlace | null) {
 
 type Address = NonNullable<ReturnType<typeof address>>
 
-/** A discovery boundary only. Online describes delivery, not permission to
- * cross a country or regional boundary. Check before ranking or limiting. */
-function inRegion(home: Address, site: Address, delivery?: string | null): boolean {
-  if (site.country && site.country !== home.country) return false
-  if (home.explicit && !site.country) return false
-  if (site.region && home.region) return !!site.country && site.region === home.region
-  if (site.country !== 'CA' && provinceCode(site.region)) return false
-  if (site.city) return site.city === home.city && (!site.region || !!site.country)
-  if (site.region) return false
-  // Keep unscoped legacy suggestions in “Broader options · check location”
-  // only, not as a national service or a match for an explicit country.
-  return delivery === 'online' || delivery === 'both' || (!site.country && !delivery)
-}
+/** A town's centre and province, for a listing or a person with no map point (lib/townCentre.ts). */
+export type TownOf = (place: Pick<Address, 'city' | 'region' | 'country'>) => { lat: number; lng: number; region: string } | undefined
+
+const NEARBY_KM = 50   // as NEAR_KM in the planner (backend/core/listing_place.py)
+const TOO_FAR_KM = 100 // in person only: too far to go for one service
 
 /** A university's or a college's own service: for its students. */
 export const studentOnly = (row: Pick<PoolRow, 'name' | 'description'>): boolean =>
@@ -294,43 +290,74 @@ function point(lat: unknown, lng: unknown) {
   return { lat: Number(lat), lng: Number(lng) }
 }
 
-/** null excludes the listing. Neither a shared region nor an unscoped
- * address is evidence of proximity, even if there is a stray map point. */
-function regionMatcher(place: PersonPlace | null) {
-  const home = address(place)
-  const origin = point(place?.lat, place?.lng)
+/** Whether a listing serves someone who lives here, and how; null leaves it out.
+ * The planner's rule (Place.reach in backend/core/listing_place.py):
+ *   - never another country or province. Online describes delivery, not
+ *     permission to cross one (a therapist is licensed by province);
+ *   - with no place saved, what works from anywhere: online, or across the
+ *     country. Never one town's service;
+ *   - a map point with no town or province says nothing about where it is. */
+function regionMatcher(place: PersonPlace | null, townOf?: TownOf) {
+  const found = address(place)
+  const town = found?.city ? townOf?.(found) : undefined
+  const home = found && { ...found, region: found.region || (found.country === 'CA' && town?.region) || '' }
+  const origin = point(place?.lat, place?.lng) ?? town
   return (row: LocalRow): 'nearby' | 'online' | 'broader' | null => {
     if (row.status != null && row.status !== 'approved') return null
     const site = address(row.location)
-    if (!home || !site || !inRegion(home, site, row.delivery)) return null
+    if (!home || !site) return null
+    const remote = row.delivery === 'online' || row.delivery === 'both'
+    if (!site.country) {
+      // Listings from before countries were kept: only for someone who never
+      // named theirs, and only under “Broader options · check location”.
+      if (home.explicit || site.region) return null
+      if (site.city) return site.city === home.city ? 'broader' : null
+      return remote ? 'online' : row.delivery ? null : 'broader'
+    }
+    if (home.country && site.country !== home.country) return null
+    if (site.region !== home.region && ((site.region && home.region) || (site.country !== 'CA' && provinceCode(site.region)))) return null
     if (row.delivery === 'online') return 'online'
-    if (!site.country || (!site.city && !site.region)) return 'broader'
-    const venue = point(row.geo_lat, row.geo_lng) ?? point(row.location?.lat, row.location?.lng)
-    if (origin && venue) return km(origin, venue) <= 50 ? 'nearby' : 'broader'
-    return site.city && site.city === home.city ? 'nearby' : 'broader'
+
+    const mapped = point(row.geo_lat, row.geo_lng) ?? point(row.location?.lat, row.location?.lng)
+    const venue = site.city || site.region ? mapped ?? (site.city ? townOf?.(site) : null) : null
+    const away = origin && venue ? km(origin, venue) : null
+    if (away !== null ? away <= NEARBY_KM : home.country && home.city && site.city === home.city) return 'nearby'
+    if (remote) return 'online'
+    const everywhere = !site.city && !mapped
+    if (!home.country) return everywhere && !site.region ? 'broader' : null
+    if (everywhere || !home.city) return 'broader'
+    if (away !== null) return row.delivery === 'in_person' && away > TOO_FAR_KM ? null : 'broader'
+    return site.region && home.region ? 'broader' : null
   }
 }
 
-export function serviceArea(row: LocalRow, place: PersonPlace | null) {
-  return regionMatcher(place)(row) ?? 'broader'
+/** A college's own service is for its students, even online: one nearby (or anywhere in their province, when that's all
+ * they gave) may be theirs. Any other only for a step that names the school. As _for_place in the planner. */
+function farSchool(row: LocalRow, area: string, place: PersonPlace | null | undefined, step: MilestoneText): boolean {
+  const { city, province } = placeNames(place)
+  return area === 'online' && !(province && !city) && ownStudentsOnly(row.name, step)
+}
+
+export function serviceArea(row: LocalRow, place: PersonPlace | null, townOf?: TownOf) {
+  return regionMatcher(place, townOf)(row) ?? 'broader'
 }
 
 export function localServices(
   pool: readonly LocalRow[],
   milestone: MilestoneText,
-  opts: { place: PersonPlace | null; student: boolean; forWhom?: 'adult' | 'child' | null; exclude: Set<string>; norms: readonly string[]; ratings: Map<string, RatingAgg>; limit: number; reachable: (row: LocalRow) => boolean },
+  opts: { place: PersonPlace | null; townOf?: TownOf; student: boolean; forWhom?: 'adult' | 'child' | null; exclude: Set<string>; norms: readonly string[]; ratings: Map<string, RatingAgg>; limit: number; reachable: (row: LocalRow) => boolean },
 ): LocalRow[] {
   const m = words([milestone.name, milestone.description, milestone.goal].filter(Boolean).join(' '))
   const n = normWords(opts.norms)
   const matches = stepMatcher(milestone)
   const eligible = audienceMatcher(milestone, opts.forWhom)
-  const areaFor = regionMatcher(opts.place)
+  const areaFor = regionMatcher(opts.place, opts.townOf)
   const scored: { row: LocalRow; score: number; i: number; order: number }[] = []
   pool.forEach((row, i) => {
     if (!row.id || opts.exclude.has(row.id) || isSelfListing(row) || !opts.reachable(row)) return
     if (!matches([row.name, row.description, row.category, ...(row.tags || [])].join(' '))) return
     const area = areaFor(row)
-    if (!area) return
+    if (!area || farSchool(row, area, opts.place, milestone)) return
     if (!opts.student && studentOnly(row)) return
     if (!eligible(row)) return
     const listing = words([row.name, row.description, row.category, ...(row.tags || []).map((t) => t.replace(/_/g, ' '))].join(' '))

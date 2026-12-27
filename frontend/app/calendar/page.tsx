@@ -1102,7 +1102,7 @@ function CalendarContent() {
             </div>
           </div>
 
-          {/* Row 2: period + compare + photo */}
+          {/* Row 2: the dates for List View and Time Blocks (Odosa: under the energy options), compare, and a photo */}
           <div className="flex flex-wrap items-center gap-3">
             {viewType !== 'analysis' && (
               <div className="flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-labelledby="period-label">
@@ -1147,9 +1147,12 @@ function CalendarContent() {
               </div>
             )}
 
-            <button onClick={() => setShowPhotoImport(true)} className="ml-auto rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
-              📷 From photo
-            </button>
+            {/* Not in No-AI mode (lib/noAi.ts): the photo is read by a model. */}
+            {!noAiOn(prefs) && (
+              <button type="button" onClick={() => setShowPhotoImport(true)} className="ml-auto rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                📷 Add from photo
+              </button>
+            )}
           </div>
         </div>
         {energyFromWeather && todayForecast && (
@@ -1170,46 +1173,6 @@ function CalendarContent() {
           hasOwnTasksOn={(weekday) => addedTasks.some((task) => task.day === weekday && !task.scheduledDate)}
           onMoveOwnTasks={history.busy ? undefined : (from, to) => { void moveDayTasks(from, to) }}
         />
-
-        {/* Period toggle — Day / Week / Month (Odosa: under the energy
-            options). It chooses the dates for List View and Time Blocks. */}
-        <div className="flex flex-wrap items-center gap-2 mb-8">
-          {viewType !== 'analysis' && (
-            <div role="group" aria-labelledby="period-label" className="flex flex-wrap items-center gap-2">
-              <span id="period-label" className="text-sm font-medium text-slate-700 mr-1">Show:</span>
-              {([
-                { id: 'day', label: 'Day' },
-                { id: 'week', label: 'Week' },
-                { id: 'month', label: 'Month' },
-              ] as const).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={period === p.id}
-                  onClick={() => choosePeriod(p.id)}
-                  className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${
-                    period === p.id
-                      ? 'bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow'
-                      : 'surface text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          )}
-          {/* Add your own task (Chi) */}
-          {/* Not in No-AI mode (lib/noAi.ts): the photo is read by a model. */}
-          {!noAiOn(prefs) && (
-          <button
-            onClick={() => setShowPhotoImport(true)}
-            className="ml-auto px-4 py-2 rounded-lg font-medium text-sm border border-cyan-300 text-cyan-700 hover:bg-cyan-50 transition-all"
-          >
-            📷 Add from photo
-          </button>
-          )}
-        </div>
-
 
         {/* Ideas for a free slot (Riipen Labs, Group 34: "allow the calendar
             to suggest relevant activities"). */}

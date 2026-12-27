@@ -65,8 +65,8 @@ export async function POST(request: NextRequest) {
     const province = text(body?.province)
     const country = text(body?.country)
     if (!city) return NextResponse.json({ error: 'City is required' }, { status: 400 })
-    const coords = await geocodeLocation({ city, province, country })
-    if (!coords) {
+    const found = await geocodeLocation({ city, province, country })
+    if (!found) {
       // Nothing is stored (not 0,0 as a placeholder), so the prompt stays up
       // and the user can try a different spelling or a nearby city.
       return NextResponse.json(
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
         { status: 422 }
       )
     }
-    location = { city, province, country, lat: coords.lat, lng: coords.lng }
+    location = found
   }
 
   const { data, error } = await supabase

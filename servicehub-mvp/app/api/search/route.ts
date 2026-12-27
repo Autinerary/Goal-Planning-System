@@ -17,10 +17,10 @@ import { semanticResourceSearch } from '@/lib/supabase/vector-queries'
 import { lifeAreaKeywords } from '@/lib/search/lifeAreas'
 import { searchProducts } from '@/lib/search/products'
 import { conditionStems } from '@/lib/search/conditions'
-import { hasListingLimits, nearbyRequest, placeScope, savedCountryScope, supportNeeds } from '@/lib/search/support'
-import { searchWords } from '@/lib/search/words'
+import { isNeed, nearbyRequest, placeScope, savedCountryScope } from '@/lib/search/support'
+import { planSearch } from '@/lib/search/plan'
+import { towns } from '@/lib/search/townsHere'
 import { isShopFilterId } from '@/lib/shop/categories'
-import { understandByWords, understandWithAI, withoutParts, searchFor, isSentence, type Understood } from '@/lib/search/understand'
 import { clientIp, rateLimited } from '@/lib/rateLimit'
 import { teamStates } from '@/lib/team'
 import { tagGroupsFor, wantsLocalGroups, isTag, SERVICE_AGES } from '@/lib/filters/tags'
@@ -36,9 +36,11 @@ const AI_READS_SIGNED_OUT = 15
 const AI_READS_SIGNED_IN = 60
 const AI_WINDOW_MS = 10 * 60_000
 
-async function mayReadWithAI(request: NextRequest, typed: string): Promise<boolean> {
-  // Only a sentence goes to the AI at all (lib/search/understand.ts).
-  if (!isSentence(typed)) return false
+// How far a search for only a place (“Toronto, Ontario”) looks around it.
+const AROUND_KM = 25
+
+/** Only a sentence is asked about at all (lib/search/plan.ts). */
+async function mayReadWithAI(request: NextRequest): Promise<boolean> {
   let userId: string | null = null
   try {
     const {
@@ -97,49 +99,10 @@ export async function GET(request: NextRequest) {
     // Extract query parameters
     const typed = searchParams.get('q') || undefined
     const conditions = searchParams.get('conditions')?.split(',').filter(Boolean)
-    const scope = placeScope(typed)
-    const topic = scope ? scope.terms : typed
-    const support = supportNeeds(typed, conditions)
-    const nearby = !scope && nearbyRequest(typed)
-    const strict = Boolean(scope || nearby || support.length || hasListingLimits(searchParams))
-    // Read the way it was said (lib/search/understand.ts): always from the
-    // words; with AI too when someone pressed Enter on a sentence (ai=1).
-    // "Search the exact words instead" is exact=1; a part taken away is drop=.
+    // “Search the exact words instead” is exact=1; a part taken away is drop=.
     const exact = searchParams.get('exact') === '1'
     const drop = (searchParams.get('drop') || '').split(',').filter(Boolean)
-    let understood: Understood | null = null
-    if (topic && !exact) {
-      const withAI = !strict && searchParams.get('ai') === '1' && (await mayReadWithAI(request, topic))
-      const read = withAI ? await understandWithAI(topic) : understandByWords(topic)
-      const kept = withoutParts(read, drop)
-      if (scope) kept.place = null
-      // Worth using only when it found something more than words.
-      if (read.intents.length || read.place || read.norms.length || read.ages.length) understood = kept
-    }
-    const asked = understood ? searchFor(understood) : null
-    const query = asked ? asked.query || undefined : topic
-    // The ordinary parser maps singular "accommodation" to hotels and
-    // "study" to cafés. Neither is the right intent for student support.
-    let groups = asked?.groups.length ? asked.groups : undefined
-    if (support.length) {
-      if (exact || (!supportNeeds(typed).length && !groups)) {
-        groups = searchWords(query).map(word => [word])
-      } else {
-        // The checked concepts already cover these intents. ANDing in a
-        // second set of synonyms would lose e.g. “Family Medicine” and
-        // “Disability Services” before their evidence could be checked.
-        groups = understood?.intents.filter(intent => {
-          if (support.includes('academic') && ['hotel', 'campus', 'school'].includes(intent.id)) return false
-          if (intent.id === 'doctor' && support.includes('doctor')) return false
-          if (intent.id === 'therapy' && support.includes('therapy')) return false
-          if (intent.id === 'diagnosis' && /\b(?:cannot|can['’]t|unable to) afford (?:an? )?(?:assessment|diagnosis)\b/i.test(topic || '')) return false
-          return true
-        }).map(intent => {
-          if (intent.id === 'study') return ['study', 'academic', 'tutor', 'learning']
-          return intent.terms
-        })
-      }
-    }
+    const typedPlace = placeScope(typed)
     const categories = searchParams.get('categories')
       ? searchParams.get('categories')!.split(',').filter(Boolean)
       : undefined
@@ -225,7 +188,9 @@ export async function GET(request: NextRequest) {
         signedIn = true
         userId = user.id
       }
-      if (user && !scope && !pin) {
+      // A place typed in full is the place. A town alone (“London”) is read
+      // with the person's own country, and their pin only when none is typed.
+      if (user && !pin && !typedPlace?.country && !typedPlace?.region) {
         const profile = await supabase
           .from('profiles')
           .select('location')
@@ -250,17 +215,24 @@ export async function GET(request: NextRequest) {
       console.warn('Search location unavailable')
     }
 
+    // How the search was read (lib/search/plan.ts): the needs, the kind of
+    // place and where. With AI too when someone pressed Enter on a sentence
+    // (ai=1), but never for a mix of needs: those are checked by rule.
+    const plan = await planSearch(typed, {
+      conditions, exact, drop, savedCountry: country, needs: csv('needs')?.filter(isNeed),
+      mayAsk: searchParams.get('ai') === '1' ? () => mayReadWithAI(request) : undefined,
+    })
+    const { support, understood, query, groups } = plan
+    let listingScope = plan.scope
+    let savedCountry: string | undefined
     // A place named in the search is where "near" is measured from, for
     // this search ("a pool near Kitchener"), over the profile's. So is a
     // point a link gives (near=lat,lng&nearName=, the campus pages).
-    let listingScope = scope
-    if (scope) {
-      place = scope.label
-      country = scope.country ?? null
-      // Only the Canadian gazetteer has coordinates. Do not use an Ontario
-      // namesake (or a saved map pin) for a radius in a different country.
-      const point = scope.country === 'CA' && scope.city ? understandByWords(`near ${scope.city}`).place : null
-      userLocation = point && (!scope.region || point.province.toLowerCase() === scope.region) ? point : undefined
+    if (typedPlace) {
+      place = plan.place ?? null
+      country = plan.country ?? null
+      // Never a saved pin, or an Ontario namesake, for a distance in another country.
+      userLocation = plan.start
     } else if (pin) {
       const near = pin.split(',').map(value => value.trim() ? Number(value) : NaN)
       if (near.length !== 2 || !near.every(Number.isFinite) || Math.abs(near[0]) > 90 || Math.abs(near[1]) > 180) {
@@ -268,35 +240,42 @@ export async function GET(request: NextRequest) {
       }
       userLocation = { lat: near[0], lng: near[1] }
       place = (searchParams.get('nearName') || '').slice(0, 80) || 'that point'
-    } else if (understood?.place) {
-      userLocation = { lat: understood.place.lat, lng: understood.place.lng, province: understood.place.province }
-      place = `${understood.place.name}, ${understood.place.province}`
+    } else if (plan.start) {
+      userLocation = plan.start
+      place = plan.place ?? null
       country = 'Canada'
-    } else if (support.length || nearby) {
+    } else if (support.length || nearbyRequest(typed)) {
       // The saved country is evidence only for an otherwise unscoped search.
       // Never fill a local support page with results from another country.
-      listingScope = savedCountryScope(country, topic)
-      if (country && !listingScope) return NextResponse.json({ code: 'country_required' }, { status: 422 })
-      if (listingScope && !place) place = country
-      if (nearby && !userLocation && !listingScope) return NextResponse.json({ code: 'country_required' }, { status: 422 })
+      const saved = savedCountryScope(country, plan.typed)
+      if (country && !saved) return NextResponse.json({ code: 'country_required' }, { status: 422 })
+      if (saved && !place) place = country
+      if (nearbyRequest(typed) && !userLocation && !saved) return NextResponse.json({ code: 'country_required' }, { status: 422 })
+      // An ordinary “near me” in Canada is ordered by distance. Abroad there is nothing nearby to order.
+      if (support.length || saved?.country !== 'CA') listingScope = saved
+      savedCountry = listingScope?.country
     }
-
     if (maxDistance !== undefined && !userLocation) {
       return NextResponse.json({ code: 'location_required' }, { status: 422 })
     }
 
-    // "Local" community groups: community groups in the person's city (about
-    // 30 km from their place); without a place, community groups anywhere.
-    let maxKm = maxDistance
+    const maxKm = maxDistance ?? (plan.placeOnly && userLocation ? AROUND_KM : undefined)
+    // "Local" community groups: the ones in the person's city; without a
+    // place, community groups anywhere. Most name a city and have no map
+    // point, so a distance would leave them out.
     if (wantsLocalGroups(tagIds)) {
       if (!tagGroups.some((g) => g.includes('community_group'))) tagGroups.push(['community_group'])
-      if (userLocation) maxKm = Math.min(maxDistance ?? 30, 30)
+      const town = userLocation && towns.at(userLocation.lat, userLocation.lng)
+      if (town) listingScope ??= { city: town.key, region: town.region || undefined, country: town.country, terms: '', label: town.name }
     }
+    // Checked listing by listing, so nothing else is mixed in: no semantic
+    // matches, shop items or Tidbits, which none of the needs were checked on.
+    const checked = Boolean(support.length || listingScope)
 
     // Build filters
     const filters: SearchFilters = {
-      query: support.length ? undefined : query,
-      support, scope: listingScope,
+      query,
+      support, scope: listingScope, kinds: plan.kinds, typed: plan.typed, raw: plan.raw,
       tagGroups: tagGroups.length ? tagGroups : undefined,
       costType,
       delivery,
@@ -304,7 +283,7 @@ export async function GET(request: NextRequest) {
       startedAfter,
       groups,
       keywordGroups: keywordGroups.length ? keywordGroups : undefined,
-      softWords: asked?.softWords.length ? asked.softWords : undefined,
+      softWords: plan.softWords,
       categories,
       barriers,
       conditions,
@@ -325,7 +304,8 @@ export async function GET(request: NextRequest) {
     // Option 1: Semantic search using vector DB (if query provided). Not for
     // an understood search, which already says what kind of place it wants.
     let semanticResults: any[] = []
-    if (!strict && maxKm == null && query && query.trim().length > 0 && !understood) {
+    const limited = costType !== undefined || minPrice !== undefined || maxPrice !== undefined || maxKm != null
+    if (!checked && !limited && query && query.trim().length > 0 && !understood) {
       try {
         semanticResults = await semanticResourceSearch(query, pageSize * 2, 0.7, categories?.[0])
 
@@ -405,14 +385,14 @@ export async function GET(request: NextRequest) {
     // mention" picker: include=products).
     const wantsProducts = searchParams.get('include') === 'products'
     let products: any[] = []
-    if (!strict && (shopCategorySelected || (wantsProducts && !normFilterActive))) {
+    if (!checked && maxKm == null && (shopCategorySelected || (wantsProducts && !normFilterActive))) {
       products = await searchProducts({ query: typed, categories, minPrice, maxPrice })
     }
 
     // Tidbits as commentaries (lib/search/tidbitCommentaries.ts), on the
     // first page, beside the listings.
     let tidbits: TidbitCommentary[] = []
-    if (!strict && page === 1 && wantsTidbitCommentaries(categories, sourceTypes)) {
+    if (!checked && page === 1 && wantsTidbitCommentaries(categories, sourceTypes)) {
       try {
         tidbits = await tidbitCommentaries(typed)
       } catch {
@@ -508,7 +488,6 @@ export async function GET(request: NextRequest) {
         ? []
         : filteredSemantic.filter((r: any) => {
             if (wantCategories.length && !wantCategories.includes(String(r.category || '').toLowerCase())) return false
-            if (costType && r.cost_type !== costType) return false
             if (delivery === 'online' && !['online', 'both'].includes(r.delivery)) return false
             if (ageRanges?.length && !(r.age_ranges || []).some((a: string) => ageRanges.includes(a as any))) return false
             if (sourceTypes?.length && !sourceTypes.includes(r.source_type)) return false
@@ -517,8 +496,6 @@ export async function GET(request: NextRequest) {
               const text = `${r.name || ''} ${r.description || ''} ${r.category || ''}`.toLowerCase()
               if (!keywordGroups.every((g) => g.some((w) => text.includes(w)))) return false
             }
-            if (Number.isFinite(minPrice) && !(Number(r.price) >= (minPrice as number))) return false
-            if (Number.isFinite(maxPrice) && !(Number(r.price) <= (maxPrice as number))) return false
             if (conditionWords.length) {
               const hay = ` ${r.name || ''} ${r.description || ''} ${r.category || ''} ${(r.tags || []).join(' ')}`.toLowerCase()
               if (!conditionWords.some((w) => hay.includes(w))) return false
@@ -562,6 +539,7 @@ export async function GET(request: NextRequest) {
           ? Math.max(keywordResult.nearCount || 0, merged.filter((r) => nearGroup(r, radiusKm, userLocation?.province) === 0).length)
           : undefined,
         you: { signedIn, place, country },
+        checked,
         understood,
         tidbits,
         ...(await (async () => {
@@ -577,12 +555,17 @@ export async function GET(request: NextRequest) {
       results: [...keywordResult.results, ...products],
       total: (keywordResult.total || 0) + products.length,
       productCount: products.length,
-      you: { signedIn, place, country, savedCountry: !scope && listingScope?.country },
+      you: { signedIn, place: keywordResult.around ?? place, country, savedCountry },
+      // So the page can check each row against the same place and needs.
+      checked,
+      scope: listingScope,
+      unused: plan.unused,
       understood,
       tidbits,
       ...(await (async () => {
-        const team = await teamFor(keywordResult.results)
-        return { team, mine: await mineFor([...keywordResult.results, ...products], team) }
+        const shown = [...keywordResult.results, ...(keywordResult.closest || [])]
+        const team = await teamFor(shown)
+        return { team, mine: await mineFor([...shown, ...products], team) }
       })()),
     })
   } catch {

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { CheckCircle2, Send, X } from 'lucide-react'
 import type { AgentKey } from '@/lib/agentInsights'
-import type { SourceCard } from '@/lib/directoryAnswer'
+import type { NextMove, SourceCard } from '@/lib/chatLookup'
 import { crisisIn, hiddenNotice, type Safety } from '@/lib/aiSafety'
 import { calendarTaskSaved } from '@/lib/calendarHistory'
 import { noteDraft, saveDraft, smallerStep, type Draft, type StepDraft } from '@/lib/crewActions'
@@ -20,13 +20,14 @@ import { useAgentPath } from '../context/AgentPathContext'
 import { usePreferences } from '../context/usePreferences'
 import AiChatNotice from '../components/AiChatNotice'
 import AiNote from '../components/AiNote'
+import ChatNext from '../components/ChatNext'
 import GardenReceipt, { useGardenReceipt } from '../components/GardenReceipt'
 import { useTaskPresentation } from '../components/TaskCompanions'
 import { member, Portrait, type Action, type Crew } from './Crew'
 import CrewBoard, { SourceCards, type Board } from './CrewBoard'
 import Review, { Care } from './Review'
 
-type Message = ChatTurn & { safety?: Safety | null; care?: boolean; generated?: boolean; receipt?: boolean; sources?: SourceCard[]; paths?: boolean }
+type Message = ChatTurn & { safety?: Safety | null; care?: boolean; generated?: boolean; receipt?: boolean; sources?: SourceCard[]; next?: NextMove; paths?: boolean }
 type Thread = {
   input: string; firstTurn: number; messages: Message[]; busy?: 'answer' | 'save'; error?: string; sending?: Message
   board?: Board; words?: string; draft?: Draft
@@ -164,7 +165,9 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
     const start = { input: '', error: '', board: undefined, draft: undefined, words: '' }
     const tell = (content: string) => set(start, ...turns, { role: 'assistant', content })
     if (action === 'schedule') {
-      const values = scheduleDraft(text, step?.name ?? '')
+      // “Book it” takes the day and time from the answer just above, into a form the person still has to confirm.
+      const last = messages.at(-1)
+      const values = scheduleDraft(text, step?.name ?? '', new Date(), id === 'calendar_optimization' && last?.role === 'assistant' && last.conversational ? last.content : '')
       set({ ...start, draft: { ...values, kind: 'schedule', id: crypto.randomUUID() } }, ...turns)
     } else if (action === 'journal') {
       set({ ...start, draft: noteDraft(text) }, ...turns)
@@ -190,24 +193,28 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
         if (proposal.safety?.care) set(ready, { role: 'assistant', care: true, content: 'You can get support now. The step can wait.' })
         else set({ ...ready, draft: { ...proposal, ...version } })
       }).finally(() => pending.current.delete(controller))
+    } else if (action === 'approach' && step && !manual) {
+      // Explorer's own idea for this step. Without AI, the board shows the rules' suggestion instead.
+      void send(`What’s another way to do “${step.name}”?`, false, true)
     } else {
       set({ ...start, board: action, words: action === 'goal' ? text : '' }, ...turns)
     }
   }
 
-  const send = async (value: string, aloud = false) => {
+  const send = async (value: string, aloud = false, button = false) => {
     const content = value.trim()
-    if (!content || busy || manual || draft || board) return
+    if (!content || busy || manual || draft || (board && !button)) return
     // This is the ONLY command dispatch. A generated answer, even one that
-    // reads exactly like a command, is just text in the log.
-    const action = requestFor(content, id)
+    // reads exactly like a command, is just text in the log. So is a step's
+    // name in a question one of the buttons asks.
+    const action = button ? 'talk' : requestFor(content, id)
     if (action === 'private') {
       set({ input: '' }, { role: 'assistant', content: 'Nothing saved. Your note wasn’t sent to AI.', care: crisisIn(content) })
       return
     }
     if (action !== 'talk' && !(action === 'tools' && /\b(?:in|near|around|for|adhd|autism)\b/i.test(content))) return act(action, content)
     const user: Message = { role: 'user', content, conversational: true, care: crisisIn(content) }
-    set({ busy: 'answer', sending: user, input: '', error: '' })
+    set({ busy: 'answer', sending: user, input: '', error: '', board: undefined })
     const controller = new AbortController()
     pending.current.add(controller)
     try {
@@ -340,6 +347,7 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
               </p>
               {m.role === 'assistant' && m.generated && <AiNote source={{ onDevice: m.safety?.by === 'device' }} safety={m.safety ?? null} />}
               {m.sources && <SourceCards cards={m.sources} />}
+              {m.next && <ChatNext next={m.next} t={text => text} />}
               {m.paths && <Link href="/path-market" className="underline">Browse Path Market</Link>}
               {!!m.safety?.hidden?.length && <p className="crew-fine">{hiddenNotice(m.safety.hidden)}</p>}
               {m.care && <Care />}

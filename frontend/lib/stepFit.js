@@ -2,13 +2,25 @@
 // the activity, not the person's profile, a generated explanation or a rating.
 const transit = /\b(?:transport(?:ation)?|commut(?:e|ing|es)|transit|paratransit|buses|bus|fares?|subway|carpool|ttc|presto|train station|trip planner)\b/i
 const access = /\b(?:academic accommodations?|accommodation request|accessibility (?:office|services)|disability (?:office|services)|exam accommodations?)\b/i
+// “Find a support group” asks for a group. A school that offers support isn't one. When the step names another
+// kind of help as well (“a coach or a support group”), either will do.
+const group = /\b(?:(?:support|peer|social|community|discussion|self help) (?:groups?|circles?)|peer support|meet ?ups?)\b/i
+const otherHelp = /\b(?:therap|counsel|psych|doctor|clinic|coach|mentor|tutor|class|course|lesson|workshop|camp|apps?\b|book|lawyer|legal|fund|grant|benefit|job|employ|hous|food)/i
 const skip = new Set(('the and for with your you that this from into about their them they have has are was were will can our its how what when who which not but all any find get help support supports services service program programs people goals goal milestone steps step plan plans first start starting work help helps use using task tasks complete create check build make take learn set look choose join new options local free affordable cost money online available information personal needs need resources tools compare').split(' '))
-const audience = /^(?:student|college|campus|university|child|children|family|adult|adhd|autism|autistic|black|neurodivergent|disability)$/
+
+/** One form for a word and its plural: tax and taxes, coach and coaches, library and libraries, job and jobs.
+ * @param {string} word */
+function stem(word) {
+  if (word.length < 4) return word
+  let one = word.replace(/(x|ss|sh)es$|(ch)es?$/, '$1$2')
+  if (one === word && /[^s]s$/.test(word)) one = word.slice(0, -1)
+  return one.length > 3 ? one.replace(/(?:ie|y)$/, 'i') : one
+}
+const audience = new Set('student college campus university child children family adult adhd autism autistic black neurodivergent disability'.split(' ').map(stem))
 
 /** @param {string} text */
 function terms(text) {
-  return (text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).filter(w => !skip.has(w))
-    .map(w => w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w)
+  return (text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).filter(w => !skip.has(w)).map(stem)
 }
 
 /** @typedef {{ name?: string, title?: string, description?: string | null, goal?: string | null, forPerson?: string | null, audience?: string | null }} Step */
@@ -22,13 +34,29 @@ export function stepMatcher(step) {
   if (transit.test(topic)) return (/** @type {string} */ text) => transit.test(text)
   if (access.test(topic)) return (/** @type {string} */ text) =>
     !/\b(?:hotel|motel|lodging)\b/i.test(text) && /\b(?:accommodations?|accessibility|disability services|accessible learning)\b/i.test(text)
+  if (group.test(topic.replace(/-/g, ' ')) && !otherHelp.test(topic)) return (/** @type {string} */ text) =>
+    /\b(?:groups?|peers?|circles?|clubs?|meet ?ups?|networks?)\b/i.test(text)
   const words = terms(name)
-  const specific = words.filter(w => !audience.test(w))
+  const specific = words.filter(w => !audience.has(w))
   const focus = specific.length ? specific : words.length ? words : terms(String(step?.description || step?.goal || ''))
   return (/** @type {string} */ text) => {
     const evidence = new Set(terms(text))
     return focus.some(w => evidence.has(w))
   }
+}
+
+const school = /\S*(?:universit|coll[eè]ge|c[ée]gep|polytech)\S*|\b(?:nait|sait|bcit)\b/gi
+
+/** “Humber Polytechnic — Learning Centre” is for Humber's own students. True for a school's service unless the step names the school.
+ * @param {string | null | undefined} name @param {Step} step */
+export function ownStudentsOnly(name, step) {
+  const [place, service] = String(name || '').toLowerCase().split(' — ')
+  const words = place.replace(school, ' ')
+  if (!service || words === place) return false
+  const asked = [step?.name, step?.title, step?.description, step?.goal].join(' ').toLowerCase()
+  // “Humber” is enough for Humber Polytechnic, but “Toronto” isn't for the University of Toronto.
+  const own = /^universit/.test(place) ? [] : words.match(/[\p{L}]{3,}/gu) || []
+  return !asked.includes(place) && !(own.length && own.every(w => asked.includes(w)))
 }
 
 // Keep in sync with core/step_fit.py. Look for participants, not every person

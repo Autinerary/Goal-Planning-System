@@ -12,10 +12,10 @@
  */
 
 import { audienceMatcher, stepMatcher, type Step } from './stepFit.js'
-import { listedCost, type CostEvidence } from './listingCost.js'
+import { costRank, planCost, type CostEvidence } from './listingCost.js'
 
 // Display requires evidence even on old plans and when current labels are unavailable.
-export { costLabel, priceLabel } from './listingCost.js'
+export { costLabel, costRank, priceLabel } from './listingCost.js'
 
 export type ToolStatus = 'wishlist' | 'current' | 'past'
 
@@ -47,23 +47,15 @@ export interface PlanTool extends CostEvidence {
   estimatedTime?: number
   category?: string | null
   helpsWith?: { category: string; points: string[] }[]
+  /** Where the service is ("Toronto, ON"), and whether it also works online or by phone. */
+  place?: string | null
+  online?: boolean
   /** Added with "Recommend more". */
   added?: boolean
 }
 
 const SELF_NAME = /^\s*(autinerary|resource\s*hub|service\s*hub)\b/i
 const HUB_URL = (process.env.NEXT_PUBLIC_SERVICE_HUB_URL || 'http://localhost:3001').replace(/\/$/, '')
-
-/** Free, then by price, then paid with no price, then unknown (the agent's cost_order). */
-export function costRank(t: CostEvidence): [number, number] {
-  const cost = listedCost(t)
-  if (!cost) return [3, 0]
-  if (cost.costType === 'free') return [0, 0]
-  return cost.price == null ? [2, 0] : [1, cost.price]
-}
-
-// Check both spellings of the import markers before dropping the raw evidence.
-const planCost = (t: CostEvidence) => listedCost(t) ?? { price: null, costType: null }
 
 // Resolve legacy links for identity only. Never reuse the stored host or query.
 function listingLink(t: PlanTool) {
@@ -98,6 +90,8 @@ export function toolsFromRecs(recs: unknown, step?: Step): PlanTool[] {
       ...planCost(t),
       ...(t.kind === 'product' && { kind: 'product' }),
       category: t.category ?? null,
+      ...(typeof t.place === 'string' && t.place && { place: t.place.slice(0, 120) }),
+      ...(t.online === true && { online: true }),
       helpsWith: Array.isArray(t.helpsWith) ? t.helpsWith.flatMap((h: any) => {
         const points = Array.isArray(h?.points) ? h.points.filter((p: unknown) => typeof p === 'string' && (!matches || matches(p))) : []
         return points.length ? [{ category: String(h.category || ''), points }] : []
@@ -146,9 +140,9 @@ export const canRate = (status: ToolStatus | null | undefined): boolean => statu
 // Manual additions on older plans can carry raw prices and links too. Keep
 // their order and other details, but don't spread those fields back over the offer.
 function savedTool(t: PlanTool): PlanTool {
-  const { resourceId, url, price, currency, costType, costSource, sourceType, sourceRef, importBatch,
+  const { resourceId, url, price, currency, costType, costSource, sourceType, sourceRef, importBatch, usualCost,
     cost_type, cost_source, source_type, source_ref, import_batch, ...details } = t
-  const hadCost = price !== undefined || costType !== undefined || cost_type !== undefined
+  const hadCost = price !== undefined || costType !== undefined || cost_type !== undefined || usualCost !== undefined
   return { ...details, ...listingLink(t), ...(hadCost && planCost(t)) }
 }
 
@@ -222,6 +216,11 @@ export function withAdded(base: readonly PlanTool[], edits: ToolEdits, tool: Pla
   if (visibleTools(base, edits).length >= MAX_TOOLS) return edits
   const key = toolKey(tool)
   return { removed: edits.removed.filter((k) => k !== key), added: [...edits.added.filter((t) => toolKey(t) !== key), { ...savedTool(tool), added: true }] }
+}
+
+/** "Toronto, ON · online too": where a service is, so nobody opens one they can't get to. */
+export function whereLabel(t: Pick<PlanTool, 'place' | 'online'>): string | null {
+  return t.place ? `${t.place}${t.online ? ' · online too' : ''}` : t.online ? 'Online' : null
 }
 
 /** Where "View in ResourceHub" goes: the resource's page there, or a search for it. */

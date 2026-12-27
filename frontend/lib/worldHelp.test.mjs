@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { register } from 'node:module'
+import { createRequire, register } from 'node:module'
 import ts from 'typescript'
 import { DIRECTORY, worldHelp, smsHref, revealCare } from './worldHelp.js'
 import { HELP_SYSTEM } from './helpKnowledge.ts'
@@ -55,6 +55,20 @@ test('language never picks a region, invents a number or changes a contact desti
       assert.equal(url.searchParams.get('body'), edit)
       assert.equal(url.hash, '')
     }
+  }
+})
+
+test('911 and 9-8-8 can be pressed without opening anything, in every language', () => {
+  const load = createRequire(import.meta.url)
+  const { outputText } = ts.transpileModule(readFileSync(new URL('../app/components/HelpContacts.tsx', import.meta.url), 'utf8'),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } })
+  const card = {}
+  new Function('exports', 'require', outputText)(card, id => id === '@/lib/worldHelp.js' ? { DIRECTORY, worldHelp, smsHref } : load(id))
+  for (const { code } of TRANSLATED_LANGUAGES) {
+    const html = load('react-dom/server').renderToStaticMarkup(load('react').createElement(card.default, { lang: code }))
+    const [open, folded] = html.split('<details')
+    for (const href of ['tel:911', 'sms:988', 'tel:988', DIRECTORY]) assert.ok(open.includes(`href="${href}"`), `${code} ${href}`)
+    for (const href of ['tel:18669255454', 'tel:18006686868']) assert.ok(folded.includes(`href="${href}"`), `${code} ${href}`)
   }
 })
 

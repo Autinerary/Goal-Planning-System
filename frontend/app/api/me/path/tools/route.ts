@@ -8,6 +8,7 @@ import {
 } from '@/lib/milestoneTools'
 import { personPlace, rankMore } from '@/lib/moreTools'
 import { hubPool } from '@/lib/hubPool'
+import { townOf } from '@/lib/townCentre'
 
 export const dynamic = 'force-dynamic'
 
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
     const up = row.payload.userProfile
     const place = personPlace(profile?.location, up?.location, up?.demographics?.location)
     const norms = Array.isArray(up?.barrierTypes) ? up.barrierTypes : []
-    const options = { place, exclude, norms, ratings, limit: 1, hubUrl: HUB_URL }
+    const options = { place, townOf, exclude, norms, ratings, limit: 1, hubUrl: HUB_URL }
     // Prefer the plan's next pick, but use the current approved listing for
     // eligibility and price. A saved sixth pick can predate a move.
     for (const pick of base) {

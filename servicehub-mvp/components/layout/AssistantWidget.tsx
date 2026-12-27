@@ -6,8 +6,9 @@ import { usePathname } from 'next/navigation'
 import { Send, X, Loader2, Sparkles, ChefHat } from 'lucide-react'
 import { useAuth } from '@/lib/auth/AuthContext'
 import { conversationRequest, conversationResult, crisisIn, type AssistantMessage } from '@/lib/assistantConversation'
-import { directoryFollowUp } from '@/lib/directoryAnswer'
+import { lookupContext } from '@/lib/chatLookup'
 import { revealCare } from '@/lib/worldHelp.js'
+import ChatNext from '../ChatNext'
 import HelpContacts from '../HelpContacts'
 import { useLanguage } from './Language'
 
@@ -149,7 +150,7 @@ function AccountAssistant({ owner }: { owner: string }) {
         headers: { 'Content-Type': 'application/json', 'x-hurtle-owner': owner },
         body: JSON.stringify({
           messages: conversationRequest(messages, content),
-          directoryFilters: care ? undefined : directoryFollowUp(messages, content),
+          ...(!care && lookupContext(messages)),
           context: CONTEXT,
         }),
       })
@@ -174,12 +175,12 @@ function AccountAssistant({ owner }: { owner: string }) {
   }
 
   return (
-    <div data-assistant-state={open ? 'open' : 'closed'} className={`fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3 ${formPage ? 'assistant-on-form' : ''}`}>
+    <div data-assistant-state={open ? 'open' : 'closed'} className={`fixed bottom-5 right-5 ${open ? 'z-[55]' : 'z-40'} flex flex-col items-end gap-3 ${formPage ? 'assistant-on-form' : ''}`}>
       {open && (
         <section
           id="assistant-widget-panel"
           aria-label={t('Assistant')}
-          className="w-80 sm:w-96 max-w-[calc(100vw-2.5rem)] max-h-[70vh] rounded-2xl border border-slate-200 bg-white shadow-2xl flex flex-col overflow-hidden"
+          className="w-80 sm:w-96 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-slate-200 bg-white shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 bg-gradient-to-r from-amber-50 to-white">
@@ -256,7 +257,9 @@ function AccountAssistant({ owner }: { owner: string }) {
                 {m.ai && <p className="mt-1 pl-8 text-xs text-slate-600">Written by AI · {m.ai.model}. It can be wrong: check anything important.</p>}
                 {m.sources?.map(card => <Link key={card.id} href={`/resources/${encodeURIComponent(card.id)}`} className="mt-1 max-w-full break-words rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-sm text-slate-900">
                   <strong className="underline">{card.name}</strong><span className="block">ResourceHub · {card.cost}</span>
+                  {card.note && <span className="block font-medium text-amber-900">{card.note}</span>}
                 </Link>)}
+                {m.next && <ChatNext next={m.next} t={t} />}
                 {m.care && <CareLines />}
               </div>
             ))}

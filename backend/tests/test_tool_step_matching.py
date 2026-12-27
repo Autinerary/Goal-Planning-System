@@ -60,14 +60,19 @@ class ListingCostTests(unittest.TestCase):
         self.assertEqual([t["name"] for t in cost_order(tools)],
                          ["free", "zero", "40", "vendor", "120", "paid no price", "unknown"])
 
-    def test_untrusted_costs_never_beat_even_a_listed_paid_service_without_an_amount(self) -> None:
+    def test_untrusted_amounts_and_contradictions_never_beat_a_listed_paid_service(self) -> None:
         direct = {"sourceType": "operator", "costSource": "listed"}
         paid = dict(direct, costType="paid")
+        # Evidence that a service is free, without proof, is “usually free, check first”: after a listed free
+        # one, before a price (free first is what the team asked for). It never becomes a price of zero.
+        guesses = [{"costType": "free", "price": 0}, dict(direct, source_ref="", costType="free")]
+        listed_free = dict(direct, costType="free")
+        self.assertEqual(cost_order([paid, *guesses, listed_free]), [listed_free, *guesses, paid])
         invalid = [
-            {"costType": "free", "price": 0}, {"price": "2"}, {"tags": ["free_first_visit"]},
+            {"price": "2"}, {"tags": ["free_first_visit"]},
             dict(direct, costSource="usual", price=0), dict(direct, costSource="estimated", price=1),
             dict(direct, sourceType="openstreetmap", price=0), dict(direct, sourceRef="operator:sample", price=0),
-            dict(direct, source_ref="", costType="free"), dict(direct, importBatch="bulk", price=0),
+            dict(direct, importBatch="bulk", price=0),
             dict(direct, import_batch="new", price=3), dict(direct, cost_source="usual", price=0),
             dict(direct, source_type="community", price=0), dict(direct, costType="free", cost_type="paid"),
             dict(direct, costType="free", price=12), dict(direct, costType="paid", price="0.00"),

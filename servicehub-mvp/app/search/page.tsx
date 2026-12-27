@@ -18,8 +18,9 @@ import EmptyState from '@/components/feedback/EmptyState'
 import ErrorState from '@/components/feedback/ErrorState'
 import { useDialogFocus } from '@/components/ui/useDialogFocus'
 import { findCondition, decodeCondition } from '@/lib/search/conditions'
-import { combinedFilter, completeSearchPage, hasListingLimits, nearbyRequest, placeScope, savedCountryScope, supportNeeds } from '@/lib/search/support'
+import { combinedFilter, completeSearchPage, placeScope, savedCountryScope, supportNeeds, type Scope } from '@/lib/search/support'
 import OutsideSearch from '@/components/search/OutsideSearch'
+import NextSteps from '@/components/search/NextSteps'
 import { SlidersHorizontal, X, MapPin } from 'lucide-react'
 import type { SearchResult } from '@/lib/supabase/queries'
 import AddTopicPrompt from '@/components/prompts/AddTopicPrompt'
@@ -52,6 +53,15 @@ interface NearInfo {
 
 const isNear = (r: { distance?: number }, radiusKm: number) =>
   typeof r.distance === 'number' && r.distance >= 0 && r.distance <= radiusKm
+
+/** How the server ran the search: checked listing by listing against the needs
+ *  and place, the words it didn't use, and the closest matches when few fit. */
+interface Checked {
+  on: boolean
+  scope?: Scope
+  unused: string[]
+  closest: SearchResult[]
+}
 
 /** Fewer near results than this, and the page says how few (Group 8:
  *  "a clear fallback message when local results are sparse"). */
@@ -112,6 +122,7 @@ function SearchResults() {
   const [showFilters, setShowFilters] = useState(false)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [nearInfo, setNearInfo] = useState<NearInfo | null>(null)
+  const [checked, setChecked] = useState<Checked>({ on: false, unused: [], closest: [] })
   // How the search was read (lib/search/understand.ts), and where each place
   // on the page is on the person's team (lib/team.ts).
   const [understood, setUnderstood] = useState<Understood | null>(null)
@@ -142,9 +153,7 @@ function SearchResults() {
     }
   }, [searchParams])
   const needs = useMemo(() => supportNeeds(query, conditions), [query, conditions])
-  const scope = useMemo(() => placeScope(query), [query])
-  const limited = hasListingLimits(searchParams)
-  const strict = Boolean(scope || nearbyRequest(query) || needs.length || limited)
+  const typedPlace = useMemo(() => placeScope(query), [query])
   const minRating = searchParams.get('minRating') ? Number(searchParams.get('minRating')) : undefined
   const minPrice = searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : undefined
   const maxPrice = searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : undefined
@@ -160,7 +169,7 @@ function SearchResults() {
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
   // Enter on a sentence asks AI to read it (ai=1); exact=1 is "Search the
   // exact words instead"; drop= the parts taken away from what was understood.
-  const ai = !strict && searchParams.get('ai') === '1'
+  const ai = searchParams.get('ai') === '1'
   const exact = searchParams.get('exact') === '1'
   // Tags, free or paid, online, and the age of a service (lib/filters/tags.ts).
   const costType = (['free', 'paid'] as const).find((c) => c === searchParams.get('cost'))
@@ -277,23 +286,31 @@ function SearchResults() {
             return
           }
           if (response.status === 422 && data?.code === 'location_required') {
-            setError({ message: scope ? 'We cannot measure distance for this place. Remove the distance filter to check listings there.' : 'Remove the distance filter or set a starting location to check distances.', type: 'validation' })
+            setError({ message: typedPlace ? 'We cannot measure distance for this place. Remove the distance filter to check listings there.' : 'Remove the distance filter or set a starting location to check distances.', type: 'validation' })
             return
           }
           throw new Error('Search unavailable')
         }
-        const saved = !scope ? savedCountryScope(data.you?.savedCountry) : undefined
-        if ((data.you?.savedCountry && !saved) || !completeSearchPage(data, needs, page, RESULT_COUNT_PER_PAGE, {
-          costType, minPrice, maxPrice, maxDistance, scope: scope ?? saved,
+        const saved = !typedPlace ? savedCountryScope(data.you?.savedCountry) : undefined
+        const scope: Scope = data.checked ? data.scope ?? undefined : undefined
+        // Another country's search must never come back as an ordinary one.
+        const abroad = typedPlace?.country && typedPlace.country !== 'CA' && scope?.country !== typedPlace.country
+        if (abroad || (needs.length && !data.checked) || (data.you?.savedCountry && !saved) || !completeSearchPage(data, needs, page, RESULT_COUNT_PER_PAGE, {
+          costType, minPrice, maxPrice, maxDistance, scope, typed: typedPlace ? typedPlace.terms : query,
         })) {
           throw new Error('Incomplete search')
         }
+        setChecked({
+          on: Boolean(data.checked), scope,
+          unused: Array.isArray(data.unused) ? data.unused.filter((w: unknown) => typeof w === 'string') : [],
+          closest: Array.isArray(data.closest) ? data.closest.filter((r: any) => typeof r?.id === 'string' && r.name && Array.isArray(r.missing)) : [],
+        })
         setUnderstood(data.understood || null)
         setTeam(data.team || {})
         setMine(data.mine || {})
         setCountry(data.you?.country || null)
         setResults(data.results)
-        setTidbits(!strict && Array.isArray(data.tidbits) ? data.tidbits : [])
+        setTidbits(Array.isArray(data.tidbits) ? data.tidbits : [])
         // The page's Trending tiers, in one request (get_resource_badges).
         const ids = (data.results || []).filter((r: any) => r.kind !== 'product').map((r: any) => r.id)
         setTiers({})
@@ -355,8 +372,7 @@ function SearchResults() {
     }
   }, [
     query,
-    strict,
-    scope,
+    typedPlace,
     categories,
     barriers,
     conditions,
@@ -397,10 +413,10 @@ function SearchResults() {
   )
   const handleQuerySubmit = useCallback(
     (newQuery: string) => {
-      const checked = limited || placeScope(newQuery) || nearbyRequest(newQuery) || supportNeeds(newQuery, conditions).length
-      updateSearchParams({ q: newQuery, ai: checked ? undefined : '1', exact: undefined, drop: undefined })
+      // A mix of needs is checked by rule, listing by listing, never read by AI.
+      updateSearchParams({ q: newQuery, ai: supportNeeds(newQuery, conditions).length ? undefined : '1', exact: undefined, drop: undefined })
     },
-    [updateSearchParams, conditions, limited]
+    [updateSearchParams, conditions]
   )
 
 
@@ -651,12 +667,52 @@ function SearchResults() {
     return query ? normForSearch(query) : undefined
   })()
 
-  // Near first, split into "Near <place>" and "Broader options".
+  // Near first, split into "Near <place>" and "Broader options". For a mix of
+  // needs in a town: what is there, what is online, and what serves everyone.
   const radiusKm = nearInfo?.nearFirst ? nearInfo.radiusKm : undefined
-  const nearResults = radiusKm !== undefined ? results.filter((r) => isNear(r, radiusKm)) : results
-  const broaderResults = radiusKm !== undefined ? results.filter((r) => !isNear(r, radiusKm)) : []
-  const nearLabel = nearInfo?.place ? fill(t('Near {place}'), { place: nearInfo.place }) : t('Near you')
+  const place = nearInfo?.place || ''
+  const reached = checked.on && results.some((r) => r.reach && r.reach !== 'in')
+  const sections = reached ? [
+    { key: 'in', heading: fill(t('In {place}'), { place }), items: results.filter((r) => r.reach === 'in' || r.reach === 'near') },
+    { key: 'online', heading: t('Online'), items: results.filter((r) => r.reach === 'online') },
+    { key: 'wide', heading: t('Across the province or Canada'), items: results.filter((r) => r.reach === 'wide') },
+  ] : radiusKm !== undefined ? [
+    { key: 'near', heading: place ? fill(t('Near {place}'), { place }) : t('Near you'), items: results.filter((r) => isNear(r, radiusKm)) },
+    { key: 'broader', heading: t('Broader options'), items: results.filter((r) => !isNear(r, radiusKm)) },
+  ] : [{ key: 'all', heading: null, items: results }]
   const nearCount = nearInfo?.nearCount ?? 0
+  // Doctors, dentists and banks are never guessed to be free (lib/listingCost.js).
+  const cannotBeFree = costType === 'free' && categories.length > 0 && categories.every((c) => ['doctor', 'dentist', 'bank'].includes(c.toLowerCase()))
+  const cards = (items: SearchResult[]) => (
+    <div className={viewMode === 'grid' ? 'mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-4 mb-8'}>
+      {items.map((resource) => (
+        <ResourceCard
+          key={resource.id}
+          resource={resource}
+          averageRating={resource.averageRating}
+          ratingCount={resource.ratingCount}
+          distance={resource.distance}
+          showBadges={true}
+          variant={viewMode}
+          mine={mine[resource.id] || []}
+          locationShared={Boolean(nearInfo?.place)}
+          trendingTier={tiers[resource.id]}
+          note={resource.missing?.length ? fill(t('Doesn’t mention: {needs}'), { needs: resource.missing.join(', ') }) : undefined}
+          footer={
+            (resource as any).kind === 'product' ? undefined : (
+              <TeamAction
+                resource={resource}
+                initial={team[resource.id] || 'none'}
+                signedIn={Boolean(nearInfo?.signedIn)}
+                autoAdd={addAfterSignIn === resource.id}
+                onChange={(state) => setTeam((t) => ({ ...t, [resource.id]: state }))}
+              />
+            )
+          }
+        />
+      ))}
+    </div>
+  )
   const serviceCount = total - productCount
   const [beforePlace, afterPlace] = t('Checking listings in {place}, not your saved location. Edit the place in your search to change it.').split('{place}')
 
@@ -767,12 +823,13 @@ function SearchResults() {
                   {filters.length > 1 && <button type="button" onClick={clearFilters} className="px-2 text-sm font-bold text-indigo-800 hover:underline">{t('Clear all filters')}</button>}
                 </div>
               )}
-              {!error && !loading && scope && <p className="mb-2 text-sm text-slate-700">{beforePlace}<strong className="capitalize">{scope.label}</strong>{afterPlace}</p>}
+              {!error && !loading && typedPlace && place && <p className="mb-2 text-sm text-slate-700">{beforePlace}<strong>{place}</strong>{afterPlace}</p>}
               {!error && !loading && nearInfo?.savedCountry && <p className="mb-2 text-sm text-slate-700">
                 {fill(t('Checking listings in your saved country ({country}). Type a different place to change it.'), { country: nearInfo.savedCountry })}
               </p>}
-              {!error && !loading && needs.length > 0 && <p className="mb-4 text-sm text-slate-700">{t('Only listings that mention these needs together. Check fit and eligibility with the service.')}</p>}
-              {!strict && !error && !loading && understood && (
+              {!error && !loading && needs.length > 0 && total > 0 && <p className="mb-2 text-sm text-slate-700">{t('Each of these mentions what you asked for. Check fit and eligibility with the service.')}</p>}
+              {!error && !loading && checked.unused.length > 0 && <p className="mb-2 text-sm text-slate-700">{fill(t('We didn’t check: {words}'), { words: checked.unused.join(', ') })}</p>}
+              {!checked.on && !error && !loading && understood && (
                 <UnderstoodBanner
                   understood={understood}
                   onDrop={(part) => updateSearchParams({ drop: Array.from(new Set([...drop, part])) })}
@@ -784,11 +841,11 @@ function SearchResults() {
                 />
               )}
               {/* A sponsored listing, only when the team turns them on (Resource Accounts; off: the privacy page says we don't show ads). */}
-              {!strict && page === 1 && !loading && !error && (searchParams.get('q') || categories.length > 0) && (
+              {!checked.on && page === 1 && !loading && !error && (searchParams.get('q') || categories.length > 0) && (
                 <SponsoredCard q={searchParams.get('q') || ''} category={categories[0] || understood?.intents[0]?.id || ''} province={understood?.place?.province || ''} />
               )}
               {/* People who just want the full list can jump past the summary. */}
-              {!strict && ai && page === 1 && !loading && !error && results.some((r: any) => r.kind !== 'product') && (
+              {!checked.on && ai && page === 1 && !loading && !error && results.some((r: any) => r.kind !== 'product') && (
                 <FoundSummary
                   services={results.filter((r: any) => r.kind !== 'product')}
                   understood={understood}
@@ -799,7 +856,7 @@ function SearchResults() {
                   onTeamChange={(id, state) => setTeam((t) => ({ ...t, [id]: state }))}
                 />
               )}
-              {!strict && !loading && !error && <CommunityChoiceBanner />}
+              {!checked.on && !loading && !error && <CommunityChoiceBanner />}
               {/* Toolbar */}
               <div id="all-results" tabIndex={-1} className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <div className="text-slate-700 sm:flex-1" role="status">
@@ -817,7 +874,7 @@ function SearchResults() {
                         </span>
                       )}
                     </>
-                  ) : strict ? t('Nothing found yet') : t('No results found'))}
+                  ) : checked.on ? t('Nothing found yet') : t('No results found'))}
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <SortMultiSelect
@@ -873,7 +930,7 @@ function SearchResults() {
                   </Link>
                 </div>
               )}
-              {!strict && !loading && !error && topicSearched && profile?.signedIn && (
+              {!checked.on && !loading && !error && topicSearched && profile?.signedIn && (
                 <AddTopicPrompt norm={topicSearched} profile={profile} onSaved={setProfile} />
               )}
 
@@ -895,7 +952,7 @@ function SearchResults() {
               )}
 
               {/* Tidbits as commentaries, when Commentaries or the Tidbits source is chosen. */}
-              {!strict && !error && !loading && page === 1 && <TidbitCommentaries tidbits={tidbits} query={query} />}
+              {!checked.on && !error && !loading && page === 1 && <TidbitCommentaries tidbits={tidbits} query={query} />}
 
               {/* Results */}
               {!error && loading ? (
@@ -912,53 +969,12 @@ function SearchResults() {
                 </div>
               ) : !error && results.length > 0 ? (
                 <>
-                  {[
-                    { key: 'near', heading: radiusKm !== undefined ? nearLabel : null, items: nearResults },
-                    { key: 'broader', heading: t('Broader options'), items: broaderResults },
-                  ]
-                    .filter((group) => group.items.length > 0)
-                    .map((group) => (
-                      <section key={group.key} aria-label={group.heading || undefined}>
-                        {group.heading && (
-                          <h2 className="mb-3 text-xl font-bold text-slate-800">
-                            {group.heading}
-                          </h2>
-                        )}
-                        <div
-                          className={
-                            viewMode === 'grid'
-                              ? 'mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3'
-                              : 'space-y-4 mb-8'
-                          }
-                        >
-                          {group.items.map((resource) => (
-                            <ResourceCard
-                              key={resource.id}
-                              resource={resource}
-                              averageRating={resource.averageRating}
-                              ratingCount={resource.ratingCount}
-                              distance={resource.distance}
-                              showBadges={true}
-                              variant={viewMode}
-                              mine={mine[resource.id] || []}
-                              locationShared={Boolean(nearInfo?.place)}
-                              trendingTier={tiers[resource.id]}
-                              footer={
-                                (resource as any).kind === 'product' ? undefined : (
-                                  <TeamAction
-                                    resource={resource}
-                                    initial={team[resource.id] || 'none'}
-                                    signedIn={Boolean(nearInfo?.signedIn)}
-                                    autoAdd={addAfterSignIn === resource.id}
-                                    onChange={(state) => setTeam((t) => ({ ...t, [resource.id]: state }))}
-                                  />
-                                )
-                              }
-                            />
-                          ))}
-                        </div>
-                      </section>
-                    ))}
+                  {sections.filter((group) => group.items.length > 0).map((group) => (
+                    <section key={group.key} aria-label={group.heading || undefined}>
+                      {group.heading && <h2 className="mb-3 text-xl font-bold text-slate-800">{group.heading}</h2>}
+                      {cards(group.items)}
+                    </section>
+                  ))}
 
                   <Pagination
                     currentPage={page}
@@ -967,14 +983,15 @@ function SearchResults() {
                     onPageChange={handlePageChange}
                   />
                 </>
-              ) : error || total > 0 || tidbits.length > 0 ? null : (
+              ) : error || total > 0 || tidbits.length > 0 || checked.closest.length > 0 ? null : (
                 <div className="hub-sheet p-2 sm:p-5">
                   <EmptyState
                     type="search"
                     title={t('No resources found')}
                     message={
-                      scope || nearInfo?.savedCountry ? t('No approved listing matched here. Our coverage varies by country. This does not mean no service exists.') :
-                      strict ? t('No listing matched all of these needs and filters. Try another term or remove a filter.') +
+                      cannotBeFree ? t('We can’t tell which of these are free. Remove “Free” to see them all.') :
+                      typedPlace || nearInfo?.savedCountry ? t('No approved listing matched here. Our coverage varies by country. This does not mean no service exists.') :
+                      checked.on ? t('No listing matched all of these needs and filters. Try another term or remove a filter.') +
                         (needs.includes('student') ? ' ' + t('For school support, ask accessibility services what you can start before paying for documentation.') : '') : shortWait
                         ? t('Only services with a short wait on record match this filter. Try removing “Short wait”.')
                         : communityFilterActive
@@ -984,20 +1001,33 @@ function SearchResults() {
                     actionLabel={hasActiveFilters ? t('Clear all filters') : t('Browse Categories')}
                     onAction={hasActiveFilters ? clearFilters : undefined}
                   />
-                  {page === 1 && nearInfo?.signedIn && (scope || needs.length > 0) && (
-                    <OutsideSearch key={searchKey} city={scope?.city} country={scope?.country} />
-                  )}
-                  {(!nearInfo?.savedCountry || nearInfo.savedCountry === 'CA') && (!scope || (scope.city === 'toronto' && (!scope.country || scope.country === 'CA'))) && (needs.includes('tmu') ||
-                    (needs.includes('student') && (needs.includes('neuro') || needs.includes('adhd')))) && (
-                    <p className="mt-3 text-center text-sm text-slate-800">
-                      {t('At Toronto Metropolitan University in Ontario?')}{' '}
-                      <a className="font-semibold text-indigo-800 underline" rel="noreferrer noopener" target="_blank"
-                        href={`${(process.env.NEXT_PUBLIC_GOAL_PLANNING_URL || 'https://app.autinerary.ca').replace(/\/$/, '')}/kits/tmu`}>
-                        {t('Draft an accommodations inquiry in Hurtle (new tab)')}
-                      </a>. {t('This is a guide, not a matching listing.')}
-                    </p>
-                  )}
                 </div>
+              )}
+
+              {/* Few or none have everything asked for: the ones with most of it, each saying what it doesn't mention. */}
+              {!error && !loading && page === 1 && checked.closest.length > 0 && (
+                <section aria-labelledby="closest-heading">
+                  <h2 id="closest-heading" className="text-xl font-bold text-slate-800">{t('Closest matches')}</h2>
+                  <p className="mb-3 text-slate-700">{t('These have most of what you asked for. Ask about the rest before you book.')}</p>
+                  {cards(checked.closest)}
+                </section>
+              )}
+              {!error && !loading && page === 1 && total < SPARSE && !cannotBeFree && (needs.length > 0 || typedPlace) && (
+                <NextSteps needs={needs} country={checked.scope?.country ?? (country === 'Canada' ? 'CA' : country)} region={checked.scope?.region} kind={understood?.intents[0]?.id} />
+              )}
+              {!error && !loading && page === 1 && total === 0 && nearInfo?.signedIn && (typedPlace || needs.length > 0) && (
+                <OutsideSearch key={searchKey} city={typedPlace?.city} country={typedPlace?.country} />
+              )}
+              {!error && !loading && page === 1 && total === 0 && (!nearInfo?.savedCountry || nearInfo.savedCountry === 'CA') &&
+                (!typedPlace || (typedPlace.city === 'toronto' && (!typedPlace.country || typedPlace.country === 'CA'))) && (needs.includes('tmu') ||
+                (needs.includes('student') && (needs.includes('neuro') || needs.includes('adhd')))) && (
+                <p className="mt-3 text-sm text-slate-800">
+                  {t('At Toronto Metropolitan University in Ontario?')}{' '}
+                  <a className="font-semibold text-indigo-800 underline" rel="noreferrer noopener" target="_blank"
+                    href={`${(process.env.NEXT_PUBLIC_GOAL_PLANNING_URL || 'https://app.autinerary.ca').replace(/\/$/, '')}/kits/tmu`}>
+                    {t('Draft an accommodations inquiry in Hurtle (new tab)')}
+                  </a>. {t('This is a guide, not a matching listing.')}
+                </p>
               )}
             </div>
           </div>

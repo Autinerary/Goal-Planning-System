@@ -4,10 +4,11 @@ Step 1: Path View - Serves AI-generated paths from agent orchestration
 """
 
 import asyncio
+import json
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from api.auth_guard import current_user_id, onboarding_user_id, require_self_or_guardian
 from core.path_privacy import without_other_people
@@ -187,6 +188,52 @@ async def my_guidance(request: Optional[GuidanceRequest] = None, caller_id: str 
     stored["milestoneGuidance"] = guide.merged(stored, fresh, guide.plan_milestones(stored))
     await asyncio.to_thread(_save_payload, caller_id, row["path_id"], stored)
     return {"guidance": stored["milestoneGuidance"], "pathId": row["path_id"]}
+
+
+def _ticked(user_id: str) -> Set[str]:
+    """The plan tasks the person has ticked (frontend/lib/planTaskDone.ts): their words stay as they were."""
+    from database.supabase_client import get_supabase
+
+    client = get_supabase()
+    if client is None:
+        raise RuntimeError("no database")
+    rows = client.table("profiles").select("preferences").eq("id", user_id).limit(1).execute().data or []
+    prefs = rows[0].get("preferences") if rows else None
+    if isinstance(prefs, str):
+        prefs = json.loads(prefs)
+    done = prefs.get("planTaskDone") if isinstance(prefs, dict) else None
+    return {str(k) for k in done} if isinstance(done, dict) else set()
+
+
+@router.post("/me/step-lines")
+async def my_step_lines(request: Optional[GuidanceRequest] = None, caller_id: str = Depends(current_user_id)):
+    """Write the lines under each step that the AI couldn't when the plan was made (core/step_lines.py), once, and
+    keep them in the plan. Answers how many lines changed, so the app loads the plan again only then."""
+    from core import llm, step_lines
+
+    row = await asyncio.to_thread(_active_row, caller_id)
+    if row is None:
+        return {"written": 0}
+    with llm.use_selection(None, actor=caller_id, verified=True,
+                           language_style=(request.languageStyle if request else None)):
+        try:
+            done = await asyncio.to_thread(_ticked, caller_id)
+        except Exception as e:
+            print(f"[paths] step lines left as they are, ticks unknown: {type(e).__name__}")
+            return {"written": 0}
+        steps = step_lines.unwritten(row["payload"], done)
+        if not steps:
+            return {"written": 0}
+        lines = await step_lines.write(row["payload"], steps)
+
+    # Read again just before writing, so anything saved meanwhile is kept (as with guidance above).
+    latest = await asyncio.to_thread(_active_row, caller_id)
+    if latest is None or latest["path_id"] != row["path_id"]:
+        return {"written": 0}
+    payload, written = step_lines.apply(latest["payload"], lines)
+    if not await asyncio.to_thread(_save_payload, caller_id, row["path_id"], payload):
+        return {"written": 0}
+    return {"written": written}
 
 
 @router.get("/{path_id}")

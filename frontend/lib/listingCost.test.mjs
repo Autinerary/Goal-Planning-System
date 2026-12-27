@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { cleanEdits, costLabel, priceLabel, toolsFromRecs, visibleTools } from './milestoneTools.ts'
 import { labelsFor } from './resourceLabels.ts'
+import { whereOf } from './moreTools.ts'
 import { tagLabel } from './filters/tags.ts'
 
 const direct = { cost_source: 'listed', source_type: 'operator', currency: 'CAD' }
@@ -48,7 +49,8 @@ test('both plan spellings preserve a real listing cost and its currency', () => 
 
 test('public labels select origin evidence, preserve helpful details and never restore unsafe raw fields', async () => {
   const data = [
-    { ...direct, cost_type: 'free', cost_source: 'usual', tags: ['free_first_visit', 'funding'] },
+    { ...direct, cost_type: 'free', cost_source: 'usual', tags: ['free_first_visit', 'funding'], delivery: 'both',
+      location: { city: 'Ottawa', province: 'ON', lat: 45.42, lng: -75.69 } },
     { ...direct, cost_type: 'free', price: 0, source_type: 'openstreetmap' },
     { ...direct, cost_type: 'paid', price: 150, import_batch: 'curated-example' },
     { ...direct, cost_type: 'free', price: 0, source_ref: 'operator:example' },
@@ -76,7 +78,7 @@ test('public labels select origin evidence, preserve helpful details and never r
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } })
   const modules = {
     'next/server': { NextResponse: Response }, '@/lib/supabase/admin': { createAdminClient: () => admin },
-    '@/lib/filters/tags': { tagLabel }, '@/lib/resourceLabels': { labelsFor },
+    '@/lib/filters/tags': { tagLabel }, '@/lib/resourceLabels': { labelsFor }, '@/lib/moreTools': { whereOf },
   }
   const route = {}
   new Function('exports', 'require', outputText)(route, key => modules[key])
@@ -85,6 +87,7 @@ test('public labels select origin evidence, preserve helpful details and never r
   const { labels } = await response.json()
   assert.deepEqual(Object.keys(labels), ids.slice(0, -1))
   const first = labels[ids[0]]
+  assert.deepEqual([first.place, first.online, labels[ids[1]].place, labels[ids[1]].online], ['Ottawa, ON', true, null, false])
   assert.deepEqual(first.tags, ['Ask about first-visit fees', 'Funding resources'])
   assert.deepEqual(first.norms, ['ADHD'])
   for (const id of ids.slice(0, 5)) {
@@ -97,5 +100,5 @@ test('public labels select origin evidence, preserve helpful details and never r
   assert.equal(priceLabel(labels[ids[5]]), 'Free')
   assert.equal(labels[ids[6]].cost, 'Paid')
   assert.equal(priceLabel(labels[ids[6]]), usd)
-  assert.doesNotMatch(JSON.stringify(labels), /operator:example|curated-example|source_?ref|import_?batch/i)
+  assert.doesNotMatch(JSON.stringify(labels), /operator:example|curated-example|source_?ref|import_?batch|45\.42|"lat"/i)
 })

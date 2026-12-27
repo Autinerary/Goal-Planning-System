@@ -32,6 +32,13 @@ export function isTags(value: unknown): value is Tag[] {
   return Array.isArray(value) && value.length <= 6 && privateChoices(value)?.every(t => !('impact' in t)) === true
 }
 
+/** The norms to match stories on: up to three, so that a story doesn't have to share everything about someone. */
+export const MOST_PICKS = 3
+export function isPicks(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length > 0 && value.length <= MOST_PICKS && new Set(value).size === value.length &&
+    value.every(id => typeof id === 'string' && id.length <= 40)
+}
+
 export function revision(value: unknown): value is string {
   return typeof value === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/.test(value)
 }

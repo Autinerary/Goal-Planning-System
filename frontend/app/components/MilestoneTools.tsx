@@ -5,13 +5,15 @@ import { Bookmark, CheckCircle2, ExternalLink, History, Loader2, Plus, Star, Tra
 import { goHubHref } from '@/lib/serviceHub'
 import {
   MAX_REACHED, MAX_TOOLS, STATUS_OPTIONS, canRate, cleanEdits, priceLabel, reviewLabel, hubPath, hubSearchPath, isToolStatus,
-  nextStatus, resourceIdOf, toolKey, visibleTools, type PlanTool, type ToolEdits, type ToolStatus,
+  nextStatus, resourceIdOf, toolKey, visibleTools, whereLabel, type PlanTool, type ToolEdits, type ToolStatus,
 } from '@/lib/milestoneTools'
 import { useSignups } from '@/lib/useSignups'
 import { useStillListed } from '@/lib/useStillListed'
 import SignupButton, { LookUpButton } from './SignupButton'
 import SignupDialogs from './SignupDialogs'
 import NearbyServices, { useNearbyServices } from './NearbyServices'
+import AddCity from './AddCity'
+import StepNext from './StepNext'
 
 const SYMBOL: Record<string, string> = { service: '🔑', product: '👢', commentary: '🏋️', other: '🔨' }
 const STATUS_ICON: Record<ToolStatus, typeof Bookmark> = { wishlist: Bookmark, current: CheckCircle2, past: History }
@@ -57,7 +59,7 @@ function helpLines(tool: PlanTool): { category?: string; points: string[] }[] {
   // Sentence by sentence. Not split(/(?<=[.;!?])\s+/): Safari before 16.4 has
   // no lookbehind, and the regex alone stopped Milestone pages loading there.
   const points = String(tool.description || '')
-    .replace(/([.;!?])\s+/g, '$1\u0000')
+    .replace(/\b(?:Dr|Mrs?|Ms|Prof|St|e\.g|i\.e)\.|([.;!?])\s+/g, (found, end) => (end ? `${end}\u0000` : found))
     .split('\u0000')
     .map((s) => s.trim().replace(/[.;]+$/, ''))
     .filter(Boolean)
@@ -104,6 +106,7 @@ export default function MilestoneTools({
   const { labels, listed } = useStillListed(baseTools, edits.added)
   const tools = useMemo(() => visibleTools(listed, edits), [listed, edits])
   const full = tools.length >= MAX_TOOLS
+  const [town, setTown] = useState('')
 
   // Statuses and ratings: ResourceHub's saved ones, then what is chosen here
   // (an explicit null is "none": it never falls back to the saved one, which
@@ -246,8 +249,12 @@ export default function MilestoneTools({
       </div>
 
       {tools.length === 0 && (
-        <p className="mt-3 text-sm text-slate-700">No tools on this milestone yet. Ask for one with Recommend more.</p>
+        <p className="mt-3 text-sm text-slate-700">
+          Nothing in ResourceHub fits this step yet. Try Recommend more, or search ResourceHub in your own words.
+        </p>
       )}
+      <AddCity onAdded={setTown} then={full ? 'To look near you, remove a tool, then press Recommend more.' : 'Press Recommend more to look near you.'} />
+      {tools.length === 0 && <StepNext key={town} step={milestoneName} />}
 
       <ul className="mt-3 space-y-3">
         {cards.map((tool) => {
@@ -258,7 +265,7 @@ export default function MilestoneTools({
           const rid = resourceIdOf(tool)
           const l = rid ? labels[rid] : undefined
           const cost = priceLabel(l ?? tool)
-          const chips = [l?.kind || (tool.type === 'product' ? 'Product' : tool.type === 'commentary' ? 'Commentary' : 'Service'), l?.type || tool.category || null, ...(l?.tags || []), cost, ...(l?.ages || [])]
+          const chips = [l?.kind || (tool.type === 'product' ? 'Product' : tool.type === 'commentary' ? 'Commentary' : 'Service'), l?.type || tool.category || null, whereLabel(l?.place || l?.online ? l : tool), ...(l?.tags || []), cost, ...(l?.ages || [])]
             .filter((c, i, a): c is string => !!c && a.indexOf(c) === i)
           return (
             <li key={key} className={`rounded-xl border-2 p-4 ${status ? 'border-green-300 bg-green-50' : 'border-amber-200 bg-white'}`}>

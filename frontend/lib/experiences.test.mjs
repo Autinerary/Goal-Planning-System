@@ -36,10 +36,13 @@ test('a private catalogue supports specific terms, connections and optional impa
 // the cohort query are exercised separately in the migration rehearsal.
 function fixture() {
   const tables = { private_norms:[], path_experiences:[] }
-  const state = { user:adult('alice'), review:false, down:false, matches:[] }
+  const state = { user:adult('alice'), review:false, down:false, matches:[], picked:null }
   const session = { auth:{getUser:()=>({data:{user:state.user}})}, rpc:()=>({data:state.review}) }
   const admin = {
-    rpc(name,args) { assert.equal(name,'matching_path_experiences'); assert.deepEqual(args,{viewer:state.user.id}); return {data:state.matches} },
+    rpc(name,{viewer,picked,...rest}) {
+      assert.equal(name,'matching_path_experiences'); assert.equal(viewer,state.user.id); assert.deepEqual(rest,{})
+      state.picked=picked; return {data:state.matches}
+    },
     from(table) {
       let rows = tables[table] ?? [], op, data
       const run = () => {
@@ -116,11 +119,18 @@ test('separate explicit consent, protected revision review, no author or private
   assert.equal((await call('PATCH',decision)).reviewed,true)
   state.review=false
   assert.deepEqual(await call(),{code:200,owner:'bob',mine:null,stories:[story],canReview:false,eligible:true})
-  assert.equal((await call('POST',{action:'match'})).needsChoices,true)
+  const match = (picked=['black','low_income']) => call('POST',{action:'match',picked})
+  assert.equal((await match()).needsChoices,true)
+  // Up to three of their own saved choices, and nothing else, reach the database.
   tables.private_norms.push({user_id:'bob',choices})
-  state.matches = Array(2).fill({story,tags:[tag]})
-  assert.deepEqual((await call('POST',{action:'match'})).stories,[])
-  state.matches.push({story});assert.deepEqual((await call('POST',{action:'match'})).stories,[story,story,story])
+  for (const picked of [undefined,[],['black','black'],['black','low_income','rural','woman'],[tag],'black']) assert.equal((await match(picked ?? null)).code,400)
+  assert.equal((await call('POST',{action:'match'})).code,400)
+  assert.equal((await match(['black','rural'])).code,409)
+  assert.equal(state.picked,null)
+  state.matches = Array(2).fill({story,tags:[tag],shared:2})
+  assert.deepEqual(await match(),{code:200,owner:'bob',needsChoices:false,shared:0,stories:[]})
+  assert.deepEqual(state.picked,['black','low_income'])
+  state.matches.push({story,shared:2});assert.deepEqual(await match(),{code:200,owner:'bob',needsChoices:false,shared:2,stories:[story,story,story]})
   state.user=adult('alice');const edit=await call('PUT',{...input,revision:first.revision})
   assert.equal(edit.status,'pending');assert.notEqual(edit.revision,first.revision);assert.deepEqual((await call()).stories,[])
   state.user=adult('bob');state.review=true;assert.equal((await call('PATCH',decision)).code,409)

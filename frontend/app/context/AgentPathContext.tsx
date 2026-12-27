@@ -14,6 +14,7 @@ import { useAuth } from './AuthContext'
 import { backendAuthHeaders } from '@/lib/backendAuth'
 import { withoutHiddenGoals } from '@/lib/hiddenGoals'
 import { TAKING_LONGER, fetchWithTimeout, isTimeout } from '@/lib/backendTimeout'
+import { writeStepLines } from '@/lib/stepLines'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
@@ -78,7 +79,7 @@ export function AgentPathProvider({ children }: { children: ReactNode }) {
   // updates and leave payload null. A ref alone won't publish that result.
   const [shownFor, setShownFor] = useState<string | null>(null)
 
-  const load = async () => {
+  const load = async (quiet = false) => {
     if (activeOwner.current !== owner) return
     const run = ++generation.current
     setShownFor(owner)
@@ -91,7 +92,7 @@ export function AgentPathProvider({ children }: { children: ReactNode }) {
     const pathId = supabaseUser.user_metadata?.path_id
     const userId = supabaseUser.id
     if (shownFor !== userId) setPayload(null)
-    setLoading(true)
+    if (!quiet) setLoading(true)
     setError(null)
     const show = (next: AgentPathPayload | null) => {
       // Goals taken out in "Your Goals, Dreams & Obstacles" stay in the
@@ -164,6 +165,13 @@ export function AgentPathProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owner, supabaseUser?.user_metadata?.path_id])
 
+  // Lines the AI couldn't write when the plan was made are written now, in the background (lib/stepLines.ts).
+  useEffect(() => {
+    if (!payload || shownFor !== owner) return
+    writeStepLines(payload).then((changed) => { if (changed) load(true) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payload, shownFor, owner])
+
   // Do not expose the previous account's plan, even for the render before
   // the load effect above runs. This also scopes any open crew conversation.
   const current = shownFor === owner
@@ -173,7 +181,7 @@ export function AgentPathProvider({ children }: { children: ReactNode }) {
       payload: active,
       loading: !current || loading,
       error: current ? error : null,
-      refresh: load,
+      refresh: () => load(),
       patternRecognition: pickAgent(active, 'pattern_recognition'),
       pathPlanning: pickAgent(active, 'path_planning'),
       toolRecommendation: pickAgent(active, 'tool_recommendation'),
