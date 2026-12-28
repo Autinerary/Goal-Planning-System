@@ -30,6 +30,9 @@ const sites = [
   ['made-up-1', 'made-up', 'Made-up Health', 'Made-up Clinic - CLOSED', '1 Test St', 'Chicago', 'IL', 'Cook County', '60601', '312-555-0100', '', '0', ...active, ...alone, '-87.6', '41.8', day],
   ['made-up-2', 'made-up', 'Made-up Health', 'Made-up Pharmacy', '2 Test St', 'Chicago', 'IL', 'Cook County', '60601', '312-555-0101', '', '40', ...active, ...alone, '-87.6', '41.8', day],
   ['made-up-3', 'made-up', 'Made-up Health', 'Made-up Clinic', '3 Test St', 'Chicago', 'IL', 'Cook County', '60601', '312-555-0102', '', '40', ...active, 'Domestic Violence Shelter', 'Permanent', '-87.6', '41.8', day],
+  ['made-up-4', 'made-up', 'Made-up Health', 'Made-up Men’s Shelter Clinic', '4 Test St', 'Chicago', 'IL', 'Cook County', '60601', '312-555-0103', '', '40', ...active, ...alone, '-87.6', '41.8', day],
+  ['made-up-5', 'made-up', 'Made-up Health', 'Made-up Nursing Home', '5 Test St', 'Chicago', 'IL', 'Cook County', '60601', '312-555-0104', '', '40', ...active, ...alone, '-87.6', '41.8', day],
+  ['made-up-6', 'made-up', 'Made-up Health', 'Mission Hills Public Housing Clinic', '6 Test St', 'Boise', 'ID', 'Ada County', '83702', '208-555-0105', '', '40', ...active, ...alone, '-116.202', '43.615', day],
 ]
 const csv = [HEAD, ...sites].map(row => row.map(cell => (/[",]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell)).join(',')).join('\r\n') + '\r\n'
 const { rows, out, read, asOf } = healthCenters(readCsv('\ufeff' + csv))
@@ -59,8 +62,10 @@ test('the import keeps the name, address, phone, website and source, and says fe
 })
 
 test('closed sites, repeats, pharmacies, jails and shelters are left out, and counted', () => {
-  assert.deepEqual(out, { closed: 1, 'in a jail or a probation office': 1, 'a pharmacy on its own': 1, 'at a domestic violence shelter': 1, 'the same place twice': 2 })
-  assert.equal(rows.length, read - 6)
+  assert.deepEqual(out, { closed: 1, 'in a jail or a probation office': 1, 'a pharmacy on its own': 1, 'at a domestic violence shelter': 1,
+    'where people live (a shelter, care home or supportive housing)': 2, 'the same place twice': 2 })
+  assert.equal(rows.length, read - 8)
+  assert.ok(named('Mission Hills'), 'a place called Mission, and public housing, stay')
   assert.ok(!rows.some(r => /made-up|Van 2|Probation/i.test(r.name)))
   // A file whose columns changed stops the import rather than saving listings with no phone.
   assert.throws(() => healthCenters(readCsv(csv.replace('Site Telephone Number', 'Phone'))), /Missing: Site Telephone Number/)

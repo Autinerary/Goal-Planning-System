@@ -14,7 +14,9 @@
  * dropped (one in twelve, in December 2026).
  *
  * Left out, and counted: closed sites, the same place listed twice, sites with no address, sites in jails, offices
- * with no care, pharmacies, and sites at domestic violence shelters, whose address shouldn't be passed around.
+ * with no care, pharmacies, sites at domestic violence shelters, whose address shouldn't be passed around, and sites
+ * where people live (shelters, rescue missions, care homes, supportive housing), which are mostly for those staying
+ * there and whose building shouldn't get a picture.
  *
  * Listings are source_type 'open_data'. Searches read them only for a place in the United States (centersIn in
  * servicehub-mvp/lib/supabase/queries.ts, and STEP 113 in the database), so they never bury anything else.
@@ -151,12 +153,15 @@ const OFFICE = /(?:\bbilling office|\badmin(?:istrati(?:on|ve))?(?: (?:site|offi
 const JOIN = '(?:\\band\\b|[&/,+])'
 const PHARMACY = new RegExp(`^(?!.*${JOIN}\\s*(?:\\S+\\s+){0,2}pharmacy)(?!.*pharmacy\\s*${JOIN})[^(]*pharmacy`, 'i')
 const VIOLENCE = /domestic violence|family violence|battered|women['’]?s shelter|safe ?house\b/i
+/** A clinic where people live. “Public housing” sites serve the neighbourhood too, and “Mission” alone is a place. */
+const LIVED_IN = /\bshelter(?:house)?\b|\bsafe ?haven\b|\b(?:rescue|city|gospel|union|midnight|garden|olive branch|open door) mission\b|\bnursing homes?\b|\bassisted living\b|\bsenior living\b|\bsupportive hous|\bhousing and supportive\b|\btransitional (?:living|housing)\b|\btemporary housing\b|\bhousing (?:first|camp)\b|\bprovidence house\b|\bhour children\b|\bdowntown women['’]?s center\b|\bbreakthrough women\b/i
 
 /** Why a site isn't listed, or null. */
 export function leftOut(site) {
   if (site.status !== 'Active' || CLOSED.test(site.name)) return 'closed'
   if (site.kind !== 'Service Site' || (OFFICE.test(site.name) && !/&|\/|\band\b|service/i.test(site.name))) return 'an office, not a place for care'
   if (/domestic violence/i.test(site.setting) || VIOLENCE.test(site.name)) return 'at a domestic violence shelter'
+  if (LIVED_IN.test(site.name)) return 'where people live (a shelter, care home or supportive housing)'
   if (JAIL.test(site.name)) return 'in a jail or a probation office'
   if (PHARMACY.test(site.name)) return 'a pharmacy on its own'
   if (!site.address || !site.city || !/^[A-Z]{2}$/.test(site.state) || site.state === 'XX' || !Number(site.lat) || !Number(site.lng)) return 'no address'
