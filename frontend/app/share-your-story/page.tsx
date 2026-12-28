@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '../context/AuthContext'
 import BackButton from '../components/BackButton'
+import { childsAccount } from '@/lib/childAccount'
 import { CANADA, ELSEWHERE, NAME_DISPLAYS, STATUS_LABEL, STORY_ROLES, UNITED_STATES, type StoryStatus } from '@/lib/stories'
 
 /**
@@ -26,7 +27,7 @@ interface Mine {
 const FIELD = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300'
 
 export default function ShareYourStoryPage() {
-  const { user, isLoading } = useAuth()
+  const { user, supabaseUser, isLoading } = useAuth()
   const [mine, setMine] = useState<Mine[] | null>(null)
   const [form, setForm] = useState({
     story: '', role: '', showRole: true, province: '', showProvince: false,
@@ -43,6 +44,8 @@ export default function ShareYourStoryPage() {
   useEffect(() => {
     if (user) load()
   }, [user])
+  // Stories are for adults: a child's account isn't offered the form (the server refuses one too).
+  const forAdults = childsAccount(supabaseUser)
 
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }))
 
@@ -97,6 +100,8 @@ export default function ShareYourStoryPage() {
           <p className="mt-6 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-slate-800">
             <Link href="/login" className="font-medium text-indigo-800 underline underline-offset-2">Sign in to share your story</Link>. Then you can approve the final version before it is shared, and take it back later.
           </p>
+        ) : forAdults ? (
+          <p className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-800">Stories can only be shared by people 18 or older.</p>
         ) : (
           <form onSubmit={send} className="mt-6 space-y-5">
             <label className="block font-medium text-slate-900">

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { activePlanHas } from '@/lib/activePath'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { notifyWatchers } from '@/lib/watchers'
+import { recordAchievement } from '@/lib/server/achievements'
 
 const ALLOWED_KIND = new Set(['completed', 'hearted'])
 
@@ -82,7 +83,9 @@ export async function POST(req: NextRequest) {
     const existing = await supabase.from('race_progress').select('milestone_id').eq('user_id', user.id)
       .eq('milestone_id', milestone_id).eq('kind', kind).maybeSingle()
     if (existing.error || existing.data?.milestone_id !== milestone_id) return NextResponse.json({ error: 'Progress not confirmed' }, { status: 503 })
-  } else if (kind === 'completed') await notifyWatchers(user.id).catch(() => 0)
+  } else if (kind === 'completed') {
+    await Promise.all([notifyWatchers(user.id).catch(() => 0), recordAchievement(user.id, 'first_step')])
+  }
 
   return NextResponse.json({ ok: true, owner: user.id, milestone_id, kind, changed })
 }

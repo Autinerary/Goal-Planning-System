@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { tryPushToUser } from '@/lib/push'
+import { recordAchievement } from '@/lib/server/achievements'
 import { UUID_RE, connectedPeople, peopleByIds, socialError, socialMissing } from '@/lib/social'
 
 export const dynamic = 'force-dynamic'
@@ -108,6 +109,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: e.error }, { status: e.status })
   }
 
+  await recordAchievement(user.id, 'first_message')
   // On any device they turned notifications on for; never names the sender.
   await tryPushToUser(to, kind === 'support'
     ? { title: 'A note of support', body: 'Someone you’re connected to sent you a note of support.', url: `/hare-world/messages?with=${user.id}`, tag: 'support-note' }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { childsAccount } from '@/lib/childAccount'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,6 +14,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const { data: { user } } = await createServerSupabase().auth.getUser()
   if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
   const action = (await req.json().catch(() => null))?.action
+  // Taking a story back is always allowed; publishing one is for adults.
+  if (action === 'approve' && childsAccount(user)) return NextResponse.json({ error: 'Stories can only be shared by people 18 or older.' }, { status: 403 })
   const admin = createAdminClient()
   const { data: story } = await admin.from('stories').select('id, user_id, status').eq('id', params.id).maybeSingle()
   if (!story || story.user_id !== user.id) return NextResponse.json({ error: 'Not found' }, { status: 404 })

@@ -5,6 +5,7 @@ import { childsAccount } from '@/lib/childAccount'
 import { isPicks, isStory, isTags, record, revision, type Story } from '@/lib/experiences'
 import { nearOf, storiesForMix } from '@/lib/mixStories'
 import { privateChoices } from '@/lib/norms/private'
+import { recordAchievement } from '@/lib/server/achievements'
 
 export const dynamic = 'force-dynamic'
 
@@ -93,6 +94,7 @@ async function handle(req: Request) {
       if (saved.error) return saved.error.code === '23505' ? conflict() : unavailable()
       if (!saved.data) return conflict()
       if (saved.data.user_id !== owner || saved.data.status !== 'pending' || !revision(saved.data.revision) || saved.data.revision === prior) return unavailable()
+      await recordAchievement(owner, 'first_story')
       return response({ owner, revision: saved.data.revision, status: 'pending' })
     }
 

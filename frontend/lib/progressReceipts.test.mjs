@@ -88,6 +88,7 @@ function fixture(t) {
     '@/lib/personalData': { PERSONAL_CLEARED_EVENT: 'account-cleared' },
     '@/lib/preferences': { savePreferences: p => state.saves.push(p) },
     '@/lib/watchers': { notifyWatchers: async id => state.notices.push(id) },
+    '@/lib/server/achievements': { recordAchievement: async (id, name) => (state.earned ||= []).push([id, name]) },
   }
   const load = name => {
     const src = readFileSync(new URL('../app/' + name + '.ts', import.meta.url), 'utf8')
@@ -191,6 +192,8 @@ test('milestone receipts, real membership, repeated requests, favourites and not
   assert.equal((await (await f.progress.POST(call(step))).json()).changed, false)
   assert.equal((await (await f.progress.POST(call({ ...step, kind: 'hearted' }))).json()).changed, true)
   assert.deepEqual(f.notices, [owner])
+  // Marking a step done earns "First Step", once: not the repeat, and not a heart.
+  assert.deepEqual(f.earned, [[owner, 'first_step']])
   t.mock.method(globalThis, 'fetch', async url => f.progress.GET(call(null, owner, new URL(url, 'https://example.invalid').search)))
   assert.deepEqual([...(await readCompletedProgress(owner)).ids], ['step'])
   await assert.rejects(readCompletedProgress('other'))

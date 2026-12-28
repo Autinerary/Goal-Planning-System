@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { cleanStory, publicStory } from '@/lib/stories'
+import { childsAccount } from '@/lib/childAccount'
+import { recordAchievement } from '@/lib/server/achievements'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +37,8 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const { data: { user } } = await createServerSupabase().auth.getUser()
   if (!user) return NextResponse.json({ error: 'Please sign in to share your story.' }, { status: 401 })
+  // Stories are for adults. The tick below is all we have for most people, but never for a child's account.
+  if (childsAccount(user)) return NextResponse.json({ error: 'Stories can only be shared by people 18 or older.' }, { status: 403 })
   const { row, error } = cleanStory(await req.json().catch(() => null))
   if (!row) return NextResponse.json({ error }, { status: 400 })
   const admin = createAdminClient()
@@ -45,5 +49,6 @@ export async function POST(req: NextRequest) {
   }
   const { data, error: insertError } = await admin.from('stories').insert({ ...row, user_id: user.id }).select('id').single()
   if (insertError) return NextResponse.json({ error: 'Your story could not be saved just now. Please try again later.' }, { status: 500 })
+  await recordAchievement(user.id, 'first_story')
   return NextResponse.json({ id: data.id })
 }

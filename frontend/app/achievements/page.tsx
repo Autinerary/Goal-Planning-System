@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { Check, Lock, RefreshCw, Trophy } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { ACHIEVEMENTS, type AchievementUnlock } from '@/lib/achievements'
@@ -9,6 +10,7 @@ export default function AchievementsPage() {
   const { fetchWithAuth, supabaseUser } = useAuth()
   const [friendCount, setFriendCount] = useState(0)
   const [unlocks, setUnlocks] = useState<AchievementUnlock[]>([])
+  const [adult, setAdult] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -21,6 +23,7 @@ export default function AchievementsPage() {
       if (!response.ok) throw new Error(result.error || 'Could not load achievements.')
       setFriendCount(typeof result.friendCount === 'number' ? result.friendCount : 0)
       setUnlocks(Array.isArray(result.unlocks) ? result.unlocks : [])
+      setAdult(result.adult === true)
     } catch (loadError) {
       console.error('Could not load achievements:', loadError)
       setError(loadError instanceof Error ? loadError.message : 'Could not load achievements.')
@@ -34,7 +37,9 @@ export default function AchievementsPage() {
   }, [loadAchievements, supabaseUser?.id])
 
   const unlocksById = new Map(unlocks.map(unlock => [unlock.achievement_id, unlock]))
-  const earnedCount = ACHIEVEMENTS.filter(achievement => unlocksById.has(achievement.id)).length
+  // Stories are for adults: that one is only offered once we know, and stays for anyone who earned it.
+  const offered = ACHIEVEMENTS.filter(achievement => !achievement.adults || adult || unlocksById.has(achievement.id))
+  const earnedCount = offered.filter(achievement => unlocksById.has(achievement.id)).length
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
@@ -47,7 +52,7 @@ export default function AchievementsPage() {
           Small moments worth celebrating. Your achievements stay earned once you unlock them.
         </p>
         <p className="mt-5 text-sm font-semibold">
-          {loading ? 'Checking your progress…' : `${earnedCount} of ${ACHIEVEMENTS.length} earned`}
+          {loading ? 'Checking your progress…' : `${earnedCount} of ${offered.length} earned`}
         </p>
       </header>
 
@@ -61,7 +66,7 @@ export default function AchievementsPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {ACHIEVEMENTS.map(achievement => {
+        {offered.map(achievement => {
           const unlock = unlocksById.get(achievement.id)
           const earned = Boolean(unlock)
           const progress = achievement.threshold
@@ -107,12 +112,14 @@ export default function AchievementsPage() {
                       <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${progress / progressMax * 100}%` }} />
                     </div>
                   </>
+                ) : earned && unlock ? (
+                  <p className="text-sm text-slate-500">Earned {new Date(unlock.unlocked_at).toLocaleDateString()}</p>
+                ) : achievement.go ? (
+                  <Link href={achievement.go.href} className="inline-flex min-h-[44px] items-center font-semibold text-indigo-700 underline underline-offset-2">
+                    {achievement.go.label}
+                  </Link>
                 ) : (
-                  <p className="text-sm text-slate-500">
-                    {earned && unlock
-                      ? `Earned ${new Date(unlock.unlocked_at).toLocaleDateString()}`
-                      : 'Available on Halloween'}
-                  </p>
+                  <p className="text-sm text-slate-500">{achievement.when}</p>
                 )}
                 {earned && unlock && achievement.threshold && (
                   <p className="mt-2 text-xs text-emerald-700">Earned {new Date(unlock.unlocked_at).toLocaleDateString()}</p>

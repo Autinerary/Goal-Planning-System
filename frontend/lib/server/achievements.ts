@@ -56,6 +56,45 @@ export async function evaluateFriendAchievements(userId: string): Promise<number
   return friendIds.size
 }
 
+/** Keeps one achievement for this person. Never stops what they were doing: a failure is only logged. */
+export async function recordAchievement(userId: string, achievementId: string): Promise<boolean> {
+  try {
+    const { error } = await createAdminClient()
+      .from('achievement_unlocks')
+      .upsert({ user_id: userId, achievement_id: achievementId }, { onConflict: 'user_id,achievement_id', ignoreDuplicates: true })
+    if (error) throw error
+    return true
+  } catch (error) {
+    console.error(`Could not record the ${achievementId} achievement:`, error)
+    return false
+  }
+}
+
+/**
+ * A first step done, a first message sent and a first story sent in, looked up from what is already saved, so someone
+ * who did them before these achievements existed has them too. One lookup failing leaves the others.
+ */
+export async function evaluateFirstAchievements(userId: string): Promise<void> {
+  const admin = createAdminClient()
+  const any = async (query: PromiseLike<{ data: unknown[] | null; error: unknown }>) => {
+    try {
+      const { data, error } = await query
+      return !error && !!data?.length
+    } catch {
+      return false
+    }
+  }
+  const [step, message, experience, story] = await Promise.all([
+    any(admin.from('race_progress').select('milestone_id').eq('user_id', userId).eq('kind', 'completed').limit(1)),
+    any(admin.from('messages').select('id').eq('sender_id', userId).limit(1)),
+    // Either kind of story: one about what helped (Path Market), or one about using Autinerary.
+    any(admin.from('path_experiences').select('user_id').eq('user_id', userId).limit(1)),
+    any(admin.from('stories').select('id').eq('user_id', userId).limit(1)),
+  ])
+  const earned = [step && 'first_step', message && 'first_message', (experience || story) && 'first_story'].filter(Boolean)
+  for (const id of earned as string[]) await recordAchievement(userId, id)
+}
+
 export async function listAchievementUnlocks(userId: string): Promise<AchievementUnlock[]> {
   const admin = createAdminClient()
   const { data, error } = await admin

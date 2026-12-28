@@ -76,7 +76,8 @@ function fixture() {
   }
   const deps = { '@/lib/supabase/server':{createClient:()=>session,createServerSupabase:()=>session}, '@/lib/supabase/admin':{createAdminClient:()=>admin},
     '@/lib/age':age,'@/lib/childAccount':child,'@/lib/experiences':exp,'@/lib/norms/private':norms,'@/lib/mixStories':mixStories,
-    'next/server':{NextResponse:Response},'@/lib/pathPrivacy':{withoutOtherPeople:x=>x} }
+    'next/server':{NextResponse:Response},'@/lib/pathPrivacy':{withoutOtherPeople:x=>x},
+    '@/lib/server/achievements':{recordAchievement:async (id,name)=>{ (state.earned ||= []).push([id,name]) }} }
   function api(name, app='frontend') {
     const route = load(`../../${app}/app/api/${name}/route.ts`,deps)
     return async (method='GET',body,owner=state.user?.id,origin='https://site.test') => {
@@ -118,6 +119,8 @@ test('separate explicit consent, protected revision review, no author or private
   }
   const first = await call('PUT',input)
   assert.equal(first.status,'pending');assert.equal((await call('PUT',input)).code,409)
+  // Sending a story in earns "First Story"; the refused tries did not.
+  assert.deepEqual(state.earned,[['alice','first_story']])
   const decision = {revision:first.revision,decision:'approved',checked:true}
   assert.equal((await call('PATCH',decision)).code,403)
   state.review=true;assert.equal((await call('PATCH',decision)).code,409)

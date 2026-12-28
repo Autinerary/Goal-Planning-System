@@ -3,11 +3,42 @@ export interface Achievement {
   title: string
   description: string
   icon: string
-  category: 'social' | 'seasonal'
+  category: 'first' | 'social' | 'seasonal'
   threshold?: number
+  /** For one that is earned by doing something once: where to do it. */
+  go?: { href: string; label: string }
+  /** For one that can only be earned at a certain time. */
+  when?: string
+  /** Offered only to people whose age is confirmed as 18 or over: stories are for adults. */
+  adults?: boolean
 }
 
 export const ACHIEVEMENTS: Achievement[] = [
+  {
+    id: 'first_step',
+    title: 'First Step',
+    description: 'Mark your first step done.',
+    icon: '👣',
+    category: 'first',
+    go: { href: '/path', label: 'Open your Path' },
+  },
+  {
+    id: 'first_message',
+    title: 'First Message',
+    description: 'Send your first message to someone you’re connected to.',
+    icon: '💬',
+    category: 'first',
+    go: { href: '/hare-world/messages', label: 'Open Messages' },
+  },
+  {
+    id: 'first_story',
+    title: 'First Story',
+    description: 'Send in your first story about what helped you.',
+    icon: '📖',
+    category: 'first',
+    go: { href: '/path-market?stories=share', label: 'Share your story' },
+    adults: true,
+  },
   {
     id: 'friends_1',
     title: 'First Friend',
@@ -38,6 +69,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Open Autinerary on Halloween (31 October).',
     icon: '🎃',
     category: 'seasonal',
+    when: 'Available on Halloween',
   },
 ]
 
