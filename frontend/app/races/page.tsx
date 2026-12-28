@@ -137,7 +137,6 @@ function RacesContent() {
   const [showPreviousSteps, setShowPreviousSteps] = useState(false)
   const [showCompareMenu, setShowCompareMenu] = useState(false)
   const [showNewViewsMenu, setShowNewViewsMenu] = useState(false)
-  const [expandShop, setExpandShop] = useState(false)
   const [suggestionText, setSuggestionText] = useState('')
   const [sentSuggestions, setSentSuggestions] = useState<{ to: string; text: string }[]>([])
   // Hide/Show stats is remembered in this browser; it used to reset every visit.
@@ -406,11 +405,6 @@ function RacesContent() {
     router.replace(rest ? `/races?${rest}` : '/races', { scroll: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsToAddGoal, loading, hasRaces])
-  // A suggestion's list position is not a price. Link to ResourceHub for details.
-  const tools: Record<string, { name?: string }[]> = toolRecommendation?.pit_stop_tools || {}
-  const shopItems = ['products', 'services', 'commentaries', 'other'].flatMap(bucket =>
-    (tools[bucket] || []).slice(0, 3).flatMap(tool => tool.name ? [tool.name] : [])
-  )
 
   const _dimLabel = (d?: string): string => {
     switch ((d || '').toLowerCase()) {
@@ -1232,12 +1226,9 @@ function RacesContent() {
                   )}
                   {showContinuousTrack && (
                     <aside className="race-sheet race-goals text-sm">
-                      <h3 className="mb-2 text-lg font-bold">Suggested tools</h3>
-                      {shopItems.length === 0 && <p className="race-muted">No suggested tools yet.</p>}
-                      <ul className="space-y-2">
-                        {shopItems.slice(0, expandShop ? shopItems.length : 3).map((name, i) => <li data-no-i18n="true" key={i}>{name}</li>)}
-                      </ul>
-                      {shopItems.length > 3 && <button type="button" className="race-link mr-3" aria-expanded={expandShop} onClick={() => setExpandShop(!expandShop)}>Show {expandShop ? 'fewer' : 'more'}</button>}
+                      <h3 className="mb-2 text-lg font-bold">Tools for your steps</h3>
+                      <p className="race-muted">Listings matched to your plan are in Pit Stop.</p>
+                      <Link href="/pit-stop" className="race-link mr-3">Open Pit Stop</Link>
                       <a href={goHubHref('/')} target="_blank" rel="noopener noreferrer" className="race-link">Browse ResourceHub</a>
                     </aside>
                   )}

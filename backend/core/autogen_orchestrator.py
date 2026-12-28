@@ -169,7 +169,7 @@ class AutoGenOrchestrator:
             4. Connect users with communities and support networks
             
             Tools you know about:
-            - Services: CADDAC, Autism Canada, ASAN, Focusmate, BetterHelp
+            - Services: CADDAC, Autism Canada, ASAN, Focusmate
             - Products: Tiimo, Forest App, Time Timer, noise-canceling headphones
             - Commentaries: How to ADHD (YouTube), Neuroclastic, ADHD Alien
             - Communities: Reddit r/ADHD, Actually Autistic community
