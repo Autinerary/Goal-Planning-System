@@ -19,7 +19,7 @@ import ErrorState from '@/components/feedback/ErrorState'
 import { useDialogFocus } from '@/components/ui/useDialogFocus'
 import { findCondition, decodeCondition } from '@/lib/search/conditions'
 import { combinedFilter, completeSearchPage, hasListingLimits, placeScope, savedCountryScope, supportNeeds, type Scope } from '@/lib/search/support'
-import { countryCode } from '@/lib/search/worldPlace.js'
+import { countryCode, placeTitle } from '@/lib/search/worldPlace.js'
 import OutsideSearch from '@/components/search/OutsideSearch'
 import NextSteps from '@/components/search/NextSteps'
 import { SlidersHorizontal, X, MapPin } from 'lucide-react'
@@ -1053,7 +1053,7 @@ function SearchResults() {
                 <NextSteps needs={needs} country={checked.scope?.country ?? (country === 'Canada' ? 'CA' : country)} region={checked.scope?.region} kind={understood?.intents[0]?.id} />
               )}
               {!error && !loading && page === 1 && (typedPlace || checked.lost || needs.length > 0) && (
-                total === 0 ? <OutsideSearch key={searchKey} signedIn={!!nearInfo?.signedIn} city={checked.lost ?? (typedPlace?.city && (nearInfo?.place?.split(',')[0] || typedPlace.city))} country={checked.scope?.country ?? typedPlace?.country} /> :
+                total === 0 ? <OutsideSearch key={searchKey} signedIn={!!nearInfo?.signedIn} city={checked.lost ?? (typedPlace?.city && (nearInfo?.place?.split(',')[0] || placeTitle(typedPlace.city)))} country={checked.scope?.country ?? typedPlace?.country} /> :
                   <p className="mt-4 text-sm text-slate-700">{t('Google Maps search is offered only when no approved listing matches your search.')}</p>
               )}
               {!error && !loading && page === 1 && total === 0 && !typedPlace && !checked.lost && !needs.length && query && (

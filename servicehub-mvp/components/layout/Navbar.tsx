@@ -19,7 +19,7 @@ function Destinations({ signedIn, isAdmin, onClose }: { signedIn: boolean; isAdm
   const links = [
     { href: '/search-all', label: 'Search', Icon: Search, info: 'Search everything at once: services, products and Tidbits.' },
     { href: '/search', label: 'Services', parent: 'Services', Icon: Handshake, info: 'Find services near you, with filters for norms, cost, waits and more.' },
-    { href: '/shop', label: 'Shop', Icon: ShoppingBag, info: 'Products people recommend.' },
+    { href: '/shop', label: 'Shop', Icon: ShoppingBag, info: 'Products, with filters like tagless, fragrance-free and quiet.' },
     { href: '/community', label: 'Tidbits', parent: 'Ask other parents', Icon: MessagesSquare, info: 'Tidbits: short pieces and questions from people who have been there.' },
     { href: '/visuals', label: 'Visuals', Icon: Palette, info: 'Real art by people in the community. No AI-generated art.' },
     ...(signedIn ? [{ href: '/my-resources', label: onClose ? 'Resource Manager' : 'Saved', parent: 'Saved', Icon: FolderKanban, info: 'Your saved services, and the team you are building.' }] : []),

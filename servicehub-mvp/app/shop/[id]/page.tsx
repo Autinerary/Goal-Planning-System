@@ -228,7 +228,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
 
             {community.length > 0 && (
               <div className="mt-6">
-                <h2 className="text-sm font-semibold text-gray-900 mb-1">Where people recommend it</h2>
+                <h2 className="text-sm font-semibold text-gray-900 mb-1">Where it is mentioned</h2>
                 <ul className="space-y-1">
                   {community.map((c) => (
                     <li key={c.url}>

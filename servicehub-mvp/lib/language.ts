@@ -68,7 +68,10 @@ export const catalog = {
     es: 'Encuentra servicios cercanos y filtra por características, coste, tiempo de espera y más.', fr: 'Trouvez des services à proximité et filtrez par profil, coût, temps d’attente et plus.', zh: '查找附近的服务，可按特征、费用、等候时间等筛选。',
     de: 'Angebote in der Nähe finden und nach Merkmalen, Kosten, Wartezeiten und mehr filtern.', it: 'Trova servizi vicini e filtra per caratteristiche, costo, attesa e altro.', pt: 'Encontre serviços próximos e filtre por características, custo, espera e mais.',
   },
-  'Products people recommend.': { es: 'Productos recomendados por la comunidad.', fr: 'Produits recommandés par la communauté.', zh: '大家推荐的产品。', de: 'Von anderen empfohlene Produkte.', it: 'Prodotti consigliati dalla comunità.', pt: 'Produtos recomendados pela comunidade.' },
+  'Products, with filters like tagless, fragrance-free and quiet.': {
+    es: 'Productos con filtros como «sin etiquetas», «sin fragancia» y «tranquilo».', fr: 'Des produits avec des filtres comme « sans étiquette », « sans parfum » et « discret ».', zh: '产品，可按“无标签”“无香精”“安静”等条件筛选。',
+    de: 'Produkte mit Filtern wie „ohne Etikett“, „ohne Duftstoffe“ und „ruhig“.', it: 'Prodotti con filtri come «senza etichette», «senza profumo» e «tranquillo».', pt: 'Produtos com filtros como “sem etiqueta”, “sem fragrância” e “tranquilo”.',
+  },
   'Tidbits: short pieces and questions from people who have been there.': {
     es: 'Tidbits: textos breves y preguntas de personas con experiencia directa.', fr: 'Tidbits : des textes courts et des questions de personnes qui ont vécu ces situations.', zh: 'Tidbits：有亲身经历的人分享的短文和问题。',
     de: 'Tidbits: kurze Beiträge und Fragen von Menschen mit eigener Erfahrung.', it: 'Tidbits: brevi testi e domande di chi ha vissuto queste esperienze.', pt: 'Tidbits: textos curtos e perguntas de quem já passou por isso.',

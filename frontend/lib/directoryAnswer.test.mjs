@@ -66,7 +66,7 @@ test('named help: a practical first step and local directories even with many re
   for (const response of [{}, { down: true }, { results: fixture().rows.slice(0, 5) }]) {
     const { search, asked } = hub(response)
     const { reply, next } = await ask(lagosQuestion, search, { home: 'Markham, ON' })
-    assert.deepEqual(asked, [{ q: 'diagnosis in lagos, Nigeria', needs: 'cost,free,adhd,support', pageSize: '10' }])
+    assert.deepEqual(asked, [{ q: 'diagnosis in Lagos, Nigeria', needs: 'cost,free,adhd,support', pageSize: '10' }])
     assert.match(reply, /free.*assessment/i)
     assert.match(reply, /commute|travell?ing/i)
     assert.match(reply, /family.*privat/i)
@@ -74,7 +74,7 @@ test('named help: a practical first step and local directories even with many re
     assert.doesNotMatch(next.message, /commute|family|two hour|no money|I have ADHD/i)
     assert.deepEqual(next.links.slice(0, 2).map(l => l.name), ['Lagos MiND providers', 'Lagos Lifeline'])
     assert.ok(next.links.every(l => l.url.startsWith('https://')))
-    assert.equal(next.groupSearch, 'lagos, Nigeria')
+    assert.equal(next.groupSearch, 'Lagos, Nigeria')
   }
   const india = hub({ results: fixture().rows.slice(0, 5) })
   const other = await ask('I live in Mumbai, India. I need free autism support. What should I do first? Who can help me here?', india.search)
@@ -85,8 +85,8 @@ test('named help: a practical first step and local directories even with many re
 
 test('the chats look in Atlanta and Houston for somebody with no insurance, and the message asks about the price', async () => {
   for (const [words, q, needs, said] of [
-    ['Black therapist for ADHD in Atlanta no insurance', /^in atlanta, United States$/i, 'therapy,cost,black,adhd', /Black clients\?.*ADHD\?.*lower price\?/],
-    ['I live in Houston and I have no insurance, I need an ADHD assessment', /^diagnosis in houston, United States$/i, 'cost,adhd,support', /assessment\..*ADHD\?.*lower price\?/],
+    ['Black therapist for ADHD in Atlanta no insurance', /^in Atlanta, United States$/i, 'therapy,cost,black,adhd', /Black clients\?.*ADHD\?.*lower price\?/],
+    ['I live in Houston and I have no insurance, I need an ADHD assessment', /^diagnosis in Houston, United States$/i, 'cost,adhd,support', /assessment\..*ADHD\?.*lower price\?/],
   ]) for (const home of [undefined, 'Markham, ON']) {
     const { search, asked } = hub(), { reply, next } = await ask(words, search, { home })
     assert.equal(asked.length, 1)
@@ -106,17 +106,17 @@ test('a narrower group search keeps every need, not the whole story', async () =
   for (const words of ['Find a support group', 'Find a support group in Lagos', 'Find an autism support group in Mumbai, India']) {
     await ask(words, search, { earlier, home: 'Markham, ON' })
   }
-  assert.deepEqual(asked[0], { q: 'in lagos, Nigeria', needs: 'group,cost,free,adhd,support', pageSize: '10' })
+  assert.deepEqual(asked[0], { q: 'in Lagos, Nigeria', needs: 'group,cost,free,adhd,support', pageSize: '10' })
   assert.deepEqual(asked[1], asked[0])
-  assert.deepEqual(asked[2], { q: 'in mumbai, India', needs: 'group,cost,free,adhd,autism,support', pageSize: '10' }, 'another place and condition: the earlier needs stay')
+  assert.deepEqual(asked[2], { q: 'in Mumbai, India', needs: 'group,cost,free,adhd,autism,support', pageSize: '10' }, 'another place and condition: the earlier needs stay')
   await ask('Find an ADHD support group', search, { earlier })
   assert.deepEqual(asked[3], asked[0], 'repeating a need does not discard the other ones')
   await ask('Who can help me there?', search, { earlier:[...earlier, 'Find a support group'] })
   assert.deepEqual(asked[4], asked[0], 'a follow-up after clicking the suggested search still uses the narrowed needs')
   await ask('Find an assessment', search, { earlier })
-  assert.deepEqual(asked[5], { q:'diagnosis in lagos, Nigeria', needs:'cost,free,adhd,support',pageSize:'10' })
+  assert.deepEqual(asked[5], { q:'diagnosis in Lagos, Nigeria', needs:'cost,free,adhd,support',pageSize:'10' })
   await ask('Find an autism support group', search, { earlier })
-  assert.deepEqual(asked[6], { q:'in lagos, Nigeria',needs:'group,cost,free,adhd,autism,support',pageSize:'10' })
+  assert.deepEqual(asked[6], { q:'in Lagos, Nigeria',needs:'group,cost,free,adhd,autism,support',pageSize:'10' })
 })
 
 test('fresh saved picks cover the visible goal, not just the empty selected step', async () => {
@@ -149,7 +149,7 @@ test('a lookup sends fixed terms and a place, never a word of the message', asyn
     ['I feel awful today, my ex Dana left. Find a Black therapist in Toronto', 'in Toronto, ON', 'therapy,black'],
     ['Any quiet library near Ottawa where I can hide from my boss?', 'library in Ottawa, ON', ''],
     ['family doctor in Ottawa who speaks Arabic', 'in Ottawa, ON', 'doctor,speaks:arabic'],
-    ['ADHD support in Lagos, Nigeria', 'in lagos, Nigeria', 'adhd,support'],
+    ['ADHD support in Lagos, Nigeria', 'in Lagos, Nigeria', 'adhd,support'],
     ['I need ADHD support', '', 'adhd,support', { online: '1' }],
   ]) {
     const { search, asked } = hub()
@@ -193,7 +193,7 @@ test('a service step previews the same search as chat without saving; only Recom
   assert.equal(saved.added.resourceId,id(6))
   assert.equal(saved.added.price,0)
   assert.equal(writes,1)
-  assert.deepEqual(asked,Array(3).fill({ q:'in lagos, Nigeria', needs:'group,support', pageSize:'10' }))
+  assert.deepEqual(asked,Array(3).fill({ q:'in Lagos, Nigeria', needs:'group,support', pageSize:'10' }))
   assert.doesNotMatch(JSON.stringify([preview,saved]), /private note|contact_info|unchecked.invalid|journal/)
   found.results = []; found.total = 0; found.closest = [{ ...db.rows[6], missing:['support group'] }]
   const close = await (await post('preview')).json()
@@ -251,7 +251,7 @@ test('“Who can help me there?” is about what was said before, then the step 
   }
   const lagos = await follow('Who can help me there?', ['ADHD support in Lagos, Nigeria'])
   assert.equal(lagos.sources.length, 6)
-  assert.deepEqual(lagos.asked.map((a) => [a.q, a.needs]), [['in lagos, Nigeria', 'adhd,support']])
+  assert.deepEqual(lagos.asked.map((a) => [a.q, a.needs]), [['in Lagos, Nigeria', 'adhd,support']])
   const toronto = await follow('Who can help me there?', ['Is there a Black therapist in Toronto?'])
   assert.deepEqual(toronto.sources, [])
   assert.match(toronto.reply, /6 across this goal\. None of them fit this request\. I couldn’t find this in ResourceHub for Toronto, ON\./)
@@ -275,19 +275,22 @@ test('“Who can help me there?” is about what was said before, then the step 
   assert.deepEqual(directory.readEarlier(['a', 1, null, 'b'.repeat(900), ...'cdefg']).map(t => t.length), [1, 500, 1, 1, 1, 1, 1])
   assert.equal(directory.readEarlier(Array.from({ length: 80 }, (_, i) => `${i}`))[0], '30')
   assert.deepEqual(directory.readEarlier('not a list'), [])
-  assert.equal(directory.homePlace({ city: 'Lagos', country: 'Nigeria' }), 'lagos, Nigeria')
+  assert.equal(directory.homePlace({ city: 'Lagos', country: 'Nigeria' }), 'Lagos, Nigeria')
   assert.equal(directory.homePlace({ city: 'Ottawa', province: 'Ontario', country: 'Canada' }), 'Ottawa, ON')
   assert.equal(directory.homePlace(null), undefined)
   // There is a Sydney in Nova Scotia, and it isn't where these people live.
-  assert.equal(directory.homePlace({ city: 'Sydney', province: 'New South Wales', country: 'Australia' }), 'sydney, Australia')
+  assert.equal(directory.homePlace({ city: 'Sydney', province: 'New South Wales', country: 'Australia' }), 'Sydney, Australia')
   assert.equal(directory.homePlace({ city: 'Sydney', province: 'NS', country: 'Canada' }), 'Sydney, NS')
   const meant = (text, home) => directory.topicOf(text, home).place
   assert.equal(meant('a library in Sydney', 'Sydney, NS'), 'Sydney, NS')
   assert.equal(meant('a library in Sydney', 'Halifax, NS'), 'Sydney, NS')
-  assert.equal(meant('a library in Sydney', 'Toronto, ON'), 'sydney, Australia')
-  assert.equal(meant('a library in Sydney'), 'sydney, Australia')
-  assert.equal(meant('a library in Sydney, Australia', 'Sydney, NS'), 'sydney, Australia')
+  assert.equal(meant('a library in Sydney', 'Toronto, ON'), 'Sydney, Australia')
+  assert.equal(meant('a library in Sydney'), 'Sydney, Australia')
+  assert.equal(meant('a library in Sydney, Australia', 'Sydney, NS'), 'Sydney, Australia')
   assert.equal(meant('Can you help? I am in a hurry', 'lagos, Nigeria'), undefined)
+  // A place is written the way it is spelled, however it was typed (“Houston, TX”, not “houston, TX”).
+  assert.equal(meant('a therapist in houston tx'), 'Houston, TX, United States')
+  assert.equal(meant('a clinic in port of spain, trinidad and tobago'), 'Port of Spain, Trinidad & Tobago')
 })
 
 test('only a place counts as an answer to “which city?”', () => {
@@ -357,7 +360,7 @@ test('both signed-in handlers use the directory, not the model’s words, and ke
     assert.deepEqual(reply.sources.filter(s => s.from === 'Directory').map(r=>r.id), app === 'frontend' ? [] : [id(1)], 'on the goal already in Hurtle')
     assert.doesNotMatch(JSON.stringify(reply),/made up|Ignore this|Untrusted|invalid/)
     assert.doesNotMatch(sent[0],/owner|focus|pathId|private note|Untrusted/)
-    assert.deepEqual(asked, [{ q: 'in lagos, Nigeria', needs: 'cost,free,adhd,support', pageSize: '10' }])
+    assert.deepEqual(asked, [{ q: 'in Lagos, Nigeria', needs: 'cost,free,adhd,support', pageSize: '10' }])
     if (app==='frontend') assert.ok(!reply.sources.some(r=>r.id===id(3)), 'one they removed')
     assert.equal((await post({ messages:[{role:'user',content:words}] }, 'other')).status,401)
     assert.equal(sent.length,1)
@@ -368,7 +371,7 @@ test('both signed-in handlers use the directory, not the model’s words, and ke
     assert.deepEqual(JSON.parse(sent[1]).messages, [{role:'user',content:'Lagos, Nigeria'}])
     assert.equal(JSON.parse(sent[1]).directory_only, true)
     assert.doesNotMatch(sent[1], /old question|old answer|private|adhd|free|owner|earlier/)
-    assert.deepEqual(asked[1], { q: 'in lagos, Nigeria', needs: 'cost,free,adhd,support', pageSize: '10' })
+    assert.deepEqual(asked[1], { q: 'in Lagos, Nigeria', needs: 'cost,free,adhd,support', pageSize: '10' })
     // “Any free ones?” is part of the same search: looked up with what was said before, and no model.
     await post({ ...place, messages:[{role:'user',content:'Any free ones?'}], afterLookup: true })
     assert.deepEqual([JSON.parse(sent[2]).directory_only, JSON.parse(sent[2]).messages], [true, [{ role:'user', content:'Any free ones?' }]])
@@ -384,7 +387,7 @@ test('both signed-in handlers use the directory, not the model’s words, and ke
       assert.equal(button.directory_only, true)
       assert.deepEqual(button.messages, [{ role:'user',content:'Find a support group' }])
       assert.doesNotMatch(sent.at(-1), /earlier|agent|private|lagos|adhd|context/i)
-      assert.deepEqual(asked.at(-1), { q:'in lagos, Nigeria', needs:'group,cost,free,adhd,support', pageSize:'10' })
+      assert.deepEqual(asked.at(-1), { q:'in Lagos, Nigeria', needs:'group,cost,free,adhd,support', pageSize:'10' })
     }
     // The saved place is read from their own profile, never from the browser.
     await post({ messages:[{role:'user',content:'Find a Black therapist'}], home: 'Toronto, ON' })
@@ -407,16 +410,16 @@ test('every need stays for the whole chat, and the places are the search page’
     return { answer, asked: asked[0] }
   }
   const first = await say('Black therapist for ADHD in Atlanta no insurance')
-  assert.deepEqual([first.asked.q, first.asked.needs], ['in atlanta, United States', 'therapy,cost,black,adhd'])
+  assert.deepEqual([first.asked.q, first.asked.needs], ['in Atlanta, United States', 'therapy,cost,black,adhd'])
   for (const asks of [/price/, /Black clients/, /ADHD/]) assert.match(first.answer.next.message, asks)
   for (const [words, q, needs] of [
-    ['Any online ones?', 'in atlanta, United States', 'therapy,cost,black,adhd,online'],
-    ['What about Houston?', 'in houston, United States', 'therapy,cost,black,adhd,online'],
-    ['I also need one who speaks French', 'in houston, United States', 'therapy,cost,black,adhd,online,speaks:french'],
-    ['What about support groups?', 'in houston, United States', 'group,cost,black,adhd,online,speaks:french,support'],
+    ['Any online ones?', 'in Atlanta, United States', 'therapy,cost,black,adhd,online'],
+    ['What about Houston?', 'in Houston, United States', 'therapy,cost,black,adhd,online'],
+    ['I also need one who speaks French', 'in Houston, United States', 'therapy,cost,black,adhd,online,speaks:french'],
+    ['What about support groups?', 'in Houston, United States', 'group,cost,black,adhd,online,speaks:french,support'],
     // A library is asked for by price and access, not by who somebody is. Nothing is forgotten.
-    ['Where is a library near there?', 'library in houston, United States', 'cost,online'],
-    ['Find me a therapist', 'in houston, United States', 'therapy,cost,black,adhd,online,speaks:french'],
+    ['Where is a library near there?', 'library in Houston, United States', 'cost,online'],
+    ['Find me a therapist', 'in Houston, United States', 'therapy,cost,black,adhd,online,speaks:french'],
   ]) {
     const turn = await say(words)
     assert.deepEqual([turn.asked.q, turn.asked.needs], [q, needs], words)

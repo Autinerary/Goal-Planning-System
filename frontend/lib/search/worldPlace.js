@@ -392,8 +392,17 @@ function scopeOf(query, cue, more) {
   const nation = country?.code || (regionCode ? 'CA' : assumed ? bigCities[city] : undefined)
   return { terms, city, country: nation, region: regionCode, label: placeLabel(city, regionCode, nation), ...(assumed && { assumed }), ...(!cue && { bare: true }), ...(guess && { guess }) }
 }
+const particles = new Set(['am', 'an', 'da', 'das', 'de', 'del', 'der', 'des', 'do', 'dos', 'du', 'en', 'la', 'le', 'les', 'of', 'on', 'sur', 'sous', 'und', 'upon', 'von', 'y'])
+/** A place's name as it is written, from the plain letters it is compared by: “Houston”, “Port of Spain”,
+ * “Stratford-upon-Avon”, “O'Fallon”. @param {string} name */
+export const placeTitle = (name) => name.replace(/(^|[ -])([dlo]['’])?(\p{L})(\p{L}*)/gu, (all, gap, joined, first, rest) => {
+  if (gap && !joined && particles.has(`${first}${rest}`)) return all
+  // “d'Alene” inside a name stays small; “D'Iberville” and “O'Fallon” don't.
+  const prefix = !joined ? '' : joined[0] === 'o' || !gap ? joined[0].toUpperCase() + joined[1] : joined
+  return `${gap}${prefix}${first.toUpperCase()}${rest}`
+})
 /** @param {string} city @param {string} [region] @param {string} [country] */
-export const placeLabel = (city, region, country) => [city, region?.toUpperCase(), country].filter(Boolean).join(', ')
+export const placeLabel = (city, region, country) => [placeTitle(city), region?.toUpperCase(), country].filter(Boolean).join(', ')
 
 /** @typedef {{ city: string, region: string, county?: string, country?: string, lat?: number, lng?: number }} ListingPlace */
 

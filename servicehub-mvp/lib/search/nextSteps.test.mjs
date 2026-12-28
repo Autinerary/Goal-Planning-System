@@ -115,3 +115,12 @@ test('a browser that can’t read a lookbehind can still load these files', () =
   assert.equal(placeScope('ADHD support in Austin, U.S. for adults').country, 'US')
   assert.equal(placeScope('a doctor in Montréal. I speak French').city, 'montreal')
 })
+
+test('a place is written the way it is spelled, however it was typed', async () => {
+  const { placeTitle } = await import('./worldPlace.js')
+  assert.equal(placeScope('therapist in houston TX').label, 'Houston, TX, US')
+  assert.equal(placeScope('CLINIC IN LAGOS, NIGERIA').label, 'Lagos, NG')
+  for (const name of ['Port of Spain', 'Stratford-upon-Avon', 'Fond du Lac', 'La Jolla', 'St. John’s', "O'Fallon", "Coeur d'Alene", "D'Iberville"]) {
+    assert.equal(placeTitle(name.toLowerCase()), name)
+  }
+})

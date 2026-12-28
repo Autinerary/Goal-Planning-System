@@ -3,7 +3,7 @@ import type { DirectoryResult, SourceCard } from './chatLookup'
 import { KINDS, kindsAsked } from './search/kinds'
 import { nextMove, searchMove } from './search/nextSteps'
 import { eventEnded, matchesSupport, placeScope, supportNeeds, venueCategories, type ListingEvidence, type Need, type Scope } from './search/support'
-import { countryCode } from './search/worldPlace.js'
+import { countryCode, placeTitle } from './search/worldPlace.js'
 import { readTyped } from './search/otherWordsHere'
 import { towns } from './search/townsHere'
 import { audienceMatcher, ownStudentsOnly, type Listing, type Step } from './stepFit.js'
@@ -58,7 +58,7 @@ function placeIn(text: string, home?: string): string | undefined {
   if (!scope.country && !scope.region) return
   // The country by its name: “Pune, IN” would be read as Indiana's.
   const wide = [scope.region?.toUpperCase(), scope.country && new Intl.DisplayNames('en', { type: 'region' }).of(scope.country)]
-  return [scope.city && city.split(' ').length < 5 ? city : '', ...wide].filter(Boolean).join(', ')
+  return [scope.city && city.split(' ').length < 5 ? placeTitle(city) : '', ...wide].filter(Boolean).join(', ')
 }
 
 /** `home` is the person's own town: it decides which “Sydney” they mean. */

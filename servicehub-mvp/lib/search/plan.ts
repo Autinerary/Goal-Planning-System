@@ -1,6 +1,6 @@
 import { isSentence, searchFor, understandByWords, understandWithAI, withoutParts, type Understood } from './understand'
 import { needWords, placeScope, supportNeeds, wordsUsed, type Need, type Scope } from './support'
-import { listingPlace, placeKey, placeLabel, provinceName } from './worldPlace.js'
+import { listingPlace, placeKey, placeLabel, placeTitle, provinceName } from './worldPlace.js'
 import { towns } from './townsHere'
 import { readTyped } from './otherWordsHere'
 import { searchWords } from './words'
@@ -40,10 +40,9 @@ export interface SearchPlan {
 
 /** “Lagos, Nigeria” and “Ontario”, not “lagos, NG” and “ON, CA”. */
 function placeName(scope: NonNullable<Scope>) {
-  const title = (s: string) => s.replace(/(^|[ -])\p{L}/gu, (c) => c.toUpperCase())
   const country = scope.country && new Intl.DisplayNames('en', { type: 'region' }).of(scope.country)
   const region = scope.region && provinceName(scope.region)
-  return [title(scope.city), region ? title(region) : country].filter(Boolean).join(', ')
+  return [placeTitle(scope.city), region ? placeTitle(region) : country].filter(Boolean).join(', ')
 }
 
 /** What was typed, as the English words listings use, when it is in one of our other languages (`page`: the page's own).

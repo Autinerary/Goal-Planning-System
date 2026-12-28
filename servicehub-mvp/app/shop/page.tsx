@@ -75,11 +75,13 @@ function ProductCard({ product, choice }: { product: Product; choice: UsersChoic
 
 /**
  * The shop (the team's planning note, products round, October 2026, Goals
- * 1, 3 and 4): products neurodivergent people and families recommend, each
+ * 1, 3 and 4): products for neurodivergent people and families, each
  * checked on its maker's or seller's own pages, in 40 categories (11
  * groups), with the qualities people with norms need, filters for the core
  * ones, and sorting by category. Each says where to get it; once checkout
  * is on (Goal 9), some can be bought here from the vendor who sells them.
+ * Nothing on the page says people recommend a product: most have no rating
+ * or source for that (lib/shopWording.test.mjs).
  */
 export default async function ShopPage({
   searchParams,
@@ -144,7 +146,7 @@ export default async function ShopPage({
               <ShoppingBag className="h-6 w-6 text-indigo-700" aria-hidden="true" /> Shop
             </h1>
             <p className="mt-2 max-w-2xl text-slate-700">
-              Compare products recommended by neurodivergent people and families.{' '}
+              Compare products for neurodivergent people and families by features like tagless, fragrance-free or quiet.{' '}
               {CHECKOUT_ON
                 ? 'Each says where to get it, and some you can buy here from the vendor who sells them.'
                 : 'ResourceHub doesn’t sell them: each says where to get it.'}
