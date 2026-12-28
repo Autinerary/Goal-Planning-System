@@ -73,6 +73,7 @@ const TERMS = {
   'Spot Guides, Spot Guide (people who check new places; a name)': ['Spot Guides', 'Spot Guides', 'Spot Guides', 'Spot Guides', 'Spot Guides', 'Spot Guides'],
   'Reels (a page: a short slideshow of the person’s progress)': ['Reels', 'Reels', '短片', 'Reels', 'Reel', 'Reels'],
   'starter kit': ['guía de inicio', 'guide de démarrage', '入门指南', 'Einstiegshilfe', 'guida introduttiva', 'guia inicial'],
+  'locs (hair worn in locks; never a word meaning “dirty” or “dread”, where the language has another)': ['rastas', 'locs', '锁辫', 'Locs', 'locs', 'dreads'],
 }
 function glossary(lang) {
   const column = Object.keys(LANGUAGES).indexOf(lang)
