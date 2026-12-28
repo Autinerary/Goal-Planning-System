@@ -59,7 +59,9 @@ export default function SteppingStones({
   const cardRef = useRef<HTMLElement>(null)
   const selectedRef = useRef<HTMLButtonElement>(null)
   const here = stones[current]
-  const selected = stones.find(s => s.id === selectedId && (kind === 'trail' || s.state !== 'locked')) ?? here
+  const selected = stones.find(s => s.id === selectedId && (interactive || s.state !== 'locked')) ?? here
+  // A locked step can be previewed, not marked done or put on the calendar.
+  const actionable = interactive && selected?.state !== 'locked'
   const note = selected && notes?.[selected.id]
   const justDone = stones.find(s => s.id === lastDone && s.state === 'done')
   const count = stones.length
@@ -98,7 +100,7 @@ export default function SteppingStones({
   }
 
   return (
-    <section aria-label={interactive ? 'Stepping Stones' : 'Track View'} className="race-board keep-colors" data-stepping-stones={interactive || undefined} data-kind={kind} data-separate-races={separate || undefined} data-day={day ? 'day' : 'night'}>
+    <section aria-label="Stepping Stones" className="race-board keep-colors" data-stepping-stones={interactive || undefined} data-kind={kind} data-separate-races={separate || undefined} data-day={day ? 'day' : 'night'}>
       <section id="step-actions" ref={cardRef} tabIndex={-1} aria-labelledby="selected-step" data-step-card={selected?.id || 'none'} className="race-focus">
         {!separate && <RouteMark />}
         {selected ? (
@@ -115,15 +117,15 @@ export default function SteppingStones({
               </p>}
             </div>
             <div className="step-actions-row">
-              {interactive && selected.state !== 'done' && (
+              {actionable && selected.state !== 'done' && (
                 <button type="button" className="race-action bg-white text-indigo-950 hover:bg-indigo-50" onClick={() => toggle(selected)} data-did-this>
                   <Check size={18} aria-hidden="true" /> I did this
                 </button>
               )}
-              <button type="button" className={`race-action ${interactive && selected.state !== 'done' ? 'border border-white/60 hover:bg-white/10' : 'bg-white text-indigo-950 hover:bg-indigo-50'}`} onClick={() => onOpen(selected.id)}>
+              <button type="button" className={`race-action ${actionable && selected.state !== 'done' ? 'border border-white/60 hover:bg-white/10' : 'bg-white text-indigo-950 hover:bg-indigo-50'}`} onClick={() => onOpen(selected.id)}>
                 Open step <ArrowRight size={17} aria-hidden="true" />
               </button>
-              {interactive && (selected.state === 'done' ? (
+              {actionable && (selected.state === 'done' ? (
                 <button type="button" onClick={() => toggle(selected)} className="race-link"><Undo2 size={16} aria-hidden="true" /> Not done after all</button>
               ) : crew?.available ? (
                 <CrewButton id="calendar_optimization" action="schedule" stepId={selected.id}>Add to my calendar</CrewButton>

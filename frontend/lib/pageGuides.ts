@@ -79,7 +79,7 @@ const GUIDES: [RegExp, PageGuide][] = [
     name: 'Races',
     purpose: 'Your goals, each set out as a race of small steps. It is your own race at your own pace, not a contest.',
     steps: [
-      'In Stepping Stones, choose a step on your route to open it, put it on your calendar or mark it done. Track View shows a trail. List View gives you a checklist.',
+      'In Stepping Stones, choose a step on your route to open it, put it on your calendar or mark it done. You can also see every step in any order, on one road or side by side. List View gives you a checklist.',
       'Tick a step when it is done. Your Path then shows the next one.',
       'A new plan starts with one area of your life; the others open when you finish your first step.',
     ],

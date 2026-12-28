@@ -30,6 +30,7 @@ import { socialAvailable } from '@/lib/moments'
 import { PeopleOnGoal } from '../hare-world/SameGoals'
 import { raceRoads, routeSteps, separateLanes } from '@/lib/raceRoads'
 import { layoutStones } from '@/lib/steppingStones'
+import { ROUTE_SHAPES, VIEW_ORDER, viewNamed, type RacesView, type RouteShape } from '@/lib/raceViews'
 import { energyToday, ENERGY_KEY } from '@/lib/todayView'
 import CharacterCar from './CharacterCar'
 import SteppingStones from './SteppingStones'
@@ -54,9 +55,6 @@ const STATS_SHOWN_KEY = 'autinerary_races_stats_shown'
 // before, the stepping stones). The plain view energy opens in the stepping stones instead. The island's map needs
 // nothing special; its 3D needs WebGL 2, and the island offers it only where it can be drawn.
 const RACES_VIEW_KEY = 'autinerary_races_view'
-type RacesView = 'island' | 'stones' | 'track' | 'list'
-const VIEW_ORDER: RacesView[] = ['island', 'stones', 'track', 'list']
-const isRacesView = (v: unknown): v is RacesView => VIEW_ORDER.includes(v as RacesView)
 /** Whether this browser can draw the island in 3D (WebGL 2). */
 function canDrawIsland(): boolean {
   try {
@@ -154,18 +152,19 @@ function RacesContent() {
   // "Choose your next path" prompts the user has dismissed (by completed step id).
   const [dismissedBranches, setDismissedBranches] = useState<Set<string>>(new Set())
   // Your island first (island/IslandView.tsx), the stepping stones (SteppingStones.tsx) for someone who chose the
-  // plain look. Track View and List View are one tap away, and the one chosen is remembered in this browser (?view=
-  // opens one without changing that, for a link).
+  // plain look. List View is one tap away, and the one chosen is remembered in this browser (?view= opens one
+  // without changing that, for a link).
   const [layoutMode, setLayoutModeState] = useState<RacesView>('stones')
   const viewAsked = searchParams.get('view')
   // The island's 3D needs WebGL 2; its map doesn't.
   const [can3d, setCan3d] = useState(false)
   useEffect(() => {
     setCan3d(canDrawIsland())
-    if (isRacesView(viewAsked)) { setLayoutModeState(viewAsked); return }
+    const asked = viewNamed(viewAsked)
+    if (asked) { setLayoutModeState(asked); return }
     try {
-      const kept = localStorage.getItem(RACES_VIEW_KEY)
-      if (isRacesView(kept)) { setLayoutModeState(kept); return }
+      const kept = viewNamed(localStorage.getItem(RACES_VIEW_KEY))
+      if (kept) { setLayoutModeState(kept); return }
     } catch {}
     // Read from what's saved: on a fresh load the page's data-view-energy is set only after this runs.
     const plain = computeEnergy(loadPreferences()) === 0
@@ -179,8 +178,8 @@ function RacesContent() {
     setLayoutModeState(v)
     try { localStorage.setItem(RACES_VIEW_KEY, v) } catch {}
   }
-  // Trail Map previews all visible areas. As One and Separate keep locks.
-  const [trackShape, setTrackShape] = useState<'trail' | 'pads' | 'one' | 'separate'>('trail')
+  // By area previews every visible step. As One and Separate keep locks.
+  const [routeShape, setRouteShape] = useState<RouteShape>('stones')
   // Your generated Dream Self portrait, if you have one. The header showed a
   // generic stick figure even after you had made a portrait of the person you
   // are growing into — which is the one place it most belongs.
@@ -492,15 +491,15 @@ function RacesContent() {
   const txt = day ? 'text-slate-800' : 'text-white'
   const sub = day ? 'text-slate-600' : 'text-indigo-200'
 
-  // View gating: List shows the streamlined top + checklist. Track can be a
-  // single continuous road ("one") or parallel dimension tracks ("separate").
-  const showTrail = layoutMode === 'track' && trackShape === 'trail'
+  // View gating: the stepping stones by area, in any order, on a single road
+  // ("one") or as parallel roads ("separate"); List View has the checklist.
+  const showStones = layoutMode === 'stones' && routeShape === 'stones'
   // Any order (Riipen Labs, Group 34, slide 23): lily pads or clouds.
-  const showPads = layoutMode === 'track' && trackShape === 'pads'
-  const showContinuousTrack = layoutMode === 'track' && trackShape === 'one'
-  const showSeparateTrack = layoutMode === 'track' && trackShape === 'separate'
-  // Odosa: Checklist View lives in List View ONLY. Track View gets the race
-  // track instead, so the two modes actually differ below the shared top.
+  const showPads = layoutMode === 'stones' && routeShape === 'pads'
+  const showContinuousTrack = layoutMode === 'stones' && routeShape === 'one'
+  const showSeparateTrack = layoutMode === 'stones' && routeShape === 'separate'
+  // Odosa: Checklist View lives in List View ONLY, so the two modes actually
+  // differ below the shared top.
   const showChecklist = layoutMode === 'list'
 
   // Number and unlock once, before the route is paged or split into lanes.
@@ -582,7 +581,6 @@ function RacesContent() {
             <GameTabs<RacesView> label="Race view" value={layoutMode} onChange={setLayoutMode} options={[
               { id: 'island' as const, label: 'Island', icon: <Palmtree size={17} /> },
               { id: 'stones', label: 'Stepping Stones', icon: <Route size={17} /> },
-              { id: 'track', label: 'Track View', icon: <Map size={17} /> },
               { id: 'list', label: 'List View', icon: <ListChecks size={17} /> },
             ]} />
           </div>
@@ -691,7 +689,7 @@ function RacesContent() {
               <h2 className="font-bold">{newView === 'avoidance' ? 'What to avoid at each step' : 'Suggestions for each step'}</h2>
               {guidanceLoading ? <p className="text-sm">Loading guidance…</p> : guidanceFailed ? (
                 <p className="text-sm">{guidanceWhy || 'Guidance couldn’t load. Try again later.'}</p>
-              ) : showPads && <p className="text-sm">Switch to Trail Map or List View to read the notes.</p>}
+              ) : showPads && <p className="text-sm">Switch to By area or List View to read the notes.</p>}
               {notesSource && <p className="race-muted text-sm">{guidanceSource(notesSource)}</p>}
             </div>
             <button type="button" onClick={() => router.push('/races')} aria-label="Close step guidance" className="race-icon"><X size={19} aria-hidden="true" /></button>
@@ -726,7 +724,29 @@ function RacesContent() {
             </div>
           )}
 
+          {/* The route's shapes. As One (every race on one road) and Separate
+              were kept for after "Show more", which is saved per browser, so
+              the combined view was hard to find (20 October 2026). */}
           {layoutMode === 'stones' && (
+            <div className="race-shapes flex w-full flex-col items-center">
+              <div className={`w-full sm:w-auto ${showSeparateTrack ? 'mb-2' : 'mb-3'}`}>
+                <GameTabs<RouteShape>
+                  label="Route shape"
+                  value={routeShape}
+                  onChange={setRouteShape}
+                  options={[...ROUTE_SHAPES]}
+                />
+              </div>
+              {/* Separate names its lanes in the route heading instead of saying it twice. */}
+              {(showPads || showContinuousTrack) && (
+                <p className={`mb-3 text-center text-sm ${sub}`} aria-live="polite" data-track-shape-caption>
+                  {showPads ? 'Every step, to do in any order.' : 'All your races together, on one road.'}
+                </p>
+              )}
+            </div>
+          )}
+
+          {showStones && (
             <div className="w-full" data-race-view="stones">
               <SteppingStones
                 {...mapProps} kind="stones"
@@ -747,36 +767,6 @@ function RacesContent() {
               side of the tab chosen (Liam: "a transition animation to make
               it look more smooth"). Still for anyone who asked for less motion. */}
           <div key={layoutMode} className={`w-full flex flex-col items-center race-slide-${slideFrom}`} data-race-view={layoutMode === 'stones' || layoutMode === 'island' ? undefined : layoutMode}>
-
-          {/* Track shape sub-toggle, all four for everyone. As One (every race
-              on one road) and Separate were kept for after "Show more", which
-              is saved per browser, so the combined view was hard to find
-              (20 October 2026). */}
-          {layoutMode === 'track' && (
-            <div className={`w-full sm:w-auto ${showSeparateTrack ? 'mb-2' : ''}`}>
-              <GameTabs
-                label="Track shape"
-                value={trackShape}
-                onChange={(v) => setTrackShape(v)}
-                options={[
-                  { id: 'trail' as const, label: 'Trail Map' },
-                  { id: 'pads' as const, label: 'Any order' },
-                  { id: 'one' as const, label: 'As One' },
-                  { id: 'separate' as const, label: 'Separate' },
-                ]}
-              />
-            </div>
-          )}
-          {/* Separate names its lanes in the route heading instead of saying it twice. */}
-          {layoutMode === 'track' && !showSeparateTrack && (
-            <p className={`my-2 text-center text-sm ${sub}`} aria-live="polite" data-track-shape-caption>
-              {trackShape === 'trail'
-                ? 'Choose a number to preview a step.'
-                : trackShape === 'pads'
-                ? 'Every step, to do in any order.'
-                : 'All your races together, on one road.'}
-            </p>
-          )}
 
           {showPads && milestones.length > 0 && (
             <div className="race-sheet w-full p-4 text-sm font-bold" data-track-progress>
@@ -1203,7 +1193,7 @@ function RacesContent() {
             )
           )}
 
-          {layoutMode === 'track' && trackShape !== 'pads' && (
+          {(showContinuousTrack || showSeparateTrack) && (
             <div className="w-full">
               {milestones.length === 0 ? (
                 <div className="race-sheet mx-auto max-w-md p-6 text-center">
@@ -1212,18 +1202,7 @@ function RacesContent() {
                   <Link className="race-link" href="/onboarding">Finish setup to build my path →</Link>
                 </div>
               ) : (
-                <SteppingStones {...mapProps} key={trackShape} kind={trackShape} lanes={lanes} character={trailCharacter}>
-                  {showTrail && (
-                    <aside className="race-sheet race-goals text-sm">
-                      <h3 className="text-lg font-bold">Pit Stop</h3>
-                      <div className="flex flex-wrap gap-x-4">
-                        <Link href="/calendar" className="race-link">Calendar</Link>
-                        <Link href={goHubHref('/')} className="race-link">ResourceHub</Link>
-                        <Link href="/hare-world" className="race-link">Hare World</Link>
-                        <Link href={goHubHref('/community')} className="race-link">Tidbits</Link>
-                      </div>
-                    </aside>
-                  )}
+                <SteppingStones {...mapProps} key={routeShape} kind={showContinuousTrack ? 'one' : 'separate'} lanes={lanes} character={trailCharacter}>
                   {showContinuousTrack && (
                     <aside className="race-sheet race-goals text-sm">
                       <h3 className="mb-2 text-lg font-bold">Tools for your steps</h3>
@@ -1238,7 +1217,7 @@ function RacesContent() {
           )}
 
           {(showSeparateTrack || showContinuousTrack) && <StorefrontRow />}
-          {layoutMode === 'track' && (rawRaces.length > 1 || showContinuousTrack) && (
+          {layoutMode === 'stones' && !showStones && (rawRaces.length > 1 || showContinuousTrack) && (
             <details className="race-sheet mt-3 w-full px-4 py-1 text-sm open:pb-4">
               <summary className="cursor-pointer py-3 font-bold">Progress by goal</summary>
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1334,10 +1313,10 @@ function RacesContent() {
           )}
         </section>
         <div className="mt-3 flex flex-wrap items-center gap-x-6 text-sm">
-          {layoutMode !== 'stones' && (
+          {!showStones && (
             <Link href="/ideal-self" className="race-link" data-dream-self>
               {prefs.dreamAppearance && <UserAvatar {...prefs.dreamAppearance} size={36} />}
-              {!myCharacter && layoutMode === 'track' ? 'Design your track character' : 'Dream Self'}{ultimateDream && ` · ${ultimateDream}`}
+              {!myCharacter && (showContinuousTrack || showSeparateTrack) ? 'Design your track character' : 'Dream Self'}{ultimateDream && ` · ${ultimateDream}`}
             </Link>
           )}
           <Link className="race-link" href="/reflection?contextType=race"><BookOpen size={17} aria-hidden="true" /> Journal / Reflection</Link>
@@ -1363,7 +1342,7 @@ function RacesContent() {
   )
 }
 
-export default function RacesView() {
+export default function RacesPage() {
   const { supabaseUser } = useAuth()
   const { payload } = useAgentPath()
   return (

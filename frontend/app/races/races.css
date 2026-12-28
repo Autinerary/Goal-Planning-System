@@ -322,7 +322,7 @@ html[data-view-energy="0"] .route-lane { background: none; }
 }
 @media (max-width: 47.99rem) {
   .race-header { padding-block: .5rem; row-gap: .375rem; }
-  [data-race-view="track"] { container: track / inline-size; }
+  .race-shapes { container: track / inline-size; }
   .race-tabs:is([data-count="4"], [data-count="5"]) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .race-tabs[data-count="5"] button:last-child { grid-column: span 2; }
   @container track (width >= 18em) {
@@ -337,7 +337,7 @@ html[data-view-energy="0"] .route-lane { background: none; }
   .race-focus > svg { width: 5rem; height: auto; }
 }
 @container race-heading (width < 20em) {
-  .race-switch .race-tabs { grid-template-columns: 1.3fr 1fr .9fr; }
+  .race-switch .race-tabs { grid-template-columns: .9fr 1.3fr 1fr; }
   .race-switch .race-tabs button { text-wrap: balance; }
 }
 @container race-heading (width < 17em) {

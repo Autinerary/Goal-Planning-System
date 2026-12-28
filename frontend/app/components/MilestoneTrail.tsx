@@ -8,7 +8,7 @@ import { CloudMark } from './brand/BrandCloud'
 
 export const STOPS_PER_PAGE = 6
 export const stopLabels = { current: 'Next step', done: 'Done', open: 'Available', locked: 'Locked' }
-export type RouteKind = 'stones' | 'trail' | 'one' | 'separate'
+export type RouteKind = 'stones' | 'one' | 'separate'
 
 interface MarkerProps {
   selected?: Stone
@@ -122,13 +122,13 @@ export default function MilestoneTrail({ kind, stones, lanes, ...markers }: Mark
 }) {
   if (!stones.length && !lanes.length) return null
   const zones = new Map<number, Stone[]>()
-  if (kind === 'stones' || kind === 'trail') {
+  if (kind === 'stones') {
     for (const step of stones) {
       if (!zones.has(step.land)) zones.set(step.land, [])
       zones.get(step.land)!.push(step)
     }
   }
-  const locked = kind !== 'trail' && (kind === 'separate' ? lanes.some(l => l.steps.some(s => s.state === 'locked')) : stones.some(s => s.state === 'locked'))
+  const locked = kind === 'separate' ? lanes.some(l => l.steps.some(s => s.state === 'locked')) : stones.some(s => s.state === 'locked')
   return (
     <div className="race-trail" data-part="path" aria-label="Milestone trail" role="group">
       <div className="route-scenery pref-gamify" aria-hidden="true" />
@@ -137,7 +137,8 @@ export default function MilestoneTrail({ kind, stones, lanes, ...markers }: Mark
       ) : Array.from(zones, ([land, steps]) => (
         <section key={land} className="route-zone" data-area={steps[0].area}>
           <h3 className="race-area" data-land={steps[0].area}><AreaIcon area={steps[0].area} />{steps[0].label}</h3>
-          <StoneLine stones={steps} preview={kind === 'trail'} {...markers} />
+          {/* A step that's still locked can be chosen to read about it; it can't be marked done yet. */}
+          <StoneLine stones={steps} preview {...markers} />
         </section>
       ))}
       {locked && <p className="route-key"><Lock size={15} aria-hidden="true" />Finish your current area to unlock the next one.</p>}

@@ -60,7 +60,7 @@ const controls = [
   ...['day', 'week', 'month'].map(period => `Change the ${period}`),
   'Crew', 'Planning actions', 'Choose a robot', 'Talk with the crew', 'Close conversation', 'Private journal note',
   'Save private note', 'Reflect on my latest entry', 'Use a local suggestion instead', 'Check off tasks', 'Send',
-  'Race view', 'Track View', 'Stepping Stones', 'Explore the island', 'Zoom in (+)', 'Change goals, dreams or obstacles',
+  'Race view', 'Route shape', 'By area', 'Stepping Stones', 'Explore the island', 'Zoom in (+)', 'Change goals, dreams or obstacles',
   'I did this', 'Not done after all', 'Add another goal', 'Quick note to self', 'New journal entry',
   ...['your path', 'this goal', 'this milestone', 'this task', 'today', 'this entry', 'things with your people', 'this'].map(s => `How did ${s} go?`),
   'Write your thoughts here...', 'How much did you complete?', 'Import past journal entries', 'Save note',
