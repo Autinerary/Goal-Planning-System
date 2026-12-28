@@ -22,6 +22,7 @@ const tools = await import('./milestoneTools.ts')
 const more = await import('./moreTools.ts')
 const lookups = await import('./chatLookup.ts')
 const { DIRECTORIES } = await import('./search/directories.ts')
+const { nextSteps } = await import('./search/nextSteps.ts')
 const id = n => '00000000-0000-0000-0000-' + String(n).padStart(12, '0')
 const focus = { owner: 'owner', pathId: 'path', stepId: 'a', steps: ['a','b','c'] }
 const saved = n => ({ name: 'Untrusted support group', id: 'sh_' + id(n), url: 'https://fabricated.invalid' })
@@ -99,7 +100,7 @@ test('the chats look in Atlanta and Houston for somebody with no insurance, and 
   }
 })
 
-test('a narrower group search keeps the topic, not the whole story or unrelated needs', async () => {
+test('a narrower group search keeps every need, not the whole story', async () => {
   const { search, asked } = hub()
   const earlier = [lagosQuestion]
   for (const words of ['Find a support group', 'Find a support group in Lagos', 'Find an autism support group in Mumbai, India']) {
@@ -107,7 +108,7 @@ test('a narrower group search keeps the topic, not the whole story or unrelated 
   }
   assert.deepEqual(asked[0], { q: 'in lagos, Nigeria', needs: 'group,cost,free,adhd,support', pageSize: '10' })
   assert.deepEqual(asked[1], asked[0])
-  assert.deepEqual(asked[2], { q: 'in mumbai, India', needs: 'group,autism,support', pageSize: '10' })
+  assert.deepEqual(asked[2], { q: 'in mumbai, India', needs: 'group,cost,free,adhd,autism,support', pageSize: '10' }, 'another place and condition: the earlier needs stay')
   await ask('Find an ADHD support group', search, { earlier })
   assert.deepEqual(asked[3], asked[0], 'repeating a need does not discard the other ones')
   await ask('Who can help me there?', search, { earlier:[...earlier, 'Find a support group'] })
@@ -115,7 +116,7 @@ test('a narrower group search keeps the topic, not the whole story or unrelated 
   await ask('Find an assessment', search, { earlier })
   assert.deepEqual(asked[5], { q:'diagnosis in lagos, Nigeria', needs:'cost,free,adhd,support',pageSize:'10' })
   await ask('Find an autism support group', search, { earlier })
-  assert.deepEqual(asked[6], { q:'in lagos, Nigeria',needs:'group,autism,support',pageSize:'10' }, 'a different condition starts a fresh search')
+  assert.deepEqual(asked[6], { q:'in lagos, Nigeria',needs:'group,cost,free,adhd,autism,support',pageSize:'10' })
 })
 
 test('fresh saved picks cover the visible goal, not just the empty selected step', async () => {
@@ -270,7 +271,9 @@ test('“Who can help me there?” is about what was said before, then the step 
   // What the browser may send, and what is read from it.
   const turns = [{ role: 'user', content: 'I have ADHD' }, { role: 'assistant', content: 'Not sent' }, { role: 'user', content: 'urgent', care: true }, { role: 'assistant', content: 'Name a city.', sources: [] }]
   assert.deepEqual(lookups.lookupContext(turns), { earlier: ['I have ADHD'], afterLookup: true })
-  assert.deepEqual(directory.readEarlier(['a', 1, null, 'b'.repeat(900), ...'cdefg']).map(t => t.length), [500, 1, 1, 1, 1, 1])
+  // The whole chat is read, so a need said at the start is still there.
+  assert.deepEqual(directory.readEarlier(['a', 1, null, 'b'.repeat(900), ...'cdefg']).map(t => t.length), [1, 500, 1, 1, 1, 1, 1])
+  assert.equal(directory.readEarlier(Array.from({ length: 80 }, (_, i) => `${i}`))[0], '30')
   assert.deepEqual(directory.readEarlier('not a list'), [])
   assert.equal(directory.homePlace({ city: 'Lagos', country: 'Nigeria' }), 'lagos, Nigeria')
   assert.equal(directory.homePlace({ city: 'Ottawa', province: 'Ontario', country: 'Canada' }), 'Ottawa, ON')
@@ -366,10 +369,15 @@ test('both signed-in handlers use the directory, not the model’s words, and ke
     assert.equal(JSON.parse(sent[1]).directory_only, true)
     assert.doesNotMatch(sent[1], /old question|old answer|private|adhd|free|owner|earlier/)
     assert.deepEqual(asked[1], { q: 'in lagos, Nigeria', needs: 'cost,free,adhd,support', pageSize: '10' })
+    // “Any free ones?” is part of the same search: looked up with what was said before, and no model.
+    await post({ ...place, messages:[{role:'user',content:'Any free ones?'}], afterLookup: true })
+    assert.deepEqual([JSON.parse(sent[2]).directory_only, JSON.parse(sent[2]).messages], [true, [{ role:'user', content:'Any free ones?' }]])
+    assert.match(asked[2].needs, /free/)
+    assert.match(asked[2].needs, /adhd/)
     // Anything else is a chat, and what was said for the lookup still stays here.
     await post({ ...place, messages:[{role:'user',content:'Next question'}], afterLookup: true })
-    assert.equal(JSON.parse(sent[2]).directory_only, undefined)
-    assert.doesNotMatch(sent[2], /private situation|earlier/)
+    assert.equal(JSON.parse(sent[3]).directory_only, undefined)
+    assert.doesNotMatch(sent[3], /private situation|earlier/)
     if (app === 'frontend') {
       await post({ ...place, searchAction:true, earlier:[lagosQuestion], messages:[...place.messages,{role:'user',content:'Find a support group'}] })
       const button = JSON.parse(sent.at(-1))
@@ -388,4 +396,49 @@ test('both signed-in handlers use the directory, not the model’s words, and ke
     found.down = true
     assert.match((await (await post({ messages:[{role:'user',content:words}] })).json()).reply,/unavailable/)
   }
+})
+
+test('every need stays for the whole chat, and the places are the search page’s', async () => {
+  const chat = []
+  const say = async (words) => {
+    const { search, asked } = hub()
+    const answer = await ask(words, search, { earlier: lookups.lookupContext(chat).earlier })
+    chat.push({ role: 'user', content: words }, { role: 'assistant', content: answer.reply, sources: [] })
+    return { answer, asked: asked[0] }
+  }
+  const first = await say('Black therapist for ADHD in Atlanta no insurance')
+  assert.deepEqual([first.asked.q, first.asked.needs], ['in atlanta, United States', 'therapy,cost,black,adhd'])
+  for (const asks of [/price/, /Black clients/, /ADHD/]) assert.match(first.answer.next.message, asks)
+  for (const [words, q, needs] of [
+    ['Any online ones?', 'in atlanta, United States', 'therapy,cost,black,adhd,online'],
+    ['What about Houston?', 'in houston, United States', 'therapy,cost,black,adhd,online'],
+    ['I also need one who speaks French', 'in houston, United States', 'therapy,cost,black,adhd,online,speaks:french'],
+    ['What about support groups?', 'in houston, United States', 'group,cost,black,adhd,online,speaks:french,support'],
+    // A library is asked for by price and access, not by who somebody is. Nothing is forgotten.
+    ['Where is a library near there?', 'library in houston, United States', 'cost,online'],
+    ['Find me a therapist', 'in houston, United States', 'therapy,cost,black,adhd,online,speaks:french'],
+  ]) {
+    const turn = await say(words)
+    assert.deepEqual([turn.asked.q, turn.asked.needs], [q, needs], words)
+  }
+  // The dropped-ADHD case: a second message that names only who they are.
+  chat.length = 0
+  await say('I need a therapist for ADHD in Atlanta')
+  assert.equal((await say('I want a Black therapist')).asked.needs, 'therapy,adhd,black')
+  // The search page's places, those of a named country first.
+  const { search } = hub()
+  const answer = await ask('Black therapist for ADHD in Atlanta no insurance', search)
+  const page = nextSteps(['therapy', 'cost', 'black', 'adhd'], { country: 'US' }, 'therapy')
+  assert.deepEqual(answer.next.links.map((l) => l.url).sort(), [...page.directories, ...page.groups].map((l) => l.url).sort())
+  // Somebody else's condition, and free time, aren't theirs.
+  chat.length = 0
+  await say('My boss has autism and I want more free time')
+  assert.equal((await say('Find me a therapist in Atlanta')).asked.needs, 'therapy')
+})
+
+test('what adds to a search is told from a question for the assistant', () => {
+  for (const words of ['Any online ones?', 'Are there any free ones?', 'What about Houston?', 'and in Houston?', 'Do any take no insurance?', 'I also need one who speaks French',
+    'I am Black', 'I have ADHD', 'and for autism?', 'What about therapists?', 'a cheaper one?', 'Lagos, Nigeria', 'I live in Toronto']) assert.equal(directory.narrows(words), true, words)
+  for (const words of ['How do I ask them about ADHD?', 'What should I say when I call?', 'I feel so overwhelmed by all this', 'Thank you for your support', 'Can you help me write the message?',
+    'Why is it hard to find a doctor?', 'ok', 'yes please', 'Next question', 'That is not what I meant at all']) assert.equal(directory.narrows(words), false, words)
 })

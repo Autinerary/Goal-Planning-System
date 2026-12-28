@@ -6,7 +6,7 @@ import { noAiFor } from '@/lib/noAiServer'
 import { aboutMeForAssistant } from '@/lib/aboutMe'
 import { assistantResult } from '@/lib/assistantResult'
 import { childsAccount } from '@/lib/childAccount'
-import { directoryAnswer, homePlace, placeOnly, readEarlier } from '@/lib/directoryAnswer'
+import { directoryAnswer, homePlace, narrows, readEarlier } from '@/lib/directoryAnswer'
 import { hubSearch } from '@/lib/hubSearch'
 import { storiesForMix } from '@/lib/mixStories'
 import { othersAnswer, type Looked } from '@/lib/othersAnswer'
@@ -83,8 +83,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ reply: 'No-AI mode is on, so the assistant is off. You can turn it back on in Settings.', noAi: true })
     }
     const latest = messages[messages.length - 1]
-    // A city or a confirmed category button: only looked up, never a prompt for a model.
-    const followUp = Boolean(user) && ((body.afterLookup === true && placeOnly(latest.content)) ||
+    // A city, “any free ones?” or a confirmed category button: only looked up, never a prompt for a model.
+    const followUp = Boolean(user) && ((body.afterLookup === true && narrows(latest.content)) ||
       (body.searchAction === true && /^Find (?:a (?:support group|therapist|doctor|walk-in clinic)|an assessment)$/.test(latest.content)))
     if (user && !agent && !followUp) {
       const { data: row } = await supabase.from('profiles').select('aboutMe:preferences->aboutMe, languageStyle:preferences->>languageStyle').eq('id', user.id).maybeSingle()

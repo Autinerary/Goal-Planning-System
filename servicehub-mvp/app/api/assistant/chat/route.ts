@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { childWithoutAi, noAiFor } from '@/lib/noAiServer'
 import { childsAccount } from '@/lib/childAccount'
 import { assistantResult } from '@/lib/assistantResult'
-import { directoryAnswer, homePlace, placeOnly, readEarlier } from '@/lib/directoryAnswer'
+import { directoryAnswer, homePlace, narrows, readEarlier } from '@/lib/directoryAnswer'
 import { GET as search } from '@/app/api/search/route'
 
 export const dynamic = 'force-dynamic'
@@ -87,8 +87,8 @@ export async function POST(request: NextRequest) {
     }
     const pathContext = typeof body.context === 'string' ? body.context.slice(0, 500) : ''
     const latest = messages[messages.length - 1]
-    // A city, right after “name a city”: only looked up, and never a prompt for a model.
-    const followUp = body.afterLookup === true && placeOnly(latest.content)
+    // A city, or “any free ones?”, right after a search: only looked up, and never a prompt for a model.
+    const followUp = body.afterLookup === true && narrows(latest.content)
 
     const res = await fetch(`${BACKEND}/api/assistant/chat`, {
       method: 'POST',

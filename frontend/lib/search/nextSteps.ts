@@ -97,6 +97,15 @@ export function nextMove(parts: readonly Need[], place: Place = {}, kind?: strin
   return { message, links: [...directories.slice(0, 2), ...groups.slice(0, 1)].map(({ name, url, note }) => ({ name, url, note })) }
 }
 
+/** The places the search page lists, for a chat: the same ones, those of a named country first. The first three are
+ * two places to look and one group. */
+export function searchMove(parts: readonly Need[], place: Place = {}, kind?: string, localFirst = false): NextMove {
+  const { message, directories, groups } = nextSteps(parts, place, kind)
+  if (localFirst && place.country) directories.sort((a, b) => Number(!!b.countries) - Number(!!a.countries))
+  const links = [...directories.slice(0, 2), ...groups.slice(0, 1), ...directories.slice(2), ...groups.slice(1)]
+  return { message, links: links.map(({ name, url, note }) => ({ name, url, note })) }
+}
+
 /** For a step of a plan that no service fits, from its name and the town on the person's profile. */
 export function nextForStep(step: string, town = ''): NextMove {
   // A step often says who it is about and not that it is for support: “Meet other autistic adults”.

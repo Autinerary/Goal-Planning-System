@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DirectoryResult, SourceCard } from './chatLookup'
 import { KINDS, kindsAsked } from './search/kinds'
-import { nextMove } from './search/nextSteps'
+import { nextMove, searchMove } from './search/nextSteps'
 import { eventEnded, matchesSupport, placeScope, supportNeeds, venueCategories, type ListingEvidence, type Need, type Scope } from './search/support'
 import { countryCode } from './search/worldPlace.js'
 import { readTyped } from './search/otherWordsHere'
@@ -70,33 +70,80 @@ const asksFor = (t?: Topic) => Boolean(t && (t.needs.length || t.kinds.length))
 /** “Show my saved picks” is about the picks themselves, not about what was said before. */
 const aboutPicks = /\b(?:picks?|saved?|lists?|listings?|enregistr|guardad|salv[aoei]|gespeichert)|保存/i
 
-/** What the conversation is about, from what the person wrote before: the latest that says so. */
-export function topicSoFar(earlier: readonly string[], home?: string): Topic {
-  // Rebuild the same narrowed topic after a button click, not just the
-  // latest category (which by itself says nothing about cost or audience).
-  let about: Topic | undefined, place: string | undefined
-  for (const text of earlier) {
-    const turn = topicOf(text, home)
-    if (asksFor(turn)) about = about ? refine(turn, { ...about, place }) : turn
-    place = turn.place ?? place
-  }
-  // “I have ADHD”, then “I live in Toronto”: together they say something neither does alone.
-  return { ...(about ?? topicOf(earlier.join('. '), home)), place }
+/** A kind of help someone asks for. A new one replaces the last: everything else they said about themselves stays. */
+const SERVICES: readonly Need[] = ['group', 'therapy', 'doctor', 'walkin', 'support', 'speech', 'occupational', 'academic', 'tmu']
+/** A swim or a library is asked for by price and access, not by who somebody is (as lib/search/support.ts reads one). */
+const PLAIN_PLACES = ['swimming', 'riding', 'study', 'library', 'cafe', 'restaurant', 'hotel', 'bank', 'zoo', 'amusement', 'museum', 'park', 'recreation']
+const ANYWHERE: readonly Need[] = ['cost', 'free', 'online', 'mobility']
+// “Free time” is not a price, and a boss's condition isn't theirs.
+const notAPrice = /\bfeel free\b|\bfree (?:time|slots?|days?|hours?|evenings?|weekends?|mornings?|afternoons?)\b/gi
+const someoneElse = /\b(?:my|a) (?:friends?|boss|manager|co ?workers?|colleagues?|roommates?|teacher|professor|neighbou?rs?)\b/i
+const forThemselves = /\bfor (?:me|myself)\b(?! and)/i
+
+/** What a message says about the person, even when it asks for nothing: “I’m Black”, “any free ones?”. */
+function aboutThem(text: string): Need[] {
+  if (someoneElse.test(text)) return []
+  return supportNeeds(`${text.replace(notAPrice, ' ')}. support group`).filter((n) => !SERVICES.includes(n))
 }
 
-/** “Find a support group” narrows a previous request. Don't carry personal
- * filters across a switch of place, condition or audience. */
-function refine(asked: Topic, before: Topic): Topic {
-  const services: Need[] = ['group', 'therapy', 'doctor', 'walkin', 'support', 'speech', 'occupational', 'academic', 'tmu']
-  const assessment = asked.kinds.includes('diagnosis')
-  if ((!assessment && !asked.needs.some(n => services.includes(n) && n !== 'support')) ||
-      asked.kinds.some(k => !['diagnosis', 'doctor', 'therapy'].includes(k)) ||
-      (asked.place && before.place && asked.place !== before.place) ||
-      asked.needs.some(n => !services.includes(n) && !['cost', 'free', 'online'].includes(n) && !before.needs.includes(n))) return asked
-  const carried = before.needs.filter(n => !services.includes(n))
-  const needs = new Set([...asked.needs.filter(n => n !== 'support' && !carried.includes(n)), ...carried])
-  if (asked.needs.includes('support') || (assessment && before.needs.includes('support'))) needs.add('support')
-  return { ...asked, needs: [...needs] }
+/** “What about Houston?” and “and online?” without the words that only join them to what came before. */
+const joins = /^[\s¿¡]*(?:(?:ok(?:ay)?|and|or|also|so|then|now|but|y|et|und|oder|e)\b[\s,]*)*(?:(?:what|how) about\b|what if\b|maybe\b)?[\s,]*/i
+const bare = (text: string) => text.replace(joins, '').replace(/[?!.\s]+$/, '')
+const questions = /\b(?:how(?! about)|why|should|what (?:do|should|can|is|are|to|does)|help me|explain|tips?|advice|ideas?|feel(?:s|ing)?|tired|sad|anxious|stressed|overwhelmed|scared|worried)\b/i
+const addsTo = /^(?:and\b|or\b|also\b|any\b|are (?:there|any)\b|is there\b|do (?:they|any\w*|you (?:know|have))\b|does (?:it|one|any\w*)\b|(?:what|how) about\b|with\b|for\b|only\b|just\b|preferably\b|i(?: also)? (?:need|want|prefer|would like|live|am|have)\b|i(?:['’]?m|['’]d like)\b)|\b(?:ones?|instead|too)[\s?!.]*$/i
+
+/** “Any free ones?”, “What about Houston?” or “I also need French” right after a search: part of that search, so no
+ * AI is asked. A question about how or why, what to do, or how somebody feels is not. */
+export function narrows(typed: string): boolean {
+  if (placeOnly(typed)) return true
+  const text = readTyped(typed).text.trim()
+  if (!text || text.length > 80 || questions.test(text) || /\bthank/i.test(text)) return false
+  const rest = bare(text)
+  if (!rest) return false
+  if (placeOnly(rest)) return true
+  if (rest.split(/\s+/).length > 4 && !addsTo.test(text)) return false
+  const topic = topicOf(rest)
+  return asksFor(topic) || Boolean(topic.place) || aboutThem(rest).length > 0
+}
+
+/** One message as part of a conversation: its needs, also those said on their own, and a place named on its own. */
+function added(text: string, home?: string): Topic {
+  const said = text.replace(notAPrice, ' '), topic = topicOf(said, home), rest = bare(text)
+  // Talk about a boss or a friend isn't a search, and their condition isn't this person's.
+  const theirs = someoneElse.test(said) && !topic.kinds.length && !topic.needs.some((n) => SERVICES.includes(n) && n !== 'support')
+  return { kinds: topic.kinds, needs: theirs ? [] : [...new Set([...topic.needs, ...aboutThem(said)])],
+    place: topic.place ?? (placeOnly(rest) ? placeIn(`in ${rest.replace(/^(?:in|near|around)\s+/i, '')}`, home) : undefined) }
+}
+
+/** What the conversation is about, from all the person wrote before. */
+export function topicSoFar(earlier: readonly string[], home?: string): Topic {
+  let about: Topic | undefined, place: string | undefined
+  for (const text of earlier) {
+    const turn = added(text, home)
+    if (asksFor(turn)) about = about ? together(about, turn, text) : turn
+    place = turn.place ?? place
+  }
+  // “I’m a student”, then “money is tight”: together they say something neither does alone.
+  return { ...(about ?? topicOf(earlier.filter((t) => !someoneElse.test(t)).join('. ').replace(notAPrice, ' '), home)), place }
+}
+
+/** Every need stays for the whole chat (the team, 27 December 2026): who they are, what they have, the language and
+ * the price. Only the kind of help or place asked for changes, when they name another one. */
+function together(before: Topic, next: Topic, said: string): Topic {
+  const services = next.needs.filter((n) => SERVICES.includes(n) && n !== 'support')
+  const another = services.length > 0 || next.kinds.length > 0
+  const kinds = next.kinds.length ? next.kinds : another ? [] : before.kinds
+  const theirs = [...before.needs, ...next.needs].filter((n) => !SERVICES.includes(n) &&
+    !(forThemselves.test(said) && (n === 'child' || n === 'caregiver' || n === 'sibling')))
+  const needs = new Set([...(another ? services : before.needs.filter((n) => SERVICES.includes(n) && n !== 'support')), ...theirs])
+  if (next.needs.includes('support') || (before.needs.includes('support') && (!another || kinds.includes('diagnosis')))) needs.add('support')
+  return { kinds, needs: [...needs], place: next.place ?? before.place }
+}
+
+/** Needs with no kind of help or place named are a search for support with them. */
+function whole(topic: Topic): Topic {
+  const named = topic.kinds.length || topic.needs.some((n) => SERVICES.includes(n))
+  return named || !topic.needs.length ? topic : { ...topic, needs: [...topic.needs, 'support'] }
 }
 
 /** These are suggestions for the person, not extra search filters or details to disclose. */
@@ -134,7 +181,7 @@ export function homePlace(location: unknown): string | undefined {
 
 /** What was asked for before this message, checked again: it comes from the browser. */
 export const readEarlier = (raw: unknown): string[] =>
-  (Array.isArray(raw) ? raw : []).filter((t): t is string => typeof t === 'string').slice(-6).map((t) => t.slice(0, 500))
+  (Array.isArray(raw) ? raw : []).filter((t): t is string => typeof t === 'string').slice(-50).map((t) => t.slice(0, 500))
 
 type Lookup = {
   db: SupabaseClient; search: Search; words: string; earlier?: readonly string[]; picks?: Picks; home?: string
@@ -160,12 +207,16 @@ async function lookup({ db, search, words: typed, earlier: wrote = [], picks, ho
   let unavailable = false
   // Listings are written in English, and so are the words a request is read by (lib/search/otherWords.js).
   const words = readTyped(typed).text, earlier = wrote.map((text) => readTyped(text).text)
-  const asked = topicOf(words, home)
+  const strict = topicOf(words, home)
   // A question that names no help or place (“Who can help me there?”) is about
   // what was said before, or the step in view.
   const own = !typed || aboutPicks.test(typed)
   const before = topicSoFar(own ? [] : earlier, home)
-  const topic = asksFor(asked) || own ? refine(asked, before) : asksFor(before) ? before : topicOf(picks?.step ?? '')
+  // After something was asked for, “any free ones?” or “I’m Black” adds to it.
+  const asked = !own && asksFor(before) ? added(words, home) : strict
+  let topic = own ? strict : asksFor(before) ? together(before, asked, words) : asksFor(asked) ? asked : topicOf(picks?.step ?? '')
+  topic = topic.kinds.length && topic.kinds.every((k) => PLAIN_PLACES.includes(k))
+    ? { ...topic, needs: topic.needs.filter((n) => ANYWHERE.includes(n) || strict.needs.includes(n)) } : whole(topic)
   const said = asked.place ?? before.place
   const notes = picks ? [picks.summary] : []
   const sources: SourceCard[] = []
@@ -220,7 +271,8 @@ async function lookup({ db, search, words: typed, earlier: wrote = [], picks, ho
       const local = !!said && !own && (topic.needs.length > 0 || topic.kinds.some(k => ['diagnosis', 'doctor', 'therapy'].includes(k)))
       if (local) notes.push(...firstAction(asksFor(asked) ? words : earlier.join(' '), topic))
       const follow = (area = scope) => {
-        const move = nextMove(topic.needs, area, topic.kinds[0], local)
+        // A chat lists the same places as the search page. A step of a plan has room for three.
+        const move = plan ? nextMove(topic.needs, area, topic.kinds[0], local) : searchMove(topic.needs, area, topic.kinds[0], local)
         if (local && !topic.needs.includes('group') && (topic.kinds.includes('diagnosis') || topic.needs.includes('support'))) move.groupSearch = said
         return move
       }

@@ -13,7 +13,8 @@ type Turn = { role: string; content: string; care?: boolean; sources?: unknown }
 export function lookupContext(history: Turn[]) {
   const last = history.at(-1)
   return {
-    earlier: history.filter((t) => t.role === 'user' && !t.care && t.content).slice(-6).map((t) => t.content.slice(0, 500)),
+    // The whole chat: a need said once stays.
+    earlier: history.filter((t) => t.role === 'user' && !t.care && t.content).slice(-50).map((t) => t.content.slice(0, 500)),
     afterLookup: last?.role === 'assistant' && Array.isArray(last.sources) && !last.care,
   }
 }
