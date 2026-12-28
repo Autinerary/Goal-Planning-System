@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Phone, Mail, Copy, ExternalLink, Check } from 'lucide-react'
 import { showToast } from '@/lib/toast'
+import { telHref } from '@/components/ui/safeUrl'
 
 /**
  * Call and email-draft buttons for a resource (Odosa: "Add an option to
@@ -152,7 +153,7 @@ export default function ContactActions({
       <div className="flex flex-wrap gap-2">
         {phone && (
           <a
-            href={`tel:${phone}`}
+            href={telHref(phone)}
             className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 active:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
           >
             <Phone className="h-4 w-4" aria-hidden="true" />

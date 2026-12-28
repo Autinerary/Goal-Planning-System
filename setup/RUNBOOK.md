@@ -8,7 +8,7 @@ live services. Use separate test infrastructure and synthetic data for QA.
 
 ## 1. Choose and verify database changes
 
-The [migration collection](all_migrations.sql) currently ends at **STEP 112**.
+The [migration collection](all_migrations.sql) currently ends at **STEP 113**.
 It is neither an applied-migration ledger nor one transaction. The block
 through STEP 97 commits before STEP 98. Later steps have their own transaction
 boundaries or standalone statements. **Do not paste or rerun the entire file
@@ -70,6 +70,13 @@ tables. That does **not** verify the historical collection or any hosted schema.
 
 - **[111 — private paths](../backend/database/migrations/2026_private_paths.sql).** Requires Supabase auth, server-only service access in both apps and the protected STEP 68 admin check. No direct browser grants. Review privacy, deletion, incident reporting and human review capacity before enabling collection. Keep private request/response bodies out of logs, session replay, translation, AI and analytics. Restrict backups.
 - In staging, use three synthetic adult authors, a separate reader and an independent authorized reviewer. Verify one account cannot read or change another’s filters. A submitted experience is pending until the reviewer checks the story, country and any expressly allowed matching tags. Reject identifiers, unique combinations, unsafe guidance, unsupported provider claims or unclear permission. Check that two matching approvals are insufficient, that all three authors must allow matching, and that the choice and the relationship must both agree. A reader picks up to three of their saved choices. With fewer than three stories sharing all of them, stories sharing at least two are shown, then at least one, always with the same number for every story. The reader’s own story never counts. Editing requires fresh permission and review. Withdrawal must remove future listings and matches. Full restart removes both records; backups must never restore consent or approval. Account deletion cascades via `auth.users`. No production sample stories.
+
+### US health centers
+
+- **[113 — US health centers](../backend/database/migrations/2026_us_health_centers.sql).** Replaces STEP 78's `search_resource_page()` with one more condition, so places with `source_type = 'open_data'` are only searched around somebody who is there. Run it after STEP 78 and **before** the import below. Safe to run twice. Nothing is deleted.
+- **The import, in this order:** deploy both web apps and the backend; run STEP 113; `node scripts/import-health-centers.mjs` (a dry run: it counts and saves nothing); have the owner read the counts; `--apply` (saves everything as pending); `--publish`. `--apply` stops by itself when STEP 113 is missing. The list comes from HRSA, part of the US government, and changes daily. Running it again adds new sites and leaves the saved ones as they are. It does not close ones that have closed since.
+- **What a listing says.** Its name, address, phone, website and source, and "Fees based on income, ask first", because the law asks this of every one of them. Never free, autism-friendly, reviewed or recommended: nobody here has checked.
+- **To hide them again:** `UPDATE public.resources SET status = 'rejected' WHERE import_batch = 'us-health-centers-2026-12';`
 
 ### Optional signup pricing research
 

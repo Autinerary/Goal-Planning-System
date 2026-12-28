@@ -45,6 +45,18 @@ test('the searches that ended with nothing in December 2026 end somewhere useful
   assert.ok(steps('ADHD support group in Lagos, Nigeria')[0].includes('Lagos MiND providers'))
 })
 
+test('Find a Health Center, for low-cost care anywhere in the US and nowhere else', () => {
+  const url = 'https://findahealthcenter.hrsa.gov/'
+  const shown = (q, kind) => { const place = placeScope(q); return nextSteps(supportNeeds(q), { country: place?.country, region: place?.region }, kind).directories.map((d) => d.url) }
+  assert.equal(shown('low cost clinic in Chicago', 'doctor')[0], url)
+  for (const [q, kind] of [['Black therapist for ADHD in Atlanta no insurance'], ['I live in Houston and I have no insurance, I need an ADHD assessment', 'diagnosis'],
+    ['low cost dentist in Chicago', 'dentist'], ['doctor in Texas, no insurance', 'doctor'], ['Latina therapist in Miami who speaks Spanish no insurance'], ['low cost clinic in San Juan, Puerto Rico', 'doctor']])
+    assert.ok(shown(q, kind).includes(url), q)
+  // Not without a word about the price, nor for a pool, a home or somebody in Canada.
+  for (const [q, kind] of [['doctor in Chicago', 'doctor'], ['low cost pool in Chicago', 'swimming'], ['affordable housing in Chicago', 'housing'], ['low cost clinic in Toronto, Ontario', 'doctor'],
+    ['low cost clinic in Lagos, Nigeria', 'doctor']]) assert.ok(!shown(q, kind).includes(url), q)
+})
+
 test('with no insurance, the message asks about the price, who somebody is and what they have', () => {
   const message = (q, kind) => nextSteps(supportNeeds(q), placeScope(q), kind).message
   assert.equal(message('Black therapist for ADHD in Atlanta no insurance'),

@@ -157,7 +157,7 @@ export function understandByWords(raw: string): Understood {
 
   return {
     text,
-    intents: intents.map(({ id, label, terms, said }) => ({ id, label, terms, said })),
+    intents: intents.map(({ id, label, terms, not, said }) => ({ id, label, terms, not, said })),
     words: Array.from(new Set(words)).slice(0, 8),
     place: found?.place || null,
     norms: norms.map(({ id, label }) => ({ id, label })),
@@ -219,7 +219,7 @@ export async function understandWithAI(raw: string): Promise<Understood> {
 
   const value: Understood = {
     text: byWords.text,
-    intents: intents.length ? intents.map(({ id, label, terms }) => ({ id, label, terms })) : byWords.intents,
+    intents: intents.length ? intents.map(({ id, label, terms, not }) => ({ id, label, terms, not })) : byWords.intents,
     words: words.length ? words : byWords.words,
     place,
     norms: norms.length ? norms.map(({ id, label }) => ({ id, label })) : byWords.norms,

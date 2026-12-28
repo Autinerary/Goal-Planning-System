@@ -48,6 +48,21 @@ test('approval, category, source freshness, a number and even imported listed co
   }
 })
 
+test('fees that go by income are neither free nor a price, and come after what is usually free', () => {
+  const center = { category: 'Doctor', source_type: 'open_data', source_ref: 'hrsa:example', import_batch: 'us', tags: ['income_based_fees'], cost_type: null, price: null }
+  const label = 'Fees based on income, ask first'
+  assert.equal(pricing.priceLabel(center), label)
+  assert.deepEqual(pricing.planCost(center), { price: null, costType: null, usualCost: 'income' })
+  assert.equal(pricing.priceLabel(pricing.planCost(center)), label, 'and in a saved plan')
+  assert.equal(pricing.fitsCost(center, 'free') || pricing.fitsCost(center, 'paid'), false)
+  assert.equal(pricing.knownPrice(center), null)
+  const park = { category: 'Park', cost_type: 'free' }, priced = { ...provider, price: 5, cost_type: 'paid' }
+  const order = [clinic, priced, center, park].sort((a, b) => { const [x, y] = [pricing.costRank(a), pricing.costRank(b)]; return x[0] - y[0] || x[1] - y[1] })
+  assert.deepEqual(order, [park, center, priced, clinic])
+  // What a provider says it charges is better than a rule about its kind.
+  assert.equal(pricing.priceLabel({ ...provider, cost_type: 'free', tags: ['income_based_fees'] }), 'Free')
+})
+
 test('real operator costs distinguish an explicit zero from a missing amount; no inferred currency', () => {
   assert.equal(pricing.priceLabel({ ...provider, cost_type: 'free', price: null }), 'Free')
   assert.equal(pricing.priceLabel({ ...provider, price: '0.00' }), 'Free')

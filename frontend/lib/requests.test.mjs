@@ -25,6 +25,7 @@ assert.equal(isEmail('x@y.ca, z@w.ca'), false)
 assert.equal(listingWebsite({ contact_info: { website: 'clinic.ca/contact' } }), 'https://clinic.ca/contact')
 assert.equal(listingWebsite({ contact_info: { website: 'javascript:alert(1)' } }), null, 'never a script address')
 assert.equal(listingWebsite({ contact_info: {}, source_type: 'openstreetmap', source_url: 'https://www.openstreetmap.org/node/1' }), null)
+assert.equal(listingWebsite({ contact_info: {}, source_type: 'open_data', source_url: 'https://data.hrsa.gov/data/download' }), null, 'the list a clinic was imported from is not its website')
 
 const id = '4fc0f9a3-b17a-4b8a-bd4c-c1b4c905b369'
 assert.equal(listingKey(id), 'r-4fc0f9a3b17a4b8abd4cc1b4c905b369')

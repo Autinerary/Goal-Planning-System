@@ -13,7 +13,7 @@ import { listedCost, listingTagLabel, priceLabel } from '@/lib/listingCost.js'
 import ListingImage from '../ListingImage'
 import type { ListingPhotos } from '@/lib/images/listing'
 import { SERVICE_TAGS, tagLabel } from '@/lib/filters/tags'
-import { safeHref } from '@/components/ui/safeUrl'
+import { safeHref, telHref } from '@/components/ui/safeUrl'
 import { googleMapsHref, googleThreeD, isPrivatePlace, streetViewHref } from '@/lib/maps/google-links'
 
 const LINK_BUTTON = 'inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-800 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors'
@@ -157,7 +157,7 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
               <div className="flex items-center text-gray-700">
                 <Phone className="w-5 h-5 mr-3 text-gray-500 flex-shrink-0" aria-hidden="true" />
                 <a
-                  href={`tel:${contactInfo.phone}`}
+                  href={telHref(contactInfo.phone)}
                   className="hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
                 >
                   {contactInfo.phone}
@@ -240,7 +240,8 @@ export default function ResourceContent({ resource }: ResourceContentProps) {
 
 function ServiceFacts({ resource }: { resource: ResourceDetail & { tags?: string[] | null; delivery?: string | null } }) {
   const cost = listedCost(resource)
-  const tags = Array.isArray(resource.tags) ? resource.tags : []
+  // The price line already says that fees go by income.
+  const tags = (Array.isArray(resource.tags) ? resource.tags : []).filter((t) => t !== 'income_based_fees')
   const delivery = { in_person: 'In person', online: 'Online', both: 'In person and online' }[String(resource.delivery)] || null
   const requires = SERVICE_TAGS.find((t) => t.id === 'requires_diagnosis')
   return (

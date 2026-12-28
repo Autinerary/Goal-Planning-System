@@ -105,8 +105,10 @@ _FEE_SCHOOL = re.compile(r'\b(?:private|priv[ée]e?|academy|montessori|prep|prep
 def _usual_cost(row: Dict[str, Any]) -> Optional[str]:
     if _listed_cost(row) or row.get('kind') == 'product' or row.get('type') == 'product':
         return None
-    if row.get('usualCost') in ('free', 'paid'):
+    if row.get('usualCost') in ('free', 'paid', 'income'):
         return row['usualCost']
+    if isinstance(row.get('tags'), list) and 'income_based_fees' in row['tags']:
+        return 'income'
     kind = row.get('cost_type') if row.get('cost_type') is not None else row.get('costType')
     try:
         priced = float(row.get('price') or 0) > 0
@@ -133,7 +135,7 @@ def _usual_cost(row: Dict[str, Any]) -> Optional[str]:
 
 
 def cost_order(tools: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """A step's suggestions: free first, then usually free, then the cheapest, then paid, then cost unknown
+    """A step's suggestions: free first, then usually free, then by income, then the cheapest, then paid, then cost unknown
     (feedback, October 2026: "Recommend free (or if none, then cheapest)
     resources first"). Only reorders the best matches; never adds one. Ties
     keep their relevance order (the sort is stable). As costRank() in frontend/lib/listingCost.js."""
@@ -144,7 +146,7 @@ def cost_order(tools: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if cost and cost['price'] is not None:
             return (2, cost['price'])
         usual = 'paid' if cost else _usual_cost(t)
-        return ({'free': 1, 'paid': 3}.get(usual or '', 4), 0.0)
+        return {'free': (1, 0.0), 'income': (1, 1.0), 'paid': (3, 0.0)}.get(usual or '', (4, 0.0))
     return sorted(tools, key=key)
 
 

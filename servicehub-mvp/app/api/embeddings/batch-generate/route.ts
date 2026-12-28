@@ -5,6 +5,7 @@ import { onUserBarriersLoadedFromDB, onResourceCreated } from '@/lib/embeddings/
 import type { Resource } from '@/types/database'
 import { isAdminUser } from '@/lib/auth/admin'
 import { cronAuthorized } from '@/lib/cronAuth'
+import { notHealthCenters } from '@/lib/supabase/queries'
 
 /**
  * POST /api/embeddings/batch-generate
@@ -103,6 +104,8 @@ export async function POST(request: NextRequest) {
         .from('resources')
         .select('*')
         .eq('status', 'approved')
+        // Found by their place, not by what they mean, and each one is a paid call.
+        .or(notHealthCenters)
 
       if (resourcesError) {
         console.error('Error fetching approved resources:', resourcesError)
@@ -182,6 +185,7 @@ export async function GET(request: NextRequest) {
       .from('resources')
       .select('*', { count: 'exact', head: true })
       .eq('status', 'approved')
+      .or(notHealthCenters)
 
     const { count: resourcesWithEmbeddings } = await admin
       .from('resource_embeddings')

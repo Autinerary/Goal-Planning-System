@@ -3,7 +3,7 @@
 import { X, CheckCircle, MapPin, Phone, Mail, Globe } from 'lucide-react'
 import type { ResourceFormData } from './ResourceForm'
 import type { Location, ContactInfo } from '@/types/database'
-import { safeHref } from '@/components/ui/safeUrl'
+import { safeHref, telHref } from '@/components/ui/safeUrl'
 
 interface ResourcePreviewModalProps {
   data: ResourceFormData
@@ -126,7 +126,7 @@ export default function ResourcePreviewModal({
                   <div className="flex items-center">
                     <Phone className="w-5 h-5 mr-2 text-gray-500 flex-shrink-0" aria-hidden="true" />
                     <a
-                      href={`tel:${contactInfo.phone}`}
+                      href={telHref(contactInfo.phone)}
                       className="hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
                     >
                       {contactInfo.phone}

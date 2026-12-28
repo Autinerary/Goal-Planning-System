@@ -42,7 +42,7 @@ export function canRequest(r: { category?: string | null; status?: string | null
   const email = (v: unknown) => typeof v === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.trim())
   if (email(c.email) || email(c.found_email)) return true
   const own = [c.website, c.found_website].find((v) => typeof v === 'string' && v.trim()) as string | undefined
-  const site = own || (r.source_type === 'openstreetmap' ? null : r.source_url)
+  const site = own || (/^(?:openstreetmap|open_data)$/.test(r.source_type || '') ? null : r.source_url)
   return !!site && !/openstreetmap\.org/i.test(site)
 }
 

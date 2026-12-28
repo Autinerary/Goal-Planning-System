@@ -1,9 +1,12 @@
 import { isSentence, searchFor, understandByWords, understandWithAI, withoutParts, type Understood } from './understand'
 import { needWords, placeScope, supportNeeds, wordsUsed, type Need, type Scope } from './support'
-import { listingPlace, placeKey, provinceName } from './worldPlace.js'
+import { listingPlace, placeKey, placeLabel, provinceName } from './worldPlace.js'
 import { towns } from './townsHere'
 import { readTyped } from './otherWordsHere'
 import { searchWords } from './words'
+
+/** A kind of place somebody named, as a listing has to say it. */
+export type Kind = { said: string; terms: string[]; not?: string[] }
 
 /** How to run what someone typed: ResourceHub's search page, its search-everything page and the chat share it. */
 export interface SearchPlan {
@@ -13,7 +16,7 @@ export interface SearchPlan {
   /** What may be a service's own name: “Autism Nova Scotia” as much as the “autism” in it. */
   names: string[]
   support: Need[]
-  kinds: { said: string; terms: string[] }[]
+  kinds: Kind[]
   query?: string
   groups?: string[][]
   softWords?: string[]
@@ -63,6 +66,12 @@ function asTyped(raw: string, key: string) {
 /** A town typed with neither a country nor a province, and Georgia, which is a state and a country. */
 export const couldBeOthers = (scope: NonNullable<Scope>) => (!scope.region && (!scope.country || Boolean(scope.assumed))) || (scope.region === 'ga' && !scope.city)
 
+// Towns in the US that are also something to get help with. “Help in reading” isn't in Pennsylvania; “a clinic in Reading” is.
+const alsoWords = /^(?:reading|mobile|media|independence|friendship|freedom|liberty|hope|faith|talent|mission|union|alliance|council|commerce|enterprise|industry|security|energy|reserve|advance|transfer|marathon|holiday|surprise|clay|fashion|ministry|seminary|counselor|temperance|recluse)$/
+
+// “A legal clinic” and “a vet clinic” are what these ask for, not a doctor's.
+const otherClinic = /\b(?:legal|law|lawyers?|vets?|veterinar\w*|animals?|pets?|dogs?|cats?)\b/i
+
 const ASKING = /^(?:friendly|coach|coaching|speaks?|speaking|spoken|pays?|paying|full|price|prices|cost|costs|afford|affordable|free|low|cant|cannot|help|support|services?|resources?|someone|person|people|live|living|need|also|family)$/
 
 export async function planSearch(raw = '', options: {
@@ -76,8 +85,8 @@ export async function planSearch(raw = '', options: {
   drop?: string[]
   /** The location on the person's own profile, asked for only when the town typed could be more than one. */
   home?: () => Promise<unknown>
-  /** Does any listing name this town? Asked only about one our own list doesn't have. */
-  listed?: (scope: NonNullable<Scope>) => Promise<boolean>
+  /** Where the listings of this town are, if any name it. Asked only about one our own list doesn't have. */
+  listed?: (scope: NonNullable<Scope>) => Promise<{ country?: string; region?: string } | null>
   /** May AI read this text? Asked only for a search it can help with. */
   mayAsk?: (text: string) => Promise<boolean>
 } = {}): Promise<SearchPlan> {
@@ -88,8 +97,11 @@ export async function planSearch(raw = '', options: {
   // In Canada it has to be a place we know, or one a listing gives. Anything else is a word to look for, so somebody
   // in a town abroad that we don't know is never shown Canada's services as if they were there.
   if (scope?.city && (!scope.country || scope.country === 'CA')) {
-    const said = scope
-    scope = towns.place(said) ?? ((await options.listed?.(said)) ? said : undefined) ?? towns.noTown(said)
+    const said = scope, ours = towns.place(said)
+    // “Perth Amboy” is a town of its own, not Perth.
+    const listed = (!ours || ours.beside) && !(alsoWords.test(said.city) && !said.region && !/^\p{Lu}\p{Ll}/u.test(asTyped(raw, said.city)))
+      ? await options.listed?.(said) : null
+    scope = listed?.country ? { ...said, ...listed, label: placeLabel(said.city, listed.region, listed.country) } : ours ?? (listed ? said : undefined) ?? towns.noTown(said)
     if (!scope && !said.guess) lost = said
   }
   const town = scope && towns.named(scope)
@@ -119,7 +131,7 @@ export async function planSearch(raw = '', options: {
     (id === 'diagnosis' && /\b(?:cannot|can['’]t|unable to) afford (?:an? )?(?:assessment|diagnosis)\b/i.test(typed))
   const kinds = support.length
     ? (understood?.intents || []).filter((i) => !covered(i.id)).map((i) => ({
-        said: i.said || i.label, terms: i.id === 'study' ? ['study', 'academic', 'tutor', 'learning'] : i.terms,
+        said: i.said || i.label, terms: i.id === 'study' ? ['study', 'academic', 'tutor', 'learning'] : i.terms, not: otherClinic.test(typed) ? undefined : i.not,
       })) : []
 
   const named = needWords(raw, support).concat(kinds.map((k) => k.said)).join(' ').toLowerCase()

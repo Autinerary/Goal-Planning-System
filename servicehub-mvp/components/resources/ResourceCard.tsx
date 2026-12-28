@@ -52,7 +52,7 @@ export function costLabel(row: CostEvidence): string {
   return priceLabel(row, true)
 }
 
-const CARD_TAGS = ['free_first_visit', 'requires_diagnosis', 'provides_diagnosis', 'funding', 'new_to_country', 'new_to_city', 'respite_care', 'siblings', 'charity', 'community_group', 'job_opportunities']
+const CARD_TAGS = ['in_a_school', 'free_first_visit', 'requires_diagnosis', 'provides_diagnosis', 'funding', 'new_to_country', 'new_to_city', 'respite_care', 'siblings', 'charity', 'community_group', 'job_opportunities']
 const MINE_LABELS: Record<string, string> = { team: 'In your support team', owned: 'Already owned', read: 'Already read' }
 
 function Details({ listing, mine, tier }: { listing: Listing; mine: string[]; tier?: string | null }) {

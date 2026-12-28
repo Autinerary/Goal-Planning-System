@@ -2,7 +2,7 @@ import { fitsCost, knownPrice, listedCost } from '../listingCost.js'
 import { audienceMatcher } from '../stepFit.js'
 import { eventEnded } from './events.js'
 export { eventEnded, eventKinds } from './events.js'
-import { countryCode, coversPlace, elsewhere, placeScope } from './worldPlace.js'
+import { countryCode, coversPlace, elsewhere, listingPlace, placeLabel, placeScope } from './worldPlace.js'
 export { coversPlace, placeScope, listedCost }
 export type Scope = ReturnType<typeof placeScope>
 
@@ -12,10 +12,12 @@ export const nearbyRequest = (text = '') => /\b(?:near (?:me|us|my (?:home|locat
 export const hasListingLimits = (params: Pick<URLSearchParams, 'get'>) =>
   ['cost', 'minPrice', 'maxPrice', 'maxDistance'].some(key => Boolean(params.get(key)))
 
-/** Only for support or nearby searches without an explicit place or pin. */
-export function savedCountryScope(value: unknown, terms = ''): Scope {
+/** Only for support or nearby searches without an explicit place or pin. In the US it is somebody's own town (`home`):
+ * there are too many health centers to check them all. */
+export function savedCountryScope(value: unknown, terms = '', home?: unknown): Scope {
   const country = countryCode(value)
-  return country ? { country, city: '', terms, label: country } : undefined
+  const at = country === 'US' ? listingPlace(home) : null, city = at?.city ?? '', region = at?.region || undefined
+  return country ? { country, city, ...(region && { region }), terms, label: placeLabel(city, region, country) } : undefined
 }
 
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -250,6 +252,10 @@ const venue = words('restaurants?|caf[eé]s?|bistro|dining|eatery|bar|coffee sho
 const otherTherapy = words('jenny craig|ww studio|weigh\\w*|diet|massage|rmt|physio\\w*|hearing|bone|dogs?|pet|foot|laser|spa|chiropract\\w+|acupunct\\w*|bowen|mediation')
 // Filed under Doctor by the imports. Not who a person looking for a doctor means.
 const otherCare = words('osteopath\\w*|dentists?|dental|orthodont\\w*|chiropract\\w+|physio\\w*|massage|optometr\\w*|optical|opticians?|eye ?care|podiatr\\w*|foot|acupunctur\\w*|naturopath\\w*|homeopath\\w*|veterinar\\w*|animal|pet|pharmac\\w*|hearing|laser|spa')
+// “Medical & Dental Centre” and “Pharmacy and Walk-in Clinic” have doctors too.
+const general = '(?:medical|medicine|primary care|family practice|walk.?in|health cent(?:er|re))', beside = '(?:dental|dentistry|pharmacy|optometry|eye ?care|vision|podiatry)'
+const joined = (a: string, b: string) => `${a}(?: \\w+){0,2} ?(?:\\band\\b|[&/,]) ?(?:\\w+ ){0,2}${b}`
+const doctorsToo = new RegExp(`^[^(]*(?:${joined(general, beside)}|${joined(beside, general)})`, 'i')
 const cheaper = words('(?:low|no) cost|no charge|pay what you can|sliding scale|subsid\\w+|financial (?:aid|assistance|support)|bursar(?:y|ies)|funding|(?:fees?|rates?|prices?) based on (?:your |family )?income|ability to pay|(?:people|patients?|clients?|anyone) (?:with no|without) (?:health )?insurance')
 
 /** What was asked for that a listing doesn't mention. Null when it is for
@@ -260,7 +266,8 @@ export function missingNeeds(row: ListingEvidence, parts: readonly Need[]): Need
   const name = plain(row.name || '')
   const category = plain(row.category || '')
   if (venue.test(`${category} ${name}`)) return null
-  if (parts.includes('doctor') && otherCare.test(`${name} ${category}`)) return null
+  const noDoctor = otherCare.test(`${name} ${category}`) && !doctorsToo.test(row.name || '')
+  if (parts.includes('doctor') && noDoctor) return null
   if (parts.includes('therapy') && otherTherapy.test(name)) return null
   if (parts.includes('support') || parts.includes('group')) {
     const roles = parts.filter(p => p === 'child' || p === 'sibling' || p === 'caregiver' || p === 'professional')
@@ -270,7 +277,7 @@ export function missingNeeds(row: ListingEvidence, parts: readonly Need[]): Need
   // “Black” to an unrelated “Student support” category.
   const text = [name, category, plain(row.description || '')].join('\n')
   if (parts.includes('walkin')) {
-    if (otherCare.test(`${name} ${category}`) || !/\b(?:clini(?:cs?|ques?)|doctors?|physicians?|medical|family medicine|health cent(?:re|er)s?|hospitals?)\b/.test(text)) return null
+    if (noDoctor || !/\b(?:clini(?:cs?|ques?)|doctors?|physicians?|medical|family medicine|health cent(?:re|er)s?|hospitals?)\b/.test(text)) return null
     // “No walk-ins” contradicts the request; “no appointment needed” supports it.
     if (/\b(?:no(?! appointments? (?:needed|required|necessary)\b)|not|never|don t|doesn t|cannot|can t|formerly)(?: \w+){0,3} (?:walk ?ins?|without an appointment)\b/.test(text) ||
       /\b(?:walk ?ins? (?:are |is )?(?:currently )?(?:not|no longer|unavailable|suspended|closed)|appointments? only)\b/.test(text) ||

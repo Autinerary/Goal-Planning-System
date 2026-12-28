@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Location } from '@/types/database'
+import { nearHealthCenters, notHealthCenters } from '@/lib/supabase/queries'
 
 /**
  * Approved resources near a point, for the cold-start fallback.
@@ -36,13 +37,14 @@ export async function fetchNearbyApprovedResources(
     return { resources: [], radiusKm: null }
   }
 
+  const across = nearHealthCenters({ lat, lng })
   for (const km of NEARBY_RADII_KM) {
     const dLat = km / KM_PER_DEGREE_LAT
     // A degree of longitude shrinks with latitude; the floor avoids dividing by
     // ~0 near the poles.
     const dLng = km / (KM_PER_DEGREE_LAT * Math.max(Math.cos((lat * Math.PI) / 180), 0.01))
-    const box = (columns: string, head: boolean) =>
-      supabase
+    const box = (columns: string, head: boolean) => {
+      const inBox = supabase
         .from('resources')
         .select(columns, head ? { count: 'exact', head: true } : undefined)
         .eq('status', 'approved')
@@ -50,6 +52,8 @@ export async function fetchNearbyApprovedResources(
         .lte('location->lat', lat + dLat)
         .gte('location->lng', lng - dLng)
         .lte('location->lng', lng + dLng)
+      return across ? inBox : inBox.or(notHealthCenters)
+    }
 
     const { count, error } = await box('id', true)
     if (error) return { resources: [], radiusKm: null }

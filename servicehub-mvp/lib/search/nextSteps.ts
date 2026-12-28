@@ -66,16 +66,17 @@ export function nextSteps(parts: readonly Need[], place: Place = {}, kind = '', 
     if (d.for?.includes(id) || (d.speaks && needKind(id) === 'speaks')) return 2
     return (id === 'adhd' || id === 'autism') && d.for?.includes('neuro') ? 1 : 0
   }
-  const fit = (d: Directory) => parts.reduce((sum, id) => sum + points(d, id), 0)
+  // A “clinic” is no need of its own, so a list of doctors counts for it here.
+  const fit = (d: Directory) => parts.reduce((sum, id) => sum + points(d, id), kind === 'doctor' && d.finds?.includes(kind) ? 1 : 0)
   const rank = (d: Directory) => (fit(d) - (parts.includes('group') && d.finds && !d.finds.includes('group') ? 2 : 0)) * 3 +
     (d.countries ? 2 : 0) + (d.region ? 1 : 0) + (d.only ? 3 : 0) + (d.wide ? (who ? -4 : 2) : 0)
   const pick = (kinds: Directory['kind'][], most: number) => {
     const sites = new Set<string>()
-    return DIRECTORIES.filter((d) => kinds.includes(d.kind) && (!d.countries || d.countries.includes(country)) && (!d.region || d.region === region) &&
+    const found = DIRECTORIES.filter((d) => kinds.includes(d.kind) && (!d.countries || d.countries.includes(country)) && (!d.region || d.region === region) &&
       (d.only || []).every((any) => any.some((id) => parts.includes(id))) &&
       // Someone looking for support may want a therapist. Someone looking for a library doesn't.
       (fit(d) > 0 || (d.finds ? parts.length > 0 && !d.only : !d.for)) &&
-      (!d.finds || (named.length ? named.some((id) => d.finds!.includes(id)) : care)) &&
+      (!d.finds || (named.length ? named.some((id) => d.finds!.includes(id)) : care || d.also === kind)) &&
       // The groups are for adults. For a child, only their parents'.
       (d.kind !== 'group' || !parts.includes('child') || d.for?.includes('caregiver')))
       .sort((a, b) => (localFirst && place.country ? Number(!!b.countries) - Number(!!a.countries) : 0) || rank(b) - rank(a))
@@ -83,7 +84,9 @@ export function nextSteps(parts: readonly Need[], place: Place = {}, kind = '', 
       .filter((d) => {
         const site = d.kind + new URL(d.url).hostname.split('.').slice(-2).join('.')
         return !sites.has(site) && sites.add(site)
-      }).slice(0, most)
+      })
+    const last = found.find((d, i) => d.always && i >= most)
+    return last ? [...found.slice(0, most - 1), last] : found.slice(0, most)
   }
   return { message: parts.length || service[kind] ? firstMessage(parts, kind) : undefined, directories: pick(['directory', 'line'], 4), groups: pick(['group'], 2) }
 }

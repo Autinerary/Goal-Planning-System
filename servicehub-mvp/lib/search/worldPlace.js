@@ -64,7 +64,7 @@ export const provinceName = code => [...provinces, ...states].find(([, value]) =
 const bigCities = Object.fromEntries((
   'US:new york|new york city|los angeles|chicago|houston|philadelphia|san francisco|san diego|san jose|san antonio|sacramento|oakland|fresno|long beach|berkeley|pasadena|seattle|boston|miami|orlando|tampa|' +
   'atlanta|dallas|austin|denver|detroit|washington|las vegas|portland|phoenix|tucson|minneapolis|st louis|milwaukee|baltimore|cleveland|cincinnati|pittsburgh|buffalo|nashville|memphis|louisville|' +
-  'charlotte|raleigh|new orleans|salt lake city|kansas city|omaha|honolulu|anchorage|fairbanks|princeton|bridgeport|brooklyn|manhattan|bronx;' +
+  'charlotte|raleigh|new orleans|salt lake city|kansas city|omaha|honolulu|anchorage|fairbanks|princeton|bridgeport|brooklyn|manhattan|bronx|queens|staten island;' +
   'GB:manchester|birmingham|leeds|glasgow|edinburgh|aberdeen|dundee|inverness|liverpool|sheffield|bristol|nottingham|leicester|oxford|cardiff|swansea|belfast|devon;IE:dublin|cork|galway|limerick;' +
   'AU:sydney|melbourne|perth|brisbane|adelaide|canberra|gold coast|hobart|darwin;NZ:auckland|christchurch|dunedin;' +
   'NG:lagos|abuja|ibadan|kano|kaduna|port harcourt|benin city|abeokuta|enugu|ilorin|onitsha|owerri|calabar;GH:accra|kumasi|tema;KE:nairobi|mombasa|kisumu|nakuru|eldoret;' +
@@ -89,11 +89,11 @@ const alsoNames = /^(?:austin|berkeley|charlotte|florence|milan|orlando|phoenix|
 // Towns of ours with a province, a state or a famous city in their name.
 const canadian = /^(?:fort saskatchewan|north sydney|florenceville bristol|plympton wyoming|perth (?:east|south))$/
 /** @type {Record<string, string>} */
-const nicknames = { 'bay area': 'san francisco', 'san francisco bay area': 'san francisco', sf: 'san francisco', philly: 'philadelphia', vegas: 'las vegas', kw: 'kitchener waterloo', 'k w': 'kitchener waterloo', 'l a': 'los angeles', nyc: 'new york', dc: 'washington', 'd c': 'washington', 'washington dc': 'washington', 'washington d c': 'washington' }
+const nicknames = { 'bay area': 'san francisco', 'san francisco bay area': 'san francisco', sf: 'san francisco', philly: 'philadelphia', vegas: 'las vegas', kw: 'kitchener waterloo', 'k w': 'kitchener waterloo', 'l a': 'los angeles', nyc: 'new york', harlem: 'new york', dc: 'washington', 'd c': 'washington', 'washington dc': 'washington', 'washington d c': 'washington' }
 // Which part of a town: “downtown Toronto”, “the west end of Ottawa”, “Chicago area”.
 export const partOfTown = /^(?:the|a|of|in|near|around|and|or|downtown|uptown|midtown|central|inner|outer|greater|rural|north|south|east|west|northern|southern|eastern|western|end|side|part|cent(?:re|er)|core|city|town|area|areas|region|suburbs?|outskirts)$/
-// What comes before a town's name and makes it another place's: “Queen and Dundas”, “New Hamburg”, “San Jose”.
-export const anotherPlace = /^(?:and|upon|on|at|de|la|le|les|los|las|san|santa|santo|sao|el|al|new|port|fort|mount|mt|lake|saint|st|ste|sainte|little|old|upper|lower|royal|king|queen|prince|lady|street|road|avenue)$/
+// What comes before a town's name and makes it something else: “Queen and Dundas”, “New Hamburg”, “San Jose”, “drag queens”.
+export const anotherPlace = /^(?:drag|and|upon|on|at|de|la|le|les|los|las|san|santa|santo|sao|el|al|new|port|fort|mount|mt|lake|saint|st|ste|sainte|little|old|upper|lower|royal|king|queen|prince|lady|street|road|avenue)$/
 /** The famous city in “downtown Chicago”, “Victoria Island, Lagos” or “Manchester city centre”. @param {string} place */
 function famousIn(place) {
   const words = place.split(' ')
@@ -395,7 +395,7 @@ function scopeOf(query, cue, more) {
 /** @param {string} city @param {string} [region] @param {string} [country] */
 export const placeLabel = (city, region, country) => [city, region?.toUpperCase(), country].filter(Boolean).join(', ')
 
-/** @typedef {{ city: string, region: string, country?: string, lat?: number, lng?: number }} ListingPlace */
+/** @typedef {{ city: string, region: string, county?: string, country?: string, lat?: number, lng?: number }} ListingPlace */
 
 /** Where a listing says it is. A Canadian province means Canada, whether or not
  * the country is written down: 35,286 of 36,238 listings have no country.
@@ -412,7 +412,20 @@ export function listingPlace(location) {
   const country = countries[0] || (provinceCodes.has(province) ? 'CA' : borderStates.includes(province) ? 'US' : undefined)
   const { lat, lng } = loc
   const point = typeof lat === 'number' && Math.abs(lat) <= 90 && typeof lng === 'number' && Math.abs(lng) <= 180 && (lat || lng)
-  return { city: placeKey(loc.city || loc.town || loc.municipality), region: province, country, ...(point && { lat, lng }) }
+  const county = placeKey(loc.county)
+  return { city: placeKey(loc.city || loc.town || loc.municipality), region: province, country, ...(county && { county }), ...(point && { lat, lng }) }
+}
+
+// New York City is five counties. An address there names the borough, or in Queens the neighbourhood (“Jamaica, NY”).
+/** @type {Record<string, string>} */
+const boroughs = { manhattan: 'new york county', brooklyn: 'kings county', bronx: 'bronx county', queens: 'queens county', 'staten island': 'richmond county' }
+/** The US counties a place's name stands for: “Cook County”, “Queens”, and all five for New York.
+ * @param {PlaceScope} scope @returns {{ names: string[], region?: string }} */
+export function countiesIn({ city, region, country }) {
+  if (country !== 'US') return { names: [] }
+  if (/ (?:county|parish)$/.test(city)) return { names: [city], region }
+  const names = city === 'new york' || city === 'new york city' ? Object.values(boroughs) : Object.hasOwn(boroughs, city) ? [boroughs[city]] : []
+  return { names: region && region !== 'ny' ? [] : names, region: 'ny' }
 }
 
 /** Whether a listing's own address is in the place typed.
@@ -420,6 +433,8 @@ export function listingPlace(location) {
 export function sameArea(at, scope) {
   if (!at || (scope.country && scope.country !== at.country) || (scope.region && scope.region !== at.region)) return false
   if (!scope.city) return Boolean(scope.country || scope.region)
+  const counties = countiesIn(scope)
+  if (at.county && counties.names.includes(at.county) && (!counties.region || counties.region === at.region)) return true
   // Accept an explicitly typed subdivision only when the listing supplies
   // that same evidence. Never discard an unknown trailing word as a state.
   if (scope.country && at.city && at.region && scope.city === `${at.city} ${at.region}`) return true

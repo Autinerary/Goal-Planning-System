@@ -261,7 +261,7 @@ export async function GET(request: NextRequest) {
     } else if (support.length || nearbyRequest(typed)) {
       // The saved country is evidence only for an otherwise unscoped search.
       // Never fill a local support page with results from another country.
-      const saved = savedCountryScope(country, plan.typed)
+      const saved = savedCountryScope(country, plan.typed, home)
       if (country && !saved) return NextResponse.json({ code: 'country_required' }, { status: 422 })
       if (saved && !place) place = country
       if (nearbyRequest(typed) && !userLocation && !saved) return NextResponse.json({ code: 'country_required' }, { status: 422 })

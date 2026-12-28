@@ -31,3 +31,13 @@ export function safeHref(raw: unknown): string | null {
   if (!url.hostname.includes('.') || url.username || url.password) return null
   return url.href
 }
+
+/**
+ * A phone number as a link. A keypad reads the x of “555-0100 x20” as a 9, so
+ * an extension follows a pause instead. Of two numbers, the first is called.
+ */
+export function telHref(phone: string): string {
+  const first = phone.split(';')[0].trim()
+  const [, number, extension] = /^(.*\d)[\s,]*(?:x|ex\.?|ext[.:]?|extension|poste|then press)\s*(\d+)\W*$/i.exec(first) ?? [null, first]
+  return `tel:${number}${extension ? `,${extension}` : ''}`
+}

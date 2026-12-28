@@ -49,6 +49,12 @@ export const SERVICE_TAGS: Tag[] = [
   { id: 'parent_support', label: 'Support for parents', note: 'Support groups, coaching, respite or advice for parents and caregivers.' },
 ]
 
+/** Said on a listing and not offered as a filter: only the US health centers have them (scripts/import-health-centers.mjs). */
+export const LISTING_TAGS: Tag[] = [
+  { id: 'income_based_fees', label: 'Fees based on income' },
+  { id: 'in_a_school', label: 'In a school' },
+]
+
 /** How a community group meets (shown under "Community groups"). */
 export const COMMUNITY_GROUP_TAGS: Tag[] = [
   { id: 'community_local', label: 'Local', note: 'In your city, from your profile.' },
@@ -171,7 +177,7 @@ export const ALL_TAGS: Tag[] = (() => {
   const seen = new Map<string, Tag>()
   for (const t of [
     ...SERVICE_TAGS, ...COMMUNITY_GROUP_TAGS, ...EDUCATION_LEVELS_CA, ...EDUCATION_LEVELS_US, ...EDUCATION_DOMAINS,
-    ...EDUCATION_PROGRAMS, ...CAREER_TAGS, ...ADULTING_TAGS, ...PARENTING_TAGS,
+    ...EDUCATION_PROGRAMS, ...CAREER_TAGS, ...ADULTING_TAGS, ...PARENTING_TAGS, ...LISTING_TAGS,
   ]) if (!seen.has(t.id)) seen.set(t.id, t)
   return Array.from(seen.values())
 })()

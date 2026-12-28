@@ -2,7 +2,7 @@
 /**
  * Database rows use snake_case; saved plan tools use camelCase.
  * @typedef {{
- *   name?: string | null, category?: string | null, usualCost?: 'free' | 'paid' | null,
+ *   name?: string | null, category?: string | null, tags?: string[] | null, usualCost?: 'free' | 'paid' | 'income' | null,
  *   price?: number | string | null, currency?: string | null, kind?: string, type?: string | null,
  *   cost_type?: string | null, cost_source?: string | null, source_type?: string | null,
  *   source_ref?: string | null, import_batch?: string | null,
@@ -59,11 +59,12 @@ const publicSchool = /\b(?:public school|catholic|elementary|secondary|high scho
 const feeSchool = /\b(?:private|priv[ée]e?|academy|montessori|prep|preparatory|international|islamic|christian|language)\b/i
 
 /** What this kind of place usually costs. Always shown as “usually … check first”, never as a price.
- * A doctor, an osteopath or a private school is not “usually free”.
- * @param {CostEvidence} row @returns {'free' | 'paid' | null} */
+ * A doctor, an osteopath or a private school is not “usually free”. 'income': it depends on what somebody earns.
+ * @param {CostEvidence} row @returns {'free' | 'paid' | 'income' | null} */
 export function usualCost(row) {
   if (listedCost(row) || row.kind === 'product' || row.type === 'product') return null
-  if (row.usualCost === 'free' || row.usualCost === 'paid') return row.usualCost
+  if (row.usualCost === 'free' || row.usualCost === 'paid' || row.usualCost === 'income') return row.usualCost
+  if (row.tags?.includes('income_based_fees')) return 'income'
   const type = row.cost_type ?? row.costType
   if ((type !== 'free' && type !== 'paid') || (row.costType != null && row.costType !== type)) return null
   // A free place with a price, or a paid one at zero, says nothing.
@@ -99,15 +100,15 @@ export function planCost(row) {
   return listedCost(row) ?? { price: null, costType: null, usualCost: usualCost(row) }
 }
 
-/** Free, usually free, then by price, then paid with no price, then unknown: “free first, or if none, the
- * cheapest”. The planner does the same (cost_order in tool_recommendation_agent.py).
+/** Free, usually free, by income, then by price, then paid with no price, then unknown: “free first, or if none,
+ * the cheapest”. The planner does the same (cost_order in tool_recommendation_agent.py).
  * @param {CostEvidence} row @returns {[number, number]} */
 export function costRank(row) {
   const cost = listedCost(row)
   if (cost?.costType === 'free') return [0, 0]
   if (cost?.price != null) return [2, cost.price]
   const usual = cost ? 'paid' : usualCost(row)
-  return [usual === 'free' ? 1 : usual === 'paid' ? 3 : 4, 0]
+  return usual === 'income' ? [1, 1] : [usual === 'free' ? 1 : usual === 'paid' ? 3 : 4, 0]
 }
 
 /** The Free and Paid filters. A guess counts, because its label says “usually … check first”.
@@ -138,6 +139,7 @@ export function priceLabel(row, showPaid = false) {
       return `Listed at ${new Intl.NumberFormat('en-CA', { style: 'currency', currency: row.currency }).format(copied)}, check first`
     }
     const usual = usualCost(row)
+    if (usual === 'income') return 'Fees based on income, ask first'
     return usual ? `Usually ${usual}, check first` : 'Cost not confirmed · ask the provider'
   }
   if (label === 'Paid') return 'Paid · price not listed'

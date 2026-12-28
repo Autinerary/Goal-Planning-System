@@ -13,10 +13,14 @@ export interface Directory {
   kind: 'directory' | 'line' | 'group'
   /** The kinds of help it lists. None: many kinds. */
   finds?: Need[]
+  /** A kind of place it lists as well, that isn't a need (lib/search/kinds.ts). */
+  also?: string
   /** Who it is for, or what people can filter by. With `finds`, none means anyone. */
   for?: Need[]
   /** Made for some people only: shown when they asked for one from each list. */
   only?: Need[][]
+  /** For anybody who can't pay: among the ones shown whenever it fits, whoever the others are made for. */
+  always?: true
   /** A large list for everyone: first for a plain request, after the ones made for who someone is. */
   wide?: true
   /** It can be searched by language, or answers in several. */
@@ -27,7 +31,7 @@ export interface Directory {
   region?: string
 }
 
-export const checked = '2026-12-26'
+export const checked = '2026-12-27'
 
 const roots: Need[] = ['black', 'indigenous', 'south_asian', 'asian', 'latin', 'arab']
 const brains: Need[] = ['neuro', 'adhd', 'autism']
@@ -54,6 +58,8 @@ export const DIRECTORIES: Directory[] = [
     note: 'Therapists for Black women and girls, in person or online.' },
   { name: 'Affordable Therapy Network', url: 'https://affordabletherapynetwork.com/online-therapists/', kind: 'directory', finds: ['therapy'], for: [...price, 'newcomer', 'black', 'indigenous', ...queer, 'neuro', 'adhd'], speaks: true, countries: ['CA'],
     note: 'Therapists in Canada with low or sliding-scale prices.' },
+  { name: 'Find a Health Center', url: 'https://findahealthcenter.hrsa.gov/', kind: 'directory', finds: ['doctor', 'therapy'], also: 'dentist', for: price, only: [price], always: true, countries: ['US', 'PR', 'GU', 'VI', 'AS', 'MP'],
+    note: 'Clinics across the US with fees based on income, from the US government. Search by city, state or ZIP code.' },
   { name: 'Open Path Collective', url: 'https://openpathcollective.org/find-a-therapist/', kind: 'directory', finds: ['therapy'], for: price, only: [price], speaks: true, countries: ['CA', 'US'],
     note: 'Lower-price therapy. You pay once to join: CA$89, or US$65 in the US.' },
   { name: 'IMANA Muslim mental health directory', url: 'https://imana.org/mental-health/directory/', kind: 'directory', finds: ['therapy'], for: ['muslim', 'cost'], only: [['muslim']], speaks: true, countries: ['CA', 'US'],

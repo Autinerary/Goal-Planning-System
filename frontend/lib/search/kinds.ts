@@ -6,6 +6,8 @@ export interface Intent {
   label: string
   /** Any of these in a listing's name, description or category. */
   terms: string[]
+  /** But none of these in its name or category: a legal clinic has no doctor. */
+  not?: string[]
   /** The words it was read from. */
   said?: string
 }
@@ -15,7 +17,7 @@ export const KINDS: (Intent & { triggers: string[] })[] = [
   { id: 'riding', label: 'Horseback riding and animal programs', triggers: ['horse', 'horses', 'horseback', 'riding', 'equestrian', 'equine', 'hippotherapy', 'animal therapy', 'pet therapy', 'animal assisted', 'farm animals'], terms: ['horse', 'equestrian', 'riding', 'equine', 'animal therapy', 'animal-assisted'] },
   { id: 'diagnosis', label: 'Diagnosis and assessment', triggers: ['diagnosis', 'diagnose', 'diagnosed', 'diagnostic', 'assessment', 'assessments', 'assess', 'evaluation', 'evaluate', 'testing for', 'screening'], terms: ['diagnos', 'assessment', 'psycholog', 'developmental'] },
   { id: 'therapy', label: 'Therapists and counselling', triggers: ['therapist', 'therapists', 'therapy', 'counsellor', 'counselor', 'counselling', 'counseling', 'psychotherapist', 'psychotherapy', 'psychologist', 'aba', 'occupational therapy', 'speech therapy', 'speech therapist', 'occupational therapist', 'ot', 'slp'], terms: ['therap', 'counsel', 'psycholog'] },
-  { id: 'doctor', label: 'Doctors and clinics', triggers: ['doctor', 'doctors', 'physician', 'gp', 'family doctor', 'clinic', 'clinics', 'clinique', 'cliniques', 'paediatrician', 'pediatrician', 'psychiatrist', 'nurse practitioner', 'walk-in', 'walk in', 'medical'], terms: ['doctor', 'clinic', 'clinique', 'medical', 'physician', 'health centre', 'health center', 'hospital'] },
+  { id: 'doctor', label: 'Doctors and clinics', triggers: ['doctor', 'doctors', 'physician', 'gp', 'family doctor', 'clinic', 'clinics', 'clinique', 'cliniques', 'paediatrician', 'pediatrician', 'psychiatrist', 'nurse practitioner', 'walk-in', 'walk in', 'medical'], terms: ['doctor', 'clinic', 'clinique', 'medical', 'physician', 'health centre', 'health center', 'hospital'], not: ['legal', 'juridique', 'veterinar', 'animal'] },
   { id: 'dentist', label: 'Dentists', triggers: ['dentist', 'dentists', 'dental', 'dental clinic', 'dental care', 'dentistry', 'orthodontist', 'orthodontists', 'toothache'], terms: ['dentist', 'dental', 'orthodon', 'dentaire'] },
   { id: 'jobs', label: 'Jobs and job training', triggers: ['job', 'jobs', 'work', 'employment', 'employer', 'employers', 'career', 'careers', 'hiring', 'hire', 'job training', 'internship', 'apprenticeship', 'resume', 'résumé', 'job coach', 'job coaching', 'career counselling', 'career counseling', 'career counsellor', 'career counselor', 'employment counselling', 'employment counseling', 'employment counsellor'], terms: ['employ', 'job', 'career', 'workforce'] },
   { id: 'study', label: 'Study spots', triggers: ['study', 'studying', 'study spot', 'study spots', 'quiet place to work', 'place to study', 'work from'], terms: ['library', 'biblioth', 'caf', 'coffee'] },

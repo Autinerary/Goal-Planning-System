@@ -743,7 +743,10 @@ function SearchResults() {
   const [beforeWords, afterWords] = t('Listings are in English, so we searched for “{words}”.').split('{words}')
   const [beforeLost, afterLost] = t(total > 0 ? 'These listings mention “{place}”. If it is a place, add its province or country to search there.'
     : 'We don’t know a place called “{place}”. If it is one, add its province or country.').split('{place}')
-  const [beforePlace, afterPlace] = t('Checking listings in {place}, not your saved location. Edit the place in your search to change it.').split('{place}')
+  // Typed in the search, or the town on the person's profile.
+  const [beforePlace, afterPlace] = t(typedPlace ? 'Checking listings in {place}, not your saved location. Edit the place in your search to change it.'
+    : 'Checking listings in {place}, from your profile. Type a different place to change it.').split('{place}')
+  const fromHome = Boolean(nearInfo?.savedCountry && checked.scope?.city)
 
   // Filters that depend on what people have rated or saved find little until
   // more places are rated; say so instead of a bare "no results".
@@ -856,9 +859,9 @@ function SearchResults() {
                 {beforeWords}<strong lang="en" translate="no">{inEnglish}</strong>{afterWords}{' '}
                 {(checked.on || !understood) && <button type="button" onClick={searchExactly} className="font-semibold text-indigo-800 underline">{t('Search the exact words instead')}</button>}
               </p>}
-              {!error && !loading && typedPlace && place && <p className="mb-2 text-sm text-slate-700">{beforePlace}<strong data-no-i18n="true">{place}</strong>{afterPlace}</p>}
+              {!error && !loading && (typedPlace || fromHome) && place && <p className="mb-2 text-sm text-slate-700">{beforePlace}<strong data-no-i18n="true">{place}</strong>{afterPlace}</p>}
               {!error && !loading && checked.lost && <p className="mb-2 text-sm text-slate-700">{beforeLost}<strong data-no-i18n="true">{checked.lost}</strong>{afterLost}</p>}
-              {!error && !loading && nearInfo?.savedCountry && <p className="mb-2 text-sm text-slate-700">
+              {!error && !loading && nearInfo?.savedCountry && !fromHome && <p className="mb-2 text-sm text-slate-700">
                 {fill(t('Checking listings in your saved country ({country}). Type a different place to change it.'), { country: new Intl.DisplayNames(lang, { type: 'region' }).of(nearInfo.savedCountry) || nearInfo.savedCountry })}
               </p>}
               {!error && !loading && needs.length > 0 && total > 0 && <p className="mb-2 text-sm text-slate-700">{t('Each of these mentions what you asked for. Check fit and eligibility with the service.')}</p>}

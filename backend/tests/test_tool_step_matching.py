@@ -76,6 +76,15 @@ class ListingCostTests(unittest.TestCase):
         self.assertEqual([t["name"] for t in cost_order(tools)],
                          ["free", "zero", "40", "vendor", "120", "paid no price", "unknown"])
 
+    def test_fees_by_income_come_after_usually_free_and_before_a_price(self) -> None:
+        # A US health center (scripts/import-health-centers.mjs), as listed and as a plan keeps it.
+        center = {"category": "Doctor", "source_type": "open_data", "source_ref": "hrsa:example", "tags": ["income_based_fees"]}
+        kept = {"price": None, "costType": None, "usualCost": "income"}
+        park = {"category": "Park", "costType": "free"}
+        priced = {"sourceType": "operator", "costSource": "listed", "costType": "paid", "price": 5}
+        unknown = {"category": "Doctor", "tags": []}
+        self.assertEqual(cost_order([unknown, priced, center, kept, park]), [park, center, kept, priced, unknown])
+
     def test_untrusted_amounts_and_contradictions_never_beat_a_listed_paid_service(self) -> None:
         direct = {"sourceType": "operator", "costSource": "listed"}
         paid = dict(direct, costType="paid")

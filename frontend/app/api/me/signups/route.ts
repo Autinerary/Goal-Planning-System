@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
     const { data: resources } = await admin.from('resources').select('id, name, category, status, contact_info, source_url, source_type').in('id', ids)
     const onFile = new Map<string, string>()
     for (const r of resources || []) {
-      const service = serviceForUrl((r.contact_info as { website?: string } | null)?.website || (r.source_type === 'openstreetmap' ? null : r.source_url))
+      const service = serviceForUrl((r.contact_info as { website?: string } | null)?.website || (/^(?:openstreetmap|open_data)$/.test(r.source_type || '') ? null : r.source_url))
       if (service) listings[r.id] = service
       // A place (a park, a café) has nothing to sign up for: not "no online way to reach them".
       else if (!isPlace(r.category)) requests[r.id] = { key: listingKey(r.id), how: howToRequest(r), name: r.name, site: listingWebsite(r), lookedUp: !!lookedUpAt(r) }

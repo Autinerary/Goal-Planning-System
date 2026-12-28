@@ -7,7 +7,7 @@ import { appSignInHref, APP_CALENDAR } from '@/lib/appSignIn'
 import { nextMeeting, type Meeting, type TeamState } from '@/lib/team'
 import type { ContactInfo } from '@/types/database'
 import MeetingPlanner from './MeetingPlanner'
-import { safeHref } from '@/components/ui/safeUrl'
+import { safeHref, telHref } from '@/components/ui/safeUrl'
 
 /** "Mon 20 Oct, 10:00". */
 export function meetingWhen(m: Meeting): string {
@@ -232,7 +232,7 @@ export default function TeamAction({
           {(contact?.phone || mail || website) && (
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {contact?.phone && (
-                <a href={`tel:${contact.phone}`} className="inline-flex items-center gap-1 font-medium text-blue-700 underline">
+                <a href={telHref(contact.phone)} className="inline-flex items-center gap-1 font-medium text-blue-700 underline">
                   <Phone className="h-3.5 w-3.5" aria-hidden="true" /> Call
                   {named}
                 </a>

@@ -72,11 +72,11 @@ interface Contact {
 
 const contactOf = (r: { contact_info?: unknown }): Contact => ((r.contact_info && typeof r.contact_info === 'object' ? r.contact_info : {}) as Contact)
 
-/** The listing's own website (never OpenStreetMap's page about it); one found on the web if it had none. */
+/** The listing's own website (never OpenStreetMap's page about it, or the list it was imported from); one found on the web if it had none. */
 export function listingWebsite(r: { contact_info?: unknown; source_url?: string | null; source_type?: string | null }): string | null {
   const c = contactOf(r)
   const own = typeof c.website === 'string' && c.website.trim() ? c.website : typeof c.found_website === 'string' && c.found_website.trim() ? c.found_website : null
-  const site = own ? own.trim() : r.source_type === 'openstreetmap' ? null : r.source_url || null
+  const site = own ? own.trim() : /^(?:openstreetmap|open_data)$/.test(r.source_type || '') ? null : r.source_url || null
   if (!site || /openstreetmap\.org/i.test(site)) return null
   try {
     const u = new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`)

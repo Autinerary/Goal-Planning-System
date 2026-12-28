@@ -10,8 +10,9 @@ import { searchWords, cleanTerm, inNameDescriptionOrCategory, orIlikeValue } fro
 import {
   anySupport, combinedFilter, eventEnded, eventKinds, isNamed, matchesListing, missingNeeds, needScore, needWords, placeScope, supportGroups, supportNeeds, venueCategories, type Need, type Scope,
 } from '@/lib/search/support'
-import { borderStates, listingPlace } from '@/lib/search/worldPlace.js'
+import { borderStates, countiesIn, listingPlace, sameArea } from '@/lib/search/worldPlace.js'
 import { towns } from '@/lib/search/townsHere'
+import type { Kind } from '@/lib/search/plan'
 import { plainKey } from '@/lib/search/otherWords.js'
 import { knownPrice } from '@/lib/listingCost.js'
 import { weightFor, RELATIONSHIP_ORDER, type Relationship } from '@/lib/trust/relationship'
@@ -21,6 +22,12 @@ import { loadRaterContext, MIN_BREAKDOWN_GROUP, type RaterContext } from '@/lib/
 import { heldForReview } from '@/lib/moderation/queue'
 
 type SupabaseLike = SupabaseClient<any, any, any>
+
+/** Every list but a search in the US. Its government's list of health centers (scripts/import-health-centers.mjs) is
+ * 16,500 places, half as many again as all the others, and no use to anybody elsewhere. */
+export const notHealthCenters = 'source_type.is.null,source_type.neq.open_data'
+/** Whether health centers in the US can be near this point. Windsor's nearest are across the border, in Detroit. */
+export const nearHealthCenters = (at: { lat: number; lng: number }) => towns.at(at.lat, at.lng)?.country !== 'CA'
 
 // ==================== Profile Queries ====================
 
@@ -202,6 +209,7 @@ export async function getResources(filters?: {
     .from('resources')
     .select('*')
     .order('created_at', { ascending: false })
+  if (!client) query = query.or(notHealthCenters)
 
   if (filters?.status) {
     query = query.eq('status', filters.status)
@@ -622,29 +630,19 @@ export async function getSimilarResources(
   limit: number = 6
 ): Promise<Resource[]> {
   const supabase = createClient()
-
-  let query = supabase
-    .from('resources')
-    .select('*')
-    .eq('status', 'approved')
-    .neq('id', resourceId)
-    .limit(limit)
-
-  // Prefer same category
-  if (category) {
-    query = query.eq('category', category)
+  // A health center in the US is like the others in its town, not a doctor in Canada.
+  const town = listingPlace(location)?.country === 'US' ? location?.city : undefined
+  const others = () => {
+    const query = supabase.from('resources').select('*').eq('status', 'approved').neq('id', resourceId)
+    return (town ? query.eq('source_type', 'open_data').eq('location->>city', town) : query.or(notHealthCenters)).limit(limit)
   }
 
-  const { data: resources } = await query
+  // Prefer same category
+  const { data: resources } = await (category ? others().eq('category', category) : others())
 
   if (!resources || resources.length === 0) {
     // Fallback: get any approved resources
-    const { data: fallback } = await supabase
-      .from('resources')
-      .select('*')
-      .eq('status', 'approved')
-      .neq('id', resourceId)
-      .limit(limit)
+    const { data: fallback } = await others()
 
     return fallback || []
   }
@@ -966,7 +964,7 @@ export interface SearchFilters {
   query?: string // Text search
   support?: Need[] // required together, even if the sentence parser dropped words
   /** Kinds of place required with those needs, each with the word it was typed as. */
-  kinds?: { said: string; terms: string[] }[]
+  kinds?: Kind[]
   /** What was typed, to say back what is missing, and what in it may be a service's own name. */
   raw?: string
   names?: string[]
@@ -1070,6 +1068,7 @@ export interface SearchResult extends Resource {
   ratingCount: number
   distance?: number // Distance in km from user
   townKm?: number // With no map point: to the town it names, when that is near (townKm)
+  tags?: string[] | null
   /** How it serves the place typed: in it, online, across the province or country, or near it. */
   reach?: 'in' | 'online' | 'wide' | 'near'
   /** Closest matches only: what was asked for that it doesn't mention, in the person's words. */
@@ -1547,6 +1546,8 @@ async function searchPage(
         tag_groups: filters.tagGroups?.length ? filters.tagGroups : undefined,
         delivery: filters.delivery,
         started_after: filters.startedAfter,
+        // STEP 113: the health centers within 100 km too.
+        open_data: (userLocation && nearHealthCenters(userLocation)) || undefined,
         lat: userLocation?.lat,
         lng: userLocation?.lng,
         province: userLocation?.province,
@@ -1738,10 +1739,11 @@ export async function searchResources(
   try {
     if (once) {
       nearby = await matchResources(once)
-      matched = nearby.filter((r) => matchesListing(r, support, { ...filters, scope }) && !otherKinds(r, kinds).length)
+      matched = nearby.filter((r) => matchesListing(r, support, { ...filters, scope }))
     } else {
       matched = support.length ? await matchResources(shared) : await matchCache(cacheKey(shared), () => matchResources(shared))
     }
+    matched = matched.filter((r) => !otherKinds(r, kinds).length)
   } catch (error) {
     // Thousands of cafés “in Ontario” or “in the GTA” are too many to check: the
     // ones around its largest town, and none from the next province.
@@ -1765,10 +1767,12 @@ export async function searchResources(
   const byDefault = !Array.isArray(sort) && sort === 'relevance'
   const inPlace = byDefault && Boolean(scope?.city || scope?.area)
   const nearFirst = Boolean(userLocation) && byDefault && !inPlace
+  // A clinic inside a school is mostly for its students.
+  const inSchool = (r: SearchResult) => Number(inPlace && !support.some((n) => n === 'child' || n === 'student') && Boolean(r.tags?.includes('in_a_school')))
   const byRules = compareByRules(sort, Array.from(new Set([...anySupport(support), ...textGroups(shared, words).flat(), ...softWords(filters)])))
   results.sort((a, b) =>
     (checked && Number(isNamed(b, names)) - Number(isNamed(a, names))) ||
-    (inPlace && a.reach && b.reach && REACH_ORDER[a.reach] - REACH_ORDER[b.reach]) ||
+    (inPlace && a.reach && b.reach && REACH_ORDER[a.reach] - REACH_ORDER[b.reach]) || inSchool(a) - inSchool(b) ||
     (nearFirst && compareNearFirst(a, b, radiusKm, userLocation?.province)) ||
     byRules(a, b) || (a.distance ?? Infinity) - (b.distance ?? Infinity) || 0)
 
@@ -1810,9 +1814,9 @@ async function current(rows: SearchResult[], checked: boolean, stillFits: (row: 
 }
 
 /** The kinds of place typed that a listing isn't. */
-function otherKinds(row: SearchResult, kinds: { said: string; terms: string[] }[]) {
-  const text = `${row.name} ${row.category} ${row.description || ''}`.toLowerCase()
-  return kinds.filter((k) => !k.terms.some((term) => text.includes(term)))
+function otherKinds(row: SearchResult, kinds: Kind[]) {
+  const name = `${row.name} ${row.category}`.toLowerCase(), text = `${name} ${row.description || ''}`.toLowerCase()
+  return kinds.filter((k) => !k.terms.some((term) => text.includes(term)) || k.not?.some((term) => name.includes(term)))
 }
 
 /**
@@ -1822,7 +1826,7 @@ function otherKinds(row: SearchResult, kinds: { said: string; terms: string[] }[
  */
 async function closestMatches(
   filters: SharedSearchFilters,
-  kinds: { said: string; terms: string[] }[],
+  kinds: Kind[],
   raw: string,
   rows: SearchResult[],
   shown: Set<string>
@@ -1978,19 +1982,38 @@ function areaFilter({ scope, within, support }: SharedSearchFilters): string | u
 }
 
 const anyAccent = (city: string) => city.replace(/[^\p{L}\p{N} ]/gu, '').replace(/[aceinouy]/g, '_').replace(/ /g, '%')
+/** A listing in this town, or in the US in this county (“Cook County”, “Queens”). sameArea then decides on each row. */
+const inTown = (scope: NonNullable<Scope>) => [`location->>city.ilike.${anyAccent(scope.city)}`,
+  ...countiesIn({ ...scope, country: 'US' }).names.map((name) => `location->>county.ilike.${anyAccent(name)}`)].join(',')
 
-/** Whether any listing gives this town, for one our own list of towns doesn't have (“Elora Ontario”). */
-const listedTowns = sharedCache<boolean>({ ttlMs: 10 * 60_000, maxEntries: 500 })
-export async function listedTown({ city, region }: NonNullable<Scope>): Promise<boolean> {
-  return listedTowns(cacheKey({ city, region }), async () => {
-    const { data, error } = await createClient().from('resources').select('location').eq('status', 'approved')
-      .ilike('location->>city', anyAccent(city)).limit(50)
+/** The health centers a search reads, beside the listings every search does: those around a point, or in the town,
+ * county or state it names. Never all of the US: that is too many to check. */
+function centersIn({ scope, within }: SharedSearchFilters): string | undefined {
+  if (within) return nearHealthCenters(within) ? 'source_type.eq.open_data' : undefined
+  if (!scope?.country || scope.country === 'CA') return
+  // Puerto Rico and Guam are countries here, and states in that list.
+  const state = scope.country === 'US' ? scope.region : scope.country.toLowerCase()
+  if (!scope.city && !state) return
+  return `and(source_type.eq.open_data${scope.city ? `,or(${inTown(scope)})` : ''}${state ? `,geo_province.eq.${state}` : ''})`
+}
+
+/** Where the listings of a town are, for one our own list of towns doesn't have (“Elora Ontario”, “Miami Beach”). */
+const listedTowns = sharedCache<{ country?: string; region?: string } | null>({ ttlMs: 10 * 60_000, maxEntries: 500 })
+export async function listedTown(scope: NonNullable<Scope>): Promise<{ country?: string; region?: string } | null> {
+  const { city, region, country } = scope
+  return listedTowns(cacheKey({ city, region, country }), async () => {
+    const { data, error } = await createClient().from('resources').select('location').eq('status', 'approved').or(inTown(scope)).limit(300)
     if (error) throw error
-    return (data || []).some((row) => {
-      const at = listingPlace(row.location)
-      return at?.city === city && (!region || !at.region || at.region === region)
-    })
-  }).catch(() => false)
+    const found = (data || []).map((row) => listingPlace(row.location)).flatMap((at) =>
+      at && sameArea(at, { ...scope, country: country && at.country ? country : at.country, region: at.region && region }) ? [at] : [])
+    if (!found.length) return null
+    // A name on both sides of the border is ours. In the US, Springfield is in several states and Miami Beach in one.
+    const abroad = found.every((at) => at.country && at.country !== 'CA') ? found : []
+    const [most] = Array.from(new Set(abroad.map((at) => at.country!)))
+      .sort((a, b) => abroad.filter((at) => at.country === b).length - abroad.filter((at) => at.country === a).length)
+    const states = new Set(abroad.filter((at) => at.country === most).map((at) => at.region))
+    return { country: most, region: most === 'US' && states.size === 1 ? Array.from(states)[0] : undefined }
+  }).catch(() => null)
 }
 
 /**
@@ -2113,8 +2136,8 @@ export async function listingNamed(name: string): Promise<boolean> {
   const words = cleanTerm(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   if (!words.length || words.length > 8) return false
   return listingNames(cacheKey({ words }), async () => {
-    // One word has to be all of the name: “terapeuta” is in many.
-    const { data, error } = await createClient().from('resources').select('name').eq('status', 'approved')
+    // One word has to be all of the name: “terapeuta” is in many. In the US list, so are words like “clínica dental”.
+    const { data, error } = await createClient().from('resources').select('name').eq('status', 'approved').or(notHealthCenters)
       .ilike('name', words.length > 1 ? `%${words.join('%')}%` : words[0]).limit(20)
     if (error) throw error
     const said = ` ${plainKey(name)} `
@@ -2131,7 +2154,7 @@ async function queryMatches(
   condIds: string[]
 ): Promise<any[]> {
   const supabase = createClient()
-  const area = areaFilter(filters)
+  const area = areaFilter(filters), centers = centersIn(filters)
   // Results that are checked and counted must be read in full, or not at all.
   const checked = Boolean(filters.support?.length || filters.scope || filters.costType || filters.within)
 
@@ -2145,6 +2168,7 @@ async function queryMatches(
     // group is one search word, or the words that mean the same kind of place.
     for (const group of groups) query = query.or(inNameDescriptionOrCategory(group))
     if (area) query = query.or(area)
+    query = query.or([notHealthCenters, ...(centers ? [centers] : [])].join(','))
     if (filters.services) query = query.not('category', 'in', `(${venueCategories.map((c) => `"${c}"`).join(',')})`)
 
     // Category filter.
@@ -2290,6 +2314,7 @@ export async function getSearchSuggestions(query: string, limit: number = 5): Pr
     .from('resources')
     .select('name, category, description')
     .eq('status', 'approved')
+    .or(notHealthCenters)
     .or(`name.ilike.${like},category.ilike.${like}`)
     .limit(limit * 2) // Get more to filter unique
 
