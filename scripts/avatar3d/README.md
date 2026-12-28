@@ -9,7 +9,7 @@ a Mac with Blender; nothing here runs in the app's build.
 | File | What it is |
 | --- | --- |
 | `body.glb` | The body, eyes, eyelashes, teeth, tongue, the skeleton (MakeHuman's "default" rig) and the three poses |
-| `hair/`, `brows/`, `beard/`, `outfit/`, `glasses/<id>.glb` | One choice each, on the same skeleton; the page binds it to the body's |
+| `hair/`, `brows/`, `beard/`, `outfit/`, `glasses/`, `headwear/<id>.glb` | One choice each, on the same skeleton; the page binds it to the body's |
 | `meta.json` | How far each joint moves for each body slider, and which bit of the body's `_HIDE` attribute is each outfit's |
 | `skin/detail.webp` | MakeHuman's skin with its colour divided out: the page multiplies in the skin tone |
 | `skin/<mask>.webp`, `skin/masks.json` | Lips, facial features, face paints and tattoos, as masks the page tints and layers |
@@ -20,7 +20,8 @@ a Mac with Blender; nothing here runs in the app's build.
 
 How the page uses them is in `frontend/lib/avatar3d/scene.ts`. In short:
 
-- Every slider is two morph targets, `<id>_down` and `<id>_up`, on the body and on every piece it moves. A piece's morphs are made with MPFB's own fitting formula (each of its vertices follows three body vertices), so hair and clothes follow the face and body as MPFB would refit them.
+- Every slider is two morph targets, `<id>_down` and `<id>_up`, on the body and on every piece it moves. A piece's morphs are made with MPFB's own fitting formula (each of its vertices follows three body vertices), so hair and clothes follow the face and body as MPFB would refit them. The hijab is the exception: three vertices tear long loose cloth into layers, so it follows the body around it (`Drape` in `common.py`).
+- A head covering is tinted with the colour picked, and the hair is hidden while it is worn.
 - Body sliders also move the joints (`meta.json` "joints"), so a pose still bends a broader shoulder at the shoulder.
 - `_HIDE` says which outfits cover each body vertex. The page leaves out the triangles under the outfit being worn, so skin never pokes through clothes in a pose. Covered means the garment's own delete group, plus skin with the garment within 2.5 cm outside it, shrunk by two rings of vertices (`SkinCover` in `common.py`).
 
@@ -45,11 +46,12 @@ scripts/avatar3d/run_all.sh
 About three minutes. It runs, in order:
 
 1. `gen_catalog.py`: writes the catalogue block into `frontend/lib/avatar3d/character.ts`.
-2. `build.py`: the models and `meta.json`.
-3. `textures.py`: the skin, masks, eyes and icons.
-4. `thumbs.py`: the grid pictures.
-5. `environments.py`: the backdrops.
-6. `optimize.mjs`: compresses everything into `frontend/public/avatar3d` (meshopt, WebP).
+2. `make_headwear.py`: makes the locs, the turban and the hijab and puts them in MPFB's user data.
+3. `build.py`: the models and `meta.json`.
+4. `textures.py`: the skin, masks, eyes and icons.
+5. `thumbs.py`: the grid pictures.
+6. `environments.py`: the backdrops.
+7. `optimize.mjs`: compresses everything into `frontend/public/avatar3d` (meshopt, WebP).
 
 Each Blender step can be run alone, for example
 `blender -b --python scripts/avatar3d/build.py -- --out ~/autinerary-3d/build`.
@@ -67,6 +69,7 @@ A shirt with a printed logo can be painted clean: add its texture boxes to
 
 ## Licences
 
+- **Locs, the hijab and the turban:** made by `make_headwear.py` for this app; no asset pack has free ones (checked December 2026).
 - **The models' assets:** the MakeHuman community asset packs. All CC0 except six hairstyles, which are CC-BY 4.0: five from hair02 (Elvaerwyn) and one from hair03 (punkduck). `credits.json` lists every asset, author and licence, and the creator shows it under "Credits and licences". One shoe in shoes01 is CC-BY and isn't used.
 - **The backdrops:** Poly Haven, CC0 (Sergej Majboroda, Greg Zaal).
 - **MPFB** is GPL. It makes the models here, but none of its code is in the app or in these files.

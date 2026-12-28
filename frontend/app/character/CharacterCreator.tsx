@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
-  ArrowLeft, Brush, Droplet, Droplets, Eye, Glasses, Loader2, Palette, PaintBucket, PenTool, PersonStanding,
+  ArrowLeft, Brush, CircleUserRound, Droplet, Droplets, Eye, Glasses, Loader2, Palette, PaintBucket, PenTool, PersonStanding,
   RotateCcw, RotateCw, ScanFace, Scissors, Shirt, Smile, Sparkles, Undo2, UserRound, ZoomIn, ZoomOut, type LucideIcon,
 } from 'lucide-react'
 import { usePreferences } from '../context/usePreferences'
@@ -11,14 +11,14 @@ import { useAuth } from '../context/AuthContext'
 import { hairChoiceId } from '@/lib/avatar'
 import {
   BEARDS, BODY_SLIDERS, BROWS, DEFAULT_CHARACTER, ENVIRONMENTS, EYES, FACE_PAINTS, FACE_SLIDERS, FEATURES, GLASSES, HAIRS,
-  HAIR_COLORS, LIP_COLORS, OUTFITS, PAINT_COLORS, POSES, SKIN_TONES, TATTOOS, TATTOO_COLORS,
+  HAIR_COLORS, HEADWEAR, HEADWEAR_COLORS, LIP_COLORS, OUTFITS, PAINT_COLORS, POSES, SKIN_TONES, TATTOOS, TATTOO_COLORS,
   describe, sanitize, type Character3D,
 } from '@/lib/avatar3d/character'
 import type { CharacterScene, Framing } from '@/lib/avatar3d/scene'
 import { OptionGrid, PanelSection, Segmented, Slider, Swatches, icon, thumb, type GridItem } from './panels'
 
 type CategoryId =
-  | 'body' | 'skin' | 'face' | 'eyes' | 'hair' | 'hairColor' | 'brows' | 'beard' | 'lips' | 'features'
+  | 'body' | 'skin' | 'face' | 'eyes' | 'hair' | 'hairColor' | 'headwear' | 'brows' | 'beard' | 'lips' | 'features'
   | 'facePaint' | 'facePaintColor' | 'tattoo' | 'tattooColor' | 'glasses' | 'outfit'
 
 // The left-hand list, like the game's: each part of the character in turn.
@@ -29,6 +29,7 @@ const CATEGORIES: { id: CategoryId; label: string; Icon: LucideIcon; framing: Fr
   { id: 'eyes', label: 'Eye colour', Icon: Eye, framing: 'face' },
   { id: 'hair', label: 'Hairstyle', Icon: Scissors, framing: 'upper' },
   { id: 'hairColor', label: 'Hair colour', Icon: Droplet, framing: 'upper' },
+  { id: 'headwear', label: 'Head covering', Icon: CircleUserRound, framing: 'upper' },
   { id: 'brows', label: 'Eyebrows', Icon: ScanFace, framing: 'face' },
   { id: 'beard', label: 'Facial hair', Icon: UserRound, framing: 'face' },
   { id: 'lips', label: 'Lip colour', Icon: Smile, framing: 'face' },
@@ -59,12 +60,14 @@ const VIEWS: { id: Framing; label: string }[] = [
 const HAIR_FROM_2D: Record<string, string> = {
   shortFlat: 'short-neat', shortRound: 'close-crop', shortWaved: 'short-tousled', shortCurly: 'wavy-quiff',
   theCaesar: 'close-crop', theCaesarAndSidePart: 'side-swept', shavedSides: 'slicked-back', sides: 'close-crop',
+  dreads: 'locs', dreads01: 'locs', dreads02: 'locs',
   frizzle: 'afro', fro: 'afro', froBand: 'curls-headband', bob: 'bob', bun: 'top-bun', curly: 'long-curls',
   curvy: 'long-curls', bigHair: 'long-curls', straight01: 'long-straight', straight02: 'long-layers',
   straightAndStrand: 'long-layers', longButNotTooLong: 'inverted-bob', miaWallace: 'bob-bangs', shaggy: 'wavy-quiff',
   shaggyMullet: 'wavy-quiff', frida: 'braided-bun', none: 'none',
 }
 const GLASSES_FROM_2D: Record<string, string> = { round: 'round', kurt: 'round', prescription01: 'rectangle', prescription02: 'thin-wire', wayfarers: 'bold-square' }
+const HEADWEAR_FROM_2D: Record<string, string> = { hijab: 'hijab', turban: 'turban' }
 
 function seedFrom2D(two: { hairStyle?: string; hairColor?: string; skinColor?: string; accessory?: string } | undefined): Character3D {
   if (!two) return DEFAULT_CHARACTER
@@ -75,6 +78,7 @@ function seedFrom2D(two: { hairStyle?: string; hairColor?: string; skinColor?: s
     hairColor,
     browColor: hairColor,
     hair: HAIR_FROM_2D[hairChoiceId(two.hairStyle)] || DEFAULT_CHARACTER.hair,
+    headwear: HEADWEAR_FROM_2D[hairChoiceId(two.hairStyle)] || 'none',
     glasses: GLASSES_FROM_2D[two.accessory || ''] || 'none',
   })
 }
@@ -339,9 +343,28 @@ export default function CharacterCreator() {
       case 'eyes':
         return <OptionGrid label="Eye colour" items={EYES.map((e) => ({ id: e.id, label: e.label, thumb: thumb('eyes', e.id) }))} chosen={c.eyes} onChoose={(eyes) => change({ eyes })} />
       case 'hair':
-        return <OptionGrid label="Hairstyle" items={[{ id: 'none', label: 'No hair', thumb: thumb('hair', 'none') }, ...HAIRS.map((h) => ({ id: h.id, label: h.label, thumb: thumb('hair', h.id) }))]} chosen={c.hair} onChoose={(hair) => change({ hair })} />
+        return (
+          <>
+            {c.headwear !== 'none' && <p className="mb-3 text-sm text-amber-100">Your head covering hides your hair. To see it, choose None under Head covering.</p>}
+            <OptionGrid label="Hairstyle" items={[{ id: 'none', label: 'No hair', thumb: thumb('hair', 'none') }, ...HAIRS.map((h) => ({ id: h.id, label: h.label, thumb: thumb('hair', h.id) }))]} chosen={c.hair} onChoose={(hair) => change({ hair })} />
+          </>
+        )
       case 'hairColor':
-        return <Swatches label="Hair colour" swatches={HAIR_COLORS} chosen={c.hairColor} onChoose={(hairColor) => change({ hairColor })} />
+        return (
+          <>
+            {c.headwear !== 'none' && <p className="mb-3 text-sm text-amber-100">Your head covering hides your hair. To see it, choose None under Head covering.</p>}
+            <Swatches label="Hair colour" swatches={HAIR_COLORS} chosen={c.hairColor} onChoose={(hairColor) => change({ hairColor })} />
+          </>
+        )
+      case 'headwear':
+        return (
+          <>
+            <OptionGrid label="Head covering" items={[{ id: 'none', label: 'None', thumb: thumb('headwear', 'none') }, ...HEADWEAR.map((w) => ({ id: w.id, label: w.label, thumb: thumb('headwear', w.id) }))]} chosen={c.headwear} onChoose={(headwear) => change({ headwear })} />
+            <PanelSection title="Head covering colour">
+              <Swatches label="Head covering colour" swatches={HEADWEAR_COLORS} chosen={c.headwearColor} onChoose={(headwearColor) => change({ headwearColor })} />
+            </PanelSection>
+          </>
+        )
       case 'brows':
         return (
           <>
@@ -580,6 +603,7 @@ function Credits({ environmentCredit }: { environmentCredit: string }) {
           </div>
         )}
         {authors.length > 0 && <p><span className="font-semibold text-amber-100">CC0 (public domain):</span> body, faces, eyes, most hair, clothes and glasses, by {authors.join(', ')} and the MakeHuman team, via the MakeHuman community asset packs. Built with MPFB in Blender.</p>}
+        <p>Locs, the hijab and the turban were made for Autinerary.</p>
         <p><span className="font-semibold text-amber-100">Backdrops (CC0):</span> Poly Haven, by Sergej Majboroda and Greg Zaal.</p>
       </div>
     </details>

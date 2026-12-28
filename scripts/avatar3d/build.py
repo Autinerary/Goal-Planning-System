@@ -21,7 +21,7 @@ import bpy, bmesh, os, sys, json, time
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (C, USER, RIG_FILE, arg, log, asset_path, find_mhclo, target_path, coords, Fit,  # noqa: E402
+from common import (C, USER, RIG_FILE, arg, log, asset_path, find_mhclo, target_path, coords, Fit, Drape, body_triangles,  # noqa: E402
                     build_human, add_piece, reset_pose, read_mhmat, TargetService, load_png, save_png, remove_marks,
                     SkinCover)
 
@@ -42,6 +42,7 @@ def main():
     outfits = C.OUTFITS[:3] if QUICK else C.OUTFITS
     glasses = C.GLASSES[:2] if QUICK else C.GLASSES
     beards = C.BEARDS[:2] if QUICK else C.BEARDS
+    headwear = C.HEADWEAR
 
     basemesh, rig = build_human()
     log("human built", basemesh.name, len(basemesh.data.vertices), "verts")
@@ -77,6 +78,10 @@ def main():
         sub, path = find_mhclo(src)
         o = add_piece(basemesh, path, "Clothes")
         pieces.append({"obj": o, "fit": Fit(path), "kind": "beard", "id": bid, "asset": src})
+    for wid, _, src in headwear:
+        sub, path = find_mhclo(src)
+        o = add_piece(basemesh, path, "Clothes")
+        pieces.append({"obj": o, "fit": Fit(path), "kind": "headwear", "id": wid, "asset": src})
     log("pieces added", len(pieces))
 
     # ---------------------------------------------------------- capture shapes
@@ -161,12 +166,18 @@ def main():
         return len(deltas)
 
     add_keys(basemesh, H0, keys)
+    skin = body_triangles(basemesh)
     total = 0
     for p in pieces:
         F0 = p["fit"].apply(H0)
+        # Long loose cloth follows the body around it, not three vertices (common.Drape).
+        drape = None
+        if p["id"] == "hijab":
+            drape = Drape(F0, H0, skin, [e.vertices for e in p["obj"].data.edges])
+            smooth_weights(p["obj"])
         d = {}
         for name, D in keys.items():
-            dP = p["fit"].apply(H0 + D) - F0
+            dP = drape.delta(H0 + D) if drape else p["fit"].apply(H0 + D) - F0
             if np.abs(dP).max() > 2e-5:
                 d[name] = dP
         p["morphs"] = sorted(d)
@@ -300,6 +311,8 @@ def main():
         export(os.path.join(OUT, "glasses", gid + ".glb"), [rig] + [p["obj"] for p in pieces if p["kind"] == "glasses" and p["id"] == gid])
     for bid, _, _ in beards:
         export(os.path.join(OUT, "beard", bid + ".glb"), [rig] + [p["obj"] for p in pieces if p["kind"] == "beard" and p["id"] == bid])
+    for wid, _, _ in headwear:
+        export(os.path.join(OUT, "headwear", wid + ".glb"), [rig] + [p["obj"] for p in pieces if p["kind"] == "headwear" and p["id"] == wid])
 
     # ---------------------------------------------------------- credits
     # Who made each asset, from the asset packs' own records (CC-BY needs this).
@@ -312,7 +325,7 @@ def main():
         info = packs.get(p["asset"], {})
         credits.append({"kind": p["kind"], "id": p["id"], "asset": p["asset"], "author": info.get("author", "MakeHuman"),
                         "license": info.get("license", "CC0"), "source": info.get("source", "")})
-    bad = [c for c in credits if c["license"] not in ("CC0", "CC-BY")]
+    bad = [c for c in credits if c["license"] not in ("CC0", "CC-BY", "own")]  # own: make_headwear.py
     if bad:
         raise RuntimeError(f"assets with a licence we can't use: {bad}")
     with open(os.path.join(OUT, "credits.json"), "w") as f:
@@ -342,7 +355,37 @@ def main():
 
 # ---------------------------------------------------------------- materials
 
-ROUGH = {"hair": 0.55, "brow": 0.9, "beard": 0.7, "outfit": 0.85, "glasses": 0.25, "part": 0.6}
+ROUGH = {"hair": 0.55, "brow": 0.9, "beard": 0.7, "headwear": 0.85, "outfit": 0.85, "glasses": 0.25, "part": 0.6}
+
+
+def smooth_weights(obj, rounds=8):
+    """Even out the skeleton weights across a loose piece, so a turn of the neck
+    bends it gently instead of folding it where one body area meets another."""
+    me = obj.data
+    groups = list(obj.vertex_groups)
+    W = np.zeros((len(me.vertices), len(groups)))
+    for v in me.vertices:
+        for g in v.groups:
+            W[v.index, g.group] = g.weight
+    total = W.sum(1, keepdims=True)
+    W /= np.maximum(total, 1e-9)
+    edges = np.array([e.vertices for e in me.edges], np.int64)
+    a, b = edges[:, 0], edges[:, 1]
+    count = (np.bincount(a, minlength=len(W)) + np.bincount(b, minlength=len(W)))[:, None]
+    for _ in range(rounds):
+        around = np.zeros_like(W)
+        np.add.at(around, a, W[b])
+        np.add.at(around, b, W[a])
+        W = 0.5 * W + 0.5 * around / np.maximum(count, 1)
+    everyone = list(range(len(W)))
+    for g in groups:
+        g.remove(everyone)
+    for i, row in enumerate(W):
+        best = np.argsort(row)[::-1][:4]  # glTF keeps four per vertex
+        kept = row[best].sum()
+        for j in best:
+            if row[j] > 1e-4:
+                groups[j].add([i], float(row[j] / kept), "REPLACE")
 
 
 def set_material(p):

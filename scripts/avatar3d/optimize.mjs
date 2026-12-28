@@ -34,6 +34,7 @@ function plan(materialName, slot) {
   const kind = materialName.split('__')[0]
   if (kind === 'hair') return { max: 1024, grey: true }
   if (kind === 'beard') return { max: 512, grey: true }
+  if (kind === 'headwear') return { max: 512 } // already an even grey (make_headwear.py)
   if (kind === 'brow') return { max: 512, grey: true }
   if (materialName === 'part__eyelashes') return { max: 256, grey: true }
   if (materialName === 'part__eyes') return { max: 512 }
@@ -164,7 +165,7 @@ async function copyImages() {
 }
 
 const files = []
-for (const sub of ['', 'hair', 'brows', 'beard', 'outfit', 'glasses']) {
+for (const sub of ['', 'hair', 'brows', 'beard', 'outfit', 'glasses', 'headwear']) {
   const dir = path.join(SRC, sub)
   if (!fs.existsSync(dir)) continue
   for (const f of fs.readdirSync(dir)) if (f.endsWith('.glb')) files.push(path.join(sub, f))

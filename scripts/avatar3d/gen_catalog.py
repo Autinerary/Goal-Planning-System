@@ -28,6 +28,7 @@ def items(rows, extra=None):
 blocks = {
     "HAIRS": items(C.HAIRS),
     "BROWS": items(C.BROWS),
+    "HEADWEAR": items(C.HEADWEAR),
     "BEARDS": items(C.BEARDS),
     "OUTFITS": items([o for o in C.OUTFITS if o[0] != "basics"]),
     "GLASSES": items(C.GLASSES),

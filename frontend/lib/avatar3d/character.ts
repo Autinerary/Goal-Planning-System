@@ -7,8 +7,9 @@
  * unknown in a saved character falls back to the default for that part, so an
  * old or hand-edited save always loads.
  *
- * The models and textures come from scripts/avatar3d (Blender + MPFB, CC0
- * MakeHuman assets); the lists below are generated from its catalog.py.
+ * The models and textures come from scripts/avatar3d (Blender + MPFB,
+ * MakeHuman assets, and our own locs, hijab and turban); the lists below are
+ * generated from its catalog.py.
  * Plain data and pure functions (lib/avatar3d/character.test.mjs).
  */
 
@@ -25,6 +26,7 @@ export const HAIRS = [
   { id: 'afro', label: 'Afro' },
   { id: 'afro-puffs', label: 'Afro puffs' },
   { id: 'braided-rows', label: 'Braided rows' },
+  { id: 'locs', label: 'Locs' },
   { id: 'curly-bob', label: 'Curly bob' },
   { id: 'big-curls', label: 'Big curls' },
   { id: 'curls-headband', label: 'Curls with a headband' },
@@ -52,6 +54,10 @@ export const BROWS = [
   { id: 'arched', label: 'Arched' },
   { id: 'high-arch', label: 'High arch' },
   { id: 'soft-full', label: 'Soft and full' },
+] as const
+export const HEADWEAR = [
+  { id: 'hijab', label: 'Hijab' },
+  { id: 'turban', label: 'Turban' },
 ] as const
 export const BEARDS = [
   { id: 'moustache', label: 'Moustache' },
@@ -181,6 +187,9 @@ export interface Character3D {
   brows: string
   /** Eyebrows and facial hair. */
   browColor: string
+  /** Head covering id (HEADWEAR) or 'none'. The hair is kept, and hidden while it's worn. */
+  headwear: string
+  headwearColor: string
   /** Facial hair id (BEARDS) or 'none'. */
   beard: string
   /** 'natural' (the skin's own) or '#rrggbb'. */
@@ -242,6 +251,25 @@ export const HAIR_COLORS: Swatch[] = [
   { id: '#d0569b', label: 'Pink' },
 ]
 
+export const HEADWEAR_COLORS: Swatch[] = [
+  { id: '#141414', label: 'Black' },
+  { id: '#1f2a52', label: 'Navy' },
+  { id: '#2f5fb3', label: 'Blue' },
+  { id: '#1f7a75', label: 'Teal' },
+  { id: '#2f6b3a', label: 'Green' },
+  { id: '#6d6a3a', label: 'Olive' },
+  { id: '#6b4a33', label: 'Brown' },
+  { id: '#cbb89a', label: 'Beige' },
+  { id: '#f2f0ea', label: 'White' },
+  { id: '#7d7a76', label: 'Grey' },
+  { id: '#8e2432', label: 'Maroon' },
+  { id: '#c2372f', label: 'Red' },
+  { id: '#d9731f', label: 'Orange' },
+  { id: '#d9a81e', label: 'Yellow' },
+  { id: '#d56f9c', label: 'Pink' },
+  { id: '#6b3fa0', label: 'Purple' },
+]
+
 export const LIP_COLORS: Swatch[] = [
   { id: 'natural', label: 'Natural' },
   { id: '#c98f86', label: 'Nude' },
@@ -289,6 +317,8 @@ export const DEFAULT_CHARACTER: Character3D = {
   hairColor: '#4a3326',
   brows: 'natural',
   browColor: '#4a3326',
+  headwear: 'none',
+  headwearColor: '#1f2a52',
   beard: 'none',
   lips: 'natural',
   features: [],
@@ -341,6 +371,8 @@ export function sanitize(input: unknown): Character3D {
     hairColor: hex(c.hairColor, d.hairColor),
     brows: oneOf(c.brows, BROWS, d.brows, ['none']),
     browColor: hex(c.browColor, d.browColor),
+    headwear: oneOf(c.headwear, HEADWEAR, d.headwear, ['none']),
+    headwearColor: hex(c.headwearColor, d.headwearColor),
     beard: oneOf(c.beard, BEARDS, d.beard, ['none']),
     lips: c.lips === 'natural' ? 'natural' : hex(c.lips, d.lips),
     features,
@@ -388,7 +420,9 @@ export function describe(c: Character3D): string {
   const parts: string[] = []
   parts.push(`skin ${lower(nearest(SKIN_TONES, c.skin))}`)
   parts.push(`${lower(labelOf(EYES, c.eyes))} eyes`)
-  parts.push(c.hair === 'none' ? 'no hair' : `${lower(labelOf(HAIRS, c.hair))} hair in ${colourWords(HAIR_COLORS, c.hairColor)}`)
+  // Under a head covering the hair doesn't show, so it isn't described.
+  if (c.headwear !== 'none') parts.push(`a ${lower(labelOf(HEADWEAR, c.headwear))} in ${colourWords(HEADWEAR_COLORS, c.headwearColor)}`)
+  else parts.push(c.hair === 'none' ? 'no hair' : `${lower(labelOf(HAIRS, c.hair))} hair in ${colourWords(HAIR_COLORS, c.hairColor)}`)
   parts.push(c.brows === 'none' ? 'no eyebrows' : `${lower(labelOf(BROWS, c.brows))} eyebrows`)
   if (c.beard !== 'none') parts.push(`a ${lower(labelOf(BEARDS, c.beard))}`)
   if (c.lips !== 'natural') parts.push(`${lower(nearest(LIP_COLORS, c.lips))} lips`)

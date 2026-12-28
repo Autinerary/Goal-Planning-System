@@ -50,7 +50,7 @@ export interface SceneOptions {
 }
 
 /** What can be worn, each its own GLB in public/avatar3d/<kind>/<id>.glb. */
-type Piece = 'hair' | 'brows' | 'beard' | 'outfit' | 'glasses'
+type Piece = 'hair' | 'brows' | 'beard' | 'outfit' | 'glasses' | 'headwear'
 const HAIRLIKE: Piece[] = ['hair', 'brows', 'beard']
 
 const ZERO = new THREE.Vector3()
@@ -94,7 +94,7 @@ export class CharacterScene {
   private poses = new Map<string, Map<string, THREE.Quaternion>>()
   /** Each piece's meshes, kept after first load (they leave their file's scene once worn). */
   private pieces = new Map<string, Promise<THREE.SkinnedMesh[]>>()
-  private worn: Record<Piece, { id: string; meshes: THREE.SkinnedMesh[] } | null> = { hair: null, brows: null, beard: null, outfit: null, glasses: null }
+  private worn: Record<Piece, { id: string; meshes: THREE.SkinnedMesh[] } | null> = { hair: null, brows: null, beard: null, outfit: null, glasses: null, headwear: null }
   private env: { id: string; skybox: GroundedSkybox; target: THREE.WebGLRenderTarget } | null = null
   private envLoading = new Map<string, Promise<{ hdr: THREE.DataTexture; jpg: THREE.Texture }>>()
   private keyLight = new THREE.DirectionalLight(0xffffff, 1.6)
@@ -392,7 +392,7 @@ export class CharacterScene {
     this.recomputeBind()
   }
 
-  /** A hairstyle, eyebrows, facial hair, an outfit or glasses, bound to the body's skeleton. */
+  /** A hairstyle, eyebrows, facial hair, an outfit, glasses or a head covering, bound to the body's skeleton. */
   private async wear(kind: Piece, id: string | null) {
     const was = this.worn[kind]
     if ((was?.id || null) === id) return
@@ -420,9 +420,18 @@ export class CharacterScene {
         if (!m.userData.prepared) {
           m.userData.prepared = true
           m.frustumCulled = false
-          m.castShadow = kind === 'hair' || kind === 'outfit'
+          m.castShadow = kind === 'hair' || kind === 'outfit' || kind === 'headwear'
           m.receiveShadow = false
           if (HAIRLIKE.includes(kind)) this.hairLike(m, kind === 'hair' ? 0.35 : 0.3)
+          if (kind === 'headwear') {
+            // Both sides show (the turned-in edge round the face), and it sits
+            // over clothes where the two nearly touch.
+            const mat = m.material as THREE.MeshStandardMaterial
+            mat.side = THREE.DoubleSide
+            mat.polygonOffset = true
+            mat.polygonOffsetFactor = -2
+            mat.polygonOffsetUnits = -4
+          }
           if (kind === 'outfit') {
             // Pull clothes a little towards the camera, so skin a millimetre
             // too close never shows through them.
@@ -479,6 +488,7 @@ export class CharacterScene {
     for (const kind of HAIRLIKE) {
       for (const m of this.worn[kind]?.meshes || []) paint(m, linear(colours[kind]!))
     }
+    for (const m of this.worn.headwear?.meshes || []) paint(m, linear(c.headwearColor))
     if (this.lashes) paint(this.lashes, linear(c.browColor).lerp(new THREE.Color('#2a1f1a'), 0.55))
   }
 
@@ -497,7 +507,9 @@ export class CharacterScene {
     const tasks: Promise<unknown>[] = []
 
     if (!prev || prev.environment !== c.environment) tasks.push(this.setEnvironment(c.environment))
-    if (!prev || prev.hair !== c.hair) tasks.push(this.wear('hair', c.hair === 'none' ? null : c.hair))
+    // A head covering hides the hair; the choice of hair is kept for when it comes off.
+    if (!prev || prev.hair !== c.hair || prev.headwear !== c.headwear) tasks.push(this.wear('hair', c.hair === 'none' || c.headwear !== 'none' ? null : c.hair))
+    if (!prev || prev.headwear !== c.headwear) tasks.push(this.wear('headwear', c.headwear === 'none' ? null : c.headwear))
     if (!prev || prev.brows !== c.brows) tasks.push(this.wear('brows', c.brows === 'none' ? null : c.brows))
     if (!prev || prev.beard !== c.beard) tasks.push(this.wear('beard', c.beard === 'none' ? null : c.beard))
     const outfitId = c.attire === 'basics' ? 'basics' : c.outfit

@@ -217,6 +217,14 @@
  },
  {
   "kind": "hair",
+  "id": "locs",
+  "asset": "autinerary_locs",
+  "author": "Autinerary",
+  "license": "own",
+  "source": ""
+ },
+ {
+  "kind": "hair",
   "id": "curly-bob",
   "asset": "elvs_inverted_curly_bob",
   "author": "Elvaerwyn",
@@ -582,5 +590,21 @@
   "author": "WDG",
   "license": "CC0",
   "source": "http://www.makehumancommunity.org/node/1769"
+ },
+ {
+  "kind": "headwear",
+  "id": "hijab",
+  "asset": "autinerary_hijab",
+  "author": "Autinerary",
+  "license": "own",
+  "source": ""
+ },
+ {
+  "kind": "headwear",
+  "id": "turban",
+  "asset": "autinerary_turban",
+  "author": "Autinerary",
+  "license": "own",
+  "source": ""
  }
 ]

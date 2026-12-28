@@ -8,6 +8,7 @@ BUILD=${BUILD:-$HOME/autinerary-3d/build}
 HDRI=${HDRI:-$HOME/autinerary-3d/downloads/polyhaven}
 cd "$(dirname "$0")"
 python3 -I gen_catalog.py
+"$BLENDER" -b --python make_headwear.py
 "$BLENDER" -b --python build.py -- --out "$BUILD"
 "$BLENDER" -b --python textures.py -- --out "$BUILD"
 "$BLENDER" -b --python thumbs.py -- --out "$BUILD"

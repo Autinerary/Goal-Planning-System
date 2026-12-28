@@ -1,6 +1,9 @@
 """Shared by build.py, textures.py and thumbs.py: building the character with MPFB."""
 import bpy, os, sys, time, math
 import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import catalog as C  # noqa: E402,F401
@@ -89,6 +92,82 @@ class Fit:
         else:
             x = y = z = scale_factor
         return (self.w[:, :, None] * H[self.idx]).sum(1) + self.off * np.array([x, z, y])
+
+
+class Drape:
+    """Body shapes for long, loose cloth (the hijab).
+
+    MakeHuman fits each vertex to three body vertices, which tears such cloth
+    into layers when the body changes. Here each vertex instead moves with the
+    average of the body around it, nearer skin counting for more, and is then
+    kept as far outside the new body as it was outside the old one.
+    """
+
+    def __init__(self, P0, H0, body_tris, edges, around=96):
+        self.P0, self.H0 = P0, H0
+        ids = sorted({int(i) for t in body_tris for i in t})
+        tree = KDTree(len(ids))
+        for n, i in enumerate(ids):
+            tree.insert(H0[i], n)
+        tree.balance()
+        self.near = np.zeros((len(P0), around), np.int64)
+        self.w = np.zeros((len(P0), around))
+        for v, point in enumerate(P0):
+            found = tree.find_n(point, around)
+            d = np.array([f[2] for f in found])
+            w = np.exp(-((d - d[0]) / max(0.012, 0.6 * d[0])) ** 2)
+            self.near[v] = [ids[f[1]] for f in found]
+            self.w[v] = w / w.sum()
+        # "Outside" is measured straight out from the line down through the head
+        # (its top is the cloth's highest point), against the trunk, not the arms.
+        self.axis_y = float(P0[np.argmax(P0[:, 2]), 1])
+        self.tris = [tuple(int(i) for i in t) for t in body_tris if all(abs(H0[i, 0]) < 0.25 for i in t)]
+        self.ends = np.array(edges, np.int64)
+        r, skin = self._radii(H0, P0)
+        self.gap = np.where((skin > 0) & (r > skin), np.clip(r - skin, 0.0015, 0.01), -1.0)
+
+    def _radii(self, H, P):
+        """For each point: how far it is from the line, and how far the skin is that way."""
+        bvh = BVHTree.FromPolygons([Vector(p) for p in H], self.tris)
+        r = np.hypot(P[:, 0], P[:, 1] - self.axis_y)
+        skin = np.zeros(len(P))
+        for v, point in enumerate(P):
+            if r[v] < 1e-5:
+                continue
+            out = Vector((point[0], point[1] - self.axis_y, 0.0)) / r[v]
+            middle = Vector((0.0, self.axis_y, point[2]))
+            hit = bvh.ray_cast(middle + out * 0.6, -out)[0]
+            if hit is not None:
+                skin[v] = max(0.0, (hit - middle).dot(out))
+        return r, skin
+
+    def delta(self, H):
+        """How the cloth moves when the body's vertices move to H."""
+        P = self.P0 + (self.w[:, :, None] * (H - self.H0)[self.near]).sum(1)
+        r, skin = self._radii(H, P)
+        push = np.where((self.gap > 0) & (skin > 0), np.maximum(0.0, skin + self.gap - r), 0.0)
+        # Spread each push to the cloth around it, so nothing stands up as a point.
+        a, b = self.ends[:, 0], self.ends[:, 1]
+        count = np.bincount(a, minlength=len(P)) + np.bincount(b, minlength=len(P))
+        for _ in range(4):
+            total = np.bincount(a, weights=push[b], minlength=len(P)) + np.bincount(b, weights=push[a], minlength=len(P))
+            push = np.maximum(push, total / np.maximum(count, 1))
+        safe = np.maximum(r, 1e-5)
+        P[:, 0] += P[:, 0] / safe * push
+        P[:, 1] += (P[:, 1] - self.axis_y) / safe * push
+        return P - self.P0
+
+
+def body_triangles(basemesh):
+    """The skin's triangles (not MakeHuman's helper shapes), as vertex numbers."""
+    gi = basemesh.vertex_groups["body"].index
+    body = {v.index for v in basemesh.data.vertices if any(g.group == gi for g in v.groups)}
+    tris = []
+    for poly in basemesh.data.polygons:
+        vs = list(poly.vertices)
+        if all(v in body for v in vs):
+            tris += [(vs[0], vs[k], vs[k + 1]) for k in range(1, len(vs) - 1)]
+    return tris
 
 
 def build_human(rig=True, skin=None):

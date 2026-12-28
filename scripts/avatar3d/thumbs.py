@@ -182,6 +182,18 @@ def main():
         bpy.data.objects.remove(o, do_unlink=True)
     log("eyebrow thumbnails", len(brows) + 1)
 
+    # Head coverings: the head, three quarters on, in the default blue.
+    frame("head")
+    shot("headwear", "none")
+    for wid, _, src in C.HEADWEAR:
+        _, path = find_mhclo(src)
+        o = add_piece(basemesh, path, "Clothes")
+        tex = read_mhmat(Fit(path).material).get("diffuseTexture")
+        set_mat(o, tinted("headwear_" + wid, tex, (0.05, 0.09, 0.26), 0.8))
+        shot("headwear", wid)
+        bpy.data.objects.remove(o, do_unlink=True)
+    log("head covering thumbnails", len(C.HEADWEAR) + 1)
+
     # Glasses: the face, three quarters on.
     cam.data.lens = 100
     a, d, tz = math.radians(25), 0.95, top - 0.12

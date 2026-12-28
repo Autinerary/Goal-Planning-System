@@ -1,8 +1,9 @@
 """What the 3D character creator offers, and where each piece comes from.
 
-Every asset here is CC0, from the MakeHuman community's asset packs (listed in
-README.md with authors). Ids are what an account saves, so keep them stable:
-rename a label freely, never an id.
+Assets come from the MakeHuman community's asset packs (listed in README.md
+with authors), except locs, the hijab and the turban, which make_headwear.py
+makes. Ids are what an account saves, so keep them stable: rename a label
+freely, never an id.
 
 Folder names (`src`) are the asset's folder in MPFB's user data, which is where
 MPFB unpacks the packs.
@@ -23,6 +24,7 @@ HAIRS = [
     ("afro", "Afro", "afro01"),
     ("afro-puffs", "Afro puffs", "elvs_micky_afro"),
     ("braided-rows", "Braided rows", "elvs_braided_rows"),
+    ("locs", "Locs", "autinerary_locs"),
     ("curly-bob", "Curly bob", "elvs_inverted_curly_bob"),
     ("big-curls", "Big curls", "elvs_wavy_bob"),
     ("curls-headband", "Curls with a headband", "sonntag78_blond_with_headband"),
@@ -36,6 +38,13 @@ HAIRS = [
     ("side-braid", "Side braid", "braid01"),
     ("long-straight", "Long and straight", "long01"),
     ("long-layers", "Long layers", "culturalibre_hair_01"),
+]
+
+# Head coverings, in the colour someone picks; the hair is hidden under them.
+# (id, label, src)
+HEADWEAR = [
+    ("hijab", "Hijab", "autinerary_hijab"),
+    ("turban", "Turban", "autinerary_turban"),
 ]
 
 # Facial hair, coloured like the eyebrows. (id, label, src)

@@ -1,6 +1,6 @@
 // Run from frontend/: node --experimental-strip-types lib/avatar3d/character.test.mjs
 import assert from 'node:assert/strict'
-import { DEFAULT_CHARACTER, HAIRS, OUTFITS, FACE_SLIDERS, describe, sanitize, sliderWords } from './character.ts'
+import { DEFAULT_CHARACTER, HAIRS, HEADWEAR, OUTFITS, FACE_SLIDERS, describe, sanitize, sliderWords } from './character.ts'
 
 // Nothing saved yet: the default, whole.
 assert.deepEqual(sanitize(undefined), DEFAULT_CHARACTER)
@@ -37,6 +37,21 @@ assert.equal(bad.glasses, 'none')
 assert.equal(sanitize({ beard: 'goatee' }).beard, 'goatee')
 assert.equal(sanitize({ beard: 'handlebar' }).beard, 'none')
 assert.match(describe({ ...DEFAULT_CHARACTER, beard: 'goatee' }), /natural eyebrows and a goatee\./)
+
+// Head coverings and locs: known ids, or none; the colour is a hex one.
+assert.deepEqual(HEADWEAR.map((w) => w.id), ['hijab', 'turban'])
+assert.ok(HAIRS.some((h) => h.id === 'locs'))
+assert.equal(sanitize({ headwear: 'hijab' }).headwear, 'hijab')
+assert.equal(sanitize({ headwear: 'crown' }).headwear, 'none')
+assert.equal(sanitize({ headwearColor: '#8E2432' }).headwearColor, '#8e2432')
+assert.equal(sanitize({ headwearColor: 'maroon' }).headwearColor, DEFAULT_CHARACTER.headwearColor)
+assert.equal(sanitize({ hair: 'locs', headwear: 'turban' }).hair, 'locs', 'the hair under a covering is kept')
+
+// Under a covering, the description names it and not the hair.
+const covered = describe({ ...DEFAULT_CHARACTER, hair: 'locs', headwear: 'hijab', headwearColor: '#8e2432' })
+assert.match(covered, /a hijab in maroon/)
+assert.doesNotMatch(covered, /hair/)
+assert.match(describe({ ...DEFAULT_CHARACTER, headwear: 'turban' }), /a turban in navy/)
 
 // Colours are kept lower case; 'none' is allowed where nothing is a choice.
 assert.equal(sanitize({ hairColor: '#AABBCC' }).hairColor, '#aabbcc')
