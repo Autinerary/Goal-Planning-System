@@ -18,7 +18,7 @@ const looking: Partial<Record<Need, string>> = {
 }
 // The same for a kind of place someone writes to first, not a library or a pool.
 const service: Record<string, string> = {
-  diagnosis: 'an assessment', jobs: 'help with finding work', housing: 'housing support', food: 'food support', child_care: 'child care', doctor: 'a doctor', therapy: 'therapy',
+  diagnosis: 'an assessment', jobs: 'help with finding work', housing: 'housing support', food: 'food support', child_care: 'child care', doctor: 'a doctor', dentist: 'a dentist', therapy: 'therapy',
 }
 const people: Partial<Record<Need, string>> = {
   autism: 'autistic people', neuro: 'neurodivergent people', deaf: 'people who are Deaf or hard of hearing', blind: 'people who are blind or have low vision',

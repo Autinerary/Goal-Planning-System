@@ -1,4 +1,4 @@
-import { anotherPlace, listingPlace, partOfTown, placeKey, placeLabel, provinceName, sameArea } from './worldPlace.js'
+import { anotherPlace, isRequest, listingPlace, partOfTown, placeKey, placeLabel, provinceName, road, sameArea, site } from './worldPlace.js'
 import { areas } from './areas.js'
 
 /** Canadian towns by their map point (places.json, from OpenStreetMap). Most
@@ -40,9 +40,6 @@ const apart = (lat, lng, lat2, lng2) => 111.19 * Math.hypot(lat2 - lat, (lng2 - 
 
 /** “Saint Catharines” is St. Catharines, “St Johns” is St. John's, “the Pas” is The Pas, and “Yonge and Eglinton” is Yonge & Eglinton. @param {string} key */
 const loose = key => key.replace(/\bsainte\b/g, 'ste').replace(/\bsaint\b/g, 'st').replace(/ s\b/g, 's').replace(/ and /g, ' ').replace(/^the /, '')
-// What makes a town's name a street's (“Dundas Street”), or a place's that may be anywhere (“Victoria Park”, “York University”).
-const road = /^(?:street|st|road|rd|avenue|ave|drive|dr|boulevard|blvd|crescent|lane|highway|parkway|and|upon)$/
-const site = /^(?:park|station|square|bridge|castle|universit(?:y|ies)|college|polytechnic|hospital|general|memorial|regional|airport|mall|beach|islands?|heights|hills?|village|falls|lake|river|bay|harbou?r|mills|creek|valley|gardens|terminal|subway|junction|way|building|tower|arena|stadium|library|school|church|market|plaza|point|hotel|house|hall|court|place|gate)$/
 const BIG = 400_000
 
 /** `part` is the county, region or district it is in; for a city like Ottawa, its own name. `holds`: the towns that make it up.
@@ -136,10 +133,13 @@ export function townIndex(rows) {
       const city = words.slice(i, i + n).join(' '), before = words.slice(0, i), after = words.slice(i + n)
       const town = named({ ...scope, city }), part = partNamed({ ...scope, city })
       if (!town && !part) continue
-      const beside = [...before, ...after].filter(w => !partOfTown.test(w))
+      // “In Kingston Black therapist”: what comes after the town is what is needed, not where.
+      const asked = isRequest(after) ? after : []
+      const beside = [...before, ...(asked.length ? [] : after)].filter(w => !partOfTown.test(w))
       if (before.length && anotherPlace.test(before[i - 1])) continue
-      if (after.length && !partOfTown.test(after[0]) && (road.test(after[0]) || (site.test(after[0]) && (town?.pull ?? 0) < BIG))) continue
-      const rest = scope.guess ? { terms: [scope.terms, ...beside].filter(Boolean).join(' ') } : beside.length ? { beside: beside.join(' ') } : {}
+      if (after.length && !asked.length && !partOfTown.test(after[0]) && (road.test(after[0]) || (site.test(after[0]) && (town?.pull ?? 0) < BIG))) continue
+      const terms = [scope.terms, ...asked, ...(scope.guess ? beside : [])].filter(Boolean).join(' ')
+      const rest = { terms, ...(beside.length && !scope.guess && { beside: beside.join(' ') }) }
       // “In Durham” is the region of 700,000, not the village.
       if (part && (!town || part.name !== town.name)) {
         return { ...withTown(scope, ''), ...rest, area: part.name, country: 'CA', region: part.regions.length === 1 ? part.regions[0] : undefined, label: part.name }
@@ -165,6 +165,7 @@ export function townIndex(rows) {
    * @param {import('./worldPlace.js').PlaceScope} scope
    * @param {{ city: string, region?: string, country?: string } | null} [home] @returns {import('./worldPlace.js').PlaceScope} */
   function meant(scope, home) {
+    if (home?.country === 'GE' && scope.region === 'ga' && !scope.city) return { terms: scope.terms, city: '', country: 'GE', label: 'GE' }
     if (!home?.country || !scope.city || scope.region || (scope.country && !scope.assumed)) return scope
     const canada = home.country === 'CA'
     const local = canada && home.region ? named({ city: scope.city, region: home.region })?.region : undefined

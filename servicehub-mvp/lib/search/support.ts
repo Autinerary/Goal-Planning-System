@@ -28,6 +28,13 @@ const words = (list: string) => new RegExp(`(?:^|[ \\n])(${list})(?=$|[ \\n])`)
 const rule = (weight: number, label: string, terms: string[], listing: string, asked?: string): Rule =>
   ({ weight, label, terms, evidence: words(listing), ...(asked && { asked: words(asked) }) })
 
+// Somebody with no insurance asks what it costs, in the words people use: “uninsured”, “I don't have health insurance”,
+// “my insurance won't cover it”, “no OHIP”. “Do you take my insurance?” isn't one of them.
+const cover = '(?:(?:health|medical|dental|private|public|work|extended|mental health|drug|provincial|any|my|our|an?|good|enough|valid) ){0,3}(?:insurance|coverage|ohip|msp|medicaid|medicare|health (?:card|plan)|(?:health|medical|dental|work|extended) benefits)'
+const isnt = '(?:do(?:es)? not|do(?:es)?n t|do(?:es)?nt|did(?: not|n t|nt)|ha(?:ve|s) not|ha(?:ve|s)n t|ha(?:ve|s)nt|can ?not|can t|cant|never)'
+const noInsurance = `(?:un|under)insured|(?:not|(?:are|is)n t|(?:are|is)nt) (?:currently |yet )?insured|(?:no|without|w o|lost|losing|lack(?:s|ing)?) ${cover}|${isnt} (?:(?:have|had|got|get) )?${cover}|` +
+  `insurance (?:won t|wont|will not|${isnt}|refuses to|refused to|stopped)(?: \\w+)?|not covered by ${cover}`
+
 // A surname or a business name (“Black Dog”) is not the community served.
 const blackCommunity = 'black (?:students?|learners?|neurodiv\\w*|autistic|adhd|youth|girls|boys|m[ae]n|wom[ae]n|mothers|parents|children|clients?|community|communities|mental health|wellness|health|peer|support|access|advocacy|people|adults?|families|canadians?|therap\\w*|counsell?\\w*|psycholog\\w*|practitioners?|led|and (?:indigenous|raciali[sz]ed|brown|caribbean|african)|and neurodiv\\w* students?)|african canadians?|afro caribbean|(?:identify as|who are) black|bipoc'
 const needs = {
@@ -86,7 +93,7 @@ const needs = {
   language: rule(3, 'interpretation', ['interpreter', 'interpretation', 'translation', 'multilingual', 'language support'], 'interpreters?|interpretation|translation|multilingual|language support'),
   online: rule(1, 'online', [], 'online|virtual\\w*|zoom|webinars?', 'online|virtual(?:ly)?|zoom'),
   free: rule(1, 'free', [], 'free|(?:at )?no cost'),
-  cost: rule(1, 'low cost', [], 'free|(?:low|no) cost|cheap(?:er)?|budget|pay what (?:you|i) can|financial (?:aid|assistance|support)|bursar(?:y|ies)|low income|sliding scale|subsid\\w+|funding|afford\\w*|(?:no|little) money|(?:can t|cannot|can not|unable to) (?:pay|afford)(?: (?:the )?full price)?|full price|cost support'),
+  cost: rule(1, 'low cost', [], `free|(?:low|no) cost|cheap(?:er)?|budget|pay what (?:you|i) can|financial (?:aid|assistance|support)|bursar(?:y|ies)|low income|sliding scale|subsid\\w+|funding|afford\\w*|(?:no|little) money|(?:can t|cannot|can not|unable to) (?:pay|afford)(?: (?:the )?full price)?|full price|cost support|${noInsurance}`),
   support: rule(1, 'support', ['support', 'peer', 'mentoring', 'counsel', 'therap', 'accessib', 'accommodat', 'advoca', 'assessment', 'tutor', 'bursar', 'financial aid', 'clinic', 'wellness', 'apoio', 'apoyo', 'services', 'psycholog'],
     'support\\w*|peers?|mentoring|counsel\\w*|\\w*therap\\w*|accessibility|accessible learning|accommodations?|advoca\\w*|assessments?|tutoring|bursar(?:y|ies)|financial aid|clinics?|wellness|apoio|apoyo|services|psychologists?|psychiatrists?'),
 } satisfies Record<string, Rule>
@@ -164,7 +171,7 @@ export function supportNeeds(raw = '', selected: readonly string[] = []): Need[]
       ((who.length || neuro || has.length) && /\b(?:groups?(?! homes?\b)|meet ?ups?|circles?)\b/.test(text))) parts.add('group')
   // A person describing who will swim is not asking for a clinic. Keep
   // the activity as the required intent and the description as ranking hints.
-  if (!parts.size && !helping && /\b(?:pools?|swim(?:s|ming)?|aquatics?|libraries|library|parks?|museums?|playgrounds?|gyms?|recreation|sports?)\b/.test(text)) {
+  if (!parts.size && !helping && /\b(?:pools?|swim(?:s|ming)?|aquatics?|libraries|library|parks?|museums?|playgrounds?|gyms?|recreation|sports?|dentists?|dental|dentistry|orthodontists?)\b/.test(text)) {
     return !cost ? [] : free ? ['cost', 'free'] : ['cost']
   }
   const mixed = (who.length && (student || neuro || has.length || helping || social.test(text))) ||
@@ -183,6 +190,7 @@ export function supportNeeds(raw = '', selected: readonly string[] = []): Need[]
   return [...parts]
 }
 
+const uninsured = new RegExp(`^(?:${noInsurance})$`)
 /** Each need in the words the person typed, so “doesn't mention: …” reads the
  * same in every language. A need from a filter keeps its plain name. */
 export function needWords(raw: string, parts: readonly Need[]): string[] {
@@ -191,9 +199,20 @@ export function needWords(raw: string, parts: readonly Need[]): string[] {
     if (id === 'walkin') return needLabel(id)
     const { asked, evidence, label } = ruleFor(id)
     const said = id.startsWith('speaks:') ? label : (asked ?? evidence).exec(text)?.[1]
+    // What a listing doesn't mention is a lower price, not that somebody has no insurance.
+    if (id === 'cost' && said && uninsured.test(said)) return label
     const typed = said && new RegExp(said.split(' ').join('[^\\p{L}\\p{N}]+'), 'iu').exec(raw)?.[0]
     return typed || label
   })
+}
+
+/** Every word these needs were read from, so a page never says it didn't check one of them. */
+export function wordsUsed(raw: string, parts: readonly Need[]): Set<string> {
+  const text = plain(raw)
+  return new Set(parts.flatMap(id => {
+    const { asked, evidence } = ruleFor(id)
+    return Array.from(text.matchAll(new RegExp(asked ?? evidence, 'g')), found => found[1].split(' ')).flat()
+  }))
 }
 
 // Cheap database prefilter (AND of groups, OR within each). Exact evidence
@@ -231,7 +250,7 @@ const venue = words('restaurants?|caf[eé]s?|bistro|dining|eatery|bar|coffee sho
 const otherTherapy = words('jenny craig|ww studio|weigh\\w*|diet|massage|rmt|physio\\w*|hearing|bone|dogs?|pet|foot|laser|spa|chiropract\\w+|acupunct\\w*|bowen|mediation')
 // Filed under Doctor by the imports. Not who a person looking for a doctor means.
 const otherCare = words('osteopath\\w*|dentists?|dental|orthodont\\w*|chiropract\\w+|physio\\w*|massage|optometr\\w*|optical|opticians?|eye ?care|podiatr\\w*|foot|acupunctur\\w*|naturopath\\w*|homeopath\\w*|veterinar\\w*|animal|pet|pharmac\\w*|hearing|laser|spa')
-const cheaper = words('(?:low|no) cost|no charge|pay what you can|sliding scale|subsid\\w+|financial (?:aid|assistance|support)|bursar(?:y|ies)|funding')
+const cheaper = words('(?:low|no) cost|no charge|pay what you can|sliding scale|subsid\\w+|financial (?:aid|assistance|support)|bursar(?:y|ies)|funding|(?:fees?|rates?|prices?) based on (?:your |family )?income|ability to pay|(?:people|patients?|clients?|anyone) (?:with no|without) (?:health )?insurance')
 
 /** What was asked for that a listing doesn't mention. Null when it is for
  * somebody else (a child, siblings, professionals) or isn't a service at all:

@@ -21,6 +21,9 @@ export const plainKey = (text) => text.normalize('NFKC').toLowerCase().normalize
 const PEOPLE = new Set(['women', 'men', 'girls', 'boys', 'children', 'kids', 'teenagers', 'youth', 'young adults', 'adults', 'seniors', 'parents', 'mothers', 'fathers', 'families', 'couples', 'siblings', 'caregivers', 'students', 'newcomers', 'immigrants', 'refugees'])
 /** Left out of the English: what asks for something, whose it is, and joining words (scripts/search-words/little.mjs). */
 const LEFT_OUT = new Set(['looking for', 'my', 'the', 'on'])
+/** A country's name in English. “Georgien” and “格鲁吉亚” are only the country; “Georgia” is the state too (worldPlace.js).
+ * @param {string} said @param {string} code */
+const countryIn = (said, code) => /georgien|格[鲁魯]吉[亚亞]/i.test(said) ? 'Republic of Georgia' : new Intl.DisplayNames('en', { type: 'region' }).of(code) || said
 /** Little words that names have too. The others show that somebody is asking for something. */
 const IN_NAMES = new Set(['the', 'and', 'or', 'in', 'on'])
 /** A text with more of these than words of another language is English (“Therapy for families in the city”). */
@@ -60,7 +63,7 @@ export function otherWords(data, townNames) {
   const zhCountries = new Map()
   for (const locale of ['zh', 'zh-Hant']) for (const code of countryCodes) {
     const name = new Intl.DisplayNames(locale, { type: 'region', fallback: 'none' }).of(code)
-    if (name && HAN.test(name)) zhCountries.set(name, new Intl.DisplayNames('en', { type: 'region' }).of(code) || code)
+    if (name && HAN.test(name)) zhCountries.set(name, countryIn(name, code))
   }
 
   /** One word: as it is, without a plural's ending, or (German) as two words written as one.
@@ -98,7 +101,7 @@ export function otherWords(data, townNames) {
       for (let n = Math.min(5, tokens.length - i); n > 0; n--) {
         const key = phrase(i, n), meaning = book.get(key)
         if (meaning?.kind === 'places') return { n, name: meaning.en }
-        if ((n > 1 || key.length > 3) && countryCode(key)) return { n, name: new Intl.DisplayNames('en', { type: 'region' }).of(/** @type {string} */ (countryCode(key))) || key }
+        if ((n > 1 || key.length > 3) && countryCode(key)) return { n, name: countryIn(key, /** @type {string} */ (countryCode(key))) }
         if ((towns.has(key) || famous(key)) && !(n === 1 && meaning)) return { n, name: raw.slice(tokens[i].at, tokens[i + n - 1].end) }
       }
     }
@@ -234,8 +237,8 @@ export function otherWords(data, townNames) {
         else if (meaning?.en === 'near me' || meaning?.en === 'near') near = 'near'
         else if (meaning && meaning.en !== 'in' && !LEFT_OUT.has(meaning.en)) words.push(meaning.en)
         known += n
-        // “多伦多市”
-        if (named && /^[市省区區]/.test(text.slice(i + n))) n++
+        // “多伦多市”, “得克萨斯州”
+        if (named && /^[市省州区區]/.test(text.slice(i + n))) n++
         break
       }
       if (n > 0) i += n; else rest += text[i++]

@@ -1,5 +1,5 @@
 import { isSentence, searchFor, understandByWords, understandWithAI, withoutParts, type Understood } from './understand'
-import { needWords, placeScope, supportNeeds, type Need, type Scope } from './support'
+import { needWords, placeScope, supportNeeds, wordsUsed, type Need, type Scope } from './support'
 import { listingPlace, placeKey, provinceName } from './worldPlace.js'
 import { towns } from './townsHere'
 import { readTyped } from './otherWordsHere'
@@ -60,8 +60,8 @@ function asTyped(raw: string, key: string) {
   return key
 }
 
-/** A town typed with neither a country nor a province. */
-export const couldBeOthers = (scope: NonNullable<Scope>) => !scope.region && (!scope.country || Boolean(scope.assumed))
+/** A town typed with neither a country nor a province, and Georgia, which is a state and a country. */
+export const couldBeOthers = (scope: NonNullable<Scope>) => (!scope.region && (!scope.country || Boolean(scope.assumed))) || (scope.region === 'ga' && !scope.city)
 
 const ASKING = /^(?:friendly|coach|coaching|speaks?|speaking|spoken|pays?|paying|full|price|prices|cost|costs|afford|affordable|free|low|cant|cannot|help|support|services?|resources?|someone|person|people|live|living|need|also|family)$/
 
@@ -123,8 +123,11 @@ export async function planSearch(raw = '', options: {
       })) : []
 
   const named = needWords(raw, support).concat(kinds.map((k) => k.said)).join(' ').toLowerCase()
-  const unused = [...(support.length && understood
-    ? understood.words.filter((w) => !named.includes(w) && !ASKING.test(w)).slice(0, 4) : []), ...(scope?.beside ? [asTyped(raw, scope.beside)] : [])]
+  // “No insurance” is one need, said in two words.
+  const used = wordsUsed(raw, support)
+  const checked = (w: string) => named.includes(w) || ASKING.test(w) || placeKey(w).split(' ').every((part) => used.has(part))
+  const unused = [...(support.length && understood ? understood.words.filter((w) => !checked(w)).slice(0, 4) : []),
+    ...(scope?.beside && !scope.beside.split(' ').every(checked) ? [asTyped(raw, scope.beside)] : [])]
 
   // Words beside a filter's needs, with no kind of place in them, all have to be there.
   const everyWord = exact || (!supportNeeds(raw).length && !kinds.length)

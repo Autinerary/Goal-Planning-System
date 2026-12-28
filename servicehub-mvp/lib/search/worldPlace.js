@@ -31,7 +31,7 @@ for (const locale of ['en', 'fr', 'es', 'pt', 'de', 'ar', 'hi', 'zh', 'ja', 'ko'
 for (const [code, terms] of Object.entries({
   GB: ['uk', 'u k', 'britain', 'great britain', 'england', 'scotland', 'wales', 'northern ireland'],
   US: ['u s', 'usa', 'u s a', 'united states of america', 'new england'], AE: ['uae'], BR: ['brasil'],
-  TR: ['turkey'], ZA: ['rsa'], KR: ['republic of korea'], IN: ['bharat'], NG: ['nigeria'],
+  TR: ['turkey'], ZA: ['rsa'], KR: ['republic of korea'], IN: ['bharat'], NG: ['nigeria'], GE: ['republic of georgia'],
 })) for (const term of terms) names.set(term, code)
 // German for Iceland, and Spanish for Grenada: “Vancouver Island” and Granada in Spain are asked for far more often.
 for (const term of ['island', 'granada']) names.delete(term)
@@ -89,7 +89,7 @@ const alsoNames = /^(?:austin|berkeley|charlotte|florence|milan|orlando|phoenix|
 // Towns of ours with a province, a state or a famous city in their name.
 const canadian = /^(?:fort saskatchewan|north sydney|florenceville bristol|plympton wyoming|perth (?:east|south))$/
 /** @type {Record<string, string>} */
-const nicknames = { kw: 'kitchener waterloo', 'k w': 'kitchener waterloo', 'l a': 'los angeles', nyc: 'new york', dc: 'washington', 'd c': 'washington', 'washington dc': 'washington', 'washington d c': 'washington' }
+const nicknames = { 'bay area': 'san francisco', 'san francisco bay area': 'san francisco', sf: 'san francisco', philly: 'philadelphia', vegas: 'las vegas', kw: 'kitchener waterloo', 'k w': 'kitchener waterloo', 'l a': 'los angeles', nyc: 'new york', dc: 'washington', 'd c': 'washington', 'washington dc': 'washington', 'washington d c': 'washington' }
 // Which part of a town: “downtown Toronto”, “the west end of Ottawa”, “Chicago area”.
 export const partOfTown = /^(?:the|a|of|in|near|around|and|or|downtown|uptown|midtown|central|inner|outer|greater|rural|north|south|east|west|northern|southern|eastern|western|end|side|part|cent(?:re|er)|core|city|town|area|areas|region|suburbs?|outskirts)$/
 // What comes before a town's name and makes it another place's: “Queen and Dundas”, “New Hamburg”, “San Jose”.
@@ -100,9 +100,12 @@ function famousIn(place) {
   for (let i = 1; i < words.length; i++) {
     const end = words.slice(i).join(' '), start = words.slice(0, -i).join(' ')
     if (famous(end) && !anotherPlace.test(words[i - 1])) return end
-    if (famous(start) && words.slice(-i).every(word => partOfTown.test(word))) return start
+    if (famous(start) && words.slice(-i).every(word => word === 's' || partOfTown.test(word))) return start
   }
 }
+// What makes a town's name a street's (“Dundas Street”), or a place's that may be anywhere (“Victoria Park”, “York University”).
+export const road = /^(?:street|st|road|rd|avenue|ave|drive|dr|boulevard|blvd|crescent|lane|highway|parkway|and|upon)$/
+export const site = /^(?:park|station|square|bridge|castle|universit(?:y|ies)|college|polytechnic|hospital|general|memorial|regional|airport|mall|beach|islands?|heights|hills?|village|falls|lake|river|bay|harbou?r|mills|creek|valley|gardens|terminal|subway|junction|way|building|tower|arena|stadium|library|school|church|market|plaza|point|hotel|house|hall|court|place|gate)$/
 // Imports near the border name the state and no country.
 export const borderStates = ['mi', 'ny', 'oh', 'pa', 'mn', 'wi', 'vt', 'nh', 'me', 'nd', 'mt', 'id']
 /** @param {string} words @param {Map<string, string>} labels */
@@ -117,7 +120,7 @@ function suffix(words, labels) {
 // Words for what is looked for, or whom it is for. With no “in”, a town can only
 // follow the last of them. None is part of a Canadian town's name.
 const service = new RegExp(`^(?:${[
-  'autis\\w+|adhd|audhd|tdah|aba|dyslexi\\w+|disab\\w+|neuro\\w+|deaf|blind|mental|black|indigenous|lgbt\\w*|newcomers?|immigrants?|refugees?|students?|seniors?|youth|teens?|kids|child\\w*|famil(?:y|ies)|parents?',
+  'autis\\w+|adhd|audhd|tdah|aba|dyslexi\\w+|disab\\w+|neuro\\w+|deaf|blind|mental|anxi\\w+|depress\\w+|ocd|ptsd|trauma\\w*|bipolar|tourettes?|black|indigenous|lgbt\\w*|newcomers?|immigrants?|refugees?|students?|seniors?|youth|teens?|kids|child\\w*|famil(?:y|ies)|parents?',
   'support|services?|groups?|therap(?:y|ies|ists?)|help|aide|apoyo|apoio|doctors?|dentists?|dental|nurses?|psycholog\\w+|psychiatr\\w+|pa?ediatric\\w*|counsel\\w+|coach(?:es|ing)?|tutor(?:s|ing)?|assessments?|diagnos\\w+|clinics?|hospitals?',
   'accommodations?|resources?|programs?|programmes?|class(?:es)?|lessons?|courses?|activities|daycares?|schools?|librar(?:y|ies)|food|housing|rent|apartments?|shelters?|jobs?|employment|careers?|training|internships?|volunteer\\w*|lawyers?|legal|funding|grants?|benefits?|taxes',
   'swimming|gyms?|yoga|museums?|restaurants?|caf[eé]s?|hotels?|shops?|stores?|transport\\w*|transit|repairs?|clubs?|meetups?|events?|community|living|immersion|care|respite|advoca\\w+|associations?|society|foundation|organi[sz]ations?|network|language|learning|education|sports?|recreation|social|health',
@@ -157,26 +160,97 @@ function bareTown(raw, words, where) {
       at = start
     } else if (last.small && tokens.slice(n).some(t => t.capital)) at = n // “dentist Alberta”
     for (let i = at; i < n; i++) if (famous(words.split(' ').slice(i).join(' '))) { at = i; sure = true; break }
+  } else if (at < n && before.some(t => service.test(t.key))) {
+    // “Therapist for my son Houston”
+    for (let i = at + 1; i < n; i++) {
+      const last = words.split(' ').slice(i).join(' ')
+      if (famous(last) && !alsoNames.test(last) && !anotherPlace.test(before[i - 1].key)) { at = i; break }
+    }
   }
   return { terms: before.slice(0, at).map(t => t.key).join(' '), city: before.slice(at).map(t => t.key).join(' '), guess: at < n && !sure }
 }
+
+const people = 'persons?|people|wom[ae]n|men|girls?|boys?|adults?|adulthood|childhood|babies|infants?|toddlers?|teenagers?|elderly|older|young (?:adults?|people|children|women|men|kids)|couples?|pairs?|teams?|others|(?:south )?asians?|muslims?|jewish|christians?|latin\\w*|bipoc|queer|trans(?:gender)?|black (?:communit|famil|wom|men|youth|people|adult|child|student|girl|boy|mother|parent)\\w*'
+const times = 'mornings?|afternoons?|evenings?|nights?|weekdays|weekends|(?:spring|summer|winter|fall|autumn)(?: (?:semester|term|session|break|camps?|programs?|\\d+))?$|january|february|march|april|may|june|july|august|september|october|november|december'
+const doing = 'finding|getting|moving|starting|making|helping|dealing|coping|managing|working|studying|parenting|speaking|taking|applying|planning|understanding|becoming|being|having|paying|choosing|transitioning|navigating'
+const spoken = 'english|french|spanish|portuguese|hindi|arabic|chinese|mandarin|cantonese|urdu|punjabi|tamil|gujarati|pashto|turkish|kurdish|somali|amharic|tigrinya|swahili|yoruba|igbo|hausa|twi|creole|russian|ukrainian|polish|italian|german|greek|romanian|hungarian|hebrew|korean|japanese|vietnamese|thai|nepali|sinhala|malayalam|telugu|albanian|serbian|croatian|farsi|persian|dari|bengali|tagalog|filipino|dutch|cree|ojibwe|inuktitut|asl|lsq|sign language'
 
 // What follows “in”, “near” or “around” and is no place: “walk in clinic”, “ADHD in women”, “jobs in retail”, “near work”.
 // Only the usual ones. The server looks for a place it doesn't know as words (plan.ts).
 const noPlace = new RegExp(`^(?:${[
   'me|my|our|your|his|her|their|an?|this|that|these|those|any|all|some|each|every|which|what|(?:one|two|three)(?! (?:hills|arms))|several|many|between|and|or|it|about|\\d+(?! mile house)',
-  'persons?|people|wom[ae]n|men|girls?|boys?|adults?|adulthood|childhood|babies|infants?|toddlers?|teenagers?|elderly|older|young (?:adults?|people|children|women|men|kids)|couples?|pairs?|teams?|others|(?:south )?asians?|muslims?|jewish|christians?|latin\\w*|bipoc|queer|trans(?:gender)?|black (?:communit|famil|wom|men|youth|people|adult|child|student|girl|boy|mother|parent)\\w*',
+  people,
   'homes?|houses?|work|workplaces?|offices?|universit(?:y|ies)(?! of )|colleges?(?! (?:boreal|la cite))|campus(?:es)?|kindergarten|preschool|elementary|primary|secondary|(?:high|middle) schools?|grades?|post secondary|church(?:es)?|mosques?|temples?|prison|jail|custody|court|bed|foster|residential|assisted|independent|supportive|shared|subsidi[sz]ed|affordable',
   '(?:town|city|cities|downtown|uptown|midtown|area|areas|region|neighbou?rhood|border|lake|beach|airport|mall|station|metro|subway|bus|parks?|nature|water)$|rural (?:areas?|communit\\w+)|remote|public|private',
   'need|crisis|pain(?! court)|distress|danger|trouble|debt|poverty|grief|mourning|recovery|remission|treatment|transition|life|everyday|daily|love|relationships?|marriage|divorce|pregnancy|labou?r|touch|front|line|queue|mind|together|common|general|particular|addition|total|time|real time|advance|case|charge|order|detail|depth|print|colou?r|braille|chat|clock|(?:short|long) term|(?:real|old) (?:life|estate|age)|early (?:childhood|years|intervention|learning)|first (?:aid|nations?|year|language)|small (?:groups?|business\\w*|classes)',
-  'mornings?|afternoons?|evenings?|nights?|weekdays|weekends|(?:spring|summer|winter|fall|autumn)(?: (?:semester|term|session|break|camps?|programs?|\\d+))?$|january|february|march|april|may|june|july|august|september|october|november|december',
+  times,
   'hr|ai|pr|tv|tech|technology|retail|sales|marketing|finance|accounting|banking|business|management|administration|hospitality|tourism|construction|trades?|manufacturing|agriculture|farming|nursing|medicine(?! hat)|health ?care|science|engineering|math(?:s|ematics)?|physics|chemistry|biology|psychology|arts?|music|dance|drama|theat(?:re|er)|film|photography|cooking|baking|sewing|carpentry|coding|programming|design|fashion|gaming|games|politics|government|law|research|teaching|writing',
-  'finding|getting|moving|starting|making|helping|dealing|coping|managing|working|studying|parenting|speaking|taking|applying|planning|understanding|becoming|being|having|paying|choosing|transitioning|navigating',
-  'english|french|spanish|portuguese|hindi|arabic|chinese|mandarin|cantonese|urdu|punjabi|tamil|gujarati|pashto|turkish|kurdish|somali|amharic|tigrinya|swahili|yoruba|igbo|hausa|twi|creole|russian|ukrainian|polish|italian|german|greek|romanian|hungarian|hebrew|korean|japanese|vietnamese|thai|nepali|sinhala|malayalam|telugu|albanian|serbian|croatian|farsi|persian|dari|bengali|tagalog|filipino|dutch|cree|ojibwe|inuktitut|asl|lsq|sign language',
+  doing,
+  spoken,
 ].join('|')})(?= |$)`)
+
+// What somebody needs, said straight after a place: “Atlanta Black therapist”, “Boston weekend appointments”, “Toronto Spanish speaking”.
+const wanted = new RegExp(`^(?:${[
+  people, times, doing, spoken,
+  'weekend|evening|morning|night|day(?:s|time)?|weeks?|months?|hours?|24 (?:7|hours?)|same day|walk ?ins?|drop ?ins?|appointments?|wait(?:s|ing|lists?)?|asap|urgent(?:ly)?|quick(?:ly)?|soon|only|good|best|closest|nearest|cheap\\w*|quiet|calm|small|remote|hybrid|phone|text|video|zoom|telehealth|in person',
+  'm[ae]n|male|female|moms?|mums?|dads?|mothers?|fathers?|sons?|daughters?|husband|wife|partner|friends?|baby|gay|lesbian|hispanic|african|arab|indian|caribbean|wheelchair|accessib\\w+|\\w+ friendly|licensed|certified|registered|qualified|experienced|speciali\\w+',
+  'therap\\w+|psychotherap\\w+|counsel\\w+|evaluations?|testing|screening|treatment|medications?|meds|prescriptions?|medicine|medical|peer|mentor\\w*|public|private|affordable|low|free|insur\\w+|uninsured',
+].join('|')})(?= |$)`)
+/** Whether the words after a place say what is needed, not where it is. @param {string[]} after as placeKey gives them */
+export const isRequest = after => Boolean(after.length) && (service.test(after[0]) || wanted.test(after.join(' ')) ||
+  // “In Atlanta and autistic”, “in Atlanta in person”
+  (/^(?:and|or|but|also|plus)$/.test(after[0]) && isRequest(after.slice(1))) || (/^(?:in|at|on|near)$/.test(after[0]) && noPlace.test(after.slice(1).join(' '))))
 
 // “Jobs in IT” aren't in Italy.
 const field = /^(?:AI|ER|HR|IT|PR|PT|TV)(?![\p{L}\p{N}])/u
+
+// The next thing somebody says. No place's name goes on with one of these, so it ends there, whichever place it is:
+// “Atlanta no insurance”, “Houston and I have no insurance”, “Decatur, uninsured”, “Lagos from Monday”.
+const nextThing = new RegExp(`(?:[!?;:\\n。！？]|\\.(?=\\s|$)|\\s+[([–—-]*(?:(?:and|or|but|plus|also)[\\s,]+)?(${[
+  'for|to|at|with|within|without|w\\/o|that|who|whose|which|where|when|while|if|since|because|but|so|also|plus|from|para|pour|please|thanks?|on (?:weekends?|weekdays?|evenings?|mornings?)',
+  'open|offering|available|accepts?|accepting|takes?|taking|speaks?|speaking|covers?|covered|under(?! ly[mn]e)|over|only|preferably|ideally|online|virtual(?:ly)?|near me|nearby|today|tonight|tomorrow|now|asap|urgent(?:ly)?|this|next|aged?|ages',
+  'cheap(?:er|est|ly)?|free|affordable|sliding|low|cost|pay|paying|no|not|never|un(?:der)?insured|insured|insurance|medicaid|medicare',
+  "i|ive|im|we|my|our|his|her|their|is|are|was|were|has|have|having|had|needs?|needing|wants?|wanting|looking|searching|seeking|trying|hoping|can|cannot|(?:do|does|did|ca|wo|is|are|have|has)n['’]?t|(?:do|does|did) not",
+].join('|')})(?![\\p{L}\\p{M}\\p{N}]))`, 'giu')
+/** @param {string} text a place and what follows it */
+function endOfPlace(text) {
+  for (const { index, 0: hit, 1: word } of text.matchAll(nextThing)) {
+    const after = text.slice(index + hit.length), key = placeKey(after).split(' ')
+    // “Indian Reserve No. 1”, and in Portuguese “São Paulo no Brasil”.
+    if (word?.toLowerCase() === 'no' && (/^[.,]?\s*\d/.test(after) || [1, 2, 3].map(n => key.slice(0, n).join(' ')).some(name => names.has(name) || provinces.has(name) || famous(name)))) continue
+    return index
+  }
+  return text.length
+}
+
+// Codes that are also words. In a text all in capitals (“THERAPIST IN ATLANTA IN PERSON”) they are the word.
+const alsoWords = /^(?:AL|AM|AS|AT|BE|BY|CO|DE|DO|GO|HI|ID|IN|IS|IT|LA|MA|ME|MY|NO|OH|OK|OR|PA|SO|TO|US)$/
+/** A place anybody would know by its name, with its country, state or province: “Atlanta”, “Decatur GA”, “Lagos, Nigeria”.
+ * @param {string} said as typed @param {boolean} [shouted] the whole text is in capitals */
+function isPlace(said, shouted) {
+  const key = placeKey(said), code = /(?:^|,\s*|\s)([A-Z]{2})[\s,?.!]*$/.exec(said)?.[1]
+  if (!key) return false
+  if (famous(key) || Object.hasOwn(nicknames, key) || /^(?:LA|US)\W*$/.test(said) || states.has(key.replace(/ state$/, ''))) return true
+  if (suffix(key, names) || suffix(key, states) || suffix(key, provinces)) return true
+  return Boolean(code && key.length > 2 && !(shouted && alsoWords.test(code)) && (stateCodes.has(code.toLowerCase()) || provinceCodes.has(code.toLowerCase()) || countryCodes.includes(code)))
+}
+
+/** The place at the start of a phrase that goes on with something else: “Atlanta Black therapist”, “Boston weekend appointments”,
+ * “Houston TX evenings”. “Perth Amboy”, “Santiago de Compostela” and “Miami Beach” are places of their own, so they stay whole.
+ * @param {string} phrase @returns {{ place: string, rest: string } | undefined} */
+function placeFirst(phrase) {
+  const typed = phrase.trim().split(/\s+/), shouted = !/\p{Ll}/u.test(phrase)
+  if (isPlace(phrase, shouted)) return
+  for (let n = typed.length - 1; n > 0; n--) {
+    const place = typed.slice(0, n).join(' '), rest = typed.slice(n).join(' '), after = placeKey(rest).split(' ')
+    // “Downtown Chicago”, and “Made in China Café”.
+    if (!isPlace(place, shouted) || after.every(w => partOfTown.test(w)) || (/^(?:restaurant|cafe|hotel|shop|store|club)$/.test(after[0]) && !famous(placeKey(place)))) continue
+    // Typed with a capital, its name doesn't go on in small letters.
+    const small = /^\p{Lu}/u.test(place) && /^\P{L}*\p{Ll}/u.test(rest) && !joining.test(after[0]) && !anotherPlace.test(after[0]) && !partOfTown.test(after[0]) && !road.test(after[0]) && !site.test(after[0])
+    // “Atlanta near Emory”, “Houston 77002”
+    if (isRequest(after) || small || /^(?:near|close|by|\d{5})$/.test(after[0])) return { place, rest }
+  }
+}
 
 // Keep punctuation and the case of ISO codes until the place has been
 // separated from the rest of the sentence. Skip non-place cues, not the
@@ -185,16 +259,18 @@ const field = /^(?:AI|ER|HR|IT|PR|PT|TV)(?![\p{L}\p{N}])/u
 function namedPlace(query) {
   // Not the “in” of “walk-in clinic”.
   const cues = /(?:^|[^\p{L}\p{N}\-‐‑–])(?:in|near|around|close to|em|perto de|en|cerca de|dans|pr[eè]s de)\s+/giu
-  for (const cue of query.matchAll(cues)) {
+  // “I moved to Houston and need…”, when nothing says “in”. Not “moving to a group home”.
+  const came = /(?:^|[^\p{L}\p{N}\-‐‑–])(?:mov(?:e|ed|ing)|relocat(?:e|ed|ing)|came) to\s+/giu
+  for (const cue of [...query.matchAll(cues), ...query.matchAll(came)]) {
     const rest = query.slice(cue.index + cue[0].length)
     const target = rest.replace(/^the\s+/i, '')
     if (/^us\b/i.test(target) && !/^US\b/.test(target) && target === rest) continue
     if (field.test(target)) continue
     // The full stop in “St. John’s” or “U.S.” isn't the end. Found this way because Safari before 16.4 can't load a file with a lookbehind.
     const sentence = target.replace(/(^|[^\p{L}\p{N}])(Ste?|Mt|Ft|No|\p{L})\.(?=\s|$)/giu, '$1$2,')
-    const end = sentence.search(/(?:[!?;。！？]|\.(?=\s|$)|\s+(?:for|to|at|with|within|that|who|which|open|offering|available|please|on weekends|accepting|under|online|virtual|near me|nearby|cheap|free|affordable|sliding|today|tonight|tomorrow|now|this|next|because|but|para|pour|i|we|from my|and (?:i|we|need|want|have|can))\b)/iu)
-    const place = end < 0 ? target : target.slice(0, end)
+    const place = target.slice(0, endOfPlace(sentence))
     const key = placeKey(place)
+    if (/(?:mov|relocat|came)\p{L}* to\s+$/iu.test(cue[0]) && !isPlace(place) && !placeFirst(place)) continue
     if (!key || noPlace.test(key) || (service.test(key.split(' ')[0]) && !/^(?:black |blind river)/.test(key))) continue
     const terms = placeKey(`${query.slice(0, cue.index)} ${target.slice(place.length)}`)
     return { place, terms }
@@ -203,17 +279,23 @@ function namedPlace(query) {
 
 /** “Austin, Texas”, “Austin TX” and “Boston, MA”, which isn't in Morocco. A code that is also a country's means the
  * country only after a city known to be there (“Mumbai, IN”), and CA is Canada unless the city is known to be Californian.
- * @param {string} target @param {{ code: string, rest: string } | undefined} country @param {string} [code] as typed, in capitals */
-function stateIn(target, country, code) {
+ * @param {string} target @param {{ code: string, rest: string } | undefined} country @param {string} [code] as typed, in capitals
+ * @param {boolean} [small] it may be in small letters: something says that a place follows */
+function stateIn(target, country, code, small) {
+  // “Washington state” and “New York State” aren't the cities.
+  const state = /^(.+) state$/.exec(target)?.[1], own = state && states.get(state)
+  if (own) return { code: own, rest: '' }
   const said = suffix(target, states)
-  if (said && (!country || said.rest.length < country.rest.length || (country.code === 'GE' && said.rest && !/^(?:tbilisi|batumi|kutaisi|rustavi)$/.test(said.rest)))) {
+  // “Georgia” is the state. The country is “Tbilisi, Georgia”, “the Republic of Georgia”, or where somebody lives (towns.meant).
+  if (said && (!country || said.rest.length < country.rest.length || (country.code === 'GE' && said.rest === country.rest && !/^(?:tbilisi|batumi|kutaisi|rustavi)$/.test(said.rest)))) {
     // “New York” and “Washington” alone are the cities.
     return said.rest || !famous(target) ? said : undefined
   }
   const short = target.slice(-2), rest = target.slice(0, -3)
   if (country || !rest || target.at(-3) !== ' ' || !stateCodes.has(short)) return
   const known = famous(rest) ? bigCities[rest] : undefined
-  const typed = code?.toLowerCase() === short
+  // “Decatur ga” too, where the letters are no word.
+  const typed = code?.toLowerCase() === short || (small && /^(?:ak|az|ct|fl|ga|ia|il|ks|ky|md|mi|mn|mo|ms|nc|nd|nh|nj|nm|nv|ny|ri|sc|sd|tn|tx|ut|va|vt|wa|wi|wv|wy)$/.test(short))
   return known === 'US' || (typed && (!countryCodes.includes(short.toUpperCase()) || (!known && short !== 'ca'))) ? { code: short, rest } : undefined
 }
 
@@ -221,11 +303,37 @@ function stateIn(target, country, code) {
  * `beside`: words next to the place that aren't part of its name (“Union Station, Toronto”). `around`: a neighbourhood or a campus, so what is near it.
  * `bare`: nothing said “in”. `guess`: nor does anything show the city is one (“Skate Ontario”), so the server looks it up (towns.place).
  * @typedef {{ city: string, country?: string, region?: string, terms: string, label: string, area?: string, beside?: string, around?: true, assumed?: true, bare?: true, guess?: true }} PlaceScope */
+// What people look for, straight after a place that comes first: “Houston ADHD assessment”. “Athens Restaurant” and “Chicago Cafe” are names.
+const looksFor = /^(?:autis\w+|adhd|audhd|aba|dyslexi\w+|neuro\w+|disab\w+|anxi\w+|depress\w+|ocd|ptsd|trauma|therap(?:y|ies|ists?)|psycho\w+|psychiatr\w+|counsel\w+|coach(?:es|ing)?|tutors?|doctors?|dentists?|support|assessments?|diagnos\w+|black|indigenous|lgbt\w*|newcomers?|immigrants?|refugees?|low|free|cheap\w*|affordable|sliding|no|not|without|uninsured)$/
+// Countries and states that are people too: “my child Georgia has ADHD”.
+const alsoPeople = /^(?:jordan|chad|georgia|virginia|israel|kenya|india|ireland|china|carolina|montana|nevada|cuba|jersey|dominica|trinidad|washington)$/
+const helpNoun = /^(?:therap(?:y|ies|ists?)|counsel\w+|psycho\w+|psychiatr\w+|coach(?:es|ing)?|tutors?|doctors?|dentists?|clinics?|support|help|services?|programs?|programmes?|groups?|assessments?|diagnos\w+|housing|shelters?|jobs?|lawyers?)$/
+
 /** @param {string} [query] @returns {PlaceScope | undefined} */
 export function placeScope(query = '') {
   const cue = namedPlace(query)
-  let terms = cue?.terms ?? ''
-  const raw = cue?.place ?? query
+  if (cue) return scopeOf(query, cue)
+  const whole = scopeOf(query)
+  if (whole) return whole
+  // “Black therapist Atlanta no insurance”, “ADHD coach Houston TX evenings”, “Chicago autism support”: the place, then more of what is needed.
+  const typed = query.trim().split(/\s+/)
+  for (let n = Math.min(typed.length - 1, 40); n > 0; n--) {
+    const rest = typed.slice(n).join(' '), after = placeKey(rest).split(' ')
+    if (!isRequest(after) && endOfPlace(` ${rest}`)) continue
+    const place = typed.slice(0, n).join(' '), said = scopeOf(place, undefined, true), before = said?.terms.split(' ').pop() ?? ''
+    // Initials (“KW Counselling”) and all of Canada (“Canada Disability Benefit”) say nothing alone.
+    if (!said || (/^[A-Z]{2}$/.test(place) && !/^(?:US|BC)$/.test(place)) || (said.country === 'CA' && !said.city && !said.region)) continue
+    if (!said.city && !place.includes(',') && alsoPeople.test(placeKey(typed[n - 1])) && !helpNoun.test(before)) continue
+    if (before ? service.test(before) || wanted.test(before) : looksFor.test(after[0])) return { ...said, terms: `${said.terms} ${after.join(' ')}`.trim() }
+  }
+}
+
+/** @param {string} query @param {{ place: string, terms: string }} [cue] what follows “in” or “near”
+ * @param {boolean} [more] what is needed comes after it @returns {PlaceScope | undefined} */
+function scopeOf(query, cue, more) {
+  const first = cue && placeFirst(cue.place)
+  let terms = cue ? `${cue.terms} ${placeKey(first?.rest)}`.trim() : ''
+  const raw = first?.place ?? cue?.place ?? query
   const nickname = cue && (/^LA\W*$/.test(raw) ? 'los angeles' : nicknames[placeKey(raw)])
   const target = nickname || placeKey(raw)
   // “Port of Spain”, “Little Italy” and “Saint-Maurice” aren't countries. “The Republic of Ireland” is.
@@ -235,7 +343,7 @@ export function placeScope(query = '') {
   if (country && /(?:^| )(?:little|saint|st|de|du|of|new)$/.test(country.rest)) country = undefined
   let code = nickname ? undefined : cue && target === 'us' ? 'US' : /(?:^|,\s*|\s)([A-Z]{2})[\s,?.!]*$/.exec(raw)?.[1]
   if (!cue && code && field.test(code) && !raw.includes(',')) code = undefined
-  let state = whole ? undefined : stateIn(target, country, code)
+  let state = whole ? undefined : stateIn(target, country, code, Boolean(cue))
   // In “the University of Alberta” the province is part of the name.
   const university = (/** @type {{ rest: string } | undefined} */ hit) => Boolean(hit && /(?:^| )university of(?: northern)?$/.test(hit.rest))
   if (state) country = { code: 'US', rest: university(state) ? target : state.rest }
@@ -243,11 +351,14 @@ export function placeScope(query = '') {
     country = { code, rest: target.slice(0, -2).trim() }
   }
   let city = country?.rest ?? target
-  if (country && cue) city = city.replace(/ in$/, '')
+  // “São Paulo no Brasil”
+  if (country && cue) city = city.replace(/ (?:in|no|na|en|em|au|aux)$/, '')
   // “Austin, Texas, USA”
   if (country?.code === 'US' && !state) {
     const more = suffix(city, states) ?? { code: city.slice(-2), rest: city.slice(0, -3) }
     if (more.rest && stateCodes.has(more.code) && city.endsWith(` ${city.slice(more.rest.length + 1)}`)) { state = more; city = more.rest }
+    // “Texas, USA”
+    else if (states.has(city) && !famous(city)) { state = { code: states.get(city) ?? '', rest: '' }; city = '' }
   }
   const region = !whole && (!country || country.code === 'CA') ? suffix(city, provinces) ?? (cue && suffix(city, shortProvinces)) : undefined
   let regionCode = state?.code ?? region?.code
@@ -266,8 +377,8 @@ export function placeScope(query = '') {
     terms = bare.terms
     city = bare.city
     if (!country && !regionCode && city !== 'london' && !(famous(city) && (terms || !alsoNames.test(city)))) return
-    // “Virginia” may be a person, and “Camp Oregon” a camp.
-    if (state && !terms && !query.includes(',')) return
+    // “Virginia” may be a person, and “Camp Oregon” a camp. “Houston TX” is neither.
+    if (state && !terms && !query.includes(',') && !famous(all) && !(more && !all)) return
     guess = bare.guess && Boolean(country || regionCode)
     if (country && !regionCode && all) {
       const plainWords = !query.includes(',') && !/\p{Lu}/u.test(query)

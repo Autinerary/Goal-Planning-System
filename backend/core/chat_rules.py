@@ -76,6 +76,26 @@ _OTHERS = re.compile(
     r"people with (?:my|your|the same) (?:mix|barriers|norms))\b", re.I)
 
 
+# An assessment for a condition is a service, not schoolwork: “I need an ADHD assessment”, “necesito una evaluación de TDAH”.
+_CONDITION = (r"(?:adhd|add|audhd|tdah|adhs|asd|autis\w+|asperger\w*|dyslexi\w+|dislexi\w+|dislessi\w+|dyscalculi\w+|dyspraxi\w+|learning disabilit(?:y|ies)|neuro\w+|"
+              r"psych\w+|ocd|bipolar|tourette\w*)")
+_TEST = r"(?:assessments?|evaluations?|diagnosis|testing|screening|evaluaci[oó]n|diagn[oó]stico|[eé]valuation|diagnostic|bilan|valutazione|diagnosi|avalia[cç][aã]o|(?:ab)?kl[aä]rung|untersuchung|diagnos(?:e|tik))"
+_TESTED = re.compile(
+    rf"\b(?:needs?|wants?|would like|looking for|afford|get|necesit\w+|quiero|busco|besoin d[’'e]|cherche|voudrais|bisogno di|cerco|vorrei|precis\w+|procuro|quero|brauche\w*|suche|möchte)\s?"
+    rf"(?:to (?:get|have|find|book) |de )?(?:an?|some|any|free|low|affordable|un|une|una|um|uma|eine?n?)\b[^.?!\n]{{0,40}}\b(?:{_CONDITION}\b\W{{0,3}}(?:\w+ )?{_TEST}|{_TEST}\b[^.?!,\n]{{0,20}}\b{_CONDITION})\b"
+    r"(?! (?:plan|letter|report|form|paperwork|note|results?)\b)|"
+    r"\b(?:needs?|wants?|would like|trying|afford) to (?:get|be) (?:assessed|tested|diagnosed|evaluated|screened)\b|"
+    r"(?:需要|想要?|要)(?:做|去|找|一[个次]|[^，。？！我你]){0,8}(?:多动症|自闭症|孤独症|阅读障碍|adhd).{0,4}(?:评估|诊断|检查|测试)", re.I)
+# No insurance, and a kind of help: “dentist no insurance”, “I'm uninsured and need a clinic”.
+_UNINSURED = re.compile(
+    r"\b(?:un(?:der)?insured|(?:no|not|without|lost|do not have|don['’]?t have)(?: (?:any|my|the|health|medical|dental|drug))* (?:insur(?:ance|ed)|coverage|ohip|medicaid|health card)|"
+    r"(?:sin|sans|senza|sem|ohne) (?:seguro|plano de sa[uú]de|conv[eê]nio|assurance|assicurazione|(?:kranken)?versicherung))\b|(?:没有?|无)(?:医疗|健康)?保险", re.I)
+_SERVICE = re.compile(rf"\b(?:{_WHAT}|{_TEST}|dentist[ae]s?|zahn[aä]rzt\w*|terapeut\w+|th[eé]rapeutes?|therapeut\w*|psic[oó]log\w+|m[eé]dic[oa]s?|m[eé]decins?|[aä]rzt\w*|cl[ií]nic\w+|cliniques?|klinik\w*)\b|"
+                      r"治疗师|咨询师|医生|诊所|牙医|小组", re.I)
+_SEEKING = re.compile(r"\b(?:needs?|wants?|looking|find|see|get|afford)\b", re.I)
+# Telling, asking how, or somebody's own doctor, in the languages _ADVICE doesn't read.
+_THEIRS = re.compile(r"\b(?:c[oó]mo|comment|come|wie|que|che|dass|mi|mon|ma|mein\w*|meu|minha|mio|mia|estoy|je|ich|sono|estou|tengo|tenho|ho)\b|[我你]|怎么|如何|什么|吗|告诉", re.I)
+
 # The object of “find” is time, not the service the person plans to call.
 _TIME_BLOCK = re.compile(
     r"^\W*(?:(?:please|can you|could you|would you)\s+)*(?:find|show|get|give) (?:me )?(?:a )?"
@@ -93,9 +113,12 @@ def wants_listing(text: str) -> bool:
         return True
     if _ADVICE.search(text):
         return False
-    if _ASKING.search(text):
+    if _ASKING.search(text) or _TESTED.search(text):
         return True
-    return bool(_PHRASE.match(text) and _TOPIC.search(text) and not _SAYING.search(text))
+    uninsured = _UNINSURED.search(text) and _SERVICE.search(text)
+    if uninsured and _SEEKING.search(text):
+        return True
+    return bool(_PHRASE.match(text) and (_TOPIC.search(text) or uninsured and not _THEIRS.search(text)) and not _SAYING.search(text))
 
 
 def wants_others(text: str) -> bool:

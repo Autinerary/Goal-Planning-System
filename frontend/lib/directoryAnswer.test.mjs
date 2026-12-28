@@ -21,6 +21,7 @@ const island = await import('./islandPlan.ts')
 const tools = await import('./milestoneTools.ts')
 const more = await import('./moreTools.ts')
 const lookups = await import('./chatLookup.ts')
+const { DIRECTORIES } = await import('./search/directories.ts')
 const id = n => '00000000-0000-0000-0000-' + String(n).padStart(12, '0')
 const focus = { owner: 'owner', pathId: 'path', stepId: 'a', steps: ['a','b','c'] }
 const saved = n => ({ name: 'Untrusted support group', id: 'sh_' + id(n), url: 'https://fabricated.invalid' })
@@ -79,6 +80,23 @@ test('named help: a practical first step and local directories even with many re
   assert.equal(india.asked[0].needs, 'cost,free,autism,support')
   assert.ok(other.next.links.some(l => l.name === 'Nayi Disha'))
   assert.doesNotMatch(other.reply, /commute|family|assessment/)
+})
+
+test('the chats look in Atlanta and Houston for somebody with no insurance, and the message asks about the price', async () => {
+  for (const [words, q, needs, said] of [
+    ['Black therapist for ADHD in Atlanta no insurance', /^in atlanta, United States$/i, 'therapy,cost,black,adhd', /Black clients\?.*ADHD\?.*lower price\?/],
+    ['I live in Houston and I have no insurance, I need an ADHD assessment', /^diagnosis in houston, United States$/i, 'cost,adhd,support', /assessment\..*ADHD\?.*lower price\?/],
+  ]) for (const home of [undefined, 'Markham, ON']) {
+    const { search, asked } = hub(), { reply, next } = await ask(words, search, { home })
+    assert.equal(asked.length, 1)
+    assert.match(asked[0].q, q)
+    assert.equal(asked[0].needs, needs)
+    assert.match(next.message, said)
+    assert.match(reply, /United States/i)
+    assert.doesNotMatch(reply, /Canada|insurance/)
+    // Nothing only for Canada or Ontario.
+    for (const { url } of next.links) assert.ok((DIRECTORIES.find((d) => d.url === url).countries ?? ['US']).includes('US'), url)
+  }
 })
 
 test('a narrower group search keeps the topic, not the whole story or unrelated needs', async () => {

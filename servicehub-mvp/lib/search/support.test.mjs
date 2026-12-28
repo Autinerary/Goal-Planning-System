@@ -202,6 +202,54 @@ test('a province or a state is read as people write it, and its code isn’t ano
   }
 })
 
+// What a person says next is never part of the place (the list of 27 December 2026).
+const afterPlace = [
+  ['Black therapist for ADHD in Atlanta no insurance', 'atlanta', undefined, 'US'], ['I live in Houston and I have no insurance, I need an ADHD assessment', 'houston', undefined, 'US'],
+  ['BLACK THERAPIST IN ATLANTA NO INSURANCE', 'atlanta', undefined, 'US'], ['therapist in atlanta uninsured', 'atlanta', undefined, 'US'], ['therapist in Atlanta (no insurance)', 'atlanta', undefined, 'US'],
+  ['therapist in Atlanta - not insured', 'atlanta', undefined, 'US'], ['therapist in Atlanta, Georgia without health insurance', 'atlanta', 'ga', 'US'], ['clinic in Decatur, GA no insurance', 'decatur', 'ga', 'US'],
+  ['clinic in decatur ga uninsured', 'decatur', 'ga', 'US'], ['help in Houston TX 77002', 'houston', 'tx', 'US'], ['therapist in Atlanta Black owned', 'atlanta', undefined, 'US'], ['therapist in Atlanta weekend appointments', 'atlanta', undefined, 'US'],
+  ['therapist in Atlanta mostly evenings', 'atlanta', undefined, 'US'], ['THERAPIST IN ATLANTA IN PERSON', 'atlanta', undefined, 'US'], ['therapist in Atlanta near Emory', 'atlanta', undefined, 'US'], ["therapist in Houston's north side", 'houston', undefined, 'US'],
+  ['clinic in Lagos, Nigeria no insurance', 'lagos', undefined, 'NG'], ['clinic in the US no insurance', '', undefined, 'US'], ['clinic in Texas, USA', '', 'tx', 'US'], ['clinic in New York State', '', 'ny', 'US'], ['clinic in New York City no insurance', 'new york city', undefined, 'US'],
+  ['clinic in Washington DC no insurance', 'washington', undefined, 'US'], ['clinic in Georgia no insurance', '', 'ga', 'US'], ['clinic in the Republic of Georgia', '', undefined, 'GE'], ['terapia em São Paulo no Brasil', 'sao paulo', undefined, 'BR'],
+  // With no “in”.
+  ['Black therapist Atlanta no insurance', 'atlanta', undefined, 'US'], ['ADHD coach Houston TX evenings', 'houston', 'tx', 'US'], ['Houston ADHD assessment', 'houston', undefined, 'US'], ['Chicago low cost clinic', 'chicago', undefined, 'US'],
+  ['therapist for my son Houston no insurance', 'houston', undefined, 'US'], ['I moved to Houston and need a therapist', 'houston', undefined, 'US'],
+]
+
+test('what somebody needs, said straight after a place, never hides the place', () => {
+  for (const [q, city, region, country] of afterPlace) {
+    const scope = support.placeScope(q)
+    assert.deepEqual([scope?.city, scope?.region, scope?.country], [city, region, country], q)
+  }
+  assert.equal(support.placeScope(afterPlace[0][0]).terms, 'black therapist for adhd no insurance')
+  // The place's own name still goes on: these are towns, not Perth, Miami or Vancouver.
+  for (const [q, city] of [['help in Perth Amboy', 'perth amboy'], ['help in Santiago de Compostela', 'santiago de compostela'], ['help in Miami Beach', 'miami beach'], ["help in Val-d'Or", 'val d or'], ['help in Come By Chance', 'come by chance'],
+    ['help in Natashquan Indian Reserve No. 1', 'natashquan indian reserve no 1'], ['help in New York Presbyterian', 'new york presbyterian']]) assert.equal(support.placeScope(q)?.city, city, q)
+  // Nor is a person, a name or a restaurant a place.
+  for (const q of ['My friend Jordan needs ADHD support', 'my child Georgia has ADHD', 'My son Chad needs help with autism', 'Athens Restaurant', 'Oxford Learning Centre', 'Geneva Centre for Autism', 'KW Counselling Services',
+    'Canada Disability Benefit', 'moving to a group home', 'Kids Help Phone is not open']) assert.equal(support.placeScope(q), undefined, q)
+  assert.equal(support.placeScope('programs for people new to Canada in Toronto').city, 'toronto')
+  const towns = townsJs.townIndex(everyPlace.places)
+  for (const [q, name, terms, beside] of [['autism assessment in Toronto without insurance', 'Toronto, ON', 'autism assessment without insurance'], ['in Kingston Black therapist', 'Kingston, ON', 'black therapist'], ['in Kingston library', 'Kingston, ON', 'library'],
+    ['the rent in Toronto is too high, I need housing help', 'Toronto, ON', 'the rent is too high i need housing help'], ['help in Hunt Club no insurance', 'Hunt Club, ON', 'help no insurance'], ['help in Union Station, Toronto', 'Toronto, ON', 'help', 'union station']]) {
+    const place = towns.place(support.placeScope(q))
+    assert.deepEqual([towns.called(place), place.terms, place.beside], [name, terms, beside], q)
+  }
+  assert.deepEqual(towns.meant(support.placeScope('help in Georgia'), { city: 'tbilisi', country: 'GE' }).country, 'GE', 'the country, for somebody who lives there')
+})
+
+test('no insurance is asking about the price', () => {
+  for (const said of ['no insurance', 'without insurance', 'uninsured', 'not insured', 'no health insurance', 'without any medical insurance', "I don't have insurance", 'I dont have health insurance', 'we do not have coverage', "I'm not insured",
+    "my insurance won't cover it", "my insurance doesn't pay", 'I lost my insurance', 'no OHIP', 'without a health card', 'underinsured']) {
+    const needs = support.supportNeeds(`ADHD therapist in Toronto, ${said}`)
+    assert.deepEqual([...needs].sort(), ['adhd', 'cost', 'therapy'], said)
+    // Every word of it was used, and what a listing lacks is a lower price.
+    assert.deepEqual(support.needWords(`ADHD therapist, ${said}`, needs).sort(), ['ADHD', 'low cost', 'therapist'], said)
+  }
+  for (const said of ['who takes my insurance', 'covered by insurance', 'with insurance', 'insurance']) assert.ok(!support.supportNeeds(`ADHD therapist, ${said}`).includes('cost'), said)
+  assert.deepEqual([...support.wordsUsed('I live in Houston and I have no insurance, I need an ADHD assessment', ['cost', 'adhd', 'support'])].sort(), ['adhd', 'assessment', 'insurance', 'no'])
+})
+
 test('a part of a town is that town, and the areas people name are known', () => {
   const towns = townsJs.townIndex(everyPlace.places)
   const called = q => { const scope = support.placeScope(`help ${q}`), place = scope && towns.place(scope); return place && [towns.called(place), place.beside] }
@@ -554,6 +602,40 @@ test('a place abroad never gets Canadian listings, or anything from a saved plac
   assert.equal((await run({ q: 'ADHD support' })).you.country, 'Nigeria')
   assert.deepEqual(await ids({ q: 'ADHD support in Toronto Canada' }), ['away', 'unknown'], 'one with no place at all serves all of Canada')
   assert.deepEqual(await ids({ q: 'ADHD support', maxDistance: '0' }), ['home'])
+})
+
+test('the two searches with no insurance look in Atlanta and Houston, and leave no word unchecked', async () => {
+  const { state, run } = directory()
+  const therapist = { name: 'Peachtree Counselling', category: 'Therapist', description: 'Black therapists who work with adults with ADHD. Sliding scale.' }
+  const assessor = { name: 'Bayou Assessments', category: 'Therapist', description: 'ADHD assessment and support. Fees based on income.' }
+  state.rows = [{ ...therapist, id: 'canada', location: at.Toronto }, { ...assessor, id: 'canada-2', location: at.Toronto }, { ...therapist, id: 'nowhere' },
+    { ...therapist, id: 'atlanta', location: { city: 'Atlanta', state: 'GA', country: 'US' } }, { ...therapist, id: 'dear', description: 'Black therapists. ADHD.', location: { city: 'Atlanta', state: 'GA', country: 'US' } },
+    { ...assessor, id: 'houston', location: { city: 'Houston', state: 'TX', country: 'US' } }]
+  for (const [q, id, place] of [['Black therapist for ADHD in Atlanta no insurance', 'atlanta', 'Atlanta, United States'],
+    ['I live in Houston and I have no insurance, I need an ADHD assessment', 'houston', 'Houston, United States']]) for (const mode of [{}, { ai: '1' }]) {
+    const page = await run({ q, ...mode })
+    assert.deepEqual([page.results.map(r => r.id), page.scope.country, page.you.place, page.you.lost, page.unused ?? []], [[id], 'US', place, undefined, []], q)
+    if (id === 'atlanta') assert.deepEqual(page.closest.map(r => [r.id, r.missing]), [['dear', ['low cost']]])
+  }
+  // The same in the six other languages.
+  for (const q of ['terapeuta negra para TDAH en Atlanta sin seguro', 'thérapeute noire pour le TDAH à Atlanta sans assurance', '亚特兰大 黑人治疗师 多动症 没有保险', 'Schwarze Therapeutin für ADHS in Atlanta ohne Versicherung',
+    'terapeuta nera per ADHD ad Atlanta senza assicurazione', 'terapeuta negra para TDAH em Atlanta sem seguro']) {
+    const page = await run({ q })
+    assert.deepEqual([page.results.map(r => r.id), page.you.place, page.unused ?? []], [['atlanta'], 'Atlanta, United States', []], q)
+  }
+  for (const q of ['Vivo en Houston y no tengo seguro, necesito una evaluación de TDAH', 'J’habite à Houston et je n’ai pas d’assurance, j’ai besoin d’une évaluation du TDAH', '我住在休斯顿，没有保险，需要多动症评估',
+    'Ich wohne in Houston und habe keine Versicherung, ich brauche eine ADHS-Diagnose', 'Vivo a Houston e non ho l’assicurazione, ho bisogno di una valutazione ADHD', 'Moro em Houston e não tenho plano de saúde, preciso de uma avaliação de TDAH']) {
+    const page = await run({ q })
+    assert.deepEqual([page.results.map(r => r.id), page.you.place, page.unused ?? []], [['houston'], 'Houston, United States', []], q)
+  }
+  // A dentist has to be a dentist, and the closest ones say what they don't.
+  const dentist = { name: 'King Street Dental', category: 'Doctor', location: at.Toronto }
+  state.rows = [{ ...dentist, id: 'dentist' }, { ...dentist, id: 'fair', description: 'Sliding scale' }, { id: 'other', name: 'Low Sensory Mornings', category: 'Recreation', description: 'Low cost', location: at.Toronto }]
+  for (const q of ['low cost dentist in Toronto', 'dentist in Toronto no insurance']) {
+    const page = await run({ q })
+    assert.deepEqual([page.results.map(r => r.id), page.closest.map(r => [r.id, r.missing]), page.unused ?? []], [['fair'], [['dentist', ['low cost']]], []], q)
+  }
+  assert.deepEqual(state.forbidden.filter(label => label !== 'AI'), [])
 })
 
 test('few or no full matches: the closest ones, and what each doesn’t mention', async () => {

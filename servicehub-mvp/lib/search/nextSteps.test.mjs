@@ -45,6 +45,17 @@ test('the searches that ended with nothing in December 2026 end somewhere useful
   assert.ok(steps('ADHD support group in Lagos, Nigeria')[0].includes('Lagos MiND providers'))
 })
 
+test('with no insurance, the message asks about the price, who somebody is and what they have', () => {
+  const message = (q, kind) => nextSteps(supportNeeds(q), placeScope(q), kind).message
+  assert.equal(message('Black therapist for ADHD in Atlanta no insurance'),
+    'Hi, I’m looking for therapy. Do you have someone who works with Black clients? Do you work with people with ADHD? What does it cost, and do you have a lower price? Thank you.')
+  assert.equal(message('I live in Houston and I have no insurance, I need an ADHD assessment', 'diagnosis'),
+    'Hi, I’m looking for an assessment. Do you work with people with ADHD? What does it cost, and do you have a lower price? Thank you.')
+  // For Atlanta, not Canada: nothing here is only Canadian.
+  const { directories } = nextSteps(supportNeeds('Black therapist for ADHD in Atlanta no insurance'), placeScope('in Atlanta no insurance'))
+  assert.ok(directories.length >= 3 && directories.every((d) => !d.countries || d.countries.includes('US')), directories.map((d) => d.name).join(', '))
+})
+
 test('nothing made for somebody else, and no adult forum for a child', () => {
   for (const q of ['ADHD support in New York, US', 'doctor in Ottawa, Ontario', 'low cost therapist in Toronto, Ontario']) {
     assert.ok(!steps(q).flat().some((name) => /LGBTQ|Rainbow|Asian|IMANA|Black|Wellness/.test(name)), `${q}: ${steps(q)}`)
