@@ -1,0 +1,2533 @@
+[
+ {
+  "name": "PFLAG Fairbanks",
+  "state": "AK",
+  "city": "Fairbanks",
+  "zip": "99708-2290",
+  "website": "https://www.fairbanks.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Juneau",
+  "state": "AK",
+  "city": "Juneau",
+  "zip": "99803",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Auburn",
+  "state": "AL",
+  "city": "Auburn",
+  "zip": "36831",
+  "website": "http://www.auburnpflag.wordpress.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Birmingham",
+  "state": "AL",
+  "city": "Birmingham",
+  "zip": "35242",
+  "website": "http://pflagbirmingham.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Cullman",
+  "state": "AL",
+  "city": "Cullman",
+  "zip": "35058",
+  "website": "https://www.pflagcullman.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Dothan",
+  "state": "AL",
+  "city": "Dothan",
+  "zip": "36303",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Florence/Shoals",
+  "state": "AL",
+  "city": "Florence",
+  "zip": "35630",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Huntsville",
+  "state": "AL",
+  "city": "Huntsville",
+  "address": "P.O. Box 622",
+  "zip": "35741",
+  "phone": "(256) 415-5670",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Montgomery",
+  "state": "AL",
+  "city": "Montgomery",
+  "zip": "36116",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Tuscaloosa",
+  "state": "AL",
+  "city": "Tuscaloosa",
+  "zip": "35404",
+  "website": "https://tuscaloosa.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Russellville-Clarksville",
+  "state": "AR",
+  "city": "Russellville",
+  "zip": "72801",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Bullhead City",
+  "state": "AZ",
+  "city": "Bullhead City",
+  "zip": "86442",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Native Metro Phoenix",
+  "state": "AZ",
+  "city": "Phoenix",
+  "zip": "85048",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Phoenix",
+  "state": "AZ",
+  "city": "Phoenix",
+  "zip": "85016",
+  "website": "http://phoenix.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Sedona/Verde Valley",
+  "state": "AZ",
+  "city": "Sedona",
+  "zip": "86341-0033",
+  "website": "http://pflagsedona.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Sierra Vista",
+  "state": "AZ",
+  "city": "Sierra Vista",
+  "website": "https://sierra-vista.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Yuma",
+  "state": "AZ",
+  "city": "Yuma",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG San Gabriel Valley API",
+  "state": "CA",
+  "city": "Alhambra",
+  "zip": "91803",
+  "website": "https://www.pflagsgvapi.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Pasadena",
+  "state": "CA",
+  "city": "Altadena",
+  "zip": "91003-0125",
+  "website": "http://www.pflagpasadena.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Bakersfield",
+  "state": "CA",
+  "city": "Bakersfield",
+  "zip": "93384-2135",
+  "website": "https://pflagbako.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Beaumont",
+  "state": "CA",
+  "city": "Beaumont",
+  "zip": "92223",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Eastern Sierra",
+  "state": "CA",
+  "city": "Bishop",
+  "zip": "93514",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Burbank",
+  "state": "CA",
+  "city": "Burbank",
+  "zip": "91506",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Clayton / Concord",
+  "state": "CA",
+  "city": "Clayton",
+  "zip": "94517",
+  "website": "https://pflagclaycord.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Fremont / Tri-Cities",
+  "state": "CA",
+  "city": "Fremont",
+  "zip": "94539",
+  "website": "http://fremont-tricities.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Fresno",
+  "state": "CA",
+  "city": "Fresno",
+  "website": "http://www.pflagfresno.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Glendale",
+  "state": "CA",
+  "city": "Glendale",
+  "zip": "91206",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Huntington Beach",
+  "state": "CA",
+  "city": "Huntington Beach",
+  "zip": "92646",
+  "website": "http://pflaghb.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Tri Valley",
+  "state": "CA",
+  "city": "Livermore",
+  "website": "https://pflagtrivalley.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Los Angeles",
+  "state": "CA",
+  "city": "Los Angeles",
+  "website": "http://www.pflagla.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Manhattan Beach / South Bay",
+  "state": "CA",
+  "city": "Manhattan Beach",
+  "zip": "90266",
+  "website": "http://www.pflagmanhattanbeach.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Moraga/Lamorinda",
+  "state": "CA",
+  "city": "Moraga",
+  "zip": "94556",
+  "website": "http://www.pflaglamorinda.com/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Newport Beach",
+  "state": "CA",
+  "city": "Newport Beach",
+  "zip": "92660",
+  "website": "https://pflagnewportbeach.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Oak Park / Conejo Valley",
+  "state": "CA",
+  "city": "Oak Park",
+  "zip": "91377-4797",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Oakland/East Bay",
+  "state": "CA",
+  "city": "Oakland",
+  "zip": "94620-1195",
+  "website": "http://www.pflag-eastbay.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Orange County",
+  "state": "CA",
+  "city": "Orange",
+  "zip": "92866",
+  "website": "http://ocpflag.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greater Placer County",
+  "state": "CA",
+  "city": "Roseville",
+  "zip": "95603",
+  "website": "http://www.pflagplacercounty.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Sacramento",
+  "state": "CA",
+  "city": "Sacramento",
+  "zip": "95866",
+  "website": "http://www.pflagsacramento.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG San Diego County",
+  "state": "CA",
+  "city": "San Diego",
+  "zip": "92138",
+  "website": "https://pflagsdc.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG San Francisco",
+  "state": "CA",
+  "city": "San Francisco",
+  "zip": "94114",
+  "website": "https://pflagsf.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Danville/San Ramon Valley",
+  "state": "CA",
+  "city": "San Ramon",
+  "zip": "94583-0040",
+  "website": "http://srvpflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Santa Barbara",
+  "state": "CA",
+  "city": "Santa Barbara",
+  "zip": "93116",
+  "website": "http://pflagsantabarbara.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Santa Rosa / Sonoma County",
+  "state": "CA",
+  "city": "Santa Rosa",
+  "website": "https://santa-rosa-sonoma-county.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG San Jose/Peninsula",
+  "state": "CA",
+  "city": "Sunnyvale",
+  "zip": "94087",
+  "website": "http://www.pflagsanjose.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Santa Clarita",
+  "state": "CA",
+  "city": "Valencia",
+  "zip": "91385",
+  "website": "https://www.pflagscv.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Ventura",
+  "state": "CA",
+  "city": "Ventura",
+  "zip": "93003",
+  "website": "https://www.pflagventura.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Tulare & Kings Counties",
+  "state": "CA",
+  "city": "Visalia",
+  "zip": "93291",
+  "website": "https://tulare-kings-counties.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Yreka / Siskiyou County",
+  "state": "CA",
+  "city": "Yreka",
+  "zip": "96097",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Roaring Fork Valley",
+  "state": "CO",
+  "city": "Aspen",
+  "address": "AspenOUT, 210 Aspen Airport Business Center, Suite F",
+  "zip": "81611",
+  "phone": "(970) 306-6850",
+  "website": "https://www.pflagrfv.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Colorado Springs",
+  "state": "CO",
+  "city": "Colorado Springs",
+  "zip": "80932",
+  "website": "http://pflagcoloradosprings.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Denver",
+  "state": "CO",
+  "city": "Denver",
+  "address": "1536 Wynkoop St. STE 914",
+  "zip": "80202",
+  "phone": "(303) 573-5861",
+  "website": "http://www.pflagdenver.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Fort Collins",
+  "state": "CO",
+  "city": "Fort Collins",
+  "zip": "80521",
+  "website": "http://pflagfortcollins.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greeley",
+  "state": "CO",
+  "city": "Greeley",
+  "website": "http://www.pflaggreeley.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Buena Vista / Ark Valley",
+  "state": "CO",
+  "city": "Nathrop",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Enfield",
+  "state": "CT",
+  "city": "Enfield",
+  "zip": "06082",
+  "website": "http://www.pflagenfield.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Granby",
+  "state": "CT",
+  "city": "Granby",
+  "zip": "06060",
+  "website": "https://granby.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Hartford",
+  "state": "CT",
+  "city": "Hartford",
+  "zip": "06123",
+  "website": "http://www.pflaghartford.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Norwalk",
+  "state": "CT",
+  "city": "Norwalk",
+  "zip": "06850",
+  "website": "http://www.pflagnorwalk.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Waterbury",
+  "state": "CT",
+  "city": "Waterbury",
+  "website": "https://pflagwaterbury.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Washington DC / Metropolitan Area",
+  "state": "DC",
+  "city": "Washington",
+  "zip": "20056",
+  "website": "http://www.pflagdc.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Rehoboth Beach",
+  "state": "DE",
+  "city": "Lewes",
+  "address": "Lewes Library, 111 Adams Ave",
+  "zip": "19958",
+  "phone": "(443) 944-4216",
+  "website": "http://www.pflagrehobothbeach.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Wilmington / North Delaware",
+  "state": "DE",
+  "city": "Wilmington",
+  "website": "http://www.pflagwilmde.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Brooksville",
+  "state": "FL",
+  "city": "Brooksville",
+  "zip": "34601",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG DeLand / Volusia",
+  "state": "FL",
+  "city": "DeLand",
+  "zip": "32724",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Ft. Lauderdale",
+  "state": "FL",
+  "city": "Fort Lauderdale",
+  "website": "http://www.pflagbroward.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Gainesville",
+  "state": "FL",
+  "city": "Gainesville",
+  "zip": "32635-8472",
+  "website": "http://pflaggainesville.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Jacksonville",
+  "state": "FL",
+  "city": "Jacksonville",
+  "zip": "32203-2971",
+  "website": "http://www.pflagjax.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Lakeland/Polk County",
+  "state": "FL",
+  "city": "Lakeland",
+  "zip": "33806",
+  "website": "http://www.pflagofpolkcounty.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Melbourne/Space Coast",
+  "state": "FL",
+  "city": "Melbourne",
+  "zip": "32901",
+  "website": "https://www.pflagmelbourne.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Niceville",
+  "state": "FL",
+  "city": "Niceville",
+  "website": "https://www.pflagniceville.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Ocala",
+  "state": "FL",
+  "city": "Ocala",
+  "zip": "34477",
+  "website": "http://ocalapflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greater Orlando",
+  "state": "FL",
+  "city": "Orlando",
+  "zip": "32803",
+  "website": "http://gopflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Pensacola",
+  "state": "FL",
+  "city": "Pensacola",
+  "zip": "32501",
+  "website": "http://pensacola.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Port Charlotte",
+  "state": "FL",
+  "city": "Port Charlotte",
+  "website": "https://port-charlotte.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Riverview",
+  "state": "FL",
+  "city": "Riverview",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Safety Harbor",
+  "state": "FL",
+  "city": "Safety Harbor",
+  "zip": "34695",
+  "website": "https://www.pflagsafetyharbor.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Sarasota",
+  "state": "FL",
+  "city": "Sarasota",
+  "zip": "34230",
+  "website": "http://www.pflagsarasota.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Miami",
+  "state": "FL",
+  "city": "South Miami",
+  "zip": "33156",
+  "website": "https://miami.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Stuart",
+  "state": "FL",
+  "city": "Stuart",
+  "zip": "34996",
+  "website": "http://pflagstuartfl.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Tallahassee",
+  "state": "FL",
+  "city": "Tallahassee",
+  "zip": "32301",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Tampa",
+  "state": "FL",
+  "city": "Tampa",
+  "website": "https://pflagtampa.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Wesley Chapel / Pasco",
+  "state": "FL",
+  "city": "Wesley Chapel",
+  "zip": "33549",
+  "website": "https://www.pflagwcpasco.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Acworth/Dallas",
+  "state": "GA",
+  "city": "Acworth",
+  "zip": "30101",
+  "website": "http://pflagacworthdallas.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Athens Area",
+  "state": "GA",
+  "city": "Athens",
+  "zip": "30606",
+  "website": "https://pflagathensarea.com/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Atlanta",
+  "state": "GA",
+  "city": "Atlanta",
+  "zip": "30329",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Black Metro Atlanta",
+  "state": "GA",
+  "city": "Atlanta",
+  "zip": "30326",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Blairsville",
+  "state": "GA",
+  "city": "Blairsville",
+  "zip": "30512",
+  "website": "http://www.pflagblairsville.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Carrollton",
+  "state": "GA",
+  "city": "Carrollton",
+  "zip": "30112",
+  "website": "https://carrollton.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Gainesville GA",
+  "state": "GA",
+  "city": "Gainesville",
+  "zip": "30501",
+  "website": "https://pflaggainesvillega.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Johns Creek",
+  "state": "GA",
+  "city": "Johns Creek",
+  "zip": "30097",
+  "website": "https://pflagjohnscreek.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Lawrenceville",
+  "state": "GA",
+  "city": "Lawrenceville",
+  "website": "https://www.pflaglawrenceville.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Marietta",
+  "state": "GA",
+  "city": "Marietta",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Milledgeville",
+  "state": "GA",
+  "city": "Milledgeville",
+  "zip": "31061",
+  "website": "https://www.pflagmilledgeville.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Peachtree City",
+  "state": "GA",
+  "city": "Peachtree City",
+  "zip": "30269",
+  "website": "https://pflagptc.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Rome",
+  "state": "GA",
+  "city": "Rome",
+  "zip": "30161",
+  "website": "http://www.pflagromega.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Sandy Springs",
+  "state": "GA",
+  "city": "Sandy Springs",
+  "website": "https://pflagsandysprings.wordpress.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Savannah",
+  "state": "GA",
+  "city": "Savannah",
+  "address": "1305 Barnard St, Box 3057",
+  "zip": "31401",
+  "phone": "(912) 897-7040",
+  "website": "https://www.pflagsavannah.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Woodstock",
+  "state": "GA",
+  "city": "Woodstock",
+  "zip": "30188",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG O‘ahu",
+  "state": "HI",
+  "city": "Honolulu",
+  "zip": "96819",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Cedar Rapids",
+  "state": "IA",
+  "city": "Cedar Rapids",
+  "zip": "52406",
+  "website": "http://www.pflagcr.com/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Chariton / Lucas County",
+  "state": "IA",
+  "city": "Chariton",
+  "zip": "50049",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Clinton/River Cities",
+  "state": "IA",
+  "city": "Clinton",
+  "zip": "52732",
+  "website": "https://pflagclintonrivercities.com/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Grinnell / Poweshiek County",
+  "state": "IA",
+  "city": "Grinnell",
+  "zip": "50112",
+  "website": "https://pflag-grinnell.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Mount Pleasant",
+  "state": "IA",
+  "city": "Mount Pleasant",
+  "address": "120 S Main, Suite 103",
+  "zip": "52641-2186",
+  "phone": "(319) 201-0302",
+  "website": "https://pflagmp.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Oskaloosa",
+  "state": "IA",
+  "city": "Oskaloosa",
+  "zip": "52577",
+  "website": "http://www.pflagoskaloosa.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Siouxland",
+  "state": "IA",
+  "city": "Sioux City",
+  "zip": "51106-4623",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Storm Lake",
+  "state": "IA",
+  "city": "Storm Lake",
+  "zip": "50588",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Boise / Treasure Valley",
+  "state": "ID",
+  "city": "Boise",
+  "zip": "83701",
+  "website": "http://www.pflagboisetv.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Coeur d’Alene / Kootenai County",
+  "state": "ID",
+  "city": "Coeur d'Alene",
+  "zip": "83815",
+  "website": "https://cda-kootenaicounty.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Bloomington/Normal",
+  "state": "IL",
+  "city": "Bloomington",
+  "zip": "61701-2008",
+  "website": "http://www.pflagbn.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Beverly-Morgan Park",
+  "state": "IL",
+  "city": "Chicago",
+  "zip": "60643",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Chicago Metro",
+  "state": "IL",
+  "city": "Chicago",
+  "website": "https://chicago-metro.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Decatur",
+  "state": "IL",
+  "city": "Decatur",
+  "zip": "62526",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Deerfield",
+  "state": "IL",
+  "city": "Deerfield",
+  "phone": "(630) 415-0622",
+  "website": "http://deerfield.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Edwardsville",
+  "state": "IL",
+  "city": "Edwardsville",
+  "address": "Immanuel UMC church, 808 N. Main St",
+  "zip": "62025",
+  "website": "http://pflagedwardsville.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Council of Northern Illinois",
+  "state": "IL",
+  "city": "Elmhurst",
+  "address": "PO Box 734",
+  "zip": "60126",
+  "phone": "(630) 415-0622",
+  "website": "https://pflagil.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Evanston",
+  "state": "IL",
+  "city": "Evanston",
+  "zip": "60201",
+  "phone": "(630) 415-0622",
+  "website": "https://evanston.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Geneva / Tri-Cities",
+  "state": "IL",
+  "city": "Geneva",
+  "zip": "60134",
+  "website": "http://genevatricities.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Grayslake / Round Lake",
+  "state": "IL",
+  "city": "Grayslake",
+  "phone": "(630) 415-0622",
+  "website": "http://pflaggrayslake.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Hinsdale",
+  "state": "IL",
+  "city": "Hinsdale",
+  "zip": "60521",
+  "website": "https://www.pflagillinois.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Homer Glen/Lockport",
+  "state": "IL",
+  "city": "Homer Glen",
+  "zip": "60491",
+  "phone": "(630) 415-0622",
+  "website": "https://www.pflagillinois.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Homewood-Flossmoor",
+  "state": "IL",
+  "city": "Homewood",
+  "zip": "60430",
+  "website": "http://www.PFLAGHomewoodFlossmoor.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Morris/Grundy Area",
+  "state": "IL",
+  "city": "Morris",
+  "zip": "60450",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Oak Park Area",
+  "state": "IL",
+  "city": "Oak Park",
+  "phone": "(630) 415-0622",
+  "website": "https://pflagoakpark.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Peoria",
+  "state": "IL",
+  "city": "Peoria",
+  "website": "http://pflagpeoria.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Rockford",
+  "state": "IL",
+  "city": "Rockford",
+  "website": "http://www.pflagillinois.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Sauk Valley",
+  "state": "IL",
+  "city": "Sterling",
+  "zip": "61081",
+  "website": "https://www.pflagsaukvalley.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Tinley Park",
+  "state": "IL",
+  "city": "Tinley Park",
+  "zip": "60449",
+  "phone": "(630) 415-0622",
+  "website": "https://tinleypark.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Dupage",
+  "state": "IL",
+  "city": "Wheaton",
+  "address": "St. Paul Lutheran Church, 515 S. Wheaton Ave.",
+  "zip": "60187",
+  "phone": "(630) 415-0622",
+  "website": "http://www.pflagdupage.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG McHenry",
+  "state": "IL",
+  "city": "Woodstock",
+  "website": "https://www.pflagillinois.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Evansville / Newburgh",
+  "state": "IN",
+  "city": "Evansville",
+  "zip": "47701",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Fishers",
+  "state": "IN",
+  "city": "Fishers",
+  "address": "P.O. Box 7063",
+  "zip": "46038",
+  "website": "https://pflagfishers.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Fort Wayne",
+  "state": "IN",
+  "city": "Fort Wayne",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Indianapolis",
+  "state": "IN",
+  "city": "Indianapolis",
+  "address": "Michigan Road Branch, Indianapolis Public Library, 6201 Michigan Road",
+  "zip": "46268",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Lafayette / Tippecanoe County",
+  "state": "IN",
+  "city": "Lafayette",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Hanover/Madison IN",
+  "state": "IN",
+  "city": "Madison",
+  "address": "Christ Episcopal Church Annex, 506 Mulberry St",
+  "zip": "47250",
+  "phone": "(812) 624-5244",
+  "website": "https://pflaghanover.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Michigan City",
+  "state": "IN",
+  "city": "Michigan City",
+  "zip": "46360",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG New Albany-Jeffersonville",
+  "state": "IN",
+  "city": "New Albany",
+  "zip": "47150",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Valparaiso",
+  "state": "IN",
+  "city": "Valparaiso",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Zionsville / Boone County",
+  "state": "IN",
+  "city": "Zionsville",
+  "zip": "46077",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Lawrence",
+  "state": "KS",
+  "city": "Lawrence",
+  "zip": "66049",
+  "website": "https://pflaglawrence.com/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Kansas City",
+  "state": "KS",
+  "city": "Overland Park",
+  "zip": "66282",
+  "website": "http://www.pflagkc.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Sterling / Rice County",
+  "state": "KS",
+  "city": "Sterling",
+  "zip": "67579",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Topeka",
+  "state": "KS",
+  "city": "Topeka",
+  "zip": "66611-1656",
+  "website": "http://www.pflagnekansas.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Danville KY",
+  "state": "KY",
+  "city": "Danville",
+  "zip": "40422",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Lexington / Fayette County",
+  "state": "KY",
+  "city": "Lexington",
+  "website": "https://pflaglexington.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Louisville",
+  "state": "KY",
+  "city": "Louisville",
+  "website": "https://pflaglouisville.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Somerset",
+  "state": "KY",
+  "city": "Somerset",
+  "zip": "42502",
+  "website": "http://pflagsomerset.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Alexandria",
+  "state": "LA",
+  "city": "Alexandria",
+  "address": "First Presbyterian Church, 357 Windermere Blvd",
+  "zip": "71301",
+  "phone": "(318) 266-7455",
+  "website": "https://alexandria-la.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greater Baton Rouge",
+  "state": "LA",
+  "city": "Baton Rouge",
+  "zip": "70808",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Jennings",
+  "state": "LA",
+  "city": "Jennings",
+  "zip": "70546",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Lafayette",
+  "state": "LA",
+  "city": "Lafayette",
+  "website": "https://lafayette.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG New Orleans",
+  "state": "LA",
+  "city": "New Orleans",
+  "zip": "70175",
+  "website": "http://www.pflagno.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Franklin / Hampshire",
+  "state": "MA",
+  "city": "Amherst",
+  "website": "https://www.fhcpflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Attleboro",
+  "state": "MA",
+  "city": "Attleboro",
+  "website": "http://www.pflagattleboro.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG East Longmeadow",
+  "state": "MA",
+  "city": "East Longmeadow",
+  "zip": "01028",
+  "website": "http://www.pflageastlongmeadow.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Cape Cod",
+  "state": "MA",
+  "city": "Marstons Mills",
+  "address": "PO Box 262",
+  "zip": "02648",
+  "phone": "(508) 418-8614",
+  "website": "http://www.pflagcapecod.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greater Boston",
+  "state": "MA",
+  "city": "Waltham",
+  "address": "P.O. Box 541619",
+  "zip": "02454-1659",
+  "phone": "(781) 891-5966",
+  "website": "https://gbpflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Annapolis / Anne Arundel County",
+  "state": "MD",
+  "city": "Annapolis",
+  "zip": "21401",
+  "website": "http://pflagannapolis.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Baltimore",
+  "state": "MD",
+  "city": "Baltimore",
+  "zip": "21231",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Bel Air / Harford",
+  "state": "MD",
+  "city": "Bel Air",
+  "zip": "21014",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Bowie",
+  "state": "MD",
+  "city": "Bowie",
+  "zip": "20715",
+  "website": "http://pflagbowie.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Chestertown",
+  "state": "MD",
+  "city": "Chestertown",
+  "website": "http://www.pflagchestertown.com/",
+  "source_url": "https://pflag.org/chapter/chestertown/"
+ },
+ {
+  "name": "PFLAG Columbia/Howard County",
+  "state": "MD",
+  "city": "Columbia",
+  "website": "http://www.pflaghoco.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Frederick",
+  "state": "MD",
+  "city": "Frederick",
+  "zip": "21701",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Southern Maryland",
+  "state": "MD",
+  "city": "Leonardtown",
+  "zip": "20650",
+  "website": "https://www.pflagsomd.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Westminster/Carroll County",
+  "state": "MD",
+  "city": "Westminster",
+  "zip": "21157",
+  "website": "http://www.pflagwcc.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Brunswick / Midcoast",
+  "state": "ME",
+  "city": "Brunswick",
+  "zip": "04011",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Portland",
+  "state": "ME",
+  "city": "Portland",
+  "address": "Equality Community Center, 15 Casco Street",
+  "zip": "04101",
+  "website": "http://www.pflagportlandmaine.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Genesee County/Flint",
+  "state": "MI",
+  "city": "Flint",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Manistee",
+  "state": "MI",
+  "city": "Manistee",
+  "website": "http://www.pflagmanistee.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Monroe",
+  "state": "MI",
+  "city": "Monroe",
+  "zip": "48162",
+  "website": "http://monroe.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Plymouth / Canton",
+  "state": "MI",
+  "city": "Plymouth",
+  "zip": "48170",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Great Lakes Bay Region",
+  "state": "MI",
+  "city": "Saginaw",
+  "website": "http://www.pflagglb.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Traverse City",
+  "state": "MI",
+  "city": "Traverse City",
+  "zip": "49685",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Detroit",
+  "state": "MI",
+  "city": "Troy",
+  "website": "http://www.pflagdetroit.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Wyandotte",
+  "state": "MI",
+  "city": "Wyandotte",
+  "zip": "48192",
+  "website": "http://wyandotte.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Mora Area",
+  "state": "MN",
+  "city": "Cambridge",
+  "website": "http://www.ecmnpflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Marshall/Buffalo Ridge",
+  "state": "MN",
+  "city": "Cottonwood",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greater Twin Cities South",
+  "state": "MN",
+  "city": "Eden Prairie",
+  "zip": "55346",
+  "website": "http://pflaggreatertcs.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Cape Girardeau",
+  "state": "MO",
+  "city": "Cape Girardeau",
+  "website": "https://capegirardeau.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Poplar Bluff",
+  "state": "MO",
+  "city": "Poplar Bluff",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Sedalia",
+  "state": "MO",
+  "city": "Sedalia",
+  "zip": "65301",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Springfield / SWMO",
+  "state": "MO",
+  "city": "Springfield",
+  "website": "http://www.pflagswmo.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG St. Joseph",
+  "state": "MO",
+  "city": "St. Joseph",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greater St. Louis",
+  "state": "MO",
+  "city": "St. Louis",
+  "zip": "63141",
+  "website": "http://pflagstl.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Gulfport",
+  "state": "MS",
+  "city": "Gulfport",
+  "website": "http://pflaggulfport.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Tupelo",
+  "state": "MS",
+  "city": "Tupelo",
+  "zip": "38801",
+  "website": "https://tupelo.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Albemarle / Stanly County",
+  "state": "NC",
+  "city": "Albemarle",
+  "zip": "28001",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Apex",
+  "state": "NC",
+  "city": "Apex",
+  "zip": "27502",
+  "website": "https://www.pflagapex.org/?fbclid=IwAR2BwBDq_M-eUqOovUDOTl0yVnTbj49dOMm1lR6uUvp98DN09n5gFOjAQlI",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Asheville",
+  "state": "NC",
+  "city": "Asheville",
+  "zip": "28801",
+  "website": "https://www.pflagasheville.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Charlotte",
+  "state": "NC",
+  "city": "Charlotte",
+  "website": "http://www.pflagcharlotte.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Concord / Kannapolis",
+  "state": "NC",
+  "city": "Concord",
+  "zip": "28025",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Elkin / Yadkin Valley",
+  "state": "NC",
+  "city": "Elkin",
+  "zip": "28621",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Alamance",
+  "state": "NC",
+  "city": "Elon",
+  "website": "http://pflagalamance.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Balsam Mountains",
+  "state": "NC",
+  "city": "Franklin",
+  "zip": "28734",
+  "website": "https://balsam-mountains.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Gaston",
+  "state": "NC",
+  "city": "Gaston",
+  "zip": "28012",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greensboro",
+  "state": "NC",
+  "city": "Greensboro",
+  "zip": "27404",
+  "website": "http://www.pflaggreensboro.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greenville",
+  "state": "NC",
+  "city": "Greenville",
+  "zip": "27858",
+  "website": "https://greenvillepflag.wordpress.com/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Flat Rock/Hendersonville",
+  "state": "NC",
+  "city": "Hendersonville",
+  "zip": "28793",
+  "website": "http://www.pflaghendersonvillenc.com/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Hickory",
+  "state": "NC",
+  "city": "Hickory",
+  "zip": "28601",
+  "website": "https://www.pflaghickorync.com/?fbclid=IwAR1ln9bb1mRZuZST_VMBMsk4LmLgs8Y0DBaJjD04z3WH9jNRj-fkBYv7kjs",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Salisbury / Rowan",
+  "state": "NC",
+  "city": "Salisbury",
+  "zip": "28146",
+  "website": "https://salisburyrowan.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Southern Pines",
+  "state": "NC",
+  "city": "Southern Pines",
+  "website": "https://southernpines.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Statesville",
+  "state": "NC",
+  "city": "Statesville",
+  "zip": "28677",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG North Dakota",
+  "state": "ND",
+  "city": "Bismarck",
+  "website": "http://www.pflagnd.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Hastings",
+  "state": "NE",
+  "city": "Hastings",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Omaha",
+  "state": "NE",
+  "city": "Omaha",
+  "zip": "68139-0064",
+  "website": "http://www.pflag-omaha.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG New Hampshire",
+  "state": "NH",
+  "city": "Concord",
+  "zip": "03302",
+  "website": "http://pflagnh.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Collingswood",
+  "state": "NJ",
+  "city": "Collingswood",
+  "zip": "08108-8941",
+  "website": "https://collingswood.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Flemington / Hunterdon County",
+  "state": "NJ",
+  "city": "Flemington",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Jersey City",
+  "state": "NJ",
+  "city": "Jersey City",
+  "zip": "07307",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Morristown / Morris County",
+  "state": "NJ",
+  "city": "Morristown",
+  "zip": "07960",
+  "website": "https://www.pflagmorris.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Jersey Shore",
+  "state": "NJ",
+  "city": "Neptune",
+  "zip": "07753",
+  "website": "https://jerseyshore.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Paramus",
+  "state": "NJ",
+  "city": "Paramus",
+  "zip": "07652",
+  "website": "https://pflagparamus.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Mercer County",
+  "state": "NJ",
+  "city": "Robbinsville Township",
+  "zip": "08561",
+  "website": "http://pflagmercercounty.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Sussex County",
+  "state": "NJ",
+  "city": "Sparta Township",
+  "website": "http://www.PFLAGSussexNJ.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Cranford / Union",
+  "state": "NJ",
+  "city": "Union",
+  "zip": "07083",
+  "website": "https://cranford-union.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Las Cruces",
+  "state": "NM",
+  "city": "Las Cruces",
+  "zip": "88001",
+  "website": "http://lascruces.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Silver City",
+  "state": "NM",
+  "city": "Silver City",
+  "zip": "88062-0813",
+  "website": "http://www.pflagsilver.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Buffalo/Niagara Area",
+  "state": "NY",
+  "city": "Buffalo",
+  "zip": "14205",
+  "website": "http://www.pflagbuffalo.org/?fbclid=IwAR0MayTAvolBYHr9Uklt2b0DgilRA2jDKzoSG2Xi-Nxm3cJ-k1aNG_OsYqo",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Ithaca / Cortland",
+  "state": "NY",
+  "city": "Cortland",
+  "website": "http://pflagithacacortland.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Chautauqua",
+  "state": "NY",
+  "city": "Jamestown",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Long Island",
+  "state": "NY",
+  "city": "Jericho",
+  "zip": "11753",
+  "website": "http://www.pflagli.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG New York City",
+  "state": "NY",
+  "city": "New York",
+  "website": "http://www.pflagnyc.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Oneonta",
+  "state": "NY",
+  "city": "Oneonta",
+  "zip": "13820",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Rockland",
+  "state": "NY",
+  "city": "Palisades",
+  "address": "P O Box 653",
+  "zip": "10964",
+  "phone": "(914) 810-3437",
+  "website": "https://www.pflag-rockland.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Rochester",
+  "state": "NY",
+  "city": "Rochester",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Westchester County",
+  "state": "NY",
+  "city": "White Plains",
+  "website": "http://www.pflagwestchester.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Akron",
+  "state": "OH",
+  "city": "Akron",
+  "zip": "44308",
+  "website": "http://www.pflagakron.com/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Canton / Stark County",
+  "state": "OH",
+  "city": "Canton",
+  "zip": "44701",
+  "website": "https://canton-stark-county.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Cincinnati",
+  "state": "OH",
+  "city": "Cincinnati",
+  "zip": "45219",
+  "website": "http://www.pflagcincinnati.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Cleveland",
+  "state": "OH",
+  "city": "Cleveland",
+  "website": "http://www.pflagcleveland.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Columbus",
+  "state": "OH",
+  "city": "Columbus",
+  "zip": "43215",
+  "website": "http://pflagcolumbus.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Dayton",
+  "state": "OH",
+  "city": "Dayton",
+  "zip": "45401",
+  "website": "http://www.pflagdayton.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Lebanon/Warren County",
+  "state": "OH",
+  "city": "Lebanon",
+  "zip": "45036",
+  "website": "https://lebanon-warren-county.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Oxford",
+  "state": "OH",
+  "city": "Oxford",
+  "zip": "45056-0524",
+  "website": "http://oxfordareapflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Mahoning Valley",
+  "state": "OH",
+  "city": "Youngstown",
+  "zip": "44503",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Norman",
+  "state": "OK",
+  "city": "Norman",
+  "website": "http://PFLAGNorman.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Oklahoma City",
+  "state": "OK",
+  "city": "Oklahoma City",
+  "zip": "73101",
+  "website": "http://www.pflagoklahomacity.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Shawnee",
+  "state": "OK",
+  "city": "Shawnee",
+  "zip": "74804",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Stillwater",
+  "state": "OK",
+  "city": "Stillwater",
+  "website": "https://pflagstillwater.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Tulsa",
+  "state": "OK",
+  "city": "Tulsa",
+  "zip": "74120",
+  "website": "https://tulsapflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Florence",
+  "state": "OR",
+  "city": "Florence",
+  "website": "http://www.pflagflorenceoregon.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Newberg",
+  "state": "OR",
+  "city": "Newberg",
+  "website": "https://pflagnewberg.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Oregon Central Coast",
+  "state": "OR",
+  "city": "Newport",
+  "zip": "97365-0160",
+  "website": "http://occpflag.org/",
+  "source_url": "https://pflag.org/chapter/oregon-central-coast/"
+ },
+ {
+  "name": "PFLAG Portland",
+  "state": "OR",
+  "city": "Portland",
+  "zip": "97212",
+  "website": "http://www.pflagpdx.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Prineville",
+  "state": "OR",
+  "city": "Prineville",
+  "zip": "97754",
+  "website": "https://prineville.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Salem",
+  "state": "OR",
+  "city": "Salem",
+  "zip": "97301",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Silverton",
+  "state": "OR",
+  "city": "Silverton",
+  "zip": "97381",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Chambersburg",
+  "state": "PA",
+  "city": "Chambersburg",
+  "zip": "17201",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Danville / Central Susquehanna Valley",
+  "state": "PA",
+  "city": "Danville",
+  "zip": "17821",
+  "website": "https://pflagdancsv.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Bucks County",
+  "state": "PA",
+  "city": "Doylestown",
+  "zip": "18901",
+  "website": "https://pflagbuckscounty.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greensburg",
+  "state": "PA",
+  "city": "Greensburg",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Indiana",
+  "state": "PA",
+  "city": "Indiana",
+  "zip": "15701",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greater Harrisburg",
+  "state": "PA",
+  "city": "Mechanicsburg",
+  "website": "http://pflag-greaterharrisburg.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Media",
+  "state": "PA",
+  "city": "Media",
+  "zip": "19063",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Nazareth / Lehigh Valley",
+  "state": "PA",
+  "city": "Nazareth",
+  "zip": "18064",
+  "website": "http://pflagnazarethlv.wordpress.com",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Pittsburgh",
+  "state": "PA",
+  "city": "Pittsburgh",
+  "address": "Vintage Senior Center, 421 N. Highland Ave",
+  "zip": "15206",
+  "phone": "(412) 833-4556",
+  "website": "http://www.pflagpgh.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Royersford",
+  "state": "PA",
+  "city": "Royersford",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG West Chester/Chester County",
+  "state": "PA",
+  "city": "West Chester",
+  "zip": "19382",
+  "website": "https://west-chester-chester-county.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greater Providence",
+  "state": "RI",
+  "city": "Providence",
+  "website": "http://www.pflagprovidence.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Aiken",
+  "state": "SC",
+  "city": "Aiken",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Anderson",
+  "state": "SC",
+  "city": "Anderson",
+  "zip": "29621",
+  "website": "https://pflaganderson.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Charleston",
+  "state": "SC",
+  "city": "Charleston",
+  "zip": "29405",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greenville",
+  "state": "SC",
+  "city": "Greenville",
+  "website": "http://www.pflaggvl.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Georgetown-Horry Counties",
+  "state": "SC",
+  "city": "Pawleys Island",
+  "zip": "29585",
+  "website": "https://www.pipflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Pickens",
+  "state": "SC",
+  "city": "Pickens",
+  "zip": "29671",
+  "website": "https://pickens.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Rock Hill",
+  "state": "SC",
+  "city": "Rock Hill",
+  "zip": "29732",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Spartanburg",
+  "state": "SC",
+  "city": "Spartanburg",
+  "zip": "29304",
+  "website": "http://www.pflagspartanburg.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Athens",
+  "state": "TN",
+  "city": "Athens",
+  "zip": "37303",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Chattanooga",
+  "state": "TN",
+  "city": "Chattanooga",
+  "zip": "37343",
+  "website": "https://pflagchattanooga.wixsite.com/mysite",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Franklin",
+  "state": "TN",
+  "city": "Franklin",
+  "zip": "37065",
+  "website": "http://www.pflagfranklintn.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greeneville",
+  "state": "TN",
+  "city": "Greeneville",
+  "zip": "37743",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Hendersonville",
+  "state": "TN",
+  "city": "Hendersonville",
+  "zip": "37075",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Nashville",
+  "state": "TN",
+  "city": "Nashville",
+  "zip": "37203",
+  "website": "http://www.pflagnashville.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Oak Ridge",
+  "state": "TN",
+  "city": "Oak Ridge",
+  "zip": "37830",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Tullahoma",
+  "state": "TN",
+  "city": "Tullahoma",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Amarillo",
+  "state": "TX",
+  "city": "Amarillo",
+  "zip": "79109",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Angleton / Lake Jackson",
+  "state": "TX",
+  "city": "Angleton",
+  "zip": "77515",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Austin",
+  "state": "TX",
+  "city": "Austin",
+  "zip": "78765",
+  "website": "http://pflagaustin.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Beaumont/Southeast TX",
+  "state": "TX",
+  "city": "Beaumont",
+  "zip": "77704",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Boerne",
+  "state": "TX",
+  "city": "Boerne",
+  "zip": "78006",
+  "website": "http://www.pflagboerne.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Brenham",
+  "state": "TX",
+  "city": "Brenham",
+  "zip": "77833",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Dallas",
+  "state": "TX",
+  "city": "Dallas",
+  "zip": "75219-0193",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Denton / Denton County",
+  "state": "TX",
+  "city": "Denton",
+  "zip": "76209",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG El Paso",
+  "state": "TX",
+  "city": "El Paso",
+  "zip": "79932",
+  "website": "http://www.pflagelpaso.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Fort Worth",
+  "state": "TX",
+  "city": "Fort Worth",
+  "website": "http://pflagfortworth.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Georgetown",
+  "state": "TX",
+  "city": "Georgetown",
+  "zip": "78626",
+  "website": "https://pflaggtx.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Houston",
+  "state": "TX",
+  "city": "Houston",
+  "zip": "77266",
+  "website": "http://www.pflaghouston.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Huntsville TX",
+  "state": "TX",
+  "city": "Huntsville",
+  "zip": "77340",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Lockhart / Caldwell County",
+  "state": "TX",
+  "city": "Lockhart",
+  "zip": "78644",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Lubbock",
+  "state": "TX",
+  "city": "Lubbock",
+  "website": "http://www.pflaglubbock.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Mesquite",
+  "state": "TX",
+  "city": "Mesquite",
+  "zip": "75150",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Midland/Odessa",
+  "state": "TX",
+  "city": "Midland",
+  "zip": "79703",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG San Antonio",
+  "state": "TX",
+  "city": "San Antonio",
+  "address": "University Presbyterian Church, 300 Bushnell Avenue",
+  "zip": "78212",
+  "phone": "(210) 848-7407",
+  "website": "http://www.pflagsanantonio.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG San Marcos",
+  "state": "TX",
+  "city": "San Marcos",
+  "zip": "78667",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Tyler / East Texas",
+  "state": "TX",
+  "city": "Tyler",
+  "zip": "75713-0703",
+  "website": "http://pflageasttexas.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Victoria",
+  "state": "TX",
+  "city": "Victoria",
+  "zip": "77904",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Montgomery TX",
+  "state": "TX",
+  "city": "Woodlands",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Weber-Davis",
+  "state": "UT",
+  "city": "Weber County",
+  "zip": "84401",
+  "website": "https://weber-davis.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Greater Charlottesville",
+  "state": "VA",
+  "city": "Charlottesville",
+  "zip": "22902",
+  "website": "https://www.pflagcville.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Floyd",
+  "state": "VA",
+  "city": "Floyd",
+  "zip": "24091",
+  "website": "http://pflagfloydva.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Hampton Roads",
+  "state": "VA",
+  "city": "Norfolk",
+  "website": "https://www.pflaghr.com/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Woodstock",
+  "state": "VA",
+  "city": "Woodstock",
+  "zip": "22664",
+  "website": "https://pflagwoodstockva.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG St Thomas",
+  "state": "VI",
+  "city": "St Thomas",
+  "zip": "00802",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Dorset",
+  "state": "VT",
+  "city": "Dorset",
+  "website": "https://pflagdorset.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Bellevue / Eastside",
+  "state": "WA",
+  "city": "Bellevue",
+  "website": "http://pflagbellevue.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Bellingham/Whatcom County",
+  "state": "WA",
+  "city": "Bellingham",
+  "zip": "98228",
+  "website": "http://www.pflagwhatcom.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Skagit",
+  "state": "WA",
+  "city": "Burlington",
+  "zip": "98233",
+  "website": "http://www.pflagskagit.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Stanwood-Camano",
+  "state": "WA",
+  "city": "Camano",
+  "zip": "98282",
+  "website": "http://pflagstanwoodcamano.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Clarkston",
+  "state": "WA",
+  "city": "Clarkston",
+  "zip": "99403",
+  "website": "https://clarkston.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Lower Columbia",
+  "state": "WA",
+  "city": "Longview",
+  "website": "https://pflaglc.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Olympia",
+  "state": "WA",
+  "city": "Olympia",
+  "zip": "98508-2732",
+  "website": "http://pflag-olympia.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Benton / Franklin",
+  "state": "WA",
+  "city": "Richland",
+  "website": "http://www.pflagbf.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Seattle",
+  "state": "WA",
+  "city": "Seattle",
+  "zip": "98122",
+  "website": "https://www.pflagseattle.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Spokane",
+  "state": "WA",
+  "city": "Spokane Valley",
+  "zip": "99215",
+  "website": "https://spokane.pflag.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Tacoma",
+  "state": "WA",
+  "city": "Tacoma",
+  "website": "http://www.pflagtacoma.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Vancouver",
+  "state": "WA",
+  "city": "Vancouver",
+  "zip": "98663",
+  "website": "https://vancouver.pflag.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Wenatchee/ Wenatchee Valley",
+  "state": "WA",
+  "city": "Wenatchee",
+  "zip": "98801",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Washburn",
+  "state": "WI",
+  "city": "Ashland",
+  "address": "522 Chapple Ave, Suite 102",
+  "zip": "54806",
+  "website": "http://www.pflagwashburn.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Cambridge",
+  "state": "WI",
+  "city": "Cambridge",
+  "website": "http://pflagcambridge.com/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Madison",
+  "state": "WI",
+  "city": "Madison",
+  "zip": "53711",
+  "website": "http://www.pflag-madison.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Manitowoc County",
+  "state": "WI",
+  "city": "Manitowoc",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Marshfield",
+  "state": "WI",
+  "city": "Marshfield",
+  "zip": "54449",
+  "website": "https://pflagmarshfield.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Milwaukee",
+  "state": "WI",
+  "city": "Milwaukee",
+  "address": "161 S 1st St, STE 100",
+  "zip": "53204",
+  "phone": "(414) 299-9198",
+  "website": "http://www.milwaukee-pflag.org/index.htm",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Mt. Horeb",
+  "state": "WI",
+  "city": "Mount Horeb",
+  "website": "http://www.pflagmoho.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Oconomowoc",
+  "state": "WI",
+  "city": "Oconomowoc",
+  "zip": "53066",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG River Falls",
+  "state": "WI",
+  "city": "River Falls",
+  "zip": "54022",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Sturgeon Bay/Door County",
+  "state": "WI",
+  "city": "Sturgeon Bay",
+  "zip": "54235-0213",
+  "website": "http://www.pflagdoorcounty.org/",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Waukesha",
+  "state": "WI",
+  "city": "Waukesha",
+  "zip": "53186",
+  "website": "https://pflagwaukesha.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Waupaca",
+  "state": "WI",
+  "city": "Waupaca",
+  "zip": "54981",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Gillette",
+  "state": "WY",
+  "city": "Gillette",
+  "zip": "82717",
+  "website": "http://www.pflaggillette.org",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Lander",
+  "state": "WY",
+  "city": "Lander",
+  "zip": "82520",
+  "website": "https://sites.google.com/view/pflaglanderwy/home",
+  "source_url": "https://pflag.org/findachapter/"
+ },
+ {
+  "name": "PFLAG Laramie",
+  "state": "WY",
+  "city": "Laramie",
+  "zip": "82070",
+  "source_url": "https://pflag.org/findachapter/"
+ }
+]

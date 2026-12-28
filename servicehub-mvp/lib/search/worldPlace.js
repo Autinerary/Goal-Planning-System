@@ -84,6 +84,13 @@ const bigCities = Object.fromEntries((
 ).split(';').flatMap(row => row.slice(3).split('|').map(city => [city, row.slice(0, 2)])))
 /** @param {string} city */
 export const famous = city => Object.hasOwn(bigCities, city)
+/** The state of each US city big enough to be typed without one, for what serves a whole state (tag 'statewide'). */
+export const stateOfBigCity = /** @type {Record<string, string>} */ (Object.fromEntries((
+  'ny:new york|new york city|brooklyn|manhattan|bronx|queens|staten island|buffalo;ca:los angeles|san francisco|san diego|san jose|sacramento|oakland|fresno|long beach|berkeley|pasadena;' +
+  'il:chicago;tx:houston|san antonio|dallas|austin;pa:philadelphia|pittsburgh;wa:seattle;ma:boston;fl:miami|orlando|tampa;ga:atlanta;co:denver;mi:detroit;dc:washington;nv:las vegas;' +
+  'or:portland;az:phoenix|tucson;mn:minneapolis;mo:st louis|kansas city;wi:milwaukee;md:baltimore;oh:cleveland|cincinnati;tn:nashville|memphis;ky:louisville;nc:charlotte|raleigh;' +
+  'la:new orleans;ut:salt lake city;ne:omaha;hi:honolulu;ak:anchorage|fairbanks;nj:princeton;ct:bridgeport')
+  .split(';').flatMap(row => row.slice(3).split('|').map(city => [city, row.slice(0, 2)]))))
 // These alone are as likely a person's or a service's name.
 const alsoNames = /^(?:austin|berkeley|charlotte|florence|milan|orlando|phoenix|santiago|sofia|valencia|cali|lima|devon|darwin|princeton|buffalo|cordoba|rosario|paris|sydney)$/
 // Towns of ours with a province, a state or a famous city in their name.

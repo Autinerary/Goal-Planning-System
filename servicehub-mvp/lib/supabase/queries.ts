@@ -10,7 +10,7 @@ import { searchWords, cleanTerm, inNameDescriptionOrCategory, orIlikeValue } fro
 import {
   anySupport, combinedFilter, eventEnded, eventKinds, isNamed, matchesListing, missingNeeds, needScore, needWords, placeScope, supportGroups, supportNeeds, venueCategories, type Need, type Scope,
 } from '@/lib/search/support'
-import { borderStates, countiesIn, listingPlace, sameArea } from '@/lib/search/worldPlace.js'
+import { borderStates, countiesIn, listingPlace, sameArea, stateOfBigCity } from '@/lib/search/worldPlace.js'
 import { towns } from '@/lib/search/townsHere'
 import type { Kind } from '@/lib/search/plan'
 import { plainKey } from '@/lib/search/otherWords.js'
@@ -1986,15 +1986,19 @@ const anyAccent = (city: string) => city.replace(/[^\p{L}\p{N} ]/gu, '').replace
 const inTown = (scope: NonNullable<Scope>) => [`location->>city.ilike.${anyAccent(scope.city)}`,
   ...countiesIn({ ...scope, country: 'US' }).names.map((name) => `location->>county.ilike.${anyAccent(name)}`)].join(',')
 
-/** The health centers a search reads, beside the listings every search does: those around a point, or in the town,
- * county or state it names. Never all of the US: that is too many to check. */
+/** The open listings from US lists (health centers and scripts/import-us-resources.mjs) that a search reads, beside
+ * the listings every search does: those around a point, or in the town, county or state it names, and that state's
+ * statewide agencies. Never all of the US: that is too many to check. */
 function centersIn({ scope, within }: SharedSearchFilters): string | undefined {
   if (within) return nearHealthCenters(within) ? 'source_type.eq.open_data' : undefined
   if (!scope?.country || scope.country === 'CA') return
   // Puerto Rico and Guam are countries here, and states in that list.
   const state = scope.country === 'US' ? scope.region : scope.country.toLowerCase()
   if (!scope.city && !state) return
-  return `and(source_type.eq.open_data${scope.city ? `,or(${inTown(scope)})` : ''}${state ? `,geo_province.eq.${state}` : ''})`
+  // A big city typed with no state (“in Houston”) still has one, for what serves the whole state.
+  const home = state || (scope.country === 'US' ? stateOfBigCity[scope.city] : undefined)
+  const statewide = home ? `,and(tags.cs.{statewide},geo_province.eq.${home})` : ''
+  return `and(source_type.eq.open_data${scope.city ? `,or(${inTown(scope)}${statewide})` : ''}${state ? `,geo_province.eq.${state}` : ''})`
 }
 
 /** Where the listings of a town are, for one our own list of towns doesn't have (“Elora Ontario”, “Miami Beach”). */

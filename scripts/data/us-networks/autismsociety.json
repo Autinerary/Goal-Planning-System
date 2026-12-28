@@ -1,0 +1,678 @@
+[
+ {
+  "name": "Autism Society Greater Phoenix",
+  "state": "AZ",
+  "city": "Surprise",
+  "address": "13954 W Waddell Rd Ste103-482",
+  "zip": "85379",
+  "phone": "(480) 779-0899",
+  "website": "https://phxautism.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Southern Arizona",
+  "state": "AZ",
+  "city": "Tucson",
+  "address": "2600 North Wyatt Drive",
+  "zip": "85712",
+  "phone": "(520) 770-1541",
+  "website": "http://www.as-az.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Inland Empire",
+  "state": "CA",
+  "city": "Corona",
+  "address": "420 N McKinley Ave, Suite 111-118",
+  "zip": "92879",
+  "phone": "(951) 220-6922",
+  "website": "http://www.ieautism.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Los Angeles",
+  "state": "CA",
+  "city": "Torrance",
+  "address": "21250 Hawthorne Blvd, Ste 500",
+  "zip": "90503",
+  "phone": "(424) 299-1531",
+  "website": "http://www.autismla.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Orange County",
+  "state": "CA",
+  "city": "Irvine",
+  "address": "P.O. Box 17785",
+  "zip": "92623-7785",
+  "phone": "(949) 506-2274",
+  "website": "https://autismsocietyoc.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society San Diego",
+  "state": "CA",
+  "city": "San Diego",
+  "address": "4699 Murphy Canyon Rd.",
+  "zip": "92123",
+  "phone": "(858) 715-0678",
+  "website": "http://www.autismsocietysandiego.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society San Francisco Bay Area",
+  "state": "CA",
+  "city": "San Mateo",
+  "address": "P.O. Box 25191",
+  "zip": "94401",
+  "phone": "(888) 567-3272",
+  "website": "http://www.sfautismsociety.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Ventura County",
+  "state": "CA",
+  "city": "Camarillo",
+  "address": "1200 Paseo Camarillo, Suite 165",
+  "zip": "93010",
+  "phone": "(805) 496-1632",
+  "website": "http://www.autismventura.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Boulder County",
+  "state": "CO",
+  "city": "Boulder",
+  "address": "1905 15th Street, #4909",
+  "zip": "80306",
+  "phone": "(720) 272-8231",
+  "website": "http://www.autismboulder.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Colorado",
+  "state": "CO",
+  "city": "Broomfield",
+  "address": "P.O. Box 848",
+  "zip": "80038",
+  "phone": "(720) 214-0794",
+  "website": "http://www.autismcolorado.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society District of Columbia",
+  "state": "DC",
+  "city": "Washington",
+  "address": "P.O. Box 31245",
+  "zip": "20030",
+  "phone": "(240) 544-7703",
+  "website": "https://dcautismsociety.squarespace.com/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Florida",
+  "state": "FL",
+  "city": "Orlando",
+  "address": "P.O. Box 677055",
+  "zip": "32867",
+  "phone": "(407) 207-3388",
+  "website": "http://www.autismfl.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Hawaii",
+  "state": "HI",
+  "city": "Honolulu",
+  "website": "http://www.autismsocietyhi.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Iowa",
+  "state": "IA",
+  "city": "West Des Moines",
+  "address": "P.O. Box 65311",
+  "zip": "50265",
+  "phone": "(515) 327-9075",
+  "website": "https://autismia.com/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society the Quad Cities",
+  "state": "IA",
+  "city": "Bettendorf",
+  "address": "P.O. Box 472",
+  "zip": "52722",
+  "phone": "(737) 377-0742",
+  "website": "http://www.autismqc.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Idaho",
+  "state": "ID",
+  "city": "Coeur D’Alene",
+  "address": "P.O Box 3950",
+  "zip": "83816",
+  "phone": "(208) 784-3871",
+  "website": "https://www.autismsocietyidaho.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Southern Illinois",
+  "state": "IL",
+  "city": "Carbondale",
+  "address": "P.O. Box 2621",
+  "zip": "62901",
+  "phone": "(314) 690-3855",
+  "website": "http://www.autismsocietysi.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Indiana",
+  "state": "IN",
+  "city": "Carmel",
+  "address": "10255 Commerce Dr, Suite 164",
+  "zip": "46032",
+  "phone": "(800) 609-8449",
+  "website": "http://www.autismsocietyofindiana.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society The Heartland",
+  "state": "KS",
+  "city": "Overland Park",
+  "address": "The University of Kansas, Edwards Campus, 12600 Quivira Road, Regnier Hall, Suite 270A",
+  "zip": "66213",
+  "phone": "(913) 706-0042",
+  "website": "http://www.asaheartland.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Bluegrass",
+  "state": "KY",
+  "city": "Lexington",
+  "address": "P.O. Box 24212",
+  "zip": "40515",
+  "phone": "(859) 402-6733",
+  "website": "https://asbg.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Kentuckiana",
+  "state": "KY",
+  "city": "Louisville",
+  "address": "P.O. Box 21895",
+  "zip": "40220",
+  "phone": "(502) 263-5708",
+  "website": "http://www.ask-lou.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Acadiana",
+  "state": "LA",
+  "city": "Lafayette",
+  "address": "3108 West Pinhook Road, Ste 101",
+  "zip": "70508",
+  "phone": "(337) 235-4425",
+  "website": "https://acadianaautism.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Bayou",
+  "state": "LA",
+  "city": "Amelia",
+  "address": "P.O. Box 551",
+  "zip": "70340",
+  "phone": "(985) 397-3812",
+  "website": "http://www.bayouautism.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Greater Baton Rouge",
+  "state": "LA",
+  "city": "Baton Rouge",
+  "address": "P.O. Box 14587",
+  "zip": "70898",
+  "phone": "(225) 244-6222",
+  "website": "http://www.autismsocietygbr.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Greater New Orleans",
+  "state": "LA",
+  "city": "Metairie",
+  "address": "P.O. Box 7028",
+  "zip": "70010",
+  "phone": "(504) 603-6548",
+  "website": "http://www.asgno.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Louisiana",
+  "state": "LA",
+  "city": "Baton Rouge",
+  "website": "https://lastatechapter.com/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society North Louisiana",
+  "state": "LA",
+  "city": "Monroe",
+  "address": "350 Desiard Street Plaza",
+  "zip": "71203",
+  "website": "http://www.autismsocietynorthla.com/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Massachusetts",
+  "state": "MA",
+  "website": "https://www.autismsocietyma.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Baltimore-Chesapeake",
+  "state": "MD",
+  "city": "Baltimore",
+  "address": "P.O. Box 10822",
+  "zip": "21234",
+  "phone": "(410) 655-7933",
+  "website": "http://www.baltimoreautismsociety.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Maryland",
+  "state": "MD",
+  "city": "Columbia",
+  "address": "9770 Patuxent Woods Drive, Suite 308",
+  "zip": "21046",
+  "phone": "(410) 290-3466",
+  "website": "https://autismsocietymd.org/",
+  "source_url": "https://autismsociety.org/local-support/",
+  "facts": [
+   "Serves Montgomery, Howard, and Anne Arundel Counties."
+  ]
+ },
+ {
+  "name": "Autism Society Maine",
+  "state": "ME",
+  "city": "Winthrop",
+  "address": "72B Main Street",
+  "zip": "04364",
+  "phone": "(800) 273-5200",
+  "website": "http://www.asmonline.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Greater Detroit",
+  "state": "MI",
+  "city": "Center Line",
+  "address": "PO Box 3113",
+  "zip": "48015",
+  "phone": "(517) 220-0306",
+  "website": "https://www.autismsocietygreaterdetroit.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Minnesota",
+  "state": "MN",
+  "city": "St Paul",
+  "address": "2380 Wycliff St, #102",
+  "zip": "55114",
+  "phone": "(651) 647-1083",
+  "website": "https://ausm.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society North Carolina",
+  "state": "NC",
+  "city": "Raleigh",
+  "address": "5121 Kingdom Way, #100",
+  "zip": "27607",
+  "phone": "(800) 442-2762",
+  "website": "http://www.autismsociety-nc.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Nebraska",
+  "state": "NE",
+  "city": "Lincoln",
+  "address": "P.O. Box 83559",
+  "zip": "68501",
+  "phone": "(800) 580-9279",
+  "website": "http://www.autismnebraska.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Southwest New Jersey Affiliate",
+  "state": "NJ",
+  "city": "Mount Laurel",
+  "address": "P.O. Box 469",
+  "zip": "08054",
+  "phone": "(609) 923-2616",
+  "website": "https://autismsocietynj.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society New Mexico",
+  "state": "NM",
+  "city": "Albuquerque",
+  "address": "P.O. Box 30955",
+  "zip": "87190",
+  "phone": "(505) 332-0306",
+  "website": "http://www.nmautismsociety.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Central New York",
+  "state": "NY",
+  "city": "Dewitt",
+  "address": "4465 E. Genesee Street, PMB 252",
+  "zip": "13214",
+  "phone": "(315) 447-4466",
+  "website": "https://cnyasa.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Greater Hudson Region",
+  "state": "NY",
+  "city": "Schenectady",
+  "address": "430 Franklin Street, 2nd Floor",
+  "zip": "12305",
+  "phone": "(833) 692-7447",
+  "website": "https://asghr.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Nassau/Suffolk",
+  "state": "NY",
+  "city": "Smithtown",
+  "address": "34 E Main Street #377",
+  "zip": "11787",
+  "phone": "(631) 882-8695",
+  "website": "http://www.nsasa.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Western New York",
+  "state": "NY",
+  "city": "Buffalo",
+  "address": "19 Limestone Drive, Suite 1",
+  "zip": "14221",
+  "phone": "(716) 633-2275",
+  "website": "http://www.autismwny.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Central Ohio",
+  "state": "OH",
+  "city": "Worthington",
+  "address": "P.O. Box 272",
+  "zip": "43085",
+  "phone": "(614) 284-6323",
+  "website": "https://www.autismcentralohio.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Greater Akron",
+  "state": "OH",
+  "city": "Akron",
+  "address": "580 Grant Street",
+  "zip": "44311",
+  "phone": "(330) 940-1441",
+  "website": "https://autismakron.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Greater Miami Valley",
+  "state": "OH",
+  "city": "Dayton",
+  "address": "4801 Springfield Street",
+  "zip": "45431",
+  "phone": "(937) 815-4986",
+  "website": "http://www.autismsocietyofdayton.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Mahoning Valley",
+  "state": "OH",
+  "city": "Boardman",
+  "address": "755 Boardman-Canfield Rd, Suite D3",
+  "zip": "44512",
+  "phone": "(330) 333-9609",
+  "website": "https://autismmv.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Northwest Ohio",
+  "state": "OH",
+  "city": "Toledo",
+  "address": "7140 Port Sylvania Drive",
+  "zip": "43617",
+  "phone": "(419) 578-2766",
+  "website": "https://asno.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Ohio",
+  "state": "OH",
+  "city": "Worthington",
+  "address": "P.O. Box 545",
+  "zip": "43085",
+  "phone": "(614) 495-7551",
+  "website": "https://autismohio.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society of Greater Cleveland",
+  "state": "OH",
+  "city": "Brecksville",
+  "address": "P.O. Box 41066",
+  "zip": "44141",
+  "phone": "(216) 556-4937",
+  "website": "https://www.asgc.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Oregon",
+  "state": "OR",
+  "city": "Portland",
+  "address": "9320 SW Barbur Blvd, Suite 240",
+  "zip": "97219",
+  "phone": "(888) 288-4761",
+  "website": "https://autismsocietyoregon.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Berks County",
+  "state": "PA",
+  "city": "Wyomissing",
+  "address": "P.O. Box 6683",
+  "zip": "19610",
+  "phone": "(610) 736-3739",
+  "website": "https://autismsocietyofberkscounty.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Greater Harrisburg",
+  "state": "PA",
+  "city": "Enola",
+  "address": "P.O. Box 101",
+  "zip": "17025",
+  "phone": "(717) 732-8408",
+  "website": "http://www.autismharrisburg.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Greater Philadelphia",
+  "state": "PA",
+  "city": "King of Prussia",
+  "address": "P.O. Box 60159",
+  "zip": "19406",
+  "phone": "(610) 358-5256",
+  "website": "http://www.autismsocietyphila.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Greater Pittsburgh",
+  "state": "PA",
+  "website": "https://www.autismsocietygreaterpittsburgh.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Lehigh Valley",
+  "state": "PA",
+  "city": "Allentown",
+  "address": "P.O. BOX 3523",
+  "zip": "18106",
+  "phone": "(610) 751-6532",
+  "website": "http://www.asalehighvalley.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Northeastern Pennsylvania",
+  "state": "PA",
+  "city": "Scranton",
+  "address": "P.O. Box 3094",
+  "zip": "18505",
+  "website": "https://www.autismnepa.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Northwestern Pennsylvania",
+  "state": "PA",
+  "city": "Erie",
+  "address": "3308 State St",
+  "zip": "16508",
+  "phone": "(814) 455-3540",
+  "website": "http://www.autismnwpa.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Westmoreland County",
+  "state": "PA",
+  "city": "Greensburg",
+  "address": "P.O. Box 825",
+  "zip": "15601",
+  "phone": "(724) 243-2721",
+  "website": "http://www.asawestmoreland.com/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Puerto Rico",
+  "state": "PR",
+  "city": "Orocovis",
+  "address": "PO BOX 2063",
+  "zip": "00720",
+  "phone": "(939) 223-7640",
+  "website": "https://autismsocietypr.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Rhode Island",
+  "state": "RI",
+  "city": "Rumford",
+  "address": "P.O. Box 16603",
+  "phone": "(401) 258-7296",
+  "website": "https://www.autismsocietyri.com/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society South Carolina",
+  "state": "SC",
+  "city": "West Columbia",
+  "address": "806 12th Street",
+  "zip": "29169",
+  "phone": "(803) 750-6988",
+  "website": "https://scautism.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Black Hills",
+  "state": "SD",
+  "city": "Rapid City",
+  "address": "505 Kansas City Street",
+  "zip": "57701",
+  "phone": "(605) 415-6582",
+  "website": "http://autismsd.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society East Tennessee",
+  "state": "TN",
+  "city": "Knoxville",
+  "address": "P.O. Box 18494",
+  "zip": "37928",
+  "phone": "(865) 247-5082",
+  "website": "http://www.asaetc.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Texas",
+  "state": "TX",
+  "city": "Austin",
+  "address": "5555 North Lamar Blvd., Suite L107",
+  "zip": "78751",
+  "phone": "(512) 479-4199",
+  "website": "http://www.texasautismsociety.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Central Virginia",
+  "state": "VA",
+  "city": "Glen Allen",
+  "address": "4851 Lake Brook Drive, Ste. 150",
+  "zip": "23060",
+  "phone": "(804) 259-3188",
+  "website": "https://ascv.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Northern Virginia",
+  "state": "VA",
+  "city": "Fairfax",
+  "address": "4094 Majestic Ln., #164",
+  "zip": "22033",
+  "phone": "(703) 537-9487",
+  "website": "http://www.asnv.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Tidewater Virginia",
+  "state": "VA",
+  "city": "Virginia Beach",
+  "address": "FACT Autism Resource Center, 3509 Virginia Beach Blvd",
+  "zip": "23452",
+  "phone": "(757) 461-4474",
+  "website": "https://www.tidewaterasa.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Washington",
+  "state": "WA",
+  "city": "Olympia",
+  "address": "120 State Ave NE #303",
+  "zip": "98501",
+  "phone": "(888) 279-4968",
+  "website": "http://autismsocietyofwa.org/v2/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society Wisconsin",
+  "state": "WI",
+  "city": "Madison",
+  "address": "437 S. Yellowstone Drive, #219",
+  "zip": "53719",
+  "phone": "(608) 630-9147",
+  "website": "https://autismsocietywi.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ },
+ {
+  "name": "Autism Society West Virginia",
+  "state": "WV",
+  "city": "Huntington",
+  "address": "P.O. Box 7",
+  "zip": "25706",
+  "phone": "(304) 224-2769",
+  "website": "http://westvirginia-autism-society.org/",
+  "source_url": "https://autismsociety.org/local-support/"
+ }
+]

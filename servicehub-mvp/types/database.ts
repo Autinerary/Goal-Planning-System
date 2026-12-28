@@ -390,6 +390,8 @@ export interface ContactInfo {
   phone?: string
   email?: string
   website?: string
+  /** A college's page on its services for students with disabilities (scripts/import-us-resources.mjs). */
+  disability_services?: string
 }
 
 // Barrier scores type helper

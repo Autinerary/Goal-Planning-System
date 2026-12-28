@@ -1,0 +1,120 @@
+[
+ {
+  "name": "Spina Bifida Association of Arizona",
+  "state": "AZ",
+  "city": "Phoenix",
+  "address": "4802 E Ray Rd. Unit 23-687",
+  "zip": "85044",
+  "phone": "(602) 274-3323",
+  "website": "https://sbaaz.org/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/"
+ },
+ {
+  "name": "Spina Bifida Association of California",
+  "state": "CA",
+  "phone": "(202) 618-4754",
+  "website": "https://www.spinabifidaassociation.org/chapter/spina-bifida-association-of-california/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/",
+  "facts": [
+   "Says it fosters connections among people with Spina Bifida and their families in southern, central and northern California."
+  ]
+ },
+ {
+  "name": "Spina Bifida Association of Colorado",
+  "state": "CO",
+  "city": "Denver",
+  "address": "PO Box 22994",
+  "zip": "80222",
+  "phone": "(866) 543-6837",
+  "website": "https://www.spinabifidaco.org/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/"
+ },
+ {
+  "name": "Spina Bifida Association of Florida",
+  "state": "FL",
+  "phone": "(202) 618-4754",
+  "website": "https://www.spinabifidaassociation.org/chapter/spina-bifida-association-of-florida/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/",
+  "facts": [
+   "Says it fosters connections among people with Spina Bifida and their families in Florida."
+  ]
+ },
+ {
+  "name": "Spina Bifida Association of Georgia-Tennessee",
+  "state": "GA",
+  "phone": "(202) 618-4754",
+  "website": "https://www.spinabifidaassociation.org/chapter/spina-bifida-association-of-georgia/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/"
+ },
+ {
+  "name": "Spina Bifida Association of Iowa",
+  "state": "IA",
+  "city": "Urbandale",
+  "address": "8525 Douglas Ave., Suite 39",
+  "zip": "50322",
+  "phone": "(515) 635-1463",
+  "website": "https://www.sbaia.org/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/"
+ },
+ {
+  "name": "Spina Bifida Association of Kentucky",
+  "state": "KY",
+  "city": "Louisville",
+  "address": "982 Eastern Parkway Box 18",
+  "zip": "40217",
+  "phone": "(502) 637-7363",
+  "website": "https://spinabifidakentucky.org/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/"
+ },
+ {
+  "name": "Spina Bifida Association of Greater New England",
+  "state": "MA",
+  "city": "Natick",
+  "address": "P.O. Box 681",
+  "zip": "01760",
+  "phone": "(888) 479-1900",
+  "website": "https://sbagreaterne.org/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/"
+ },
+ {
+  "name": "Spina Bifida Association of the Carolinas",
+  "state": "NC",
+  "website": "https://www.spinabifidaassociation.org/chapter/spina-bifida-association-of-the-carolinas/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/"
+ },
+ {
+  "name": "Spina Bifida Association of the Delaware Valley",
+  "state": "NJ",
+  "city": "Pennsauken",
+  "address": "6935 Airport Hwy Lane, Office 1",
+  "zip": "08109",
+  "phone": "(610) 446-1066",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/"
+ },
+ {
+  "name": "Spina Bifida Association of New York State",
+  "state": "NY",
+  "city": "Scotia",
+  "address": "123 Saratoga Rd.",
+  "zip": "12302",
+  "phone": "(518) 399-9151",
+  "website": "https://sbanys.org/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/"
+ },
+ {
+  "name": "Spina Bifida Association of North Texas",
+  "state": "TX",
+  "city": "Arlington",
+  "address": "801 Avenue H East, Suite 101",
+  "zip": "76011",
+  "phone": "(214) 728-9294",
+  "website": "https://www.spinabifidant.org/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/"
+ },
+ {
+  "name": "Spina Bifida Association of South Texas",
+  "state": "TX",
+  "website": "https://www.spinabifidaassociation.org/chapter/spina-bifida-association-of-south-texas/",
+  "source_url": "https://www.spinabifidaassociation.org/chapters/"
+ }
+]

@@ -1,4 +1,4 @@
-import { anotherPlace, isRequest, listingPlace, partOfTown, placeKey, placeLabel, provinceName, road, sameArea, site } from './worldPlace.js'
+import { anotherPlace, isRequest, listingPlace, partOfTown, placeKey, placeLabel, provinceName, road, sameArea, site, stateOfBigCity } from './worldPlace.js'
 import { areas } from './areas.js'
 
 /** Canadian towns by their map point (places.json, from OpenStreetMap). Most
@@ -187,7 +187,7 @@ export function townIndex(rows) {
     // All of a city that is a region of its own (Kanata is in Ottawa, and Scarborough in Toronto), and a township's towns.
     const inside = part?.has ?? (home?.holds ? (/** @type {Town} */ t) => t.region === home.region && Boolean(home.holds?.has(t.name))
       : home && home.part === home.name ? (/** @type {Town} */ t) => t.part === home.part && t.region === home.region : undefined)
-    /** @param {{ location?: unknown, delivery?: string | null }} row @returns {{ how: 'in' | 'online' | 'wide' | 'near', km?: number } | null} */
+    /** @param {{ location?: unknown, delivery?: string | null, tags?: string[] | null }} row @returns {{ how: 'in' | 'online' | 'wide' | 'near', km?: number } | null} */
     return row => {
       const place = listingPlace(row.location ?? {})
       if (!place) return null
@@ -203,6 +203,8 @@ export function townIndex(rows) {
       // A national organisation gives no place at all, and this directory is Canadian.
       if (country === 'CA' && !where.country && !where.region && !where.city && !has) return { how: 'wide' }
       if (!country || where.country !== country) return null
+      // A state agency (tag 'statewide', scripts/import-us-resources.mjs) serves every town in its state or territory.
+      if (row.tags?.includes('statewide') && country !== 'CA' && (country !== 'US' || (regions.length ? regions : [stateOfBigCity[scope.city]]).includes(where.region))) return { how: 'wide', km }
       if ((row.delivery === 'online' || row.delivery === 'both') && sameRegion) return { how: 'online', km }
       if (!where.city && !has && sameRegion) return { how: 'wide' }
       return km !== undefined && km <= 100 ? { how: 'near', km } : null

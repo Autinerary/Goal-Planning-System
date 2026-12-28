@@ -1,0 +1,611 @@
+[
+ {
+  "name": "GiGi's Playhouse Phoenix",
+  "state": "AZ",
+  "city": "Scottsdale",
+  "address": "9160 E. Shea Blvd Suite 103B",
+  "zip": "85260",
+  "phone": "(480) 451-7529",
+  "website": "https://gigisplayhouse.org/phoenix/",
+  "source_url": "https://gigisplayhouse.org/phoenix/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Orange County",
+  "state": "CA",
+  "city": "Laguna Hills",
+  "address": "25282 McIntyre Street, Suite A",
+  "zip": "92653",
+  "phone": "(949) 367-5606",
+  "website": "https://gigisplayhouse.org/orangecounty/",
+  "source_url": "https://gigisplayhouse.org/orangecounty/"
+ },
+ {
+  "name": "GiGi's Playhouse Sacramento",
+  "state": "CA",
+  "city": "Roseville",
+  "address": "1701 Santa Clara Drive, Suite 170",
+  "zip": "95661",
+  "phone": "(916) 771-0199",
+  "website": "https://gigisplayhouse.org/sacramento/",
+  "source_url": "https://gigisplayhouse.org/sacramento/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse San Diego",
+  "state": "CA",
+  "city": "San Diego",
+  "address": "4761 Cass St.",
+  "zip": "92109",
+  "phone": "(858) 333-5743",
+  "website": "https://gigisplayhouse.org/sandiego/",
+  "source_url": "https://gigisplayhouse.org/sandiego/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Simi Valley",
+  "state": "CA",
+  "city": "Simi Valley",
+  "address": "1263 Simi Town Center Way, #H3",
+  "zip": "93065",
+  "phone": "(805) 426-4444",
+  "website": "https://gigisplayhouse.org/simivalley/",
+  "source_url": "https://gigisplayhouse.org/simivalley/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Colorado Springs",
+  "state": "CO",
+  "city": "Colorado Springs",
+  "address": "2360 Montebello Square Dr, Suite A",
+  "zip": "80918",
+  "phone": "(719) 752-3609",
+  "website": "https://gigisplayhouse.org/coloradosprings/",
+  "source_url": "https://gigisplayhouse.org/coloradosprings/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Denver",
+  "state": "CO",
+  "city": "Lakewood",
+  "address": "610 Garrison St Unit F",
+  "zip": "80215",
+  "phone": "(720) 983-2218",
+  "website": "https://gigisplayhouse.org/denver/",
+  "source_url": "https://gigisplayhouse.org/denver/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Fort Myers",
+  "state": "FL",
+  "city": "Fort Myers",
+  "address": "1901 Brantley Rd, Unit 11",
+  "zip": "33907",
+  "phone": "(239) 703-7960",
+  "website": "https://gigisplayhouse.org/fortmyers/",
+  "source_url": "https://gigisplayhouse.org/fortmyers/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Tampa",
+  "state": "FL",
+  "city": "Tampa",
+  "address": "3611 W Hillsborough Ave, #200",
+  "zip": "33614",
+  "phone": "(813) 544-8000",
+  "website": "https://gigisplayhouse.org/tampa/",
+  "source_url": "https://gigisplayhouse.org/tampa/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Atlanta",
+  "state": "GA",
+  "city": "Roswell",
+  "address": "11235 Alpharetta Hwy, Suite 120",
+  "zip": "30076",
+  "phone": "(470) 359-4105",
+  "website": "https://gigisplayhouse.org/atlanta/",
+  "source_url": "https://gigisplayhouse.org/atlanta/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Des Moines",
+  "state": "IA",
+  "city": "Windsor Heights",
+  "address": "6507 University Avenue",
+  "zip": "50324",
+  "phone": "(515) 252-7529",
+  "website": "https://gigisplayhouse.org/desmoines/",
+  "source_url": "https://gigisplayhouse.org/desmoines/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Chicago",
+  "state": "IL",
+  "city": "Chicago",
+  "address": "3948 N. Lincoln",
+  "zip": "60613",
+  "phone": "(773) 583-7529",
+  "website": "https://gigisplayhouse.org/chicago/",
+  "source_url": "https://gigisplayhouse.org/chicago/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Deerfield",
+  "state": "IL",
+  "city": "Deerfield",
+  "address": "750 Estate Drive Suite 100",
+  "zip": "60015",
+  "phone": "(847) 964-9604",
+  "website": "https://gigisplayhouse.org/deerfield/",
+  "source_url": "https://gigisplayhouse.org/deerfield/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Hoffman Estates",
+  "state": "IL",
+  "city": "Hoffman Estates",
+  "address": "2350 West Higgins Road",
+  "zip": "60169",
+  "phone": "(847) 885-7529",
+  "website": "https://gigisplayhouse.org/hoffmanestates/",
+  "source_url": "https://gigisplayhouse.org/hoffmanestates/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse McHenry County",
+  "state": "IL",
+  "city": "McHenry",
+  "address": "5404 W. Elm St. Suite A",
+  "zip": "60050",
+  "phone": "(815) 385-7529",
+  "website": "https://gigisplayhouse.org/mchenry/",
+  "source_url": "https://gigisplayhouse.org/mchenry/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Quad Cities",
+  "state": "IL",
+  "city": "Moline",
+  "address": "3906 38th Ave.",
+  "zip": "61265",
+  "phone": "(309) 762-7529",
+  "website": "https://gigisplayhouse.org/quadcities/",
+  "source_url": "https://gigisplayhouse.org/quadcities/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Rockford",
+  "state": "IL",
+  "city": "Machesney Park",
+  "address": "8801 N. Second St. Suite 2",
+  "zip": "61115",
+  "phone": "(815) 654-7529",
+  "website": "https://gigisplayhouse.org/rockford/",
+  "source_url": "https://gigisplayhouse.org/rockford/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Tinley Park",
+  "state": "IL",
+  "city": "Tinley Park",
+  "address": "15954 S Harlem Ave",
+  "zip": "60477",
+  "phone": "(708) 620-8400",
+  "website": "https://gigisplayhouse.org/tinleypark/",
+  "source_url": "https://gigisplayhouse.org/tinleypark/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Fort Wayne",
+  "state": "IN",
+  "city": "Fort Wayne",
+  "address": "6081 N Clinton St",
+  "zip": "46825-4903",
+  "phone": "(260) 482-7529",
+  "website": "https://gigisplayhouse.org/fortwayne/",
+  "source_url": "https://gigisplayhouse.org/fortwayne/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Indianapolis",
+  "state": "IN",
+  "city": "Indianapolis",
+  "address": "5909 E. 86th",
+  "zip": "46250",
+  "phone": "(317) 288-8235",
+  "website": "https://gigisplayhouse.org/indianapolis/",
+  "source_url": "https://gigisplayhouse.org/indianapolis/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse New Orleans",
+  "state": "LA",
+  "city": "Metairie",
+  "address": "1023 Ridgewood Drive, Ste 2",
+  "zip": "70001",
+  "phone": "(504) 321-6770",
+  "website": "https://gigisplayhouse.org/neworleans/",
+  "source_url": "https://gigisplayhouse.org/neworleans/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Annapolis",
+  "state": "MD",
+  "city": "Annapolis",
+  "address": "129 Lubrano Drive, Suite L104",
+  "zip": "21401",
+  "phone": "(410) 517-7474",
+  "website": "https://gigisplayhouse.org/annapolis/",
+  "source_url": "https://gigisplayhouse.org/annapolis/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Detroit",
+  "state": "MI",
+  "city": "Southfield",
+  "address": "19799 W. 12 Mile Road Suite L15",
+  "zip": "48076",
+  "phone": "(248) 557-9899",
+  "website": "https://gigisplayhouse.org/detroit/",
+  "source_url": "https://gigisplayhouse.org/detroit/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Twin Cities",
+  "state": "MN",
+  "city": "St. Louis Park",
+  "address": "4740 Park Glen Road",
+  "zip": "55416",
+  "phone": "(952) 926-3660",
+  "website": "https://gigisplayhouse.org/twincities/",
+  "source_url": "https://gigisplayhouse.org/twincities/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Charlotte",
+  "state": "NC",
+  "city": "Charlotte",
+  "address": "9101 Kings Parade Blvd. #102",
+  "zip": "28273",
+  "phone": "(704) 594-8719",
+  "website": "https://gigisplayhouse.org/charlotte/",
+  "source_url": "https://gigisplayhouse.org/charlotte/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Raleigh",
+  "state": "NC",
+  "city": "Cary",
+  "address": "370 S. Walker Street, Suite 122",
+  "zip": "27511",
+  "phone": "(919) 307-3952",
+  "website": "https://gigisplayhouse.org/raleigh/",
+  "source_url": "https://gigisplayhouse.org/raleigh/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Fargo",
+  "state": "ND",
+  "city": "Fargo",
+  "address": "3224 20th St S",
+  "zip": "58104",
+  "phone": "(701) 551-7529",
+  "website": "https://gigisplayhouse.org/fargo/",
+  "source_url": "https://gigisplayhouse.org/fargo/",
+  "facts": [
+   "Offers free educational and therapeutic programs to individuals with Down syndrome, from birth to adulthood, and their families."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Hillsborough",
+  "state": "NJ",
+  "city": "Hillsborough",
+  "address": "450 Amwell Road, Suite H 2nd floor",
+  "zip": "08844",
+  "phone": "(908) 829-5331",
+  "website": "https://gigisplayhouse.org/hillsborough/",
+  "source_url": "https://gigisplayhouse.org/hillsborough/"
+ },
+ {
+  "name": "GiGi's Playhouse Las Vegas",
+  "state": "NV",
+  "city": "Henderson",
+  "address": "1535 W. Warm Springs Road Suite 100",
+  "zip": "89014",
+  "phone": "(702) 356-3536",
+  "website": "https://gigisplayhouse.org/lasvegas/",
+  "source_url": "https://gigisplayhouse.org/lasvegas/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Buffalo",
+  "state": "NY",
+  "city": "Buffalo",
+  "address": "326 Kenmore Avenue",
+  "zip": "14223",
+  "phone": "(716) 322-0010",
+  "website": "https://gigisplayhouse.org/buffalo/",
+  "source_url": "https://gigisplayhouse.org/buffalo/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Long Island",
+  "state": "NY",
+  "city": "Patchogue",
+  "address": "100 Austin Street Suite 3",
+  "zip": "11772",
+  "phone": "(631) 438-1153",
+  "website": "https://gigisplayhouse.org/longisland/",
+  "source_url": "https://gigisplayhouse.org/longisland/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse New York City",
+  "state": "NY",
+  "city": "New York",
+  "address": "1834 3rd Avenue",
+  "zip": "10029",
+  "phone": "(646) 801-7529",
+  "website": "https://gigisplayhouse.org/newyork/",
+  "source_url": "https://gigisplayhouse.org/newyork/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Rochester",
+  "state": "NY",
+  "city": "Rochester",
+  "address": "372 N Goodman Street",
+  "zip": "14607",
+  "phone": "(585) 563-7487",
+  "website": "https://gigisplayhouse.org/rochester/",
+  "source_url": "https://gigisplayhouse.org/rochester/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Southern Tier",
+  "state": "NY",
+  "city": "Johnson City",
+  "address": "223 Reynolds Rd Suite 55",
+  "zip": "13790",
+  "phone": "(607) 217-4035",
+  "website": "https://gigisplayhouse.org/southern-tier-ny/",
+  "source_url": "https://gigisplayhouse.org/southern-tier-ny/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Syracuse",
+  "state": "NY",
+  "city": "Cicero",
+  "address": "5885 East Circle Drive, Suite 250",
+  "zip": "13039",
+  "phone": "(315) 288-7529",
+  "website": "https://gigisplayhouse.org/syracuse/",
+  "source_url": "https://gigisplayhouse.org/syracuse/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Westchester",
+  "state": "NY",
+  "city": "Ardsley",
+  "address": "1055 Saw Mill River Road, Suite #201",
+  "zip": "10502",
+  "phone": "(914) 479-5566",
+  "website": "https://gigisplayhouse.org/westchester/",
+  "source_url": "https://gigisplayhouse.org/westchester/"
+ },
+ {
+  "name": "GiGi's Playhouse Canton",
+  "state": "OH",
+  "city": "Canton",
+  "address": "4061 Bradley Circle NW",
+  "zip": "44718",
+  "phone": "(330) 493-9114",
+  "website": "https://gigisplayhouse.org/canton/",
+  "source_url": "https://gigisplayhouse.org/canton/"
+ },
+ {
+  "name": "GiGi's Playhouse Cincinnati",
+  "state": "OH",
+  "city": "Loveland",
+  "address": "732 Middleton Way, Suite 200",
+  "zip": "45140",
+  "phone": "(513) 888-1653",
+  "website": "https://gigisplayhouse.org/cincinnati/",
+  "source_url": "https://gigisplayhouse.org/cincinnati/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Cleveland",
+  "state": "OH",
+  "city": "Lakewood",
+  "address": "15316 Detroit Avenue",
+  "zip": "44107",
+  "phone": "(216) 529-3333",
+  "website": "https://gigisplayhouse.org/cleveland/",
+  "source_url": "https://gigisplayhouse.org/cleveland/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Portland",
+  "state": "OR",
+  "city": "Portland",
+  "address": "8538 SW Apple Way",
+  "zip": "97225",
+  "phone": "(971) 361-4389",
+  "website": "https://gigisplayhouse.org/portland/",
+  "source_url": "https://gigisplayhouse.org/portland/",
+  "facts": [
+   "Says all of its programs are free to participants."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Lancaster",
+  "state": "PA",
+  "city": "Lancaster",
+  "address": "2501 Oregon Pike, Suite 101",
+  "zip": "17601",
+  "phone": "(223) 529-6826",
+  "website": "https://gigisplayhouse.org/lancaster/",
+  "source_url": "https://gigisplayhouse.org/lancaster/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Nashville",
+  "state": "TN",
+  "city": "Brentwood",
+  "address": "1724 Carothers Parkway Ste 400",
+  "zip": "37027",
+  "phone": "(615) 370-1500",
+  "website": "https://gigisplayhouse.org/nashville/",
+  "source_url": "https://gigisplayhouse.org/nashville/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse El Paso",
+  "state": "TX",
+  "city": "El Paso",
+  "address": "750 Sunland Park Dr. Ste. P01A",
+  "zip": "79912",
+  "phone": "(915) 779-7529",
+  "website": "https://gigisplayhouse.org/elpaso/",
+  "source_url": "https://gigisplayhouse.org/elpaso/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Houston",
+  "state": "TX",
+  "city": "Houston",
+  "address": "1704 Seamist Dr., Suite #400 (Building #4)",
+  "zip": "77008",
+  "phone": "(832) 772-7554",
+  "website": "https://gigisplayhouse.org/houston/",
+  "source_url": "https://gigisplayhouse.org/houston/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Sugar Land",
+  "state": "TX",
+  "city": "Stafford",
+  "address": "13003 Southwest Freeway Ste 170",
+  "zip": "77477",
+  "phone": "(832) 939-9919",
+  "website": "https://gigisplayhouse.org/sugarland/",
+  "source_url": "https://gigisplayhouse.org/sugarland/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Madison",
+  "state": "WI",
+  "city": "Fitchburg",
+  "address": "2693 Botanical Dr.",
+  "zip": "53711",
+  "phone": "(608) 709-1411",
+  "website": "https://gigisplayhouse.org/madison/",
+  "source_url": "https://gigisplayhouse.org/madison/"
+ },
+ {
+  "name": "GiGi's Playhouse Milwaukee",
+  "state": "WI",
+  "city": "Fox Point",
+  "address": "8685 N. Port Washington Road",
+  "zip": "53217",
+  "phone": "(414) 797-0522",
+  "website": "https://gigisplayhouse.org/milwaukee/",
+  "source_url": "https://gigisplayhouse.org/milwaukee/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ },
+ {
+  "name": "GiGi's Playhouse Wausau",
+  "state": "WI",
+  "city": "Weston",
+  "address": "3910 Schofield Avenue, Suite 3",
+  "zip": "54476",
+  "phone": "(715) 907-1867",
+  "website": "https://gigisplayhouse.org/wausau/",
+  "source_url": "https://gigisplayhouse.org/wausau/",
+  "facts": [
+   "Offers free therapeutic, educational and research-driven programs to people of all ages with Down syndrome."
+  ]
+ }
+]

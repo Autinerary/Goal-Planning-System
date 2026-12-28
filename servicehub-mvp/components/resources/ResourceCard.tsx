@@ -99,7 +99,7 @@ export default function ResourceCard({
     <article className="hub-sheet listing-card flex min-w-0 flex-col hover:border-indigo-400 focus-within:border-indigo-600 [overflow-wrap:anywhere]">
       <Link href={product ? `/shop/${listing.id}` : `/resources/${listing.id}`}
         className={`group flex min-w-0 flex-1 flex-col rounded-2xl ${list ? 'listing-row' : ''}`}>
-        <ListingImage category={listing.category} product={product} image_url={listing.image_url} image_urls={listing.image_urls}
+        <ListingImage category={listing.category} tags={listing.tags} product={product} image_url={listing.image_url} image_urls={listing.image_urls}
           image_is_generic={listing.image_is_generic} image_attribution={listing.image_attribution}
           place={product ? null : (listing.location as PlaceLocation | null)} />
         <div className="min-w-0 flex-1 p-4">

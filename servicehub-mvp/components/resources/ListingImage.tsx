@@ -8,6 +8,8 @@ import FieldGuide, { paper } from '@/components/ui/FieldGuide'
 
 interface ImageProps extends ListingPhotos {
   category?: string | null
+  /** The listing's tags: a place people stay in gets no Street View. */
+  tags?: string[] | null
   product?: boolean
   /** Omit on a card whose link already names the listing. */
   alt?: string
@@ -28,7 +30,7 @@ const PHOTO_PATIENCE_MS = 8000
 
 /** Only presentation fields cross the server/client boundary. A failed or
  * missing photo gets an explicitly labelled drawing, not a different venue. */
-export default function ListingImage({ category, product, alt = '', className = '', detail, place, streetView = true, ...photos }: ImageProps) {
+export default function ListingImage({ category, tags, product, alt = '', className = '', detail, place, streetView = true, ...photos }: ImageProps) {
   const [failed, setFailed] = useState<string[]>([])
   const [selected, setSelected] = useState<string>()
   const [box, setBox] = useState<{ width: number; height: number } | null>(null)
@@ -39,7 +41,7 @@ export default function ListingImage({ category, product, alt = '', className = 
   // Street View, for a place with nowhere better to get a picture: Google's own photo of the street, loaded from
   // Google each time (never stored), in the box's own shape so Google's marks in its corners are never cropped.
   const googleKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_API_KEY
-  const wantsStreet = !product && streetView && Boolean(googleKey) && !isPrivatePlace(category) && streetViewLocation(place) !== null
+  const wantsStreet = !product && streetView && Boolean(googleKey) && !isPrivatePlace(category, tags) && streetViewLocation(place) !== null
   useEffect(() => {
     if (!wantsStreet || box || !cover.current) return
     const { width, height } = cover.current.getBoundingClientRect()

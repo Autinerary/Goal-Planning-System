@@ -1,0 +1,326 @@
+[
+ {
+  "name": "OCD Alabama",
+  "state": "AL",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Alabama."
+  ]
+ },
+ {
+  "name": "OCD SF Bay Area",
+  "state": "CA",
+  "city": "Redwood City",
+  "website": "http://www.ocdsfbayarea.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: nine Bay Area counties: Alameda, Contra Costa, Marin, Napa, San Francisco, San Mateo, Santa Clara, Solano, and Sonoma."
+  ]
+ },
+ {
+  "name": "OCD Sacramento",
+  "state": "CA",
+  "city": "Sacramento",
+  "address": "P.O. Box 279035",
+  "zip": "95827",
+  "phone": "(916) 366-0647 ext. 4",
+  "website": "http://www.ocdsacramento.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: these counties: Alpine, Amador, Calaveras, El Dorado, Fresno, Madera, Mariposa, Merced, Mono, Nevada, Placer, Sacramento, San Joaquin, Stanislaus, Tuolumne, Yolo."
+  ]
+ },
+ {
+  "name": "OCD Southern California",
+  "state": "CA",
+  "city": "Calabasas",
+  "website": "http://www.ocdsocal.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: Southern California counties including Imperial, Kern, Los Angeles, Orange, Riverside, Santa Barbara, San Bernardino, San Diego, San Luis Obispo, and Ventura."
+  ]
+ },
+ {
+  "name": "OCD Colorado",
+  "state": "CO",
+  "city": "Denver",
+  "website": "https://ocdcolorado.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Colorado."
+  ]
+ },
+ {
+  "name": "OCD Connecticut",
+  "state": "CT",
+  "city": "Trumbull",
+  "website": "https://ocdct.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Connecticut."
+  ]
+ },
+ {
+  "name": "OCD Delaware",
+  "state": "DE",
+  "city": "Georgetown",
+  "website": "https://ocdde.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Delaware."
+  ]
+ },
+ {
+  "name": "OCD Central & South Florida",
+  "state": "FL",
+  "city": "Boca Raton",
+  "website": "https://www.ocdcsfl.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: Central and Southern Florida."
+  ]
+ },
+ {
+  "name": "OCD Jacksonville",
+  "state": "FL",
+  "city": "Jacksonville",
+  "website": "https://ocdjacksonville.com/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: Northern half of Florida."
+  ]
+ },
+ {
+  "name": "OCD Georgia",
+  "state": "GA",
+  "website": "http://www.ocdgeorgia.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Georgia."
+  ]
+ },
+ {
+  "name": "OCD Iowa",
+  "state": "IA",
+  "city": "Ankeny",
+  "website": "https://ocdiowa.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Iowa."
+  ]
+ },
+ {
+  "name": "OCD Kansas",
+  "state": "KS",
+  "city": "Overland Park",
+  "website": "http://www.ocdkansas.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Kansas."
+  ]
+ },
+ {
+  "name": "OCD Louisiana",
+  "state": "LA",
+  "city": "New Orleans",
+  "website": "https://www.ocdlouisiana.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Louisiana."
+  ]
+ },
+ {
+  "name": "OCD Massachusetts",
+  "state": "MA",
+  "city": "Waverley",
+  "address": "PO Box 79152",
+  "zip": "02479",
+  "website": "http://www.ocdmassachusetts.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Massachusetts."
+  ]
+ },
+ {
+  "name": "OCD Mid-Atlantic",
+  "state": "MD",
+  "city": "Columbia",
+  "website": "http://www.ocdmidatlantic.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: Maryland, Virginia, and Washington DC."
+  ]
+ },
+ {
+  "name": "OCD Twin Cities",
+  "state": "MN",
+  "city": "Saint Paul",
+  "website": "http://www.ocdtwincities.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Minnesota."
+  ]
+ },
+ {
+  "name": "OCD Missouri",
+  "state": "MO",
+  "city": "Ballwin",
+  "website": "http://www.ocdmo.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Missouri."
+  ]
+ },
+ {
+  "name": "OCD North Carolina",
+  "state": "NC",
+  "city": "Durham",
+  "website": "http://www.ocdnc.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of North Carolina."
+  ]
+ },
+ {
+  "name": "OCD Nebraska",
+  "state": "NE",
+  "website": "https://ocdnebraska.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Nebraska."
+  ]
+ },
+ {
+  "name": "OCD New Hampshire",
+  "state": "NH",
+  "city": "Somersworth",
+  "website": "http://www.ocdnewhampshire.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: New Hampshire."
+  ]
+ },
+ {
+  "name": "OCD New Jersey",
+  "state": "NJ",
+  "city": "East Brunswick",
+  "website": "http://www.ocdnj.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of New Jersey."
+  ]
+ },
+ {
+  "name": "OCD Nevada",
+  "state": "NV",
+  "city": "Las Vegas",
+  "website": "http://www.ocdnevada.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Nevada."
+  ]
+ },
+ {
+  "name": "OCD New York",
+  "state": "NY",
+  "city": "Great Neck",
+  "website": "https://www.ocdnewyork.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of New York."
+  ]
+ },
+ {
+  "name": "OCD Midwest",
+  "state": "OH",
+  "city": "Canton",
+  "website": "http://www.ocdmidwest.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: Illinois, Indiana, Ohio, and Michigan."
+  ]
+ },
+ {
+  "name": "OCD Oregon",
+  "state": "OR",
+  "city": "Portland",
+  "website": "http://www.ocdoregon.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Oregon."
+  ]
+ },
+ {
+  "name": "OCD Pennsylvania",
+  "state": "PA",
+  "city": "Harrisburg",
+  "website": "https://www.ocdpennsylvania.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Pennsylvania."
+  ]
+ },
+ {
+  "name": "OCD Rhode Island",
+  "state": "RI",
+  "city": "Providence",
+  "website": "https://www.ocdri.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Rhode Island."
+  ]
+ },
+ {
+  "name": "OCD South Carolina",
+  "state": "SC",
+  "city": "Greenville",
+  "website": "http://ocdsc.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of South Carolina."
+  ]
+ },
+ {
+  "name": "OCD Tennessee",
+  "state": "TN",
+  "city": "Brentwood",
+  "website": "http://www.ocdtn.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Tennessee."
+  ]
+ },
+ {
+  "name": "OCD Texas",
+  "state": "TX",
+  "city": "San Antonio",
+  "website": "http://ocdtexas.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Texas."
+  ]
+ },
+ {
+  "name": "OCD Washington",
+  "state": "WA",
+  "city": "Seattle",
+  "website": "http://www.ocdwashington.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Washington."
+  ]
+ },
+ {
+  "name": "OCD Wisconsin",
+  "state": "WI",
+  "city": "Oconomowoc",
+  "address": "PO Box 623",
+  "zip": "53066",
+  "phone": "(833) 623-9472",
+  "website": "http://www.ocdwisconsin.org/",
+  "source_url": "https://iocdf.org/about/local-affiliates/",
+  "facts": [
+   "Area served: the state of Wisconsin."
+  ]
+ }
+]

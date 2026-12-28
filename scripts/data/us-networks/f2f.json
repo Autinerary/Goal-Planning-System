@@ -1,0 +1,686 @@
+[
+ {
+  "name": "Southcentral Foundation",
+  "state": "AK",
+  "website": "https://www.southcentralfoundation.com/",
+  "source_url": "https://familyvoices.org/affiliates/states/ak/",
+  "facts": [
+   "For tribal communities in Alaska."
+  ]
+ },
+ {
+  "name": "Stone Soup Group",
+  "state": "AK",
+  "city": "Anchorage",
+  "address": "307 East Northern Lights Boulevard, Suite 100",
+  "zip": "99503",
+  "phone": "907-561-3701",
+  "website": "https://www.stonesoupgroup.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ak/",
+  "facts": [
+   "Toll-free: 877-786-7327"
+  ]
+ },
+ {
+  "name": "Family Voices of Alabama",
+  "state": "AL",
+  "city": "Montgomery",
+  "address": "PMB 386, 3066 Zelda Road",
+  "zip": "36106",
+  "phone": "877-771-3862",
+  "website": "http://familyvoicesal.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/al/"
+ },
+ {
+  "name": "Arkansas Disability Coalition",
+  "state": "AR",
+  "city": "Bryant",
+  "address": "PO Box 178",
+  "zip": "72089",
+  "phone": "501-614-7020",
+  "website": "https://ardisabilitycoalition.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ar/"
+ },
+ {
+  "name": "Department of Health (American Samoa)",
+  "state": "AS",
+  "city": "Pago Pago",
+  "address": "American Samoa Government",
+  "zip": "96799",
+  "phone": "684-770-9205",
+  "website": "https://www.americansamoa.gov/department-of-public-health",
+  "source_url": "https://familyvoices.org/affiliates/states/american-samoa/"
+ },
+ {
+  "name": "Encircle Families",
+  "state": "AZ",
+  "city": "Phoenix",
+  "address": "5025 East Washington, Ste. 204",
+  "zip": "85034-2005",
+  "phone": "602-242-4366",
+  "website": "https://encirclefamilies.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/az/",
+  "facts": [
+   "Toll-free: 800-237-3007"
+  ]
+ },
+ {
+  "name": "Family Voices of California, Support for Families of Children with Disabilities",
+  "state": "CA",
+  "city": "San Francisco",
+  "address": "832 Folsom Street, Suite 1001",
+  "zip": "94103",
+  "phone": "415-282-7494",
+  "website": "http://www.familyvoicesofca.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ca/"
+ },
+ {
+  "name": "Family Voices Colorado",
+  "state": "CO",
+  "city": "Denver",
+  "address": "303 E 17th Ave, Suite 400",
+  "zip": "80203",
+  "phone": "303-877-1747",
+  "website": "https://www.familyvoicesco.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/co/"
+ },
+ {
+  "name": "PATH CT",
+  "state": "CT",
+  "city": "Northford",
+  "address": "P.O. Box 117",
+  "zip": "06472-0117",
+  "phone": "203-234-9554",
+  "website": "http://www.pathct.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ct/",
+  "facts": [
+   "Toll-free: 800-399-7284"
+  ]
+ },
+ {
+  "name": "Advocates for Justice and Education",
+  "state": "DC",
+  "city": "Washington",
+  "address": "1200 G Street, NW, Suite #650",
+  "zip": "20005",
+  "phone": "202-678-8060",
+  "website": "http://www.aje-dc.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/dc/",
+  "facts": [
+   "Toll-free: 888-327-8060"
+  ]
+ },
+ {
+  "name": "Parent Information Center of Delaware",
+  "state": "DE",
+  "city": "Wilmington",
+  "address": "100 W. 10th Street, Suite 1008",
+  "zip": "19801",
+  "phone": "302-999-7394",
+  "website": "https://www.picofdel.org",
+  "source_url": "https://familyvoices.org/affiliates/states/de/",
+  "facts": [
+   "Toll-free: 888-547-4412"
+  ]
+ },
+ {
+  "name": "Family Network on Disabilities of Florida, Inc.",
+  "state": "FL",
+  "city": "Clearwater",
+  "address": "311 S. Missouri Avenue",
+  "zip": "33756",
+  "phone": "727-523-1130",
+  "website": "http://www.fndusa.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/fl/",
+  "facts": [
+   "Toll-free: 800-825-5736"
+  ]
+ },
+ {
+  "name": "Parent to Parent of Georgia",
+  "state": "GA",
+  "city": "Atlanta",
+  "address": "3070 Presidential Parkway, Suite 130",
+  "zip": "30340",
+  "phone": "770-451-5484",
+  "website": "http://www.p2pga.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ga/",
+  "facts": [
+   "Toll-free: 800-229-2038"
+  ]
+ },
+ {
+  "name": "Family Health Information Resource Center (FHIRC)",
+  "state": "GU",
+  "city": "Dededo",
+  "address": "Northern Regional Community Health Center, Room 56, 620 W. Santa Monica Ave.",
+  "zip": "96929",
+  "phone": "671-638-7474",
+  "website": "https://dphss.guam.gov/",
+  "source_url": "https://familyvoices.org/affiliates/states/guam/"
+ },
+ {
+  "name": "Hilopa’a Family to Family Health Information Center",
+  "state": "HI",
+  "city": "Honolulu",
+  "address": "1319 Punahou Street, Room 74",
+  "zip": "96826",
+  "phone": "808-791-3467",
+  "website": "http://www.hilopaa.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/hi/"
+ },
+ {
+  "name": "ASK Resource Center",
+  "state": "IA",
+  "city": "Johnston",
+  "address": "6165 NW 86th Street",
+  "zip": "50131-1592",
+  "phone": "515-243-1713",
+  "website": "http://www.askresource.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ia/",
+  "facts": [
+   "Toll-free: 800-450-8667"
+  ]
+ },
+ {
+  "name": "Idaho Parents Unlimited, Inc.",
+  "state": "ID",
+  "city": "Boise",
+  "address": "4619 Emerald , Ste. E",
+  "zip": "83706",
+  "phone": "208-342-5884",
+  "website": "http://www.ipulidaho.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/id/",
+  "facts": [
+   "Toll-free: 800-242-4785"
+  ]
+ },
+ {
+  "name": "The Arc of Illinois",
+  "state": "IL",
+  "city": "Tinley Park",
+  "address": "7550 183rd Street",
+  "zip": "60477",
+  "phone": "815-464-1832",
+  "website": "https://www.thearcofil.org/about-us/programs/family-to-family-health-information-center/",
+  "source_url": "https://familyvoices.org/affiliates/states/il/",
+  "facts": [
+   "Toll-free: 866-931-1110"
+  ]
+ },
+ {
+  "name": "Indiana Family to Family",
+  "state": "IN",
+  "city": "Fishers",
+  "address": "14074 Trade Center Drive, Suite 251",
+  "zip": "46038",
+  "phone": "844-323-4636",
+  "website": "https://www.inf2f.org",
+  "source_url": "https://familyvoices.org/affiliates/states/in/"
+ },
+ {
+  "name": "Families Together, Inc.",
+  "state": "KS",
+  "city": "Wichita",
+  "address": "3033 W Second, Rm 122",
+  "zip": "67203",
+  "phone": "316-945-7747",
+  "website": "http://www.familiestogetherinc.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ks/",
+  "facts": [
+   "Toll-free: 888-815-6364"
+  ]
+ },
+ {
+  "name": "Kentucky Family-to-Family Health Information Center",
+  "state": "KY",
+  "city": "Louisville",
+  "address": "310 Whittington Parkway, Suite 200",
+  "zip": "40222",
+  "phone": "502-564-7107",
+  "website": "https://www.chfs.ky.gov/agencies/ocshcn/Pages/ftf.aspx",
+  "source_url": "https://familyvoices.org/affiliates/states/ky/"
+ },
+ {
+  "name": "Bayou Land Families Helping Families",
+  "state": "LA",
+  "city": "Thibodaux",
+  "address": "286 Hwy 3185",
+  "zip": "70301",
+  "phone": "985-447-4461",
+  "website": "http://www.blfhf.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/la/"
+ },
+ {
+  "name": "Massachusetts Family Voices at the Federation for Children with Special Needs",
+  "state": "MA",
+  "city": "Boston",
+  "address": "The Schrafft Center, 529 Main Street, Suite 1M3",
+  "zip": "02129",
+  "phone": "617-236-7210",
+  "website": "http://www.fcsn.org/mfv",
+  "source_url": "https://familyvoices.org/affiliates/states/ma/",
+  "facts": [
+   "Toll-free: 800-331-0688"
+  ]
+ },
+ {
+  "name": "The Parents’ Place of Maryland",
+  "state": "MD",
+  "city": "Glen Burnie",
+  "address": "802 Cromwell Park Dr., Suite H",
+  "zip": "21061",
+  "phone": "410-768-9100",
+  "website": "http://www.ppmd.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/md/",
+  "facts": [
+   "Toll-free: 800-394-5694"
+  ]
+ },
+ {
+  "name": "Maine Parent Federation",
+  "state": "ME",
+  "city": "Augusta",
+  "address": "PO Box 2067",
+  "zip": "04338",
+  "phone": "207-588-1933",
+  "website": "http://www.mpf.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/me/",
+  "facts": [
+   "Toll-free: 800-870-7746"
+  ]
+ },
+ {
+  "name": "Michigan Family-to-Family Health Information & Education Center",
+  "state": "MI",
+  "city": "Okemos",
+  "address": "Michigan Public Health Institute, 2395 Jolly Road Suite 100",
+  "phone": "517-324-7396",
+  "website": "http://f2fmichigan.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/mi/"
+ },
+ {
+  "name": "Family Voices of Minnesota",
+  "state": "MN",
+  "city": "St. Paul",
+  "address": "2223 5th Street, Unit 10933",
+  "zip": "55110",
+  "phone": "612-440-1609",
+  "website": "http://www.familyvoicesofminnesota.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/mn/"
+ },
+ {
+  "name": "PACER Center",
+  "state": "MN",
+  "city": "Minneapolis",
+  "address": "8161 Normandale Boulevard",
+  "zip": "55437-1044",
+  "phone": "952-838-9000",
+  "website": "http://www.pacer.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/mn/",
+  "facts": [
+   "Toll-free: 888-248-0822"
+  ]
+ },
+ {
+  "name": "University of Missouri-Kansas City Developmental Disabilities Resource Center",
+  "state": "MO",
+  "city": "Kansas City",
+  "address": "Missouri Family-to-Family Resource Center at UMKC-IHD, 215 S. Pershing, 6th Floor",
+  "zip": "64108",
+  "phone": "816-235-1763",
+  "website": "http://mofamilytofamily.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/mo/",
+  "facts": [
+   "Toll-free: 800-444-0821"
+  ]
+ },
+ {
+  "name": "CNMI Family to Family Health Information Center",
+  "state": "MP",
+  "city": "Saipan",
+  "address": "Commonwealth Healthcare Corporation Commonwealth of Northern Mariana Islands",
+  "zip": "96950",
+  "phone": "670-664-8700",
+  "website": "https://www.chcc.health/",
+  "source_url": "https://familyvoices.org/affiliates/states/northern-mariana-islands/"
+ },
+ {
+  "name": "Mississippi Families As Allies, Inc.",
+  "state": "MS",
+  "city": "Jackson",
+  "address": "840 E. River Place, Suite 500",
+  "zip": "39202",
+  "phone": "601-355-0915",
+  "website": "https://www.faams.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ms/",
+  "facts": [
+   "Toll-free: 800-833-9671"
+  ]
+ },
+ {
+  "name": "The Rural Institute for Inclusive Communities",
+  "state": "MT",
+  "city": "Missoula",
+  "address": "Rural Institute for Inclusive Communities, 040 N. Corbin Hall",
+  "zip": "59812",
+  "phone": "406-243-4570",
+  "website": "http://ruralinstitute.umt.edu/",
+  "source_url": "https://familyvoices.org/affiliates/states/mt/"
+ },
+ {
+  "name": "Exceptional Children’s Assistance Center (ECAC)",
+  "state": "NC",
+  "city": "Davidson",
+  "address": "907 Barra Row, Suite 103",
+  "zip": "28036-8104",
+  "phone": "704-892-1321",
+  "website": "http://www.ecac-parentcenter.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/nc/",
+  "facts": [
+   "Toll-free: 800-962-6817"
+  ]
+ },
+ {
+  "name": "Family Voices of North Dakota",
+  "state": "ND",
+  "city": "Edgeley",
+  "address": "PO Box 163, 312 2nd Avenue West",
+  "zip": "58433",
+  "phone": "701-493-2634",
+  "website": "http://www.fvnd.org",
+  "source_url": "https://familyvoices.org/affiliates/states/nd/",
+  "facts": [
+   "Toll-free: 888-522-9654"
+  ]
+ },
+ {
+  "name": "PTI Nebraska",
+  "state": "NE",
+  "city": "Omaha",
+  "address": "1941 S 42nd St, Suite 205",
+  "zip": "68105",
+  "phone": "402-346-0525",
+  "website": "http://www.pti-nebraska.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ne/"
+ },
+ {
+  "name": "New Hampshire Family Voices",
+  "state": "NH",
+  "city": "Concord",
+  "address": "129 Pleasant St",
+  "zip": "03301",
+  "phone": "603-271-4525",
+  "website": "http://www.nhfv.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/nh/",
+  "facts": [
+   "Toll-free: 800-852-3345"
+  ]
+ },
+ {
+  "name": "SPAN Parent Advocacy Network",
+  "state": "NJ",
+  "city": "Newark",
+  "address": "570 Broad Street, Suite 702",
+  "zip": "07102",
+  "phone": "973-642-8100",
+  "website": "http://www.spanadvocacy.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/nj/",
+  "facts": [
+   "Toll-free: 800-654-7726"
+  ]
+ },
+ {
+  "name": "Navajo Family Voices, a program of Indian Country Grassroots Support",
+  "state": "NM",
+  "city": "Farmington",
+  "address": "Navajo Family Voices, PO Box 744",
+  "zip": "87499-0744",
+  "phone": "505-326-2650",
+  "website": "https://navajofamilies.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/nm/"
+ },
+ {
+  "name": "Parents Reaching Out",
+  "state": "NM",
+  "city": "Albuquerque",
+  "address": "5130 Masthead St NE, Suite C",
+  "zip": "87109",
+  "phone": "505-247-0192",
+  "website": "http://www.parentsreachingout.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/nm/",
+  "facts": [
+   "Toll-free: 800-524-5176"
+  ]
+ },
+ {
+  "name": "Nevada Center for Excellence in Disabilities Family Navigation Network",
+  "state": "NV",
+  "city": "Reno",
+  "address": "William J. Raggio Building, Room 4090, University of Nevada, Reno, 1664 N. Virginia St. Mailstop 0285",
+  "zip": "89557",
+  "phone": "833-427-1673",
+  "website": "https://www.unr.edu/nced/projects/family-navigation-network",
+  "source_url": "https://familyvoices.org/affiliates/states/nv/"
+ },
+ {
+  "name": "Parent to Parent of NYS",
+  "state": "NY",
+  "city": "Schenectady",
+  "address": "500 Balltown Road",
+  "zip": "12304",
+  "phone": "518-381-4350",
+  "website": "http://www.parenttoparentnys.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ny/"
+ },
+ {
+  "name": "Ohio Family-to-Family Health Information Center",
+  "state": "OH",
+  "city": "Cincinnati",
+  "address": "3333 Burnet Ave, MLC 4002",
+  "zip": "45229",
+  "website": "https://www.ucucedd.org/ohio-family-to-family-f2f/",
+  "source_url": "https://familyvoices.org/affiliates/states/oh/"
+ },
+ {
+  "name": "Oklahoma Family Network, Inc.",
+  "state": "OK",
+  "city": "Oklahoma City",
+  "address": "PO Box 21072",
+  "zip": "73156-1072",
+  "phone": "405-271-5072",
+  "website": "http://www.oklahomafamilynetwork.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ok/",
+  "facts": [
+   "Toll-free: 877-871-5072"
+  ]
+ },
+ {
+  "name": "The Muscogee (Creek) Nation",
+  "state": "OK",
+  "city": "Okmulgee",
+  "address": "Highway 75 at Loop 56 P.O. Box 580",
+  "zip": "74447",
+  "website": "https://www.muscogeenation.com/",
+  "source_url": "https://familyvoices.org/affiliates/states/ok/"
+ },
+ {
+  "name": "Oregon Family to Family Health Information Center",
+  "state": "OR",
+  "city": "Portland",
+  "address": "707 SW Gaines Street, CDRC",
+  "zip": "97239-3011",
+  "phone": "503-494-0865",
+  "website": "http://www.oregonfamilytofamily.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/or/",
+  "facts": [
+   "Toll-free: 855-323-6744"
+  ]
+ },
+ {
+  "name": "Parent Education & Advocacy Leadership (PEAL) Center",
+  "state": "PA",
+  "city": "Pittsburgh",
+  "address": "1001 Liberty Avenue, 5th Floor",
+  "zip": "15222",
+  "phone": "412-281-4404",
+  "website": "http://www.pealcenter.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/pa/",
+  "facts": [
+   "Toll-free: 866-950-1040"
+  ]
+ },
+ {
+  "name": "Puerto Rico Family-to-Family Center",
+  "state": "PR",
+  "city": "San Juan",
+  "address": "Cas Rosada, calle Palmatum, Jardín Botánico de Río Piedras-Sur",
+  "zip": "00926",
+  "website": "https://prf2fc.rcm.upr.edu/",
+  "source_url": "https://familyvoices.org/affiliates/states/pr/"
+ },
+ {
+  "name": "Rhode Island Parent Information Network (RIPIN)",
+  "state": "RI",
+  "city": "Warwick",
+  "address": "300 Jefferson Boulevard, Suite 300",
+  "zip": "02888",
+  "phone": "401-270-0101",
+  "website": "http://www.ripin.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/ri/"
+ },
+ {
+  "name": "Family Connection of South Carolina, Inc",
+  "state": "SC",
+  "city": "Columbia",
+  "address": "1800 St Julian Place, Suite 104",
+  "zip": "29204",
+  "phone": "800-578-8750",
+  "website": "http://www.familyconnectionsc.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/sc/"
+ },
+ {
+  "name": "South Dakota Parent Connection, Inc.",
+  "state": "SD",
+  "city": "Sioux Falls",
+  "address": "3701 W 49th Street, Suite 102",
+  "zip": "57106",
+  "phone": "605-361-3171",
+  "website": "http://www.sdparent.org",
+  "source_url": "https://familyvoices.org/affiliates/states/sd/",
+  "facts": [
+   "Toll-free: 800-640-4553"
+  ]
+ },
+ {
+  "name": "Tennessee Disability Coalition",
+  "state": "TN",
+  "city": "Nashville",
+  "address": "955 Woodland Street",
+  "zip": "37206",
+  "phone": "615-383-9442",
+  "website": "http://www.tndisability.org",
+  "source_url": "https://familyvoices.org/affiliates/states/tn/",
+  "facts": [
+   "Toll-free: 888-643-7811"
+  ]
+ },
+ {
+  "name": "Texas Parent to Parent",
+  "state": "TX",
+  "city": "Austin",
+  "address": "8500 Shoal Creek Blvd., Unit 117",
+  "zip": "78757",
+  "phone": "512-458-8600",
+  "website": "http://www.txp2p.org",
+  "source_url": "https://familyvoices.org/affiliates/states/tx/",
+  "facts": [
+   "Toll-free: 866-896-6001"
+  ]
+ },
+ {
+  "name": "Utah Parent Center",
+  "state": "UT",
+  "city": "Murray",
+  "address": "5296 S Commerce Drive, Suite 302",
+  "zip": "84107",
+  "phone": "801-272-1068",
+  "website": "http://www.utahfamilyvoices.org",
+  "source_url": "https://familyvoices.org/affiliates/states/ut/",
+  "facts": [
+   "Toll-free: 800-468-1160"
+  ]
+ },
+ {
+  "name": "Family to Family Network of Virginia – Center for Family Involvement",
+  "state": "VA",
+  "city": "Richmond",
+  "address": "2235 Staples Mill Road, 4th Floor",
+  "zip": "23230",
+  "phone": "877-567-1122",
+  "website": "http://www.centerforfamilyinvolvement.org",
+  "source_url": "https://familyvoices.org/affiliates/states/va/"
+ },
+ {
+  "name": "Family Voices, U.S. Virgin Islands",
+  "state": "VI",
+  "city": "St. Thomas",
+  "zip": "00802",
+  "phone": "340-719-0076",
+  "website": "https://www.vif2fnetwork.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/us-virgin-islands/"
+ },
+ {
+  "name": "Vermont Family Network",
+  "state": "VT",
+  "city": "Williston",
+  "address": "600 Blair Park Road, Suite 240",
+  "zip": "05495-7549",
+  "phone": "802-876-5315",
+  "website": "http://www.vermontfamilynetwork.org",
+  "source_url": "https://familyvoices.org/affiliates/states/vt/"
+ },
+ {
+  "name": "Washington PAVE",
+  "state": "WA",
+  "city": "Tacoma",
+  "address": "P.O. Box 65969",
+  "zip": "98464",
+  "phone": "800-572-7368",
+  "website": "http://wapave.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/wa/"
+ },
+ {
+  "name": "Family Voices of Wisconsin",
+  "state": "WI",
+  "city": "Madison",
+  "address": "PO Box 5070",
+  "zip": "53705",
+  "phone": "608-512-0217",
+  "website": "http://familyvoiceswi.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/wi/"
+ },
+ {
+  "name": "West Virginia University’s Center for Excellence in Disabilities",
+  "state": "WV",
+  "city": "Morgantown",
+  "address": "959 Hartman Run Road",
+  "zip": "26505",
+  "phone": "304-293-4265",
+  "website": "https://f2f.cedwvu.org/",
+  "source_url": "https://familyvoices.org/affiliates/states/wv/"
+ },
+ {
+  "name": "Wyoming Institute for Disabilities (WIND)",
+  "state": "WY",
+  "city": "Laramie",
+  "address": "1000 E. University Ave., Department 4298",
+  "zip": "82071-2000",
+  "phone": "307-766-2764",
+  "website": "http://www.uwyo.edu/wind/",
+  "source_url": "https://familyvoices.org/affiliates/states/wy/",
+  "facts": [
+   "Toll-free: 888-989-9463"
+  ]
+ }
+]

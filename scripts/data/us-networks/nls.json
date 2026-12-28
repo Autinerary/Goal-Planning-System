@@ -1,0 +1,1342 @@
+[
+ {
+  "name": "Alaska State Library Talking Book Center",
+  "state": "AK",
+  "city": "Juneau",
+  "address": "PO Box 110571",
+  "zip": "99811-0571",
+  "phone": "888-820-4525",
+  "website": "http://talkingbooks.alaska.gov",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network"
+  ]
+ },
+ {
+  "name": "Alabama Regional Library for the Blind and Physically Disabled",
+  "state": "AL",
+  "city": "Montgomery",
+  "address": "6030 Monticello Dr.",
+  "zip": "36117-1907",
+  "phone": "334-213-3906",
+  "website": "http://statelibrary.alabama.gov",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Autauga, Baldwin, Barbour, Bibb, Blount, Bullock, Butler, Chambers, Cherokee, Chilton, Choctaw, Clarke, Clay, Cleburne, Coffee, Colbert, Conecuh, Coosa, Covington, Crenshaw, Cullman, Dale, Dallas, DeKalb, Elmore, Escambia, Etowah, Fayette, Franklin, Geneva, Greene, Hale, Henry, Houston, Jackson, Jefferson, Lamar, Lauderdale, Lawrence, Lee, Limestone, Lowndes, Macon, Madison, Marengo, Marion, Marshall, Mobile, Monroe, Montgomery, Morgan, Perry, Pickens, Pike, Randolph, Russell, Shelby, Sumter, Tallapoosa, Tuscaloosa, Walker, Washington, Wilcox, Winston",
+   "Toll-free (in-state): 800-392-5671"
+  ]
+ },
+ {
+  "name": "Library and Resource Center for the Blind and Print Disabled",
+  "state": "AL",
+  "city": "Talladega",
+  "address": "Alabama Institute for Deaf and Blind, 705 South Street E, P.O. Box 698",
+  "zip": "35161",
+  "phone": "256-761-3237",
+  "website": "http://www.aidb.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Talladega, Calhoun and St. Clair counties",
+   "Toll-free (in-state): 800-848-4722"
+  ]
+ },
+ {
+  "name": "Arkansas Library for the Blind and Print Disabled",
+  "state": "AR",
+  "city": "Little Rock",
+  "address": "900 West Capitol Ave, Suite 100",
+  "zip": "72201-9709",
+  "phone": "501-682-1155",
+  "website": "https://www.library.arkansas.gov/services/lbpd/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Arkansas",
+   "Toll-free (in-state): 866-660-0885"
+  ]
+ },
+ {
+  "name": "Arizona State Braille and Talking Book Library",
+  "state": "AZ",
+  "city": "Phoenix",
+  "address": "1030 North 32nd St.",
+  "zip": "85008-5108",
+  "phone": "602-255-5578",
+  "website": "http://www.azlibrary.gov/talkingbooks",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Arizona; braille readers receive service from Utah.",
+   "Toll-free (in-state): 800-255-5578"
+  ]
+ },
+ {
+  "name": "Braille Institute, Library Services",
+  "state": "CA",
+  "city": "Los Angeles",
+  "address": "741 North Vermont Avenue",
+  "zip": "90029-3594",
+  "phone": "323-660-3880",
+  "website": "https://www.brailleinstitute.org/library",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Imperial, Kern, Los Angeles, Orange, Riverside, San Bernardino, San Diego, San Luis Obispo, Santa Barbara, and Ventura counties",
+   "Toll-free (in-state): 800-808-2555"
+  ]
+ },
+ {
+  "name": "California State Library, Braille and Talking Book Library",
+  "state": "CA",
+  "city": "Sacramento",
+  "address": "P.O. Box 942837",
+  "zip": "94237-0001",
+  "phone": "916-654-0640",
+  "website": "https://www.library.ca.gov/btbl/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Alameda, Alpine, Amador, Butte, Calaveras, Colusa, Contra Costa, Del Norte, El Dorado, Glen, Humboldt, Inyo, Lake, Lassen, Marin, Mariposa, Mendocino, Merced, Modoc, Mono, Monterey, Napa, Nevada, Placer, Plumas, Sacramento, San Benito, San Joaquin, San Mateo, Santa Clara, Santa Cruz, Shasta, Sierra, Siskiyou, Solano, Sonoma, Stanislaus, Sutter, Tehama, Trinity, Tuolumne, Yolo, Yuba. Braille only: Fresno, Kings, Madera, Tulare, San Francisco.",
+   "Toll-free (in-state): 800-952-5666"
+  ]
+ },
+ {
+  "name": "Talking Book Library for the Blind",
+  "state": "CA",
+  "city": "Fresno",
+  "address": "770 N San Pablo Ave",
+  "zip": "93728-3640",
+  "phone": "559-600-3217",
+  "website": "http://www.fresnolibrary.org/tblb",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Fresno, Kings, Tulare, Madera",
+   "Toll-free (in-state): 800-742-1011"
+  ]
+ },
+ {
+  "name": "Talking Books and Braille Center",
+  "state": "CA",
+  "city": "San Francisco",
+  "address": "100 Larkin Street",
+  "zip": "94102-4705",
+  "phone": "415-557-4253",
+  "website": "https://sfpl.org/locations/main-library/talking-books-and-braille-center",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: San Francisco"
+  ]
+ },
+ {
+  "name": "Colorado Talking Book Library",
+  "state": "CO",
+  "city": "Denver",
+  "address": "180 Sheridan Boulevard",
+  "zip": "80226-8101",
+  "phone": "303-727-9277",
+  "website": "http://www.myctbl.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Colorado",
+   "Toll-free (in-state): 800-685-2136"
+  ]
+ },
+ {
+  "name": "Connecticut Library for Accessible Books",
+  "state": "CT",
+  "city": "Middletown",
+  "address": "786 South Main St",
+  "zip": "06457",
+  "phone": "860-704-2220",
+  "website": "https://ctstatelibrary.org/ctlab/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Connecticut",
+   "Toll-free (in-state): 800-842-4516"
+  ]
+ },
+ {
+  "name": "Center for Accessibility",
+  "state": "DC",
+  "city": "Washington",
+  "address": "901 G Street NW, Room 205D",
+  "zip": "20001",
+  "phone": "202-727-2142",
+  "website": "http://dclibrary.org/services/accessibility",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: District of Columbia"
+  ]
+ },
+ {
+  "name": "Delaware Library Access Services",
+  "state": "DE",
+  "city": "Dover",
+  "address": "121 Martin Luther King Jr Blvd North",
+  "zip": "19901",
+  "phone": "800-282-8676",
+  "website": "https://libraries.delaware.gov/dlas/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Delaware braille readers receive electronic braille to be displayed on refreshable braille eReaders. Delaware braille readers who enjoy hard braille are served by Philadelphia,Pennsylvania."
+  ]
+ },
+ {
+  "name": "Brevard County Talking Books Library",
+  "state": "FL",
+  "city": "Cocoa",
+  "address": "308 Forrest Avenue",
+  "zip": "32922-7781",
+  "phone": "321-633-1810",
+  "website": "http://www.brevardcounty.us/publiclibraries",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Brevard County"
+  ]
+ },
+ {
+  "name": "Broward County Talking Book Library",
+  "state": "FL",
+  "city": "Ft. Lauderdale",
+  "address": "100 South Andrews Avenue",
+  "zip": "33301-1826",
+  "phone": "954-357-7555",
+  "website": "http://www.broward.org/Library/Pages/TalkingBookLibrary.aspx",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Broward County"
+  ]
+ },
+ {
+  "name": "Florida Bureau of Braille and Talking Book Library Services",
+  "state": "FL",
+  "city": "Daytona Beach",
+  "address": "421 Platt Street",
+  "zip": "32114-2803",
+  "phone": "386-239-6000",
+  "website": "https://dbs.fldoe.org/Library/index.html",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Florida - entire state, all 67 counties.",
+   "Toll-free (in-state): 800-226-6075"
+  ]
+ },
+ {
+  "name": "Lee County Talking Books Library",
+  "state": "FL",
+  "city": "Fort Myers",
+  "address": "1651 Lee Street",
+  "zip": "33901-2916",
+  "phone": "239-533-4780",
+  "website": "https://www.leegov.com/library/branches/tb",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Lee County",
+   "Toll-free (in-state): 800-854-8195"
+  ]
+ },
+ {
+  "name": "Orange County Library System, Talking Books",
+  "state": "FL",
+  "city": "Orlando",
+  "address": "101 East Central Boulevard LBBY",
+  "zip": "32801",
+  "phone": "407-835-7464",
+  "website": "https://ocls.org/talkingbooks",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Orange County"
+  ]
+ },
+ {
+  "name": "Palm Beach County Library, Talking Books",
+  "state": "FL",
+  "city": "West Palm Beach",
+  "address": "4289 Cherry Road",
+  "zip": "33409-9808",
+  "phone": "561-649-5486",
+  "website": "https://www.pbclibrary.org/talking-books/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Palm Beach County",
+   "Toll-free (in-state): 888-780-5151"
+  ]
+ },
+ {
+  "name": "Pinellas Public Library Cooperative",
+  "state": "FL",
+  "city": "Clearwater",
+  "address": "1330 Cleveland Street",
+  "zip": "33755-5103",
+  "phone": "727-441-9958",
+  "website": "http://www.pplc.us/tbl/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Pinellas, Sarasota"
+  ]
+ },
+ {
+  "name": "Talking Book Subregional Library",
+  "state": "FL",
+  "city": "Miami Gardens",
+  "address": "2455 NW 183rd Street",
+  "zip": "33056-3641",
+  "phone": "305-751-8687",
+  "website": "https://mdpls.org/talking-books",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Miami-Dade and Monroe counties",
+   "Toll-free (in-state): 800-451-9544"
+  ]
+ },
+ {
+  "name": "Talking Books/Special Needs Library",
+  "state": "FL",
+  "city": "Jacksonville",
+  "address": "303 North Laura Street",
+  "zip": "32202",
+  "phone": "904-630-2665",
+  "website": "https://jaxpubliclibrary.org/services/talking-books-library",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Duval County"
+  ]
+ },
+ {
+  "name": "West Florida Public Libraries - Talking Books Library",
+  "state": "FL",
+  "city": "Pensacola",
+  "address": "239 N Spring St",
+  "zip": "32502-4825",
+  "phone": "850-471-6000",
+  "website": "http://www.mywfpl.com",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Escambia County (no longer serving Santa Rosa County)"
+  ]
+ },
+ {
+  "name": "Georgia Library Service for the Blind and Print Disabled",
+  "state": "GA",
+  "city": "Atlanta",
+  "address": "2872 Woodcock Blvd STE 250",
+  "zip": "30341-4013",
+  "phone": "800-248-6701",
+  "website": "http://gls.georgialibraries.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network"
+  ]
+ },
+ {
+  "name": "Georgia Library Service for the Blind and Print Disabled",
+  "state": "GA",
+  "city": "Atlanta",
+  "address": "One Margaret Mitchell Sq NW, 1st Flr.",
+  "zip": "30303-1022",
+  "phone": "800-248-6701",
+  "website": "https://gls.georgialibraries.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves all of Georgia with Reader Advisory service and remote programming such as book clubs; Utah serves braille readers"
+  ]
+ },
+ {
+  "name": "Guam Public Library for the Blind and Physically Handicapped",
+  "state": "GU",
+  "city": "Hagatna",
+  "address": "254 Martyr St.",
+  "zip": "96910",
+  "phone": "671-475-4753",
+  "website": "http://gpls.guam.gov",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Guam"
+  ]
+ },
+ {
+  "name": "Hawaii State Library for the Blind and Print Disabled",
+  "state": "HI",
+  "city": "Honolulu",
+  "address": "402 Kapahulu Avenue",
+  "zip": "96815-3848",
+  "phone": "808-733-8444",
+  "website": "https://www.librarieshawaii.org/lbpd/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Toll-free (in-state): 800-559-4096"
+  ]
+ },
+ {
+  "name": "Iowa Library for the Blind and Print Disabled",
+  "state": "IA",
+  "city": "Des Moines",
+  "address": "524 Fourth Street",
+  "zip": "50309-2364",
+  "phone": "515-281-1323",
+  "website": "https://blind.iowa.gov/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Iowa",
+   "Toll-free (in-state): 800-362-2587"
+  ]
+ },
+ {
+  "name": "Idaho Commission for Libraries Talking Book Service",
+  "state": "ID",
+  "city": "Boise",
+  "address": "325 West State Street",
+  "zip": "83702-6072",
+  "phone": "208-334-2150",
+  "website": "https://libraries.idaho.gov/tbs",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Idaho; braille readers receive service from Utah.",
+   "Toll-free (in-state): 800-458-3271"
+  ]
+ },
+ {
+  "name": "Chicago Public Library Assistive Resources and Talking Book Center",
+  "state": "IL",
+  "city": "Chicago",
+  "address": "400 S. State St., 5th Floor",
+  "zip": "60605-1203",
+  "phone": "312-747-4001",
+  "website": "https://www.chipublib.org/assistive-resources-and-talking-book-center/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Chicago",
+   "Toll-free (in-state): 800-757-4654"
+  ]
+ },
+ {
+  "name": "Illinois State Library Talking Book and Braille Service",
+  "state": "IL",
+  "city": "Springfield",
+  "address": "Gwendolyn Brooks Building, 300 South Second Street",
+  "zip": "62701-1796",
+  "phone": "217-785-0022",
+  "website": "http://www.ilsos.gov/tbbs",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: All of Illinois, except the City of Chicago",
+   "Toll-free (in-state): 800-426-0709"
+  ]
+ },
+ {
+  "name": "Indiana Talking Book & Braille Library",
+  "state": "IN",
+  "city": "Indianapolis",
+  "address": "140 North Senate Avenue",
+  "zip": "46204",
+  "phone": "317-232-3684",
+  "website": "http://www.in.gov/library/tbbl.htm",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Indiana",
+   "Toll-free (in-state): 800-622-4970"
+  ]
+ },
+ {
+  "name": "Central Kansas Library System, Advisory and Outreach Center",
+  "state": "KS",
+  "city": "Great Bend",
+  "address": "1409 Williams Street",
+  "zip": "67530",
+  "phone": "620-792-4865",
+  "website": "http://www.ckls.org/index.php?option=com_content&view=article&id=63&Itemid=69",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Barton, Cloud, Ellis, Ellsworth, Jewell, Lincoln, Mitchell, Osborne, Ottawa, Pawnee, Phillips, Republic, Rooks, Rush, Russell, Salina, and Smith Counties",
+   "Toll-free (in-state): 800-362-2642"
+  ]
+ },
+ {
+  "name": "Kansas Talking Books Regional Library",
+  "state": "KS",
+  "city": "Emporia",
+  "address": "RM 002, 1 Kellogg Cir",
+  "zip": "66801-5415",
+  "phone": "620-341-6280",
+  "website": "https://library.ks.gov/talking-books",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Kansas; braille readers receive service from Utah.",
+   "Toll-free (in-state): 800-362-0699"
+  ]
+ },
+ {
+  "name": "NW Kansas Library, Advisory and Outreach Center",
+  "state": "KS",
+  "city": "Norton",
+  "address": "2 Washington Square",
+  "zip": "67654",
+  "phone": "785-877-5148",
+  "website": "https://nwkls.org/talking-books/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Cheyenne, Decatur, Gove, Graham, Logan, Norton, Rawlins, Sheridan, Sherman, Thomas, and Trego Counties",
+   "Toll-free (in-state): 800-432-2858"
+  ]
+ },
+ {
+  "name": "Kentucky Talking Book Library",
+  "state": "KY",
+  "city": "Frankfort",
+  "address": "PO Box 537",
+  "zip": "40602-0537",
+  "phone": "502-564-5791",
+  "website": "http://ktbl.ky.gov",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Kentucky",
+   "Toll-free (in-state): 800-372-2968"
+  ]
+ },
+ {
+  "name": "Talking Books and Braille Library",
+  "state": "LA",
+  "city": "Baton Rouge",
+  "address": "701 North Fourth Street",
+  "zip": "70802-5232",
+  "phone": "225-342-0035",
+  "website": "http://www.state.lib.la.us/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Louisiana; braille readers receive service from Utah.",
+   "Toll-free (in-state): 800-543-4702"
+  ]
+ },
+ {
+  "name": "Perkins Library",
+  "state": "MA",
+  "city": "Watertown",
+  "address": "175 North Beacon Street",
+  "zip": "02472-2790",
+  "phone": "617-972-7240",
+  "website": "http://www.perkinslibrary.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Barnstable, Berkshire, Bristol, Dukes, Essex, Franklin, Hampden, Hampshiure, Middlesex, Nantucket, Norfolk, Plymouth, Suffolk",
+   "Toll-free (in-state): 800-852-3133"
+  ]
+ },
+ {
+  "name": "Worcester Talking Book Library",
+  "state": "MA",
+  "city": "Worcester",
+  "address": "3 Salem Square",
+  "zip": "01608-2015",
+  "phone": "508-799-1730",
+  "website": "http://talkingbook.mywpl.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Massachusetts",
+   "Toll-free (in-state): 800-762-0085"
+  ]
+ },
+ {
+  "name": "Maryland State Library for the Blind and Print Disabled",
+  "state": "MD",
+  "city": "Baltimore",
+  "address": "415 Park Avenue",
+  "zip": "21201-3603",
+  "phone": "410-230-2424",
+  "website": "https://msla.maryland.gov/pages/lbpd.aspx",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Maryland",
+   "Toll-free (in-state): 800-964-9209"
+  ]
+ },
+ {
+  "name": "Library Services for the Blind and Print Disabled",
+  "state": "ME",
+  "city": "Augusta",
+  "address": "64 State House Station",
+  "zip": "04333-0064",
+  "phone": "207-287-5650",
+  "website": "http://www.maine.gov/msl/outreach/lbph/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Maine; braille readers receive service from Massachusetts.",
+   "Toll-free (in-state): 800-762-7106"
+  ]
+ },
+ {
+  "name": "Braille and Talking Books @ Taylor Community Library",
+  "state": "MI",
+  "city": "Taylor",
+  "address": "12303 Pardee Road",
+  "zip": "48180-4219",
+  "phone": "734-287-4840",
+  "website": "http://taylor.lib.mi.us/btb",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Wayne County except Detroit",
+   "Toll-free (in-state): 844-307-1621"
+  ]
+ },
+ {
+  "name": "Detroit Library for the Blind and Physically Handicapped",
+  "state": "MI",
+  "city": "Detroit",
+  "address": "3666 Grand River Avenue",
+  "zip": "48208-2880",
+  "phone": "313-481-1702",
+  "website": "http://www.detroitpubliclibrary.org/lbph/LBPH_index.htm",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Detroit, Highland Park and Hamtramck (Wayne County)"
+  ]
+ },
+ {
+  "name": "Genesee District Library Talking Book Center",
+  "state": "MI",
+  "city": "Flint",
+  "address": "4195 West Pasadena Avenue",
+  "zip": "48504-2344",
+  "phone": "810-732-1120",
+  "website": "https://www.thegdl.org/talking-book-center/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Genesee County",
+   "Toll-free (in-state): 866-732-1120"
+  ]
+ },
+ {
+  "name": "Great Lakes Talking Books Reader Advisory and Outreach Center",
+  "state": "MI",
+  "city": "Marquette",
+  "address": "1615 Presque Isle Avenue",
+  "zip": "49855-2811",
+  "phone": "906-228-7697",
+  "website": "https://greatlakestalkingbooks.org/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: 15 counties in the Upper Peninsula, Alpena County, Crawford County",
+   "Toll-free (in-state): 800-562-8985"
+  ]
+ },
+ {
+  "name": "KDL Talking Book & Braille Center",
+  "state": "MI",
+  "city": "Comstock Park",
+  "address": "814 West River Center Dr NE",
+  "zip": "49321",
+  "phone": "616-784-2007",
+  "website": "http://www.kdl.org/tbbc",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Ionia, Kent, and Montcalm counties",
+   "Toll-free (in-state): 877-243-2466"
+  ]
+ },
+ {
+  "name": "Macomb Library for the Blind and Print Disabled",
+  "state": "MI",
+  "city": "Clinton Township",
+  "address": "40900 Romeo Plank Road",
+  "zip": "48038-2955",
+  "phone": "586-286-1580",
+  "website": "https://cmpl.org/mlbpd/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Macomb County",
+   "Toll-free (in-state): 855-203-5274"
+  ]
+ },
+ {
+  "name": "Michigan Braille and Talking Book Library",
+  "state": "MI",
+  "city": "Lansing",
+  "address": "702 West Kalamazoo Street",
+  "zip": "48909-7507",
+  "phone": "517-284-2880",
+  "website": "http://www.michigan.gov/btbl",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Michigan",
+   "Toll-free (in-state): 800-992-9012"
+  ]
+ },
+ {
+  "name": "Muskegon Area District Library for the Visually and Physically Disabled",
+  "state": "MI",
+  "city": "Muskegon",
+  "address": "4845 Airline Road, Ste 5",
+  "zip": "49444-4563",
+  "phone": "231-737-6310",
+  "website": "http://www.madl.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Muskegon and Ottawa counties",
+   "Toll-free (in-state): 877-569-4801"
+  ]
+ },
+ {
+  "name": "Oakland Talking Book Service @ RHPL",
+  "state": "MI",
+  "city": "Rochester",
+  "address": "500 Olde Towne Road",
+  "zip": "48307-2043",
+  "phone": "248-650-5681",
+  "website": "http://otbs.rhpl.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Oakland County",
+   "Toll-free (in-state): 800-774-4542"
+  ]
+ },
+ {
+  "name": "St. Clair County Library for the Assistive Media and Talking Books (LAMTB)",
+  "state": "MI",
+  "city": "Port Huron",
+  "address": "210 McMorran Boulevard",
+  "zip": "48060-4014",
+  "phone": "810-987-7323",
+  "website": "http://www.sccl.lib.mi.us/LBPH.aspx",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Huron, Sanilac, St. Clair, and Tuscola Counties",
+   "Toll-free (in-state): 800-272-8570"
+  ]
+ },
+ {
+  "name": "Traverse Area District Library Advisory and Outreach Center",
+  "state": "MI",
+  "city": "Traverse City",
+  "address": "610 Woodmere Avenue",
+  "zip": "49686-3103",
+  "phone": "231-932-8558",
+  "website": "http://www.tadl.org/tbl",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Antrim, Benzie, Grand Traverse, Kalkaska, Leelanau, Manistee, Missaukee, Wexford",
+   "Toll-free (in-state): 877-931-8558"
+  ]
+ },
+ {
+  "name": "Washtenaw Library for the Blind & Print Disabled",
+  "state": "MI",
+  "city": "Ann Arbor",
+  "address": "343 S. Fifth Ave.",
+  "zip": "48104-2217",
+  "phone": "734-327-4224",
+  "website": "http://wlbpd.aadl.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Washtenaw County"
+  ]
+ },
+ {
+  "name": "Minnesota Braille and Talking Book Library",
+  "state": "MN",
+  "city": "Minneapolis",
+  "address": "400 Stinson Blvd",
+  "zip": "55413-2729",
+  "phone": "800-722-0550",
+  "website": "https://education.mn.gov/btbl",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Minnesota; braille readers receive service from Utah"
+  ]
+ },
+ {
+  "name": "Wolfner Talking Book and Braille Library",
+  "state": "MO",
+  "city": "Jefferson City",
+  "address": "P.O. Box 387",
+  "zip": "65102-0387",
+  "phone": "573-751-8720",
+  "website": "https://www.sos.mo.gov/wolfner/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Missouri",
+   "Toll-free (in-state): 800-392-2614"
+  ]
+ },
+ {
+  "name": "Talking Book Services",
+  "state": "MS",
+  "city": "Jackson",
+  "address": "3881 Eastwood Drive",
+  "zip": "39211-6473",
+  "phone": "601-432-4151",
+  "website": "http://mlc.lib.ms.us/tbs/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Mississippi; braille readers receive service from Utah",
+   "Toll-free (in-state): 800-446-0892"
+  ]
+ },
+ {
+  "name": "Montana Talking Book Library",
+  "state": "MT",
+  "city": "Helena",
+  "address": "1201 11th Ave, PO Box 201800",
+  "zip": "59620-1800",
+  "phone": "406-444-2064",
+  "website": "http://tbl.msl.mt.gov",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Montana",
+   "Toll-free (in-state): 800-332-3400"
+  ]
+ },
+ {
+  "name": "State Library of North Carolina - Accessible Books and Library Services",
+  "state": "NC",
+  "city": "Raleigh",
+  "address": "1841 Capital Boulevard",
+  "zip": "27604-2188",
+  "phone": "984-236-1100",
+  "website": "https://statelibrary.ncdcr.gov/blind-print-disabled",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: North Carolina",
+   "Toll-free (in-state): 888-388-2460"
+  ]
+ },
+ {
+  "name": "North Dakota State Library, Talking Book Services",
+  "state": "ND",
+  "city": "Bismarck",
+  "address": "604 East Boulevard Avenue, Department 250",
+  "zip": "58505-0800",
+  "phone": "701-328-1408",
+  "website": "http://library.nd.gov/talkingbooks.html",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: North Dakota",
+   "Toll-free (in-state): 800-843-9948"
+  ]
+ },
+ {
+  "name": "Nebraska Talking Book and Braille Service",
+  "state": "NE",
+  "city": "Lincoln",
+  "address": "1200 N Street STE 120",
+  "zip": "68508-2023",
+  "phone": "402-471-4038",
+  "website": "http://nlc.nebraska.gov/tbbs/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Nebraska; braille readers receive service from Utah.",
+   "Toll-free (in-state): 800-742-7691"
+  ]
+ },
+ {
+  "name": "New Hampshire State Library, Talking Book Serv.",
+  "state": "NH",
+  "city": "Concord",
+  "address": "117 Pleasant Street",
+  "zip": "03301-3852",
+  "phone": "603-271-3429",
+  "website": "https://www.nhsl.dncr.nh.gov/talking-books",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: New Hampshire; braille readers receive service from Massachusetts.",
+   "Toll-free (in-state): 800-491-4200"
+  ]
+ },
+ {
+  "name": "New Jersey State Library Talking Book and Braille Center",
+  "state": "NJ",
+  "city": "Trenton",
+  "address": "2300 Stuyvesant Avenue",
+  "zip": "08618-3226",
+  "phone": "609-406-7179",
+  "website": "https://www.njstatelib.org/talking-book-braille-center/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: New Jersey",
+   "Toll-free (in-state): 800-792-8322"
+  ]
+ },
+ {
+  "name": "New Mexico Library for the Blind and Print Disabled",
+  "state": "NM",
+  "city": "Santa Fe",
+  "address": "1209 Camino Carlos Rey",
+  "zip": "87507-5166",
+  "phone": "505-476-9770",
+  "website": "https://www.statelibrary.dca.nm.gov/lbpd/about-us/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: New Mexico; braille readers receive service from Utah.",
+   "Toll-free (in-state): 800-456-5515"
+  ]
+ },
+ {
+  "name": "Nevada Talking Book Services",
+  "state": "NV",
+  "city": "Carson City",
+  "address": "100 N Stewart St, Suite 1",
+  "zip": "89701-4211",
+  "phone": "775-684-3354",
+  "website": "https://nsla.nv.gov/ntbs1",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Nevada",
+   "Toll-free (in-state): 800-922-9334"
+  ]
+ },
+ {
+  "name": "Andrew Heiskell Braille and Talking Book Library",
+  "state": "NY",
+  "city": "New York",
+  "address": "40 West 20th Street",
+  "zip": "10011-4211",
+  "phone": "212-206-5400",
+  "website": "http://www.nypl.org/locations/heiskell",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: New York, Brooklyn (Kings County), Queens, Bronx, Staten Island (Richmond County), Nassau, Suffolk",
+   "Toll-free (in-state): 855-697-6975"
+  ]
+ },
+ {
+  "name": "New York State Talking Book and Braille Library",
+  "state": "NY",
+  "city": "Albany",
+  "address": "Cultural Education Center",
+  "zip": "12230-0001",
+  "phone": "518-474-5935",
+  "website": "http://www.nysl.nysed.gov/tbbl/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: New York State except New York City and Long Island",
+   "Toll-free (in-state): 800-342-3688"
+  ]
+ },
+ {
+  "name": "Ohio Library for the Blind and Print Disabled",
+  "state": "OH",
+  "city": "Cleveland",
+  "address": "17121 Lake Shore Boulevard",
+  "zip": "44110-4006",
+  "phone": "216-623-2911",
+  "website": "https://cpl.org/location/ohio-library-for-the-blind-print-disabled/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Ohio",
+   "Toll-free (in-state): 800-362-1262"
+  ]
+ },
+ {
+  "name": "Oklahoma Library for the Blind and Physically Handicapped",
+  "state": "OK",
+  "city": "Oklahoma City",
+  "address": "300 Northeast 18th Street",
+  "zip": "73105-3212",
+  "phone": "405-521-3514",
+  "website": "https://oklahoma.gov/olbph.html",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Oklahoma; braille readers receive service from Utah.",
+   "Toll-free (in-state): 800-523-0288"
+  ]
+ },
+ {
+  "name": "Oregon Talking Book & Braille Library",
+  "state": "OR",
+  "city": "Salem",
+  "address": "250 Winter Street NE",
+  "zip": "97301-3950",
+  "phone": "503-378-5389",
+  "website": "https://www.oregon.gov/library/print-disabilities/Pages/default.aspx",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Oregon; braille readers receive service from Utah.",
+   "Toll-free (in-state): 800-452-0292"
+  ]
+ },
+ {
+  "name": "LAMP - Library of Accessible Media For Pennsylvanians - Philadelphia",
+  "state": "PA",
+  "city": "Philadelphia",
+  "address": "1500 Spring Garden St., Suite 230",
+  "zip": "19130-4067",
+  "phone": "215-683-3213",
+  "website": "http://MyLAMP.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Pennsylvania; braille readers in Delaware, all of Pennsylvania, and West Virginia",
+   "Toll-free (in-state): 800-222-1754"
+  ]
+ },
+ {
+  "name": "LAMP/Library of Accessible Media for Pennsylvanians",
+  "state": "PA",
+  "city": "Pittsburgh",
+  "address": "4724 Baum Boulevard",
+  "zip": "15213-1389",
+  "phone": "412-687-2440",
+  "website": "http://MyLAMP.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Entire state of Pennsylvania for audio, Braille & Tactile Early Literacy & Literacy Kits, Large Print & Audio-Described DVDS's",
+   "Toll-free (in-state): 800-242-0586"
+  ]
+ },
+ {
+  "name": "El Servicio Nacional de Bibliotecas para Ciegos",
+  "state": "PR",
+  "city": "San Juan",
+  "address": "705 Calle Hoare",
+  "zip": "00907-4403",
+  "phone": "787-723-2519",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Puerto Rico",
+   "Toll-free (in-state): 800-981-8008"
+  ]
+ },
+ {
+  "name": "Talking Books Library",
+  "state": "RI",
+  "city": "Providence",
+  "address": "One Capitol Hill",
+  "zip": "02908-5803",
+  "phone": "401-574-9310",
+  "website": "http://www.olis.ri.gov/tbl",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Rhode Island; Braille Readers served by MA1A (Perkins Braille and Talking Book Library)"
+  ]
+ },
+ {
+  "name": "SC State Library/Talking Book Services",
+  "state": "SC",
+  "city": "Columbia",
+  "address": "1500 Senate St.",
+  "zip": "29201-3815",
+  "phone": "803-734-4611",
+  "website": "http://sctalkingbook.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: South Carolina; braille readers receive service from Utah",
+   "Toll-free (in-state): 800-922-7818"
+  ]
+ },
+ {
+  "name": "South Dakota Accessible Library Services",
+  "state": "SD",
+  "city": "Pierre",
+  "address": "800 Governors Drive",
+  "zip": "57501-2235",
+  "phone": "605-773-3131",
+  "website": "http://library.sd.gov/ALS",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: South Dakota; braille readers receive service from Utah.",
+   "Toll-free (in-state): 800-423-6665"
+  ]
+ },
+ {
+  "name": "Tennessee Library for Accessible Books and Media",
+  "state": "TN",
+  "city": "Nashville",
+  "address": "1001 Rep John Lewis Way N",
+  "zip": "37219-1115",
+  "phone": "615-741-3915",
+  "website": "http://sos.tn.gov/tsla/labm",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Tennessee",
+   "Toll-free (in-state): 800-342-3308"
+  ]
+ },
+ {
+  "name": "Texas State Library and Archives Commission",
+  "state": "TX",
+  "city": "Austin",
+  "address": "Talking Book Program, P.O. Box 12927, 1201 Brazos St.",
+  "zip": "78711-2927",
+  "phone": "512-463-5458",
+  "website": "http://www.texastalkingbooks.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Texas",
+   "Toll-free (in-state): 800-252-9605"
+  ]
+ },
+ {
+  "name": "Utah State Library Division",
+  "state": "UT",
+  "city": "Salt Lake City",
+  "address": "250 North 1950 West Suite A",
+  "zip": "84116-7901",
+  "phone": "801-715-6789",
+  "website": "http://blindlibrary.utah.gov/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Utah, Alaska, Idaho, Wyoming, Montana; braille readers in Arizona, Arkansas, Connecticut, Georgia, Illinois, Kansas, Louisiana, Minnesota, Mississippi, Nebraska, Nevada, New Mexico, North Dakota, Oklahoma, Oregon, South Carolina, South Dakota, Virginia, Wisconsin",
+   "Toll-free (in-state): 800-662-5540"
+  ]
+ },
+ {
+  "name": "Access Services; Fairfax County Public Library",
+  "state": "VA",
+  "city": "Fairfax",
+  "address": "12000 Government Center Parkway, Suite 123",
+  "zip": "22035-0001",
+  "phone": "703-324-8380",
+  "website": "https://www.fairfaxcounty.gov/library/branches/access-services",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Fairfax County; cities of Fairfax and Falls Church"
+  ]
+ },
+ {
+  "name": "Alexandria Library-Talking Book Service",
+  "state": "VA",
+  "city": "Alexandria",
+  "address": "5005 Duke Street",
+  "zip": "22304-2903",
+  "phone": "703-746-1751",
+  "website": "https://alexlibraryva.org/talking-book",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: City of Alexandria"
+  ]
+ },
+ {
+  "name": "Fredericksburg Area Subregional Library",
+  "state": "VA",
+  "city": "Fredericksburg",
+  "address": "806 Lyons Boulevard",
+  "zip": "22406",
+  "phone": "540-372-1144",
+  "website": "http://www.librarypoint.org/talking-books",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Cities of Fredericksburg, Manassas, and Manassas Park; Counties of Prince William, Spotsylvania, Stafford, King George, Caroline, Westmoreland, Orange, Fauquier, and Culpeper; Military Bases of Quantico, Dahlgren, and Fort Walker",
+   "Toll-free (in-state): 800-628-4807"
+  ]
+ },
+ {
+  "name": "Roanoke Public Library Talking Book Serv.",
+  "state": "VA",
+  "city": "Roanoke",
+  "address": "706 S Jefferson St",
+  "zip": "24016-5104",
+  "phone": "540-853-5689",
+  "website": "https://www.roanokeva.gov/1162/Talking-Book-Service",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Alleghany, Botetourt, Craig, and Roanoke counties; cities of Clifton Forge, Covington, Roanoke, and Salem"
+  ]
+ },
+ {
+  "name": "Talking Book Center",
+  "state": "VA",
+  "city": "Staunton",
+  "address": "1 Churchville Avenue",
+  "zip": "24401",
+  "phone": "540-885-6215",
+  "website": "http://www.talkingbookcenter.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Augusta, Bath, Highland, and Rockbridge Counties; cities of Buena Vista, Lexington, Staunton, and Waynesboro",
+   "Toll-free (in-state): 800-995-6215"
+  ]
+ },
+ {
+  "name": "Virginia Beach Public Library- Accessible Resources and Services",
+  "state": "VA",
+  "city": "Virginia Beach",
+  "address": "4100 Virginia Beach Blvd",
+  "zip": "23452",
+  "phone": "757-385-2684",
+  "website": "http://www.vbgov.com/accessiblelibrary",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Virginia Beach"
+  ]
+ },
+ {
+  "name": "Virginia Department for the Blind and Vision Impaired",
+  "state": "VA",
+  "city": "Richmond",
+  "address": "7870 Villa Park Drive, Suite 800",
+  "zip": "23228",
+  "phone": "804-371-3661",
+  "website": "https://www.dbvi.virginia.gov/library_resourcecenter.htm",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Virginia",
+   "Toll-free (in-state): 800-552-7015"
+  ]
+ },
+ {
+  "name": "Virgin Islands Library for the Blind and Physically Challenged",
+  "state": "VI",
+  "city": "Christiansted",
+  "address": "STE 2, 1122 King Street",
+  "zip": "00823",
+  "phone": "340-718-2250",
+  "website": "https://www.usvipubliclibraries.com/libraryregional",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: U.S. Virgin Islands"
+  ]
+ },
+ {
+  "name": "ABLE Library",
+  "state": "VT",
+  "city": "Barre",
+  "address": "60 Washington Street, STE 2",
+  "zip": "05641-4209",
+  "phone": "802-636-0020",
+  "website": "https://able.vermont.gov/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Vermont; braille readers receive service from Massachusetts",
+   "Toll-free (in-state): 800-479-1711"
+  ]
+ },
+ {
+  "name": "Washington Talking Book & Braille Library",
+  "state": "WA",
+  "city": "Seattle",
+  "address": "2021 9th Ave",
+  "zip": "98121-2783",
+  "phone": "206-615-0400",
+  "website": "http://www.wtbbl.org",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Washington",
+   "Toll-free (in-state): 800-542-0866"
+  ]
+ },
+ {
+  "name": "Wisconsin Talking Book and Braille Library",
+  "state": "WI",
+  "city": "Milwaukee",
+  "address": "813 West Wells Street",
+  "zip": "53233-1436",
+  "phone": "414-286-3045",
+  "website": "https://dpi.wi.gov/talkingbooks",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: Wisconsin; braille readers receive service from Utah.",
+   "Toll-free (in-state): 800-242-8822"
+  ]
+ },
+ {
+  "name": "Services for the Blind and Physically Handicapped",
+  "state": "WV",
+  "city": "Parkersburg",
+  "address": "3100 Emerson Avenue",
+  "zip": "26104-2414",
+  "phone": "304-420-4587",
+  "website": "http://parkwoodlib.com/",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Calhoun, Jackson, Pleasants, Ritchie, Roane, Tyler, Wirt, Wood"
+  ]
+ },
+ {
+  "name": "Talking Books: Services for the Blind and Print Disabled",
+  "state": "WV",
+  "city": "Huntington",
+  "address": "455 Ninth Street Plaza",
+  "zip": "25701",
+  "phone": "304-528-5700",
+  "website": "https://cabe.ent.sirsi.net/client/en_US/cabell/?rm=BLIND+AND+HAND0%7C%7C%7C1%7C%7C%7C0%7C%7C%7Ctrue&dt=list",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Cabell, Mason, Mingo, Putnam, and Wayne counties"
+  ]
+ },
+ {
+  "name": "West Virginia School for the Deaf and Blind Library",
+  "state": "WV",
+  "city": "Romney",
+  "address": "301 East Main Street",
+  "zip": "26757",
+  "phone": "304-822-6656",
+  "website": "https://www.wvsdb2.state.k12.wv.us/apps/pages/library",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Serves: Berkeley, Grant, Hampshire, Hardy, Jefferson, Mineral, Morgan, and Pendleton counties"
+  ]
+ },
+ {
+  "name": "West Virginia Talking Books Library",
+  "state": "WV",
+  "city": "Charleston",
+  "address": "State Capitol Complex, 1900 Kanawha Blvd East, Culture Center, Building 9",
+  "zip": "25305-0001",
+  "phone": "304-558-4061",
+  "website": "https://librarycommission.wv.gov",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network",
+   "Serves: West Virginia; braille readers receive service from Philadelphia, Pennsylvania.",
+   "Toll-free (in-state): 800-642-8674"
+  ]
+ },
+ {
+  "name": "Wyoming Dept of Education, Vision Outreach",
+  "state": "WY",
+  "city": "Casper",
+  "address": "539 South Payne",
+  "zip": "82609",
+  "phone": "307-265-8818",
+  "source_url": "https://www.loc.gov/nls/find-your-library/",
+  "facts": [
+   "Regional Library in the National Library Service for the Blind and Print Disabled (NLS) network"
+  ]
+ }
+]

@@ -39,7 +39,7 @@ const PAGE = 'https://data.hrsa.gov/data/download'
 const CREDIT = 'Health Resources and Services Administration (HRSA), US government'
 
 /** Territories and freely associated states are countries of their own here (lib/search/worldPlace.js). */
-const COUNTRY = { PR: 'Puerto Rico', GU: 'Guam', VI: 'U.S. Virgin Islands', AS: 'American Samoa', MP: 'Northern Mariana Islands',
+export const COUNTRY = { PR: 'Puerto Rico', GU: 'Guam', VI: 'U.S. Virgin Islands', AS: 'American Samoa', MP: 'Northern Mariana Islands',
   FM: 'Micronesia', PW: 'Palau', MH: 'Marshall Islands' }
 
 /** A CSV file as objects, with quoted commas, quotes and line breaks. */

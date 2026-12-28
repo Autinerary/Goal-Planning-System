@@ -8,9 +8,11 @@
  * from Google each time it is shown: never downloaded or stored by us.
  */
 
-/** Shelters, supported housing and child care. Their pictures stay drawings, and their pages don't point a camera at the front door. */
+/** Shelters, supported housing, child care and places people stay for treatment (tag 'residential_care'). Their
+ * pictures stay drawings, and their pages don't point a camera at the front door. */
 const PRIVATE_PLACES = new Set(['shelter', 'supported housing', 'child care'])
-export const isPrivatePlace = (category?: string | null) => PRIVATE_PLACES.has((category || '').trim().toLowerCase())
+export const isPrivatePlace = (category?: string | null, tags?: string[] | null) =>
+  PRIVATE_PLACES.has((category || '').trim().toLowerCase()) || Boolean(tags?.includes('residential_care'))
 
 function point(lat: unknown, lng: unknown): [number, number] | null {
   if (lat === null || lat === undefined || lat === '' || lng === null || lng === undefined || lng === '') return null

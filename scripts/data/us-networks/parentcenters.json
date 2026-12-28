@@ -1,0 +1,654 @@
+[
+ {
+  "name": "LINKS Parent Resource Center",
+  "state": "AK",
+  "website": "http://linksprc.org",
+  "source_url": "https://www.parentcenterhub.org/region-d/",
+  "facts": [
+   "Serves the Mat-Su borough"
+  ]
+ },
+ {
+  "name": "Stone Soup Group",
+  "state": "AK",
+  "website": "http://www.stonesoupgroup.org",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Alabama Parent Education Center",
+  "state": "AL",
+  "website": "http://www.alabamaparentcenter.com/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "The Center for Exceptional Families",
+  "state": "AR",
+  "website": "http://www.thecenterforexceptionalfamilies.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "The Pacific Islands Center",
+  "state": "AS",
+  "website": "http://www.ldahawaii.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/",
+  "facts": [
+   "Listed for the outlying areas of the Pacific Basin and the Freely Associated States"
+  ]
+ },
+ {
+  "name": "Raising Special Kids",
+  "state": "AZ",
+  "website": "http://www.raisingspecialkids.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "CARES CPRC",
+  "state": "CA",
+  "website": "https://carescprc.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community."
+  ]
+ },
+ {
+  "name": "Chinese Parents Association for the Disabled",
+  "state": "CA",
+  "website": "http://www.cpad.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Disability Rights Education and Defense Fund",
+  "state": "CA",
+  "website": "http://www.dredf.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Exceptional Parents Unlimited",
+  "state": "CA",
+  "website": "http://www.exceptionalparents.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Fiesta Educativa",
+  "state": "CA",
+  "website": "http://fiestaeducativa.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Matrix Parent Network and Resource Center",
+  "state": "CA",
+  "website": "http://www.matrixparents.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Parents Helping Parents",
+  "state": "CA",
+  "website": "http://www.php.com/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "ParentsCAN",
+  "state": "CA",
+  "website": "http://www.parentscan.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Support for Families of Children with Disabilities",
+  "state": "CA",
+  "website": "http://www.supportforfamilies.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Team of Advocates for Special Kids",
+  "state": "CA",
+  "website": "http://www.taskca.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "PEAK Parent Center",
+  "state": "CO",
+  "website": "http://www.peakparent.org",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Show & Tell",
+  "state": "CO",
+  "website": "https://www.weshowandtell.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "AFCAMP",
+  "state": "CT",
+  "website": "http://www.afcamp.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Connecticut Parent Advocacy Center",
+  "state": "CT",
+  "website": "http://www.cpacinc.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Advocates for Justice and Education, Inc.",
+  "state": "DC",
+  "website": "http://www.AJE-DC.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Parent Information Center of Delaware",
+  "state": "DE",
+  "website": "http://www.picofdel.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Parent Education Network (PEN) – Family Network on Disabilities",
+  "state": "FL",
+  "website": "https://fndusa.org/contact-us/programs/pen/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "Parent Support Network (PSN) – Family Network on Disabilities",
+  "state": "FL",
+  "website": "http://fndusa.org/contact-us/programs/psn/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "Parent to Parent of Miami",
+  "state": "FL",
+  "website": "http://www.ptopmiami.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community.",
+   "Area: Miami, FL."
+  ]
+ },
+ {
+  "name": "Parents of the Panhandle Information Network (POPIN) – Family Network on Disabilities",
+  "state": "FL",
+  "website": "https://fndusa.org/contact-us/programs/popin/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "Parent to Parent of Georgia",
+  "state": "GA",
+  "website": "http://www.p2pga.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "The Pacific Islands Center",
+  "state": "GU",
+  "website": "http://www.ldahawaii.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/",
+  "facts": [
+   "Listed for the outlying areas of the Pacific Basin and the Freely Associated States"
+  ]
+ },
+ {
+  "name": "Learning Disabilities Association of Hawaii",
+  "state": "HI",
+  "website": "http://www.ldahawaii.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Access For Special Kids Resource Center (ASK)",
+  "state": "IA",
+  "website": "http://askresource.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Idaho Parents Unlimited, Inc.",
+  "state": "ID",
+  "website": "http://www.ipulidaho.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Family Matters",
+  "state": "IL",
+  "website": "https://www.fmptic.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Family Resource Center on Disabilities",
+  "state": "IL",
+  "website": "https://frcd.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Indiana Resource Center for Families with Special Needs Inc (IN*SOURCE)",
+  "state": "IN",
+  "website": "http://www.insource.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Families Together, Inc.",
+  "state": "KS",
+  "website": "https://familiestogetherinc.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Kentucky Special Parent Involvement Network (KY-SPIN)",
+  "state": "KY",
+  "website": "http://www.kyspin.com/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Families Helping Families of Jefferson",
+  "state": "LA",
+  "website": "http://fhfjefferson.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "Pyramid Community Parent Resource Center",
+  "state": "LA",
+  "website": "http://www.pyramidparentcenter.org/home.php",
+  "source_url": "https://www.parentcenterhub.org/region-b/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community.",
+   "Area: New Orleans LA."
+  ]
+ },
+ {
+  "name": "Federation for Children with Special Needs",
+  "state": "MA",
+  "website": "http://fcsn.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Parents’ Place of Maryland, Inc.",
+  "state": "MD",
+  "website": "http://www.ppmd.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Maine Parent Federation",
+  "state": "ME",
+  "website": "http://www.mpf.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Michigan Alliance for Families",
+  "state": "MI",
+  "website": "http://www.michiganallianceforfamilies.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "PACER Center, Inc.",
+  "state": "MN",
+  "website": "https://www.pacer.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Missouri Parents Act (MPACT)",
+  "state": "MO",
+  "website": "http://www.missouriparentsact.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "The Pacific Islands Center",
+  "state": "MP",
+  "website": "http://www.ldahawaii.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/",
+  "facts": [
+   "Listed for the outlying areas of the Pacific Basin and the Freely Associated States"
+  ]
+ },
+ {
+  "name": "Mississippi Parent Training and Information Center",
+  "state": "MS",
+  "website": "http://www.mspti.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "Montana Empowerment Center, Inc",
+  "state": "MT",
+  "website": "http://mtempowermentcenter.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Exceptional Children’s Assistance Center",
+  "state": "NC",
+  "website": "http://www.ecac-parentcenter.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "FIRST WNC",
+  "state": "NC",
+  "website": "http://www.firstparentcenter.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community.",
+   "Area: Western North Carolina."
+  ]
+ },
+ {
+  "name": "HOPE Family Support Network",
+  "state": "NC",
+  "website": "http://www.fsnhope.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community.",
+   "Area: Western North Carolina."
+  ]
+ },
+ {
+  "name": "Pathfinder Parent Center",
+  "state": "ND",
+  "website": "http://www.pathfinder-nd.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "PTI Nebraska",
+  "state": "NE",
+  "website": "http://www.pti-nebraska.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Parent Information Center of New Hampshire",
+  "state": "NH",
+  "website": "http://www.picnh.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Association for Special Children and Families",
+  "state": "NJ",
+  "website": "http://www.ascfamily.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community."
+  ]
+ },
+ {
+  "name": "SPAN",
+  "state": "NJ",
+  "website": "http://www.spanadvocacy.org/",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "EPICS",
+  "state": "NM",
+  "website": "http://www.epicsnm.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Parents Reaching Out",
+  "state": "NM",
+  "website": "http://www.parentsreachingout.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Nevada PEP",
+  "state": "NV",
+  "website": "http://www.nvpep.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Advocates for Children",
+  "state": "NY",
+  "website": "http://www.advocatesforchildren.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/",
+  "facts": [
+   "Serves New York City"
+  ]
+ },
+ {
+  "name": "Community Inclusion & Development Alliance",
+  "state": "NY",
+  "website": "http://www.cidainfo.com",
+  "source_url": "https://www.parentcenterhub.org/region-a/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community."
+  ]
+ },
+ {
+  "name": "INCLUDEnyc",
+  "state": "NY",
+  "website": "http://www.includenyc.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/",
+  "facts": [
+   "Serves New York City"
+  ]
+ },
+ {
+  "name": "Parent Network of Western New York",
+  "state": "NY",
+  "website": "https://parentnetworkwny.org/",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Sinergia",
+  "state": "NY",
+  "website": "http://www.sinergiany.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/",
+  "facts": [
+   "Serves New York City"
+  ]
+ },
+ {
+  "name": "Starbridge",
+  "state": "NY",
+  "website": "http://www.starbridgeinc.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/",
+  "facts": [
+   "Serves all of New York except New York City"
+  ]
+ },
+ {
+  "name": "The LIAC",
+  "state": "NY",
+  "website": "http://www.theliac.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/",
+  "facts": [
+   "Area: Nassau/Suffolk."
+  ]
+ },
+ {
+  "name": "United We Stand",
+  "state": "NY",
+  "website": "http://www.uwsofny.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/",
+  "facts": [
+   "Area: Brooklyn."
+  ]
+ },
+ {
+  "name": "Ohio Coalition for the Education of Children with Disabilities",
+  "state": "OH",
+  "website": "https://www.ocecd.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Oklahoma Parents Center",
+  "state": "OK",
+  "website": "http://oklahomaparentscenter.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "Pervasive Parenting Center",
+  "state": "OK",
+  "website": "http://www.pervasiveparentingcenter.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community.",
+   "Area: SE Oklahoma."
+  ]
+ },
+ {
+  "name": "Central Oregon Disability Support Network",
+  "state": "OR",
+  "website": "https://www.codsn.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "FACT Oregon",
+  "state": "OR",
+  "website": "http://www.factoregon.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "HUNE",
+  "state": "PA",
+  "website": "http://huneinc.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Mission Empower",
+  "state": "PA",
+  "website": "http://www.missionempower.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/",
+  "facts": [
+   "Area: Erie County."
+  ]
+ },
+ {
+  "name": "PEAL Center",
+  "state": "PA",
+  "website": "http://www.pealcenter.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "APNI, Inc.",
+  "state": "PR",
+  "website": "http://www.apnipr.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "RIPIN",
+  "state": "RI",
+  "website": "http://www.ripin.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Family Connection South Carolina",
+  "state": "SC",
+  "website": "http://www.familyconnectionsc.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "Family Resource Center for Disabilities and Special Needs",
+  "state": "SC",
+  "website": "http://www.frcdsn.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community.",
+   "Area: Charleston SC."
+  ]
+ },
+ {
+  "name": "South Dakota Parent Connection",
+  "state": "SD",
+  "website": "http://www.sdparent.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Support and Training for Exceptional Parents",
+  "state": "TN",
+  "website": "https://tnstep.info",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "Children’s Disabilities Information Coalition",
+  "state": "TX",
+  "website": "http://www.cdicelpaso.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community.",
+   "Area: El Paso, TX."
+  ]
+ },
+ {
+  "name": "PACT Project – Partners Resource Network",
+  "state": "TX",
+  "website": "https://prntexas.org/texas-ptis/pact-project/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "PATH Project – Partners Resource Network",
+  "state": "TX",
+  "website": "http://prntexas.org/texas-ptis/path-project/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "PEN Project – Partners Resource Network",
+  "state": "TX",
+  "website": "http://prntexas.org/texas-ptis/pen-project/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "TEAM Project – Partners Resource Network",
+  "state": "TX",
+  "website": "http://prntexas.org/texas-ptis/team-project-2/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "Utah Parent Center",
+  "state": "UT",
+  "website": "http://www.utahparentcenter.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Formed Families Forward",
+  "state": "VA",
+  "website": "http://www.formedfamiliesforward.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community."
+  ]
+ },
+ {
+  "name": "Parent Educational Advocacy Training Center",
+  "state": "VA",
+  "website": "http://www.peatc.org/",
+  "source_url": "https://www.parentcenterhub.org/region-b/"
+ },
+ {
+  "name": "Disability Rights of the Virgin Islands",
+  "state": "VI",
+  "website": "http://drcvi.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Vermont Family Network",
+  "state": "VT",
+  "website": "http://www.vermontfamilynetwork.org",
+  "source_url": "https://www.parentcenterhub.org/region-a/"
+ },
+ {
+  "name": "Open Doors for Multicultural Families",
+  "state": "WA",
+  "website": "https://opendoorswa.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Washington PAVE",
+  "state": "WA",
+  "website": "http://www.wapave.org/",
+  "source_url": "https://www.parentcenterhub.org/region-d/"
+ },
+ {
+  "name": "Alianza Latina Aplicando Soluciones (A.L.A.S.)",
+  "state": "WI",
+  "website": "https://www.alianzalatinawi.org/Contact.htm",
+  "source_url": "https://www.parentcenterhub.org/region-c/",
+  "facts": [
+   "A Community Parent Resource Center, for families in a particular area or community."
+  ]
+ },
+ {
+  "name": "Wisconsin FACETS",
+  "state": "WI",
+  "website": "http://www.wifacets.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "West Virginia Parent Training and Information",
+  "state": "WV",
+  "website": "http://www.wvpti-inc.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ },
+ {
+  "name": "Parents Helping Parents of WY, Inc",
+  "state": "WY",
+  "website": "http://www.wpic.org/",
+  "source_url": "https://www.parentcenterhub.org/region-c/"
+ }
+]

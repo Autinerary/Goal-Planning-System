@@ -36,9 +36,9 @@ const list = value => value.replace(/^\(|\)$/g, '').split(',').map(v => v.replac
 function condition(term) {
   const group = /^(and|or)\((.*)\)$/s.exec(term)
   if (group) { const parts = split(group[2]).map(condition); return row => parts[group[1] === 'and' ? 'every' : 'some'](test => test(row)) }
-  const [, name, not, op, value] = /^([\w>-]+)\.(not\.)?(ilike|is|eq|neq|in|gte|lte)\.(.*)$/s.exec(term) ?? assert.fail(`unread filter: ${term}`)
+  const [, name, not, op, value] = /^([\w>-]+)\.(not\.)?(ilike|is|eq|neq|in|cs|gte|lte)\.(.*)$/s.exec(term) ?? assert.fail(`unread filter: ${term}`)
   const test = { ilike: v => typeof v === 'string' && like(value.replace(/^"|"$/g, '')).test(v), is: v => v === null, eq: v => String(v) === value,
-    neq: v => v !== null && String(v) !== value, in: v => list(value).includes(v), gte: v => v !== null && v >= Number(value), lte: v => v !== null && v <= Number(value) }[op]
+    neq: v => v !== null && String(v) !== value, in: v => list(value).includes(v), cs: v => Array.isArray(v) && list(value.replace(/^\{|\}$/g, '')).every(x => v.includes(x)), gte: v => v !== null && v >= Number(value), lte: v => v !== null && v <= Number(value) }[op]
   return row => test(column(row, name)) !== Boolean(not)
 }
 function split(filter) {

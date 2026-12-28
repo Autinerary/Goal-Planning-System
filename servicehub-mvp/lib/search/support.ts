@@ -38,10 +38,10 @@ const noInsurance = `(?:un|under)insured|(?:not|(?:are|is)n t|(?:are|is)nt) (?:c
   `insurance (?:won t|wont|will not|${isnt}|refuses to|refused to|stopped)(?: \\w+)?|not covered by ${cover}`
 
 // A surname or a business name (“Black Dog”) is not the community served.
-const blackCommunity = 'black (?:students?|learners?|neurodiv\\w*|autistic|adhd|youth|girls|boys|m[ae]n|wom[ae]n|mothers|parents|children|clients?|community|communities|mental health|wellness|health|peer|support|access|advocacy|people|adults?|families|canadians?|therap\\w*|counsell?\\w*|psycholog\\w*|practitioners?|led|and (?:indigenous|raciali[sz]ed|brown|caribbean|african)|and neurodiv\\w* students?)|african canadians?|afro caribbean|(?:identify as|who are) black|bipoc'
+const blackCommunity = 'black (?:students?|learners?|neurodiv\\w*|autistic|adhd|youth|girls|boys|m[ae]n|wom[ae]n|mothers|parents|children|clients?|community|communities|mental health|wellness|health|peer|support|access|advocacy|people|adults?|families|canadians?|therap\\w*|counsell?\\w*|psycholog\\w*|practitioners?|led|and (?:indigenous|raciali[sz]ed|brown|caribbean|african)|and neurodiv\\w* students?)|african canadians?|african americans?|afro caribbean|(?:identify as|who are) black|bipoc'
 const needs = {
-  black: rule(3, 'Black', ['black', 'african canadian', 'african-canadian', 'afro-caribbean', 'bipoc'], blackCommunity, 'black|african canadian|afro caribbean'),
-  indigenous: rule(3, 'Indigenous', ['indigenous', 'first nation', 'métis', 'metis', 'inuit', 'aboriginal', 'friendship cent'], 'indigenous|first nations?|m[ée]tis|inuit|aboriginal|friendship cent(?:re|er)s?|bipoc', 'indigenous|first nations?|m[ée]tis|inuit|aboriginal'),
+  black: rule(3, 'Black', ['black', 'african canadian', 'african-canadian', 'afro-caribbean', 'bipoc'], blackCommunity, 'black|african canadian|african american|afro caribbean'),
+  indigenous: rule(3, 'Indigenous', ['indigenous', 'first nation', 'métis', 'metis', 'inuit', 'aboriginal', 'friendship cent'], 'indigenous|first nations?|m[ée]tis|inuit|aboriginal|friendship cent(?:re|er)s?|bipoc|american indians?|alaska natives?|native americans?', 'indigenous|first nations?|m[ée]tis|inuit|aboriginal|american indians?|alaska natives?|native americans?'),
   south_asian: rule(3, 'South Asian', ['south asian', 'tamil', 'punjabi', 'gujarati', 'pakistani', 'bangladeshi', 'sri lankan'], 'south asians?|desi|tamils?|punjabis?|gujaratis?|pakistanis?|bangladeshis?|sri lankans?', 'south asians?|desi|indian|tamils?|punjabis?|gujaratis?|pakistanis?|bangladeshis?|sri lankans?'),
   asian: rule(3, 'Asian', ['asian', 'chinese', 'korean', 'japanese', 'vietnamese', 'filipino'], 'asians?|chinese|koreans?|japanese|vietnamese|filipin[oa]s?', '(?:east |southeast )?asians?|chinese|koreans?|japanese|vietnamese|filipin[oa]s?'),
   latin: rule(3, 'Latin American', ['latin', 'hispanic'], 'latin[oaxe]?s?|hispanics?'),
@@ -149,7 +149,8 @@ export function supportNeeds(raw = '', selected: readonly string[] = []): Need[]
   const at = placeScope(raw)
   const text = at && !at.bare && nameOnly.test(at.city) ? plain(raw).replace(at.city, ' ') : plain(raw)
   const parts = new Set<Need>(selected.filter(combinedFilter).flatMap(id => combinations[id]))
-  const asks = (id: keyof typeof needs) => ((needs[id] as Rule).asked ?? needs[id].evidence).test(text)
+  // “American Indian” isn’t South Asian.
+  const asks = (id: keyof typeof needs) => ((needs[id] as Rule).asked ?? needs[id].evidence).test(id === 'south_asian' ? text.replace(/\bamerican indians?\b/g, ' ') : text)
   const who = identities.filter(id => id !== 'asian' || !/\bsouth asian\b/.test(text) ? asks(id) : false)
   const has = conditions.filter(asks)
   const spoken = language(text)?.id
