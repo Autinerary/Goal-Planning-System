@@ -47,6 +47,23 @@ html:not([data-dyslexia-font="on"]) [data-path-view]:not([data-path-view="full"]
   .path-vista { width: 100%; aspect-ratio: 2.05; max-height: 14rem; }
   .postcard-marker { font-size: 1.375rem; min-width: 3.375rem; min-height: 3.375rem; }
 }
+/* “People with your mix” stands beside the next step where there is room, and under it on a phone. The island's map
+   needs the whole width. With three stories it is taller than the step, so Quick links go beside it too. */
+.path-beside { display: grid; grid-template-columns: minmax(0, 1fr); }
+.path-first { display: flex; flex-direction: column; min-width: 0; }
+.path-first > * { flex: 0 0 auto; }
+.path-first > .path-next { flex-grow: 1; }
+.path-rest { min-width: 0; }
+.path-mix { min-width: 0; margin-bottom: 1.25rem; padding: clamp(1rem, 2vw, 1.5rem); }
+.path-mix-stories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .25rem 1.5rem; }
+@container path (width >= 60em) {
+  .path-beside:not([data-stacked]):has(> .path-mix) { grid-template: "first mix" auto "rest rest" auto / minmax(0, 1.9fr) minmax(17rem, 1fr); column-gap: 1.25rem; }
+  .path-beside:not([data-stacked]):has(> [data-stories]) { grid-template-areas: "first mix" "rest mix"; grid-template-rows: auto 1fr; }
+  .path-beside:not([data-stacked]):has(> .path-mix) > .path-first { grid-area: first; }
+  .path-beside:not([data-stacked]) > .path-mix { grid-area: mix; }
+  .path-beside:not([data-stacked]):has(> .path-mix) > .path-rest { grid-area: rest; }
+  .path-beside:not([data-stacked]) > [data-stories] { align-self: start; }
+}
 @container path (width < 19em) {
   .path-postcard { flex-direction: column; }
   .path-vista { width: 100%; }

@@ -11,14 +11,16 @@ function words(text: string) {
     .split(/[\s_/.+(),‐‑–—-]+/).filter(Boolean)
 }
 
-function group(impact: 'none' | 'optional', keywords: string, rows: [id: string, label: string, aliases?: string][]) {
+type Kind = 'condition' | 'identity' | 'language' | 'barrier'
+
+function group(kind: Kind, impact: 'none' | 'optional', keywords: string, rows: [id: string, label: string, aliases?: string][]) {
   return rows.map(([id, label, aliases = '']) => ({
-    id, label, impact, terms: words(`${id} ${label} ${aliases} ${keywords}`),
+    id, label, kind, impact, terms: words(`${id} ${label} ${aliases} ${keywords}`),
   }))
 }
 
 const catalogue = [
-  ...group('optional', 'neurodivergence neurodivergent', [
+  ...group('condition', 'optional', 'neurodivergence neurodivergent', [
     ['adhd', 'ADHD', 'attention deficit hyperactivity disorder'],
     ['autism', 'Autism', 'autistic spectrum ASD'],
     ['audhd', 'AuDHD', 'autism and ADHD'],
@@ -27,7 +29,7 @@ const catalogue = [
     ['dyspraxia', 'Dyspraxia', 'coordination'],
     ['sensory_processing', 'Sensory processing differences', 'noise light'],
   ]),
-  ...group('optional', 'health disability support', [
+  ...group('condition', 'optional', 'health disability support', [
     ['ocd', 'OCD', 'obsessive compulsive disorder'],
     ['bipolar', 'Bipolar disorder'],
     ['anxiety', 'Anxiety'],
@@ -37,13 +39,13 @@ const catalogue = [
     ['physical_mobility', 'Mobility access', 'wheelchair physical accessibility'],
     ['communication_access', 'Communication access', 'AAC nonspeaking'],
   ]),
-  ...group('none', 'disability', [
+  ...group('condition', 'none', 'disability', [
     ['sensory_deaf', 'Deaf or hard of hearing'],
     ['sensory_blind', 'Blind or low vision'],
     ['physical_wheelchair', 'Wheelchair user'],
     ['intellectual', 'Intellectual disability'],
   ]),
-  ...group('none', 'race racial identity ethnicity ethnic background', [
+  ...group('identity', 'none', 'race racial identity ethnicity ethnic background', [
     ['black', 'Black', 'African Canadian American Afro Caribbean'],
     ['indigenous', 'Indigenous', 'Aboriginal Native'],
     ['first_nations', 'First Nations', 'Indigenous'],
@@ -61,7 +63,7 @@ const catalogue = [
     ['mixed_race', 'Mixed race', 'multiracial biracial multi ethnic'],
     ['racialized', 'Racialized', 'racialised visible minority'],
   ]),
-  ...group('none', 'gender identity', [
+  ...group('identity', 'none', 'gender identity', [
     ['woman', 'Woman', 'women female'],
     ['man', 'Man', 'men male'],
     ['nonbinary', 'Non-binary', 'enby'],
@@ -71,7 +73,7 @@ const catalogue = [
     ['agender', 'Agender'],
     ['two_spirit', 'Two-Spirit', '2S Indigenous'],
   ]),
-  ...group('none', 'sexual orientation LGBTQ+ 2SLGBTQ+', [
+  ...group('identity', 'none', 'sexual orientation LGBTQ+ 2SLGBTQ+', [
     ['lgbtq', 'LGBTQ+'],
     ['lesbian', 'Lesbian'],
     ['gay', 'Gay'],
@@ -79,7 +81,7 @@ const catalogue = [
     ['queer', 'Queer'],
     ['asexual', 'Asexual'],
   ]),
-  ...group('none', 'religion religions religious faith beliefs', [
+  ...group('identity', 'none', 'religion religions religious faith beliefs', [
     ['muslim', 'Muslim', 'Islam'],
     ['christian', 'Christian', 'Christianity Catholic Protestant Orthodox'],
     ['hindu', 'Hindu', 'Hinduism'],
@@ -92,7 +94,7 @@ const catalogue = [
     ['religious_minority', 'Religious minority'],
     ['no_religion', 'No religion', 'secular atheist agnostic'],
   ]),
-  ...group('none', 'languages primary mother tongue', [
+  ...group('language', 'none', 'languages primary mother tongue', [
     ['english', 'English'],
     ['french', 'French', 'français'],
     ['spanish', 'Spanish', 'español'],
@@ -132,12 +134,12 @@ const catalogue = [
     ['bsl', 'British Sign Language (BSL)'],
     ['lsq', 'Quebec Sign Language (LSQ)', 'langue des signes québécoise'],
   ]),
-  ...group('none', 'caste community background', [
+  ...group('identity', 'none', 'caste community background', [
     ['caste', 'Caste background', 'jati jaati'],
     ['dalit', 'Dalit'],
     ['bahujan', 'Bahujan'],
   ]),
-  ...group('none', 'migration immigration', [
+  ...group('identity', 'none', 'migration immigration', [
     ['migration', 'Migration experience'],
     ['immigrant', 'Immigrant'],
     ['newcomer', 'Newcomer'],
@@ -148,13 +150,13 @@ const catalogue = [
     ['migrant_worker', 'Migrant worker'],
     ['international_student', 'International student'],
   ]),
-  ...group('optional', 'economic socioeconomic money financial barriers', [
+  ...group('barrier', 'optional', 'economic socioeconomic money financial barriers', [
     ['low_income', 'Low income', 'limited income poverty'],
     ['money_constraints', 'Money constraints', 'tight budget cost affordability fees finances'],
     ['food_insecurity', 'Food insecurity', 'hunger groceries'],
     ['housing_instability', 'Housing instability', 'rent homelessness housing insecurity'],
   ]),
-  ...group('optional', 'local access barriers', [
+  ...group('barrier', 'optional', 'local access barriers', [
     ['rural', 'Rural area', 'village countryside small town community'],
     ['remote', 'Remote community', 'isolated area northern fly in'],
     ['distance_to_services', 'Long distance to services', 'rural remote travel'],
@@ -215,6 +217,9 @@ export function privateChoices(value: unknown): NormChoice[] | null {
 export function privateLabel(id: string): string {
   return byId.get(id)?.label ?? 'Private choice'
 }
+
+/** What somebody has, who they are, a language, or what stands in the way. */
+export const privateKind = (id: string): Kind | undefined => byId.get(id)?.kind
 
 /** Empty search browses the catalogue. Never return aliases or mutable catalogue entries. */
 export function privateMatches(query: string): { id: string; label: string }[] {

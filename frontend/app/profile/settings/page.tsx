@@ -27,7 +27,7 @@ const PART_NAMES: Record<string, string> = {
   ideal_self_portraits: 'your Dream Self picture',
   user_paths: 'your plan',
   user_diagnostic_profiles: 'your Condition & Support Profile',
-  private_norms: 'your private Path Market filters',
+  private_norms: 'your private norms',
   path_experiences: 'your submitted experience',
   signup_price_interest: 'your pricing research answer',
 }

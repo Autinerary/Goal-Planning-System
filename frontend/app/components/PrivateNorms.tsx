@@ -74,13 +74,13 @@ function Chooser({ owner, query }: { owner: string; query: string }) {
     <details data-private-panel data-no-i18n="true" data-phrases className="mt-3 min-w-0 rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-800 [overflow-wrap:anywhere]"
       onToggle={e => { if (e.currentTarget.open && status === 'idle') void sync('GET') }}>
       <summary className="cursor-pointer rounded font-semibold text-blue-800 focus:ring-2 focus:ring-blue-500">
-        Private norms for Path Market (optional)
+        Private norms (optional)
         <span aria-live="polite" className="block font-normal text-gray-700">
           {preview.length > 0 && `Private matches: ${preview.slice(0, 3).map(n => n.label).join(', ')}${preview.length > 3 ? ` +${preview.length - 3} more` : ''}`}
         </span>
       </summary>
       <p className="mt-2">
-        No need to share anything. Adults can save private details for optional Path Market filtering.
+        No need to share anything. Adults can save private details to see what helped people who share them, on their Path and in Path Market.
         They’re not automatically published, shared or sent to AI. Save them separately here to keep them on your account.
       </p>
       {status === 'loading' && <p role="status">Loading private choices…</p>}

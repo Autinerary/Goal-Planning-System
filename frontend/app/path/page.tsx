@@ -36,6 +36,7 @@ import Define from '../components/Define'
 import PickUpWhereYouLeftOff from '../components/PickUpWhereYouLeftOff'
 import SuggestedChanges from '../components/SuggestedChanges'
 import ParentFamilyCard from '../components/ParentFamilyCard'
+import PeopleWithYourMix from '../components/PeopleWithYourMix'
 import SafePrivateCard from '../components/SafePrivateCard'
 import { parentViewOn } from '@/lib/parentView'
 import TodayFocus from '../components/TodayFocus'
@@ -383,6 +384,8 @@ useEffect(() => {
 
         {display.open && <DisplayPanel onClose={display.close} />}
 
+        <div className="path-beside" data-stacked={island || undefined}>
+        <div className="path-first">
         {/* ── No plan yet (setup skipped, Riipen Labs, Group 33): its step one ── */}
         {!isLoadingPath && !pathData && !loadError && <NoPlanYet variant="card" />}
         {loadError && <button className="crew-call" onClick={() => { setSwitchError(''); void reloadPath() }}>Try again</button>}
@@ -447,6 +450,12 @@ useEffect(() => {
               next={nextMilestone ? pathMilestones.indexOf(nextMilestone) + 1 : undefined} />}
           </section>
         )}
+        </div>
+
+        {/* ── What helped people with some of the same private norms (the team, 27 December 2026) ── */}
+        <PeopleWithYourMix />
+
+        <div className="path-rest">
 
         {/* Saved paths remain accessible without displacing the next step on a phone. */}
         {serverPaths.length > 1 && (
@@ -490,6 +499,8 @@ useEffect(() => {
 
         {/* ── Quick Links, with All places under them (components/QuickLinks.tsx) ── */}
         {!todayLayout && <QuickLinks audience={prefs.audience} startPath={Boolean(prefs.startPath)} simple={isSimple} />}
+        </div>
+        </div>
 
         {/* ── Optional daily message. The
              simple view leaves it out, with the dashboard below: Simplify

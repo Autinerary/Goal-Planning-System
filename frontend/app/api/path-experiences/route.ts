@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdult } from '@/lib/age'
 import { childsAccount } from '@/lib/childAccount'
 import { isPicks, isStory, isTags, record, revision, type Story } from '@/lib/experiences'
+import { nearOf, storiesForMix } from '@/lib/mixStories'
 import { privateChoices } from '@/lib/norms/private'
 
 export const dynamic = 'force-dynamic'
@@ -112,6 +113,13 @@ async function handle(req: Request) {
       const matches = stories(result.data)
       if (matches.length < 3) return response({ owner, needsChoices: false, shared: 0, stories: [] })
       return response({ owner, needsChoices: false, shared: result.data[0].shared, stories: matches })
+    }
+
+    if (req.method === 'POST' && input.action === 'mix' && size === 1) {
+      // The same match, with the choices picked here. Which ones is never said.
+      const [mix, own] = await Promise.all([storiesForMix(db, owner), db.from(table).select('status').eq('user_id', owner).maybeSingle()])
+      if (own.error) return unavailable()
+      return response({ owner, ...mix, near: mix.stories.map(nearOf), mine: own.data?.status ?? null })
     }
 
     if (!await canReview()) return denied()

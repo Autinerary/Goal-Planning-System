@@ -1,11 +1,22 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { register } from 'node:module'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import * as norms from './norms/private.ts'
 import * as age from './age.ts'
 import * as child from './childAccount.ts'
 import * as places from './search/worldPlace.js'
+
+register('data:text/javascript,' + encodeURIComponent(`import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+export async function resolve(s,c,next) {
+  try { return await next(s,c) } catch (e) { if (s.startsWith('.') && !/\\.[a-z]+$/.test(s)) return next(s+'.ts',c); throw e }
+}
+export async function load(url,c,next) {
+  return url.endsWith('.json') ? { format:'module', shortCircuit:true, source:'export default '+readFileSync(fileURLToPath(url),'utf8') } : next(url,c)
+}`))
+const mixStories = await import('./mixStories.ts')
 
 function load(path, deps) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -64,7 +75,7 @@ function fixture() {
     },
   }
   const deps = { '@/lib/supabase/server':{createClient:()=>session,createServerSupabase:()=>session}, '@/lib/supabase/admin':{createAdminClient:()=>admin},
-    '@/lib/age':age,'@/lib/childAccount':child,'@/lib/experiences':exp,'@/lib/norms/private':norms,
+    '@/lib/age':age,'@/lib/childAccount':child,'@/lib/experiences':exp,'@/lib/norms/private':norms,'@/lib/mixStories':mixStories,
     'next/server':{NextResponse:Response},'@/lib/pathPrivacy':{withoutOtherPeople:x=>x} }
   function api(name, app='frontend') {
     const route = load(`../../${app}/app/api/${name}/route.ts`,deps)
@@ -136,6 +147,28 @@ test('separate explicit consent, protected revision review, no author or private
   state.user=adult('bob');state.review=true;assert.equal((await call('PATCH',decision)).code,409)
   state.user={id:'alice'};assert.equal((await call('DELETE',{revision:edit.revision})).withdrawn,true)
   assert.deepEqual(tables.path_experiences,[])
+})
+
+test('people with your mix: signed-in adults only, three stories or none, and never which norms were compared',async()=>{
+  const {api,state,tables}=fixture(), route=api('path-experiences'), mix=(...more)=>route('POST',{action:'mix'},...more)
+  for(const [user,code] of [[null,401],[{...adult('alice'),is_anonymous:true},401],[{id:'alice'},403],[{id:'alice',user_metadata:adult('alice').app_metadata},403],
+    [{id:'alice',app_metadata:{date_of_birth:'2020-01-01'}},403],[{...adult('alice'),user_metadata:{managed_by_guardian:true}},403]]) {
+    state.user=user;const refused=await mix();assert.equal(refused.code,code);assert.equal(refused.stories,undefined)
+  }
+  state.user=adult('alice')
+  assert.equal((await mix('carol')).code,409);assert.equal((await mix('alice','https://other.test')).code,403)
+  assert.deepEqual(await mix(),{code:200,owner:'alice',needsChoices:true,shared:0,stories:[],near:[],mine:null})
+  assert.equal(state.picked,null)
+  tables.private_norms.push({user_id:'alice',choices},{user_id:'bob',choices:[{id:'rural',connection:'lived'}]})
+  const others=n=>Array.from({length:n},(_,i)=>({story:{...story,helped:i?'Writing notes':'The library'},shared:2}))
+  state.matches=others(2);await route('PUT',input)
+  assert.deepEqual(await mix(),{code:200,owner:'alice',needsChoices:false,shared:0,stories:[],near:[],mine:'pending'})
+  assert.deepEqual(state.picked,['black','low_income'])
+  state.matches=others(3);const found=await mix()
+  assert.equal(found.stories.length,3);assert.equal(found.shared,2);assert.deepEqual(found.near,['library',null,null])
+  assert.doesNotMatch(JSON.stringify(found),/black|low_income|rural|impact|connection|user_id/)
+  assert.equal((await route('POST',{action:'mix',picked:['black']})).code,403)
+  state.down=true;assert.equal((await mix()).code,503)
 })
 
 test('backup exports private records, progress preserves them, a full reset deletes them but restore cannot authorize anything',async()=>{

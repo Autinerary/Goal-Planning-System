@@ -7,6 +7,7 @@ import { calendarTaskSaved } from '@/lib/calendarHistory'
 import { calendarRow, saveDraft, type CalendarDraft } from '@/lib/crewActions'
 import { contact, isStory, isTags, MOST_PICKS, questions, record, revision, type Story, type Tag } from '@/lib/experiences'
 import { privateChoices, privateLabel, privateMatches, type NormChoice } from '@/lib/norms/private'
+import { FEWEST, NO_CHOICES, NONE_YET, sharedLine } from '@/lib/mix'
 import { countryCodes } from '@/lib/search/worldPlace.js'
 import { useTranslation } from '../context/LanguageContext'
 
@@ -19,7 +20,7 @@ type Page = {
   stories: Story[] | null // null means unread, never an empty result
   needsChoices?: boolean // present only for a private match
   shared?: number // how many of the picked norms every match shares, at least
-  of?: number
+  of?: number // how many were picked; none when the server picked them (the Path's “People with your mix”)
 }
 type View = { kind: 'read' | 'edit' | 'withdraw' }
   | { kind: 'queue'; rows: QueueItem[] | null; reviewing?: string }
@@ -246,7 +247,17 @@ function Panel({ owner }: { owner: string }) {
   const [picked, setPicked] = useState<string[]>([])
   const request = useRef<AbortController>()
   const content = useRef<HTMLDivElement>(null)
-  useEffect(() => () => request.current?.abort(), [])
+  const panel = useRef<HTMLDetailsElement>(null)
+  // What the Path's card sent them here for: ?stories=mix (theirs in full) or ?stories=share.
+  const asked = useRef<string | null>(null)
+  useEffect(() => {
+    asked.current = new URLSearchParams(window.location.search).get('stories')
+    if (panel.current && (asked.current === 'mix' || asked.current === 'share')) {
+      panel.current.open = true // and so load()
+      panel.current.scrollIntoView()
+    }
+    return () => request.current?.abort()
+  }, [])
   useEffect(() => { content.current?.focus() }, [view.kind])
 
   function show(next: View, message = '') {
@@ -297,13 +308,27 @@ function Panel({ owner }: { owner: string }) {
 
   function load() {
     if (request.current) return
+    let next: (() => void) | undefined
     setPage(undefined)
     back()
     void api('GET', undefined, 'Experiences are unavailable right now.', ({ eligible, canReview, mine, stories }) => {
       if (typeof eligible !== 'boolean' || typeof canReview !== 'boolean' || (mine !== null && !isMine(mine)) ||
             (stories !== null && (!Array.isArray(stories) || !stories.every(isStory)))) throw Error()
-      setPage({ eligible, canReview, mine, stories })
-      if (stories === null) setError('The gallery is unavailable. You can still manage your own experience.')
+      const first = eligible && asked.current
+      asked.current = null
+      // Not everyone's stories first, when it was theirs they came for.
+      setPage({ eligible, canReview, mine, stories: first === 'mix' ? null : stories })
+      if (first === 'share') setView({ kind: 'edit' })
+      else if (first === 'mix') next = matchMix
+      else if (stories === null) setError('The gallery is unavailable. You can still manage your own experience.')
+    }).then(() => next?.())
+  }
+
+  function matchMix() {
+    void api('POST', { action: 'mix' }, 'Private matching is unavailable. Try again or show all experiences.', ({ stories, needsChoices, shared }) => {
+      if (typeof needsChoices !== 'boolean' || typeof shared !== 'number' || !Array.isArray(stories) || !stories.every(isStory) ||
+          (stories.length > 0 && (needsChoices || stories.length < FEWEST || shared < 1))) throw Error()
+      setPage(page => page && { ...page, stories, needsChoices, shared, of: undefined })
     })
   }
 
@@ -384,7 +409,7 @@ function Panel({ owner }: { owner: string }) {
   }
 
   const matched = page?.needsChoices !== undefined
-  return <details data-private-panel data-no-i18n="true" translate="no" data-phrases className="mb-5 min-w-0 rounded-xl border border-indigo-200 bg-white px-3 text-sm leading-6 text-slate-800 [overflow-wrap:anywhere] sm:px-4"
+  return <details ref={panel} data-private-panel data-no-i18n="true" translate="no" data-phrases className="mb-5 min-w-0 scroll-mt-24 rounded-xl border border-indigo-200 bg-white px-3 text-sm leading-6 text-slate-800 [overflow-wrap:anywhere] sm:px-4"
     onToggle={e => {
       if (e.currentTarget.open) load()
       else {
@@ -437,12 +462,12 @@ function Panel({ owner }: { owner: string }) {
             </div>
             {busy ? <p role="status">Checking for matches…</p>
               : page.stories === null ? !error && <p role="status">Refresh to see current experiences.</p>
-              : page.needsChoices ? <p role="status">Save private norms in settings first, then try matching again.</p>
-              : !page.stories.length ? <p role="status">{matched
+              : page.needsChoices ? <p role="status">{page.of ? 'Save private norms in settings first, then try matching again.' : NO_CHOICES}</p>
+              : !page.stories.length ? <p role="status">{matched && !page.of ? NONE_YET : matched
                 ? 'No matches to show yet. There may be none, or too few people to show safely. Try other norms, or show all experiences.'
                 : 'No approved experiences to show yet.'}</p>
               : <div className="grid min-w-0 items-start gap-3 md:grid-cols-2">
-                {matched && <p role="status" className="font-semibold md:col-span-2">{page.shared !== page.of
+                {matched && <p role="status" className="font-semibold md:col-span-2">{!page.of ? sharedLine(page.shared ?? 1) : page.shared !== page.of
                   ? `These people share at least ${page.shared} of the ${page.of} you picked.`
                   : `These people share ${['', 'the norm', 'both of the norms', 'all three norms'][page.of ?? 0]} you picked.`}</p>}
                 {page.stories.map((story, index) => <article className={card} key={index}>
