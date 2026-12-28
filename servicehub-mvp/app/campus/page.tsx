@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ChevronRight, GraduationCap } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
+import { APP_URL } from '@/lib/appSignIn'
 import { INSTITUTIONS, campusTown } from '@/lib/campus'
 
 export const metadata = { title: 'Near a college or university | ResourceHub' }
@@ -28,6 +29,10 @@ export default function CampusesPage() {
           </div>
           <p className="max-w-2xl text-gray-700">
             Choose an Ontario school to look for study spots, cafés, counselling, doctors, swimming or job programs near campus.
+          </p>
+          <p className="mt-2 max-w-2xl text-gray-700">
+            Campus pages cover Ontario for now. Studying somewhere else?{' '}
+            <a href={`${APP_URL}/kits/anywhere`} className="font-semibold text-indigo-800 underline">Use the checklist that works anywhere</a>
           </p>
           {groups.map((g) => (
             <section key={g.heading} aria-labelledby={`campus-${g.heading}`} className="mt-8">

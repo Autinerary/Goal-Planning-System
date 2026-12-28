@@ -3,6 +3,8 @@
 // choices match docs/beta/testimonials.md. Stored in public.stories (STEP 52),
 // read and written only through app/api/stories.
 
+import { US_STATES } from './usStates.js'
+
 export const STORY_ROLES = [
   { id: 'self', label: 'Myself, about my own experience', shown: null },
   { id: 'parent', label: 'A parent', shown: 'parent' },
@@ -13,11 +15,15 @@ export const STORY_ROLES = [
   { id: 'other', label: 'Other', shown: null },
 ] as const
 
-export const PROVINCES = [
+export const CANADA = [
   'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick', 'Newfoundland and Labrador', 'Nova Scotia',
   'Northwest Territories', 'Nunavut', 'Ontario', 'Prince Edward Island', 'Quebec', 'Saskatchewan', 'Yukon',
-  'Outside Canada',
-] as const
+]
+/** “New York”, “District of Columbia”: the states by name (lib/usStates.js). */
+export const UNITED_STATES = Object.keys(US_STATES).map((name) => name.replace(/\b\w/g, (c) => c.toUpperCase()).replace(' Of ', ' of '))
+export const ELSEWHERE = 'Outside Canada and the US'
+/** Where a story's teller lives, as they pick it. */
+export const PROVINCES: readonly string[] = [...CANADA, ...UNITED_STATES, ELSEWHERE]
 
 export const NAME_DISPLAYS = [
   { id: 'first_name', label: 'My first name' },

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, MapPin } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
+import { APP_URL } from '@/lib/appSignIn'
 import { INSTITUTIONS, NEAR_CAMPUS, campusTown, institution, nearCampusHref } from '@/lib/campus'
 
 export function generateStaticParams() {
@@ -30,6 +31,10 @@ export default function CampusPage({ params }: { params: { slug: string } }) {
           <h1 className="hub-title">Near {inst.name}</h1>
           <p className="mt-2 max-w-2xl text-gray-700">
             Choose what you need at your campus. Nearby places appear first.
+          </p>
+          <p className="mt-2 max-w-2xl text-gray-700">
+            Campus pages cover Ontario for now. Studying somewhere else?{' '}
+            <a href={`${APP_URL}/kits/anywhere`} className="font-semibold text-indigo-800 underline">Use the checklist that works anywhere</a>
           </p>
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             {inst.campuses.map((c) => (

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '../context/AuthContext'
 import BackButton from '../components/BackButton'
-import { NAME_DISPLAYS, PROVINCES, STATUS_LABEL, STORY_ROLES, type StoryStatus } from '@/lib/stories'
+import { CANADA, ELSEWHERE, NAME_DISPLAYS, STATUS_LABEL, STORY_ROLES, UNITED_STATES, type StoryStatus } from '@/lib/stories'
 
 /**
  * Share your story (Riipen Labs, Group 11: "short stories from a parent, a
@@ -115,10 +115,12 @@ export default function ShareYourStoryPage() {
                 </select>
               </label>
               <label className="block text-sm font-medium text-slate-900">
-                Province or territory
+                Province, territory or state
                 <select value={form.province} onChange={(e) => set({ province: e.target.value })} className={FIELD}>
                   <option value="">Prefer not to say</option>
-                  {PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
+                  <optgroup label="Canada">{CANADA.map((p) => <option key={p} value={p}>{p}</option>)}</optgroup>
+                  <optgroup label="United States">{UNITED_STATES.map((p) => <option key={p} value={p}>{p}</option>)}</optgroup>
+                  <option value={ELSEWHERE}>{ELSEWHERE}</option>
                 </select>
               </label>
             </div>
@@ -144,7 +146,7 @@ export default function ShareYourStoryPage() {
             <fieldset className="space-y-2 text-sm text-slate-800">
               <legend className="font-medium text-slate-900">You may show and share</legend>
               <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={form.showRole} onChange={(e) => set({ showRole: e.target.checked })} /> Who I am in the story (for example &ldquo;parent&rdquo;)</label>
-              <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={form.showProvince} onChange={(e) => set({ showProvince: e.target.checked })} /> My province</label>
+              <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={form.showProvince} onChange={(e) => set({ showProvince: e.target.checked })} /> Where I live</label>
               <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={form.shareSite} onChange={(e) => set({ shareSite: e.target.checked })} /> On the Autinerary website and app</label>
               <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={form.shareSocial} onChange={(e) => set({ shareSocial: e.target.checked })} /> On Autinerary&apos;s social media accounts</label>
             </fieldset>
