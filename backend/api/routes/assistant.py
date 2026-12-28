@@ -57,7 +57,7 @@ SYSTEM_PROMPT = (
 # The directory renderer, not generated prose, supplies facts and links. Do not send the person's lists, location,
 # other people's data or contacts to a writer. This also covers API clients without the web directory renderer.
 def _grounded(kind: str, safety: Optional[Dict[str, object]] = None) -> Dict[str, Any]:
-    words = ("This plan doesn't show what worked for other people. You can browse shared experiences in Path Market."
+    words = ("People's stories about what worked for them are in Hurtle, on your Path and in Path Market."
              if kind == 'paths' else "Check ResourceHub for current listings, costs and who can use each service.")
     return {"configured": True, "reply": words, "grounding": kind, "model": None, "modelLabel": None, "safety": safety}
 

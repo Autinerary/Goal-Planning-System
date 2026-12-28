@@ -70,10 +70,32 @@ _ELSEWHERE = re.compile(
     r"cl[ií]nica|clinique|klinik|grupo|groupe|gruppo|gruppe)\b.{0,40}\b(?:en|em|à|a|in|près de|cerca de|perto de|vicino a) (?-i:[A-ZÀ-Þ])|"
     r"(?:找|哪里|哪儿|有没有|推荐|谁能).{0,20}(?:支持|互助|小组|治疗|咨询|心理|医生|诊所|评估|诊断|机构|服务|帮|图书馆|游泳|公园)", re.I)
 _OTHERS = re.compile(
-    r"\b(?:success patterns?|similar (?:people|users)|what (?:has |have |had )?(?:worked|helped) for (?:other|others|people|someone)|"
+    r"\b(?:success (?:patterns?|stories)|similar (?:people|users)|"
+    r"what(?: else)? (?:has |have |had )?(?:worked|helped) (?:for )?(?:other|others|people|someone|anyone)|"
     r"what (?:did|do|have) (?:others|other people|other users|people like me|people with \w+) (?:try|do|find|use|tried|done|found|used)|"
+    r"(?:has|did) (?:this|it|that|anything) (?:ever )?(?:work|worked|help|helped) (?:for )?(?:anyone|someone|other people|others)|"
+    r"how (?:do|did|have) (?:others|other people|people like me|people with \w+) (?:cope|coped|manage|managed|handle|handled|deal|dealt|get (?:through|by)|got (?:through|by)|do (?:it|this))|"
     r"(?:how many|did|have|has) (?:other )?(?:people|users|others) (?:like me|with (?:my|the same))|"
-    r"people with (?:my|your|the same) (?:mix|barriers|norms))\b", re.I)
+    r"people with (?:my|your|the same) (?:mix|barriers|norms))\b|"
+    # The same question in the other languages the apps are in: what worked for, or was tried by, other people.
+    # Always in the past or the perfect, so “how can I help other people?” and “how do I tell others?” don't count.
+    r"\b(?:funcionó|(?:les?|a) funciono|(?:ha|han) funcionado|sirvi[oó]|(?:ha|han) servido|ayudó|(?:ha|han) ayudado|(?:ha|han) probado|probaron|(?:ha|han) hecho|hicieron)\b"
+    r"[^.?!]{0,40}\b(?:otr[oa]s personas|a otr[oa]s|otra gente|los dem[aá]s|(?:personas|gente) como yo)\b|"
+    r"\b(?:otr[oa]s personas|otra gente|los dem[aá]s|(?:personas|gente) como yo)\b[^.?!]{0,30}\b(?:(?:ha|han) (?:probado|hecho|encontrado|usado)|probaron|hicieron)\b|"
+    r"\b(?:a (?:march[eé]|fonctionn[eé]|aid[eé])|ont (?:essay[eé]|fait|trouv[eé]|utilis[eé]))\b[^.?!]{0,30}\b(?:les autres|d['’]autres|des (?:gens|personnes) comme moi)\b|"
+    r"\b(?:les autres|d['’]autres(?: personnes| gens)?|des (?:gens|personnes) comme moi)\b[^.?!]{0,30}\b(?:ont (?:essay[eé]|fait|trouv[eé]|utilis[eé])|a (?:march[eé]|fonctionn[eé]|aid[eé]))\b|"
+    r"\bcomment (?:font|s['’]y prennent|ont fait) les autres\b|"
+    r"\bwas (?:hat|haben)\b[^.?!]{0,30}\b(?:anderen?|(?:leuten|menschen|leute) wie (?:mir|ich))\b[^.?!]{0,20}\b(?:geholfen|funktioniert|versucht|probiert|ausprobiert|gemacht|gebracht)\b|"
+    r"\bwie (?:machen|schaffen|bew[aä]ltigen|haben) (?:das |es )?(?:andere|leute wie ich|menschen wie ich)\b|"
+    r"\b(?:ha (?:funzionato|aiutato)|hanno (?:provato|fatto|trovato|usato))\b[^.?!]{0,30}\b(?:gli altri|(?:le )?altre persone|persone come me)\b|"
+    r"\b(?:gli altri|altre persone|persone come me)\b[^.?!]{0,30}\bhanno (?:provato|fatto|trovato|usato)\b|"
+    r"\bcome (?:fanno|hanno fatto|se la cavano) (?:gli altri|le altre persone)\b|"
+    r"\b(?:funcionou|ajudou|deu certo)\b[^.?!]{0,30}\b(?:outras pessoas|os outros|pessoas como eu)\b|"
+    r"\b(?:outras pessoas|os outros|pessoas como eu)\b[^.?!]{0,30}\b(?:tentaram|fizeram|usaram|experimentaram)\b|"
+    r"\bcomo (?:os outros|outras pessoas) (?:fazem|fizeram|lidam|conseguem|conseguiram)\b|"
+    r"(?:别人|其他人|(?:跟|和)我一样的人|像我这样的人)[^。？！?]{0,10}(?:怎么做|怎么办到|怎么应对|怎么处理|是怎么(?:做|办|应对|处理|熬过|坚持|开始)|试过|用过)|"
+    r"(?:对|帮到(?:过)?|帮助过)(?:别人|其他人|(?:跟|和)我一样的人|像我这样的人)[^。？！?]{0,8}(?:有用|有效|有帮助|管用)|"
+    r"什么(?:帮到|帮助)(?:过|了)?(?:别人|其他人)", re.I)
 
 
 # An assessment for a condition is a service, not schoolwork: “I need an ADHD assessment”, “necesito una evaluación de TDAH”.
@@ -122,7 +144,7 @@ def wants_listing(text: str) -> bool:
 
 
 def wants_others(text: str) -> bool:
-    """Someone is asking what other people tried. A plan has no such results."""
+    """Someone is asking what other people tried. A plan has no such results: the app answers from real stories."""
     return bool(_OTHERS.search(text))
 
 

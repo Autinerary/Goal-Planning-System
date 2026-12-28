@@ -337,6 +337,8 @@ test('both signed-in handlers use the directory, not the model’s words, and ke
     const deps={ 'next/server':{NextResponse:Response, NextRequest:Request},'@/lib/assistantResult':assistant, '@/lib/childAccount':children,
       '@/lib/supabase/server':{createClient:()=>db,createServerSupabase:()=>db},'@/lib/noAiServer':{noAiFor:()=>false,childWithoutAi:()=>false},
       '@/lib/directoryAnswer':directory, '@/lib/scoutPicks':scout,'@/lib/aboutMe':{aboutMeForAssistant:()=>''}, '@/lib/hubSearch':{hubSearch:search},
+      // Only a question about other people reads stories (lib/othersAnswer.test.mjs).
+      '@/lib/age':{}, '@/lib/supabase/admin':{}, '@/lib/mixStories':{}, '@/lib/othersAnswer':{},
       // ResourceHub calls its own search handler, with a request of its own.
       '@/app/api/search/route':{ GET: async req => { assert.equal(req.headers.get('x-private'), null); return Response.json(await search(Object.fromEntries(new URL(req.url).searchParams))) } } }
     const code=readFileSync(new URL(`../../${app}/app/api/assistant/chat/route.ts`,import.meta.url),'utf8')

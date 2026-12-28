@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { CheckCircle2, Send, X } from 'lucide-react'
 import type { AgentKey } from '@/lib/agentInsights'
 import type { NextMove, SourceCard } from '@/lib/chatLookup'
+import type { OthersAnswer } from '@/lib/othersAnswer'
 import { crisisIn, hiddenNotice, type Safety } from '@/lib/aiSafety'
 import { calendarTaskSaved } from '@/lib/calendarHistory'
 import { noteDraft, saveDraft, smallerStep, type Draft, type StepDraft } from '@/lib/crewActions'
@@ -23,13 +24,14 @@ import AiChatNotice from '../components/AiChatNotice'
 import AiNote from '../components/AiNote'
 import ChatNext from '../components/ChatNext'
 import GardenReceipt, { useGardenReceipt } from '../components/GardenReceipt'
+import OthersCard from '../components/OthersCard'
 import { useTaskPresentation } from '../components/TaskCompanions'
 import { member, Portrait, type Action, type Crew } from './Crew'
 import CrewBoard, { type Board } from './CrewBoard'
 import SourceCards from '../components/SourceCards'
 import Review, { Care } from './Review'
 
-type Message = ChatTurn & { safety?: Safety | null; care?: boolean; generated?: boolean; receipt?: boolean; sources?: SourceCard[]; next?: NextMove; paths?: boolean; search?: string }
+type Message = ChatTurn & { safety?: Safety | null; care?: boolean; generated?: boolean; receipt?: boolean; sources?: SourceCard[]; next?: NextMove; paths?: boolean; others?: OthersAnswer; search?: string }
 type Thread = {
   input: string; firstTurn: number; messages: Message[]; busy?: 'answer' | 'save' | 'time'; error?: string; sending?: Message
   board?: Board; words?: string; draft?: Draft
@@ -382,7 +384,8 @@ export default function CrewChat({ crew, full = false }: { crew: Crew; full?: bo
                 <span data-phrases>{m.search}</span>
                 {m.next?.groupSearch && <span data-no-i18n="true"> · {m.next.groupSearch}</span>}
               </button>}
-              {m.paths && <Link href="/path-market" className="underline">Browse Path Market</Link>}
+              {m.others && <OthersCard found={m.others} />}
+              {m.paths && !m.others?.stories && <Link href="/path-market" className="underline">Browse Path Market</Link>}
               {!!m.safety?.hidden?.length && <p className="crew-fine">{hiddenNotice(m.safety.hidden)}</p>}
               {m.care && <Care />}
             </div>)}

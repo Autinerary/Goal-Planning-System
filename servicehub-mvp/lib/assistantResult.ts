@@ -19,7 +19,9 @@ async function alert(app: 'Hurtle' | 'ResourceHub', reason: Failure, status: num
 }
 
 export async function assistantResult(app: 'Hurtle' | 'ResourceHub', upstream: Response | 'configuration' | 'connection',
-  lookup?: () => Promise<{ reply: string; sources: unknown[]; next?: unknown }>) {
+  lookup?: () => Promise<{ reply: string; sources: unknown[]; next?: unknown }>,
+  /** Answers a question about what worked for other people, from the stories (Hurtle: lib/othersAnswer.ts). */
+  others?: () => Promise<{ reply: string }>) {
   const json = (data: object, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
   const fail = async (reason: Failure, status = 503) => {
     await alert(app, reason, status)
@@ -42,7 +44,15 @@ export async function assistantResult(app: 'Hurtle' | 'ResourceHub', upstream: R
   // text, URLs, source objects and proposed IDs are never used for lookup.
   if (!data.safety?.care && !data.safety?.dropped && (data.grounding === 'directory' || data.grounding === 'paths')) {
     const base = { configured: true, local: true, model: null, modelLabel: null, safety: data.safety ?? null }
-    if (data.grounding === 'paths') return json({ ...base, reply, paths: true })
+    if (data.grounding === 'paths') {
+      try {
+        if (others) {
+          const found = await others()
+          return json({ ...base, reply: found.reply, paths: true, others: found })
+        }
+      } catch { /* The words below say where the stories are. */ }
+      return json({ ...base, reply, paths: true })
+    }
     try {
       if (lookup) {
         const checked = await lookup()

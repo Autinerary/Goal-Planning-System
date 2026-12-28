@@ -13,6 +13,7 @@ import { withoutUnsupported } from './chatRules'
 import { toLlmConfig } from './modelPrefs'
 import { noAiOn } from './noAi'
 import { PlanSessionError, withOwnModel } from './ownModelRoute'
+import type { OthersAnswer } from './othersAnswer'
 import { loadPreferences } from './preferences'
 import { firstMove } from './stepStart'
 
@@ -74,7 +75,7 @@ export function question(id: AgentKey, turns: ChatTurn[], goal?: string, step?: 
   const lookup = latest?.role === 'user' && latest.conversational && !crisisIn(latest.content)
     ? lookupContext(turns.slice(0, -1).filter(t => t.conversational !== undefined)) : undefined
   return { agent: { name: bot.name, purpose: bot.job, lens: [], instructions }, context, messages,
-    ...(lookup && { lookup }) }
+    ...(step && { step: step.name }), ...(lookup && { lookup }) }
 }
 
 /** A fresh Engineer request, not the conversation, a note, saved resources or a
@@ -134,7 +135,8 @@ export async function replyTo(request: ReturnType<typeof question> & { searchAct
       method: 'POST', credentials: 'include', signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...(request.searchAction ? { messages: request.messages.slice(-1), searchAction: true }
-        : full ? assistant : { ...request, lookup: undefined }), ...request.lookup, focus, owner,
+        : full ? assistant : { ...request, lookup: undefined }), ...request.lookup, focus, owner, step: request.step,
+        stories: true, // this chat can show them under an answer about other people (components/OthersCard.tsx)
         llm_config: { model, effort: choice?.effort ?? prefs.effort } }),
     }, 150_000)
     if (response.status === 401) throw new PlanSessionError('Sign in again to chat with your agents.')
@@ -152,7 +154,8 @@ export async function replyTo(request: ReturnType<typeof question> & { searchAct
     (data.safety == null || (safety && !safety.dropped && !safety.care))
   if (web && data.local === true) return { content: data.reply.trim() as string, safety, conversational: false, generated: false,
     search: architect && data.next?.groupSearch ? 'Find a support group' : undefined,
-    sources: Array.isArray(data.sources) ? data.sources as SourceCard[] : undefined, next: data.next as NextMove | undefined, paths: data.paths === true }
+    sources: Array.isArray(data.sources) ? data.sources as SourceCard[] : undefined, next: data.next as NextMove | undefined, paths: data.paths === true,
+    others: typeof data.others?.reply === 'string' ? data.others as OthersAnswer : undefined }
   let content = data.reply.trim() as string
   if (!safety?.dropped) {
     // What the person wrote, or has on their plan, is theirs. A device can't look a listing up, so say where to.

@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { birthDateState, isAdult } from '@/lib/age'
 import { noAiFor } from '@/lib/noAiServer'
 import { aboutMeForAssistant } from '@/lib/aboutMe'
 import { assistantResult } from '@/lib/assistantResult'
 import { childsAccount } from '@/lib/childAccount'
 import { directoryAnswer, homePlace, placeOnly, readEarlier } from '@/lib/directoryAnswer'
 import { hubSearch } from '@/lib/hubSearch'
+import { storiesForMix } from '@/lib/mixStories'
+import { othersAnswer, type Looked } from '@/lib/othersAnswer'
 import { scoutPicks, type Focus } from '@/lib/scoutPicks'
 
 // Proxies at request time (never prerendered).
@@ -28,7 +32,7 @@ interface ChatMessage {
 const BACKEND = (process.env.NEXT_PUBLIC_API_URL || process.env.BACKEND_URL || '').replace(/\/$/, '')
 
 export async function POST(request: NextRequest) {
-  let body: { messages?: ChatMessage[]; context?: string; llm_config?: unknown; agent?: unknown; focus?: Focus; owner?: string; earlier?: unknown; afterLookup?: unknown; searchAction?: unknown }
+  let body: { messages?: ChatMessage[]; context?: string; llm_config?: unknown; agent?: unknown; focus?: Focus; owner?: string; earlier?: unknown; afterLookup?: unknown; searchAction?: unknown; step?: unknown; stories?: unknown }
   try {
     body = await request.json()
   } catch {
@@ -121,6 +125,14 @@ export async function POST(request: NextRequest) {
         member ? supabase.from('profiles').select('location').eq('id', member).maybeSingle().then(({ data }) => homePlace(data?.location)) : undefined,
       ])
       return directoryAnswer({ db: supabase, search: hubSearch, words: latest.content, earlier: readEarlier(body.earlier), picks, home })
+    }, body.stories !== true ? undefined : async () => {
+      // “What worked for others?”: the Path's matched stories, for signed-in adults. Nothing here goes to a model.
+      // Only for a chat that can show them: the others get the words saying where stories are.
+      const member = user && !user.is_anonymous && user.app_metadata?.provider !== 'anonymous' ? user : null
+      const looked: Looked = !member ? 'visitor'
+        : isAdult(member.app_metadata?.date_of_birth) ? await storiesForMix(createAdminClient(), member.id).catch(() => 'unavailable' as const)
+        : birthDateState(member) === 'missing' ? 'no-birth-date' : 'not-adult'
+      return othersAnswer(looked, latest.content, readEarlier(body.earlier), typeof body.step === 'string' ? body.step.slice(0, 200) : undefined)
     })
   } catch {
     return assistantResult('Hurtle', 'connection')
